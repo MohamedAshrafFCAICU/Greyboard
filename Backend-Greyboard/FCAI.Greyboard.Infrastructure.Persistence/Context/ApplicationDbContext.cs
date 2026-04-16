@@ -1,10 +1,14 @@
-﻿// Infrastructure.Persistence/Context/ApplicationDbContext.cs
+// Infrastructure.Persistence/Context/ApplicationDbContext.cs
 using System.Reflection;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
+using Greyboard.Domain.Entities.UserManagement;
 using Greyboard.Domain.SharedKernel.Base;
 using Greyboard.Domain.SharedKernel.DomainEvents;
+using Greyboard.Infrastructure.Persistence.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -13,9 +17,11 @@ using Microsoft.Extensions.Logging;
 namespace Greyboard.Infrastructure.Persistence.Context;
 
 /// <summary>
-/// Main application database context with domain event support
+/// Main application database context with Identity and domain event support.
+/// Inherits IdentityDbContext to integrate ASP.NET Core Identity tables
+/// while preserving all existing audit, soft-delete, and domain event functionality.
 /// </summary>
-public class ApplicationDbContext : DbContext
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IMediator _mediator;
@@ -32,17 +38,15 @@ public class ApplicationDbContext : DbContext
         _logger = logger;
     }
 
-    #region DbSets - Add your entity DbSets here
+    #region DbSets
 
-    // Example:
-    // public DbSet<User> Users => Set<User>();
-    // public DbSet<Course> Courses => Set<Course>();
-    // public DbSet<Assignment> Assignments => Set<Assignment>();
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
 
     #endregion
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Identity table configuration (must call base for IdentityDbContext)
         base.OnModelCreating(modelBuilder);
 
         // Apply all configurations from the assembly
@@ -268,23 +272,17 @@ public class ApplicationDbContext : DbContext
     {
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
-            if (typeof(Entity<int>).IsAssignableFrom(entityType.ClrType))
+            if (typeof(Entity<int>).IsAssignableFrom(entityType.ClrType) ||
+                typeof(Entity<Guid>).IsAssignableFrom(entityType.ClrType))
             {
-                modelBuilder.Entity(entityType.ClrType)
-                    .HasQueryFilter(GenerateSoftDeleteFilter<Entity<int>>());
-            }
-            else if (typeof(Entity<Guid>).IsAssignableFrom(entityType.ClrType))
-            {
-                modelBuilder.Entity(entityType.ClrType)
-                    .HasQueryFilter(GenerateSoftDeleteFilter<Entity<Guid>>());
+                var parameter = System.Linq.Expressions.Expression.Parameter(entityType.ClrType, "e");
+                var property = System.Linq.Expressions.Expression.Property(parameter, nameof(Entity<int>.IsDeleted));
+                var filter = System.Linq.Expressions.Expression.Not(property);
+                var lambda = System.Linq.Expressions.Expression.Lambda(filter, parameter);
+
+                modelBuilder.Entity(entityType.ClrType).HasQueryFilter(lambda);
             }
         }
-    }
-
-    private static System.Linq.Expressions.Expression<Func<T, bool>> GenerateSoftDeleteFilter<T>()
-        where T : class
-    {
-        return e => !EF.Property<bool>(e, "IsDeleted");
     }
 
     private static void ConfigureCommonProperties(ModelBuilder modelBuilder)

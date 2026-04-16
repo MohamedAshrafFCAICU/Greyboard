@@ -83,6 +83,8 @@ Using the provided **Module Overview** and **ERD**, you must:
 
 {{MODULE_DATABASE_DESIGN}}
 
+NOTE: All Entities must inherit from the Entity class (Base Entity)
+
 ---
 
 ### ⚙️ Instructions & Constraints
@@ -128,6 +130,7 @@ Rules:
 * Do NOT default blindly
 * Avoid over-fetching data
 * Avoid N+1 problems
+* Don't write comments in the code
 
 ---
 

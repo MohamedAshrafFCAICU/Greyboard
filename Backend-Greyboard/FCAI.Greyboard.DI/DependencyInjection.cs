@@ -1,4 +1,4 @@
-﻿// DI/DependencyInjection.cs
+// DI/DependencyInjection.cs
 using Greyboard.DI.Extensions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +20,8 @@ public static class DependencyInjection
         services
             .AddApplicationServices(configuration)
             .AddInfrastructureServices(configuration)
-            .AddPersistenceServices(configuration);
+            .AddPersistenceServices(configuration)
+            .AddAuthenticationServices(configuration);
 
         return services;
     }
