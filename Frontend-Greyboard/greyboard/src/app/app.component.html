@@ -1,0 +1,30 @@
+<main class="page">
+  <section class="card">
+    <h1>{{ title }} Frontend</h1>
+    <p class="subtitle">Backend connectivity test using Angular HttpClient.</p>
+
+    <button type="button" class="action" (click)="testBackendConnection()" [disabled]="isLoading">
+      {{ isLoading ? 'Checking...' : 'Test Backend Connection' }}
+    </button>
+
+    @if (healthResponse) {
+      <div class="result success">
+        <h2>Connection succeeded</h2>
+        <p><strong>Service:</strong> {{ healthResponse.service }}</p>
+        <p><strong>Status:</strong> {{ healthResponse.status }}</p>
+        <p><strong>Environment:</strong> {{ healthResponse.environment }}</p>
+        <p><strong>Timestamp:</strong> {{ healthResponse.timestamp | date:'medium' }}</p>
+      </div>
+    }
+
+    @if (errorMessage) {
+      <div class="result error">
+        <h2>Connection failed</h2>
+        <p>{{ errorMessage }}</p>
+        <p>Make sure the backend API is running on <code>https://localhost:7237</code>.</p>
+      </div>
+    }
+  </section>
+</main>
+
+<router-outlet />

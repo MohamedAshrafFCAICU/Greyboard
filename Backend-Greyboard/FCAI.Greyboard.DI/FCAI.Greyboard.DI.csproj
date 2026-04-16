@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FCAI.Greyboard.Application.Abstraction\FCAI.Greyboard.Application.Abstraction.csproj" />
+    <ProjectReference Include="..\FCAI.Greyboard.Application\FCAI.Greyboard.Application.csproj" />
+    <ProjectReference Include="..\FCAI.Greyboard.Domain\FCAI.Greyboard.Domain.csproj" />
+    <ProjectReference Include="..\FCAI.Greyboard.Infrastructure.Persistence\FCAI.Greyboard.Infrastructure.Persistence.csproj" />
+    <ProjectReference Include="..\FCAI.Greyboard.Infrastructure\FCAI.Greyboard.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
