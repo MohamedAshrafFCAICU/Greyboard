@@ -1,0 +1,15 @@
+.vs/
+**/.vs/
+
+# Build outputs
+**/bin/
+**/obj/
+**/dist/
+
+# Node
+**/node_modules/
+
+# Logs
+**/logs/
+*.log
+
