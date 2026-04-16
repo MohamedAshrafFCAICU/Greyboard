@@ -31,6 +31,9 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.Property(u => u.Country)
             .HasMaxLength(100);
 
+        builder.Property(u => u.PictureUrl)
+            .HasMaxLength(500);
+
         #endregion
 
         #region Audit Properties

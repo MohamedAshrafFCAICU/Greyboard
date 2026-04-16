@@ -39,6 +39,8 @@ public class ApplicationUser : IdentityUser<Guid>
     /// </summary>
     public string? Country { get; set; }
 
+    public string? PictureUrl { get; set; }
+
     #endregion
 
     #region Audit
