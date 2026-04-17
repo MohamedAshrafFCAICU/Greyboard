@@ -1,0 +1,24 @@
+<div class="container d-flex justify-content-center align-items-center min-vh-100 bg-light">
+  <div class="card shadow-sm p-5 text-center" style="max-width: 480px; width: 100%;">
+
+    @if (isLoading) {
+      <span class="spinner-border text-dark mb-3" role="status" aria-label="Verifying..."></span>
+      <p class="text-muted">Verifying your email...</p>
+    }
+
+    @if (!isLoading && isSuccess) {
+      <i class="fa-regular fa-circle-check text-success mb-3" style="font-size: 3rem;"></i>
+      <h2 class="fw-bold mb-2">Email Confirmed</h2>
+      <p class="text-muted">{{ message }}</p>
+      <p class="text-muted small">Redirecting you to login...</p>
+    }
+
+    @if (!isLoading && !isSuccess) {
+      <i class="fa-regular fa-circle-xmark text-danger mb-3" style="font-size: 3rem;"></i>
+      <h2 class="fw-bold mb-2">Confirmation Failed</h2>
+      <p class="text-muted">{{ message }}</p>
+      <a routerLink="/login" class="btn btn-dark mt-3">Go to Login</a>
+    }
+
+  </div>
+</div>

@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  background-color: #f8f9fa;
+}
+
+.container {
+  background-color: #f8f9fa !important;
+}
+
+.signup-card {
+  width: 100%;
+  max-width: 560px;
+  border-radius: 10px;
+  border: 1px solid #e0e0e0;
+  background-color: #ffffff;
+}
+
+.phone-code-select {
+  max-width: 130px;
+}
+
+/* Password requirements box */
+.password-requirements {
+  background-color: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 1rem;
+  font-size: 0.875rem;
+}
+
+.password-requirements ul li {
+  color: #6c757d;
+  margin-bottom: 0.35rem;
+}
+
+.password-requirements ul li:last-child {
+  margin-bottom: 0;
+}
+
+.password-requirements ul li.req-met {
+  color: #198754;
+}
