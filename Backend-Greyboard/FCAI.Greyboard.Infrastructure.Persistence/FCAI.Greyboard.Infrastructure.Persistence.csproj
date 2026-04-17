@@ -21,6 +21,7 @@
     <ProjectReference Include="..\FCAI.Greyboard.Application.Abstraction\FCAI.Greyboard.Application.Abstraction.csproj" />
     <ProjectReference Include="..\FCAI.Greyboard.Application\FCAI.Greyboard.Application.csproj" />
     <ProjectReference Include="..\FCAI.Greyboard.Domain\FCAI.Greyboard.Domain.csproj" />
+    <ProjectReference Include="..\FCAI.Greyboard.Infrastructure\FCAI.Greyboard.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

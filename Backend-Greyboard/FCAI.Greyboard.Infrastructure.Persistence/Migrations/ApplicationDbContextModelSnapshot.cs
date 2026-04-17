@@ -22,6 +22,175 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Greyboard.Domain.Entities.Notifications.EmailTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HtmlBody")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.HasIndex("Type")
+                        .IsUnique();
+
+                    b.ToTable("EmailTemplates", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedBy = "System",
+                            CreatedOn = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HtmlBody = "\n<div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff;'>\n    <div style='text-align: center; padding: 20px; background-color: #1a1a2e;'>\n        <img src='{{AppCoverUrl}}' alt='Greyboard LMS' style='max-width: 200px; height: auto;' />\n    </div>\n    <div style='padding: 30px;'>\n        <h1 style='color: #1a1a2e; margin-bottom: 20px;'>Welcome, {{UserName}}!</h1>\n        <p style='color: #333; font-size: 16px; line-height: 1.6;'>Thank you for joining Greyboard LMS. We're excited to have you on board.</p>\n        <p style='color: #333; font-size: 16px; line-height: 1.6;'>Start exploring your courses and learning materials today.</p>\n    </div>\n    <div style='text-align: center; padding: 20px; background-color: #f5f5f5; color: #888; font-size: 12px;'>\n        <p>&copy; 2026 Greyboard LMS. All rights reserved.</p>\n    </div>\n</div>",
+                            IsDeleted = false,
+                            Subject = "Welcome to Greyboard LMS!",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedBy = "System",
+                            CreatedOn = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HtmlBody = "\n<div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff;'>\n    <div style='text-align: center; padding: 20px; background-color: #1a1a2e;'>\n        <img src='{{AppCoverUrl}}' alt='Greyboard LMS' style='max-width: 200px; height: auto;' />\n    </div>\n    <div style='padding: 30px;'>\n        <h1 style='color: #1a1a2e; margin-bottom: 20px;'>Confirm Your Email</h1>\n        <p style='color: #333; font-size: 16px; line-height: 1.6;'>Hi {{UserName}},</p>\n        <p style='color: #333; font-size: 16px; line-height: 1.6;'>Thank you for registering with Greyboard LMS. Please click the button below to confirm your email address.</p>\n        <div style='text-align: center; margin: 30px 0;'>\n            <a href='{{ConfirmationLink}}' style='background-color: #4CAF50; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold;'>Confirm Email</a>\n        </div>\n        <p style='color: #888; font-size: 14px;'>If you did not create an account, please ignore this email.</p>\n        <p style='color: #888; font-size: 12px;'>If the button doesn't work, copy and paste this link: {{ConfirmationLink}}</p>\n    </div>\n    <div style='text-align: center; padding: 20px; background-color: #f5f5f5; color: #888; font-size: 12px;'>\n        <p>&copy; 2026 Greyboard LMS. All rights reserved.</p>\n    </div>\n</div>",
+                            IsDeleted = false,
+                            Subject = "Confirm your Greyboard account",
+                            Type = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedBy = "System",
+                            CreatedOn = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HtmlBody = "\n<div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff;'>\n    <div style='text-align: center; padding: 20px; background-color: #1a1a2e;'>\n        <img src='{{AppCoverUrl}}' alt='Greyboard LMS' style='max-width: 200px; height: auto;' />\n    </div>\n    <div style='padding: 30px;'>\n        <h1 style='color: #1a1a2e; margin-bottom: 20px;'>Password Reset</h1>\n        <p style='color: #333; font-size: 16px; line-height: 1.6;'>We received a request to reset the password for your Greyboard account.</p>\n        <div style='text-align: center; margin: 30px 0;'>\n            <a href='{{ResetLink}}' style='background-color: #e74c3c; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold;'>Reset Password</a>\n        </div>\n        <p style='color: #888; font-size: 14px;'>If you did not request a password reset, please ignore this email.</p>\n        <p style='color: #888; font-size: 12px;'>This link will expire in 24 hours.</p>\n    </div>\n    <div style='text-align: center; padding: 20px; background-color: #f5f5f5; color: #888; font-size: 12px;'>\n        <p>&copy; 2026 Greyboard LMS. All rights reserved.</p>\n    </div>\n</div>",
+                            IsDeleted = false,
+                            Subject = "Reset your Greyboard password",
+                            Type = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CreatedBy = "System",
+                            CreatedOn = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            HtmlBody = "\n<div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff;'>\n    <div style='text-align: center; padding: 20px; background-color: #1a1a2e;'>\n        <img src='{{AppCoverUrl}}' alt='Greyboard LMS' style='max-width: 200px; height: auto;' />\n    </div>\n    <div style='padding: 30px;'>\n        <h1 style='color: #1a1a2e; margin-bottom: 20px;'>New Assignment</h1>\n        <p style='color: #333; font-size: 16px; line-height: 1.6;'>A new assignment has been posted:</p>\n        <div style='background-color: #f9f9f9; padding: 20px; border-radius: 8px; border-left: 4px solid #3498db; margin: 20px 0;'>\n            <h2 style='color: #1a1a2e; margin: 0 0 10px 0;'>{{AssignmentTitle}}</h2>\n            <p style='color: #666; margin: 0;'><strong>Due Date:</strong> {{DueDate}}</p>\n        </div>\n        <p style='color: #333; font-size: 16px; line-height: 1.6;'>Log in to your Greyboard account to view the full details.</p>\n    </div>\n    <div style='text-align: center; padding: 20px; background-color: #f5f5f5; color: #888; font-size: 12px;'>\n        <p>&copy; 2026 Greyboard LMS. All rights reserved.</p>\n    </div>\n</div>",
+                            IsDeleted = false,
+                            Subject = "New Assignment: {{AssignmentTitle}}",
+                            Type = 4
+                        });
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Notifications.EmailVerificationToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsUsed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Id", "IsUsed", "ExpiresAt");
+
+                    b.ToTable("EmailVerificationTokens", (string)null);
+                });
+
             modelBuilder.Entity("Greyboard.Domain.Entities.UserManagement.UserSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -229,6 +398,10 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
+
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasFilter("[PhoneNumber] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
                 });
