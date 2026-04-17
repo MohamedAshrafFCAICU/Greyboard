@@ -1,4 +1,4 @@
-﻿
+using Greyboard.Domain.Entities.Notifications.Enums;
 
 namespace FCAI.Greyboard.Application.Abstraction.SharedKernel.Services
 {
@@ -59,7 +59,7 @@ namespace FCAI.Greyboard.Application.Abstraction.SharedKernel.Services
     /// </summary>
     public class TemplatedEmailMessage : EmailMessage
     {
-        public string TemplateName { get; set; } = string.Empty;
+        public EmailTemplateType TemplateType { get; set; }
         public Dictionary<string, object> TemplateData { get; set; } = [];
     }
 

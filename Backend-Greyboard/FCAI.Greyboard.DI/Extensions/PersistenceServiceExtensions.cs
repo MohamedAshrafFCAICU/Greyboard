@@ -1,4 +1,5 @@
-// DI/Extensions/PersistenceServiceExtensions.cs
+using Greyboard.Application.Abstractions.SharedKernel.Constants;
+using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
 using Greyboard.Infrastructure.Persistence.Identity;
@@ -60,7 +61,7 @@ public static class PersistenceServiceExtensions
             options.User.RequireUniqueEmail = true;
 
             // Sign-in settings
-            options.SignIn.RequireConfirmedEmail = false; // Enable when email service is ready
+            options.SignIn.RequireConfirmedEmail = true;
         })
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders();
@@ -68,6 +69,25 @@ public static class PersistenceServiceExtensions
         // Register Unit of Work
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+        // Register Identity Service
+        services.AddScoped<IIdentityService, IdentityService>();
+
         return services;
+    }
+
+    public static async Task SeedRolesAsync(IServiceProvider serviceProvider)
+    {
+        using var scope = serviceProvider.CreateScope();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+
+        string[] roles = [SystemConstants.Roles.Admin, SystemConstants.Roles.Instructor, SystemConstants.Roles.Student, SystemConstants.Roles.TeachingAssistant];
+
+        foreach (var role in roles)
+        {
+            if (!await roleManager.RoleExistsAsync(role))
+            {
+                await roleManager.CreateAsync(new IdentityRole<Guid> { Name = role });
+            }
+        }
     }
 }

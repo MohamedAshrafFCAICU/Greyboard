@@ -3,7 +3,7 @@ using Greyboard.Infrastructure.Persistence.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Greyboard.Infrastructure.Persistence.Configurations;
+namespace FCAI.Greyboard.Infrastructure.Persistence.Configurations.Identity;
 
 /// <summary>
 /// EF Core Fluent API configuration for ApplicationUser.
@@ -33,6 +33,15 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
 
         builder.Property(u => u.PictureUrl)
             .HasMaxLength(500);
+
+        #endregion
+
+        #region Indexes
+
+        // Add unique index on PhoneNumber (only for non-null values)
+        builder.HasIndex(u => u.PhoneNumber)
+            .IsUnique()
+            .HasFilter("[PhoneNumber] IS NOT NULL");
 
         #endregion
 

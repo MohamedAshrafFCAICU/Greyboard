@@ -1,6 +1,7 @@
 // Infrastructure.Persistence/Context/ApplicationDbContext.cs
 using System.Reflection;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
+using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.UserManagement;
 using Greyboard.Domain.SharedKernel.Base;
 using Greyboard.Domain.SharedKernel.DomainEvents;
@@ -41,6 +42,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     #region DbSets
 
     public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
+    public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
 
     #endregion
 
