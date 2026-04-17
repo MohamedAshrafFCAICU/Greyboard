@@ -66,6 +66,9 @@ public static class PersistenceServiceExtensions
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders();
 
+        // Bind JwtSettings from configuration
+        services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
+
         // Register Unit of Work
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -80,7 +83,7 @@ public static class PersistenceServiceExtensions
         using var scope = serviceProvider.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
 
-        string[] roles = [SystemConstants.Roles.Admin, SystemConstants.Roles.Instructor, SystemConstants.Roles.Student, SystemConstants.Roles.TeachingAssistant];
+        string[] roles = [SystemConstants.Roles.Admin, SystemConstants.Roles.User, SystemConstants.Roles.Instructor, SystemConstants.Roles.Student, SystemConstants.Roles.TeachingAssistant];
 
         foreach (var role in roles)
         {

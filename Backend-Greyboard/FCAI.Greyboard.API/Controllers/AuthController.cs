@@ -68,4 +68,30 @@ public class AuthController : ControllerBase
             return Redirect($"{_emailSettings.ClientBaseUrl}/login?emailConfirmed=false&error=invalid_or_expired");
         }
     }
+
+    [HttpPost("login")]
+    [ProducesResponseType(typeof(ApiResponse<LoginResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
+    {
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var userAgent = Request.Headers.UserAgent.ToString();
+
+        var result = await _identityService.LoginAsync(request, ipAddress, userAgent, cancellationToken);
+        return Ok(ApiResponse<LoginResponse>.SuccessResponse(result));
+    }
+
+    [HttpPost("refresh-token")]
+    [ProducesResponseType(typeof(ApiResponse<LoginResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var userAgent = Request.Headers.UserAgent.ToString();
+
+        var result = await _identityService.RefreshTokenAsync(request.RefreshToken, ipAddress, userAgent, cancellationToken);
+        return Ok(ApiResponse<LoginResponse>.SuccessResponse(result));
+    }
 }
