@@ -1,10 +1,11 @@
 // Infrastructure.Persistence/Configurations/UserSessionConfiguration.cs
 using Greyboard.Domain.Entities.UserManagement;
 using Greyboard.Domain.Entities.UserManagement.Enums;
+using Greyboard.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Greyboard.Infrastructure.Persistence.Configurations;
+namespace FCAI.Greyboard.Infrastructure.Persistence.Configurations.Identity;
 
 /// <summary>
 /// EF Core Fluent API configuration for UserSession.

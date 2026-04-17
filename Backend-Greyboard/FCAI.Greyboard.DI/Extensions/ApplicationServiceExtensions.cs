@@ -1,4 +1,4 @@
-﻿// DI/Extensions/ApplicationServiceExtensions.cs
+// DI/Extensions/ApplicationServiceExtensions.cs
 using System.Reflection;
 using FluentValidation;
 using MediatR;
