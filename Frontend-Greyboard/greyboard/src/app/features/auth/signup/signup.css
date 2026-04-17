@@ -3,14 +3,13 @@
   background-color: #f8f9fa;
 }
 
-.container {
-  background-color: #f8f9fa !important;
+.page-wrapper {
+  background-color: #f8f9fa;
 }
 
 .signup-card {
-  width: 100%;
-  max-width: 560px;
-  border-radius: 10px;
+  max-width: 740px;
+  border-radius: 12px;
   border: 1px solid #e0e0e0;
   background-color: #ffffff;
 }

@@ -13,6 +13,7 @@ export class ConfirmEmail implements OnInit {
   isLoading = true;
   isSuccess = false;
   message = '';
+  countdown = 5;
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -32,7 +33,7 @@ export class ConfirmEmail implements OnInit {
         this.isSuccess = res.success;
         this.message = res.data.message;
         if (res.success) {
-          setTimeout(() => this.router.navigate(['/login'], { queryParams: { emailConfirmed: 'true' } }), 3000);
+          this.startCountdown();
         }
       },
       error: (err: { error?: { message?: string } }) => {
@@ -41,5 +42,15 @@ export class ConfirmEmail implements OnInit {
         this.message = err?.error?.message || 'Invalid or expired confirmation link.';
       }
     });
+  }
+
+  private startCountdown(): void {
+    const interval = setInterval(() => {
+      this.countdown--;
+      if (this.countdown <= 0) {
+        clearInterval(interval);
+        this.router.navigate(['/login'], { queryParams: { emailConfirmed: 'true' } });
+      }
+    }, 1000);
   }
 }

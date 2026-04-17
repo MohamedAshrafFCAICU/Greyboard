@@ -40,25 +40,3 @@ export interface confirmEmailResponse {
         message: string;
     };
 }
-
-export interface loginRequest {
-    username: string;
-    password: string;
-}
-
-export interface loginResponse { 
-    id: number;
-    username: string;
-    email: string;
-    firstName: string;
-    lastName: string;
-    gender: string;
-    image: string;
-    accessToken: string;
-    refreshToken: string;
-}
-
-export interface newPasswordRequest {
-    password: string;
-    confirmPassword: string;
-}

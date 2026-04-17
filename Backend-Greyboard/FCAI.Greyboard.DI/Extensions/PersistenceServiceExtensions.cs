@@ -80,7 +80,7 @@ public static class PersistenceServiceExtensions
         using var scope = serviceProvider.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
 
-        string[] roles = [SystemConstants.Roles.Admin, SystemConstants.Roles.Instructor, SystemConstants.Roles.Student, SystemConstants.Roles.TeachingAssistant];
+        string[] roles = [SystemConstants.Roles.Admin, SystemConstants.Roles.User, SystemConstants.Roles.Instructor, SystemConstants.Roles.Student, SystemConstants.Roles.TeachingAssistant];
 
         foreach (var role in roles)
         {

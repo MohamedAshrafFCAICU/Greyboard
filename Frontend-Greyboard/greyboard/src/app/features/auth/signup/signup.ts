@@ -20,9 +20,12 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
   styleUrl: './signup.css',
 })
 export class Signup {
+  
   signupForm: FormGroup;
   isLoading = false;
   errorMessage = '';
+  registrationEmail = '';
+  registrationSuccess = false;
   showPassword = false;
   showConfirmPassword = false;
 
@@ -31,6 +34,7 @@ export class Signup {
   private readonly authService = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+
   constructor() {
     this.signupForm = this.fb.group({
       firstName:       ['', [Validators.required, Validators.pattern(/^[A-Za-z\s'-]{2,50}$/)]],
@@ -56,6 +60,15 @@ export class Signup {
   togglePassword()        { this.showPassword = !this.showPassword; }
   toggleConfirmPassword() { this.showConfirmPassword = !this.showConfirmPassword; }
 
+  private formatDate(value: string): string {
+    if (!value) return '';
+    const d = new Date(value);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
   onSubmit(): void {
     this.errorMessage = '';
     if (this.signupForm.invalid) {
@@ -74,14 +87,16 @@ export class Signup {
       confirmPassword: this.f['confirmPassword'].value,
       title:           this.f['title'].value || undefined,
       phoneNumber:     this.f['phone'].value ? `${this.f['phoneCode'].value}${this.f['phone'].value}` : undefined,
-      dateOfBirth:     this.f['dateOfBirth'].value,
+      dateOfBirth:     this.formatDate(this.f['dateOfBirth'].value),
       country:         this.f['country'].value,
     };
 
     this.authService.register(payload).subscribe({
       next: (res: registerResponse) => {
         this.isLoading = false;
-        this.router.navigate(['/login'], { queryParams: { registered: 'true', email: res.data.email } });
+        this.registrationEmail = res.data.email;
+        this.registrationSuccess = true;
+        this.signupForm.reset({ phoneCode: '+1' });
       },
       error: (err: { error?: { message?: string } }) => {
         this.errorMessage = err?.error?.message || 'Registration failed. Please try again later.';

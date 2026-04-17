@@ -4,5 +4,5 @@ export const environment = {
     production : false,
     appName : "Greyboard",
     version: "1.0.0:",
-    apiUrl: "http://localhost:5112"
+    apiUrl: "http://localhost:5112/api"
 }

@@ -1,23 +1,29 @@
-<div class="container d-flex justify-content-center align-items-center min-vh-100 bg-light">
-  <div class="card shadow-sm p-5 text-center" style="max-width: 480px; width: 100%;">
+<div class="d-flex justify-content-center align-items-center min-vh-100" style="background-color: #f0f2f0;">
+  <div class="card shadow-sm text-center" style="max-width: 420px; width: 100%; border-radius: 12px; padding: 2.5rem 2rem;">
 
     @if (isLoading) {
-      <span class="spinner-border text-dark mb-3" role="status" aria-label="Verifying..."></span>
-      <p class="text-muted">Verifying your email...</p>
+      <div class="mb-3">
+        <span class="spinner-border text-dark" role="status" aria-label="Verifying..."></span>
+      </div>
+      <p class="text-muted mb-0">Verifying your email...</p>
     }
 
     @if (!isLoading && isSuccess) {
-      <i class="fa-regular fa-circle-check text-success mb-3" style="font-size: 3rem;"></i>
-      <h2 class="fw-bold mb-2">Email Confirmed</h2>
-      <p class="text-muted">{{ message }}</p>
-      <p class="text-muted small">Redirecting you to login...</p>
+      <div class="mb-3">
+        <i class="fa-regular fa-circle-check" style="font-size: 2.5rem; color: #3a8a5c;"></i>
+      </div>
+      <h4 class="fw-bold mb-2">Email Confirmed</h4>
+      <p class="text-muted mb-1" style="font-size: 0.9rem;">{{ message }}</p>
+      <p class="text-muted mb-0" style="font-size: 0.85rem;">Redirecting you to login in {{ countdown }}s...</p>
     }
 
     @if (!isLoading && !isSuccess) {
-      <i class="fa-regular fa-circle-xmark text-danger mb-3" style="font-size: 3rem;"></i>
-      <h2 class="fw-bold mb-2">Confirmation Failed</h2>
-      <p class="text-muted">{{ message }}</p>
-      <a routerLink="/login" class="btn btn-dark mt-3">Go to Login</a>
+      <div class="mb-3">
+        <i class="fa-regular fa-circle-xmark" style="font-size: 2.5rem; color: #dc3545;"></i>
+      </div>
+      <h4 class="fw-bold mb-2">Confirmation Failed</h4>
+      <p class="text-muted mb-3" style="font-size: 0.9rem;">{{ message }}</p>
+      <a routerLink="/login" class="btn btn-dark btn-sm px-4">Go to Login</a>
     }
 
   </div>

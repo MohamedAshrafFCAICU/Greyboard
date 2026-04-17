@@ -1,8 +1,26 @@
-<div class="container d-flex justify-content-center align-items-center min-vh-100 bg-light py-5">
-  <div class="card signup-card shadow-sm p-4">
+<div class="page-wrapper d-flex flex-column justify-content-center align-items-center min-vh-100 bg-light py-5">
 
-    <h2 class="text-center fw-bold mb-1">Create your account</h2>
-    <p class="text-center text-muted mb-4">Join Greyboard and start learning</p>
+  @if (registrationSuccess) {
+    <h2 class="fw-bold mb-1">Now you can close this page</h2>
+    <p class="text-muted mb-4">&nbsp;</p>
+  } @else {
+    <h2 class="fw-bold mb-1">Create your account</h2>
+    <p class="text-muted mb-4">Join Greyboard and start learning</p>
+  }
+
+  <div class="card signup-card shadow-sm p-4 w-100">
+
+    @if (registrationSuccess) {
+      <div class="text-center py-4">
+        <i class="fa-regular fa-envelope" style="font-size: 3rem; color: #3a8a5c;"></i>
+        <h4 class="fw-bold mt-3 mb-2">Check your email</h4>
+        <p class="text-muted mb-1">We sent a confirmation link to</p>
+        <p class="fw-semibold mb-3">{{ registrationEmail }}</p>
+        <p class="text-muted small">Click the link in the email to activate your account.</p>
+      </div>
+    }
+
+    @if (!registrationSuccess) {
 
     @if (errorMessage) {
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -89,13 +107,19 @@
           <label for="confirmPassword" class="form-label fw-semibold">
             Confirm Password <span class="text-danger">*</span>
           </label>
-          <input id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'" class="form-control"
-            formControlName="confirmPassword" [class.is-invalid]="f['confirmPassword'].touched &&
-              (!!f['confirmPassword'].errors?.['required'] || !!signupForm.errors?.['passwordMismatch'])">
-          <div class="invalid-feedback">
-            @if (f['confirmPassword'].errors?.['required']) { Please confirm your password }
-            @if (!f['confirmPassword'].errors?.['required'] && signupForm.errors?.['passwordMismatch']) {
-            Passwords do not match
+          <div class="input-group">
+            <input id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'" class="form-control"
+              formControlName="confirmPassword" [class.is-invalid]="f['confirmPassword'].touched &&
+                (!!f['confirmPassword'].errors?.['required'] || !!signupForm.errors?.['passwordMismatch'])">
+            <button type="button" class="input-group-text" (click)="toggleConfirmPassword()" (keydown.enter)="toggleConfirmPassword()"
+              aria-label="Toggle confirm password visibility">
+              <i [class]="showConfirmPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+            </button>
+            @if (f['confirmPassword'].touched && (f['confirmPassword'].errors?.['required'] || signupForm.errors?.['passwordMismatch'])) {
+            <div class="invalid-feedback d-block">
+              @if (f['confirmPassword'].errors?.['required']) { Please confirm your password }
+              @if (!f['confirmPassword'].errors?.['required'] && signupForm.errors?.['passwordMismatch']) { Passwords do not match }
+            </div>
             }
           </div>
         </div>
@@ -154,7 +178,7 @@
       <!-- Date of Birth -->
       <div class="mb-3">
         <label for="dateOfBirth" class="form-label fw-semibold">
-          Date of Birth (DD/MM/YYYY) <span class="text-danger">*</span>
+          Date of Birth (MM/DD/YYYY) <span class="text-danger">*</span>
         </label>
         <input id="dateOfBirth" type="date" class="form-control" formControlName="dateOfBirth"
           [class.is-invalid]="f['dateOfBirth'].invalid && f['dateOfBirth'].touched">
@@ -169,72 +193,72 @@
         <select id="country" class="form-select" formControlName="country"
           [class.is-invalid]="f['country'].invalid && f['country'].touched">
           <option value="">Select a country</option>
-          <option value="AF">Afghanistan</option>
-          <option value="AL">Albania</option>
-          <option value="DZ">Algeria</option>
-          <option value="AR">Argentina</option>
-          <option value="AU">Australia</option>
-          <option value="AT">Austria</option>
-          <option value="BE">Belgium</option>
-          <option value="BR">Brazil</option>
-          <option value="CA">Canada</option>
-          <option value="CL">Chile</option>
-          <option value="CN">China</option>
-          <option value="CO">Colombia</option>
-          <option value="HR">Croatia</option>
-          <option value="CZ">Czech Republic</option>
-          <option value="DK">Denmark</option>
-          <option value="EG">Egypt</option>
-          <option value="FI">Finland</option>
-          <option value="FR">France</option>
-          <option value="DE">Germany</option>
-          <option value="GR">Greece</option>
-          <option value="HU">Hungary</option>
-          <option value="IN">India</option>
-          <option value="ID">Indonesia</option>
-          <option value="IE">Ireland</option>
-          <option value="IL">Israel</option>
-          <option value="IT">Italy</option>
-          <option value="JP">Japan</option>
-          <option value="JO">Jordan</option>
-          <option value="KW">Kuwait</option>
-          <option value="LB">Lebanon</option>
-          <option value="LY">Libya</option>
-          <option value="MY">Malaysia</option>
-          <option value="MX">Mexico</option>
-          <option value="MA">Morocco</option>
-          <option value="NL">Netherlands</option>
-          <option value="NZ">New Zealand</option>
-          <option value="NG">Nigeria</option>
-          <option value="NO">Norway</option>
-          <option value="OM">Oman</option>
-          <option value="PK">Pakistan</option>
-          <option value="PS">Palestine</option>
-          <option value="PH">Philippines</option>
-          <option value="PL">Poland</option>
-          <option value="PT">Portugal</option>
-          <option value="QA">Qatar</option>
-          <option value="RO">Romania</option>
-          <option value="RU">Russia</option>
-          <option value="SA">Saudi Arabia</option>
-          <option value="RS">Serbia</option>
-          <option value="SG">Singapore</option>
-          <option value="ZA">South Africa</option>
-          <option value="KR">South Korea</option>
-          <option value="ES">Spain</option>
-          <option value="SD">Sudan</option>
-          <option value="SE">Sweden</option>
-          <option value="CH">Switzerland</option>
-          <option value="SY">Syria</option>
-          <option value="TW">Taiwan</option>
-          <option value="TH">Thailand</option>
-          <option value="TN">Tunisia</option>
-          <option value="TR">Turkey</option>
-          <option value="UA">Ukraine</option>
-          <option value="AE">United Arab Emirates</option>
-          <option value="GB">United Kingdom</option>
-          <option value="US">United States</option>
-          <option value="YE">Yemen</option>
+          <option value="Afghanistan">Afghanistan</option>
+          <option value="Albania">Albania</option>
+          <option value="Algeria">Algeria</option>
+          <option value="Argentina">Argentina</option>
+          <option value="Australia">Australia</option>
+          <option value="Austria">Austria</option>
+          <option value="Belgium">Belgium</option>
+          <option value="Brazil">Brazil</option>
+          <option value="Canada">Canada</option>
+          <option value="Chile">Chile</option>
+          <option value="China">China</option>
+          <option value="Colombia">Colombia</option>
+          <option value="Croatia">Croatia</option>
+          <option value="Czech Republic">Czech Republic</option>
+          <option value="Denmark">Denmark</option>
+          <option value="Egypt">Egypt</option>
+          <option value="Finland">Finland</option>
+          <option value="France">France</option>
+          <option value="Germany">Germany</option>
+          <option value="Greece">Greece</option>
+          <option value="Hungary">Hungary</option>
+          <option value="India">India</option>
+          <option value="Indonesia">Indonesia</option>
+          <option value="Ireland">Ireland</option>
+          <option value="Israel">Israel</option>
+          <option value="Italy">Italy</option>
+          <option value="Japan">Japan</option>
+          <option value="Jordan">Jordan</option>
+          <option value="Kuwait">Kuwait</option>
+          <option value="Lebanon">Lebanon</option>
+          <option value="Libya">Libya</option>
+          <option value="Malaysia">Malaysia</option>
+          <option value="Mexico">Mexico</option>
+          <option value="Morocco">Morocco</option>
+          <option value="Netherlands">Netherlands</option>
+          <option value="New Zealand">New Zealand</option>
+          <option value="Nigeria">Nigeria</option>
+          <option value="Norway">Norway</option>
+          <option value="Oman">Oman</option>
+          <option value="Pakistan">Pakistan</option>
+          <option value="Palestine">Palestine</option>
+          <option value="Philippines">Philippines</option>
+          <option value="Poland">Poland</option>
+          <option value="Portugal">Portugal</option>
+          <option value="Qatar">Qatar</option>
+          <option value="Romania">Romania</option>
+          <option value="Russia">Russia</option>
+          <option value="Saudi Arabia">Saudi Arabia</option>
+          <option value="Serbia">Serbia</option>
+          <option value="Singapore">Singapore</option>
+          <option value="South Africa">South Africa</option>
+          <option value="South Korea">South Korea</option>
+          <option value="Spain">Spain</option>
+          <option value="Sudan">Sudan</option>
+          <option value="Sweden">Sweden</option>
+          <option value="Switzerland">Switzerland</option>
+          <option value="Syria">Syria</option>
+          <option value="Taiwan">Taiwan</option>
+          <option value="Thailand">Thailand</option>
+          <option value="Tunisia">Tunisia</option>
+          <option value="Turkey">Turkey</option>
+          <option value="Ukraine">Ukraine</option>
+          <option value="United Arab Emirates">United Arab Emirates</option>
+          <option value="United Kingdom">United Kingdom</option>
+          <option value="United States">United States</option>
+          <option value="Yemen">Yemen</option>
         </select>
         <div class="invalid-feedback">Country is required</div>
       </div>
@@ -274,5 +298,6 @@
       </p>
 
     </form>
+    } <!-- end @if (!registrationSuccess) -->
   </div>
 </div>
