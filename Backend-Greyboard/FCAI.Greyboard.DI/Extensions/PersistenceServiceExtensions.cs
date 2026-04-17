@@ -66,6 +66,9 @@ public static class PersistenceServiceExtensions
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders();
 
+        // Bind JwtSettings from configuration
+        services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
+
         // Register Unit of Work
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

@@ -13,6 +13,32 @@ public class UserSession : Entity<Guid>
 {
     protected UserSession() { }
 
+    public static UserSession Create(
+        Guid userId,
+        string refreshToken,
+        DateTime expiresAt,
+        string? ipAddress = null,
+        string? userAgent = null,
+        string? deviceOs = null,
+        string? deviceType = null,
+        string? browserName = null,
+        string? browserVersion = null)
+    {
+        return new UserSession
+        {
+            UserId = userId,
+            RefreshToken = refreshToken,
+            ExpiresAt = expiresAt,
+            IpAddress = ipAddress,
+            UserAgent = userAgent,
+            DeviceOs = deviceOs,
+            DeviceType = deviceType,
+            BrowserName = browserName,
+            BrowserVersion = browserVersion,
+            SessionStatus = Enums.SessionStatus.Active
+        };
+    }
+
     #region Relationship
 
     /// <summary>

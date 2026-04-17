@@ -1,17 +1,25 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Application.Abstractions.UserManagement.DTOs;
 using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
+using Greyboard.Domain.Entities.UserManagement;
+using Greyboard.Domain.Entities.UserManagement.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using FCAI.Greyboard.Application.Abstraction.UserManagement.DTOs;
 using Greyboard.Infrastructure.SharedKernel.Email;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using FCAI.Greyboard.Application.Abstraction.UserManagement.DTOs;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using UAParser;
 
 namespace Greyboard.Infrastructure.Persistence.Identity;
 
@@ -21,6 +29,7 @@ public class IdentityService : IIdentityService
     private readonly IEmailService _emailService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly EmailSettings _emailSettings;
+    private readonly JwtSettings _jwtSettings;
     private readonly ILogger<IdentityService> _logger;
 
     public IdentityService(
@@ -28,12 +37,14 @@ public class IdentityService : IIdentityService
         IEmailService emailService,
         IUnitOfWork unitOfWork,
         IOptions<EmailSettings> emailSettings,
+        IOptions<JwtSettings> jwtSettings,
         ILogger<IdentityService> logger)
     {
         _userManager = userManager;
         _emailService = emailService;
         _unitOfWork = unitOfWork;
         _emailSettings = emailSettings.Value;
+        _jwtSettings = jwtSettings.Value;
         _logger = logger;
     }
 
@@ -144,6 +155,233 @@ public class IdentityService : IIdentityService
             IsConfirmed = true,
             Message = "Email confirmed successfully. You can now log in."
         };
+    }
+
+    public async Task<LoginResponse> LoginAsync(LoginRequest request, string? ipAddress, string? userAgent, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Login attempt for username: {Username}", request.Username);
+
+        var user = await _userManager.FindByNameAsync(request.Username);
+        if (user is null)
+        {
+            _logger.LogWarning("Login failed - user not found: {Username}", request.Username);
+            throw UnauthorizedException.InvalidCredentials();
+        }
+
+        ValidateAccountState(user);
+
+        var isPasswordValid = await _userManager.CheckPasswordAsync(user, request.Password);
+        if (!isPasswordValid)
+        {
+            await _userManager.AccessFailedAsync(user);
+            _logger.LogWarning("Login failed - invalid password for user: {UserId}", user.Id);
+            throw UnauthorizedException.InvalidCredentials();
+        }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var primaryRole = roles.FirstOrDefault() ?? SystemConstants.Roles.User;
+
+        var accessToken = GenerateAccessToken(user, roles);
+        var refreshToken = GenerateRefreshToken();
+        var expiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays);
+
+        var session = CreateUserSession(user.Id, refreshToken, expiresAt, ipAddress, userAgent);
+
+        var sessionRepo = _unitOfWork.Repository<UserSession, Guid>();
+        await sessionRepo.AddAsync(session, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("User logged in successfully. UserId: {UserId}, SessionId: {SessionId}", user.Id, session.Id);
+
+        return new LoginResponse
+        {
+            AccessToken = accessToken,
+            RefreshToken = refreshToken,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpirationMinutes),
+            UserFullName = $"{user.FirstName} {user.LastName}",
+            Email = user.Email!,
+            Role = primaryRole
+        };
+    }
+
+    public async Task<LoginResponse> RefreshTokenAsync(string refreshToken, string? ipAddress, string? userAgent, CancellationToken cancellationToken = default)
+    {
+        var sessionRepo = _unitOfWork.Repository<UserSession, Guid>();
+
+        var session = await sessionRepo.GetFirstOrDefaultAsync(
+            s => s.RefreshToken == refreshToken && s.SessionStatus == SessionStatus.Active,
+            cancellationToken);
+
+        if (session is null)
+        {
+            _logger.LogWarning("Refresh token not found or session inactive");
+            throw UnauthorizedException.InvalidToken();
+        }
+
+        if (session.ExpiresAt <= DateTime.UtcNow)
+        {
+            session.SessionStatus = SessionStatus.Expired;
+            session.LogoutReason = LogoutReason.TokenExpired;
+            sessionRepo.Update(session);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            _logger.LogWarning("Refresh token expired for session: {SessionId}", session.Id);
+            throw UnauthorizedException.SessionExpired();
+        }
+
+        var user = await _userManager.FindByIdAsync(session.UserId.ToString());
+        if (user is null)
+        {
+            _logger.LogError("User {UserId} not found for session {SessionId}", session.UserId, session.Id);
+            throw new NotFoundException("User", session.UserId.ToString());
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var primaryRole = roles.FirstOrDefault() ?? SystemConstants.Roles.User;
+
+        var newAccessToken = GenerateAccessToken(user, roles);
+        var newRefreshToken = GenerateRefreshToken();
+
+        session.RefreshToken = newRefreshToken;
+        session.ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays);
+        UpdateSessionDeviceInfo(session, ipAddress, userAgent);
+        sessionRepo.Update(session);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Token refreshed for user: {UserId}, session: {SessionId}", user.Id, session.Id);
+
+        return new LoginResponse
+        {
+            AccessToken = newAccessToken,
+            RefreshToken = newRefreshToken,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpirationMinutes),
+            UserFullName = $"{user.FirstName} {user.LastName}",
+            Email = user.Email!,
+            Role = primaryRole
+        };
+    }
+
+    private void ValidateAccountState(ApplicationUser user)
+    {
+        if (!user.EmailConfirmed)
+        {
+            throw new BadRequestException("Email is not confirmed. Please confirm your email before logging in.");
+        }
+
+        if (user.LockoutEnabled && user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.UtcNow)
+        {
+            _logger.LogWarning("Login attempt for locked account: {UserId}", user.Id);
+            throw new UnauthorizedException("Account is locked. Please try again later.");
+        }
+    }
+
+    private string GenerateAccessToken(ApplicationUser user, IList<string> roles)
+    {
+        var claims = new List<Claim>
+        {
+            new(SystemConstants.ClaimTypes.UserId, user.Id.ToString()),
+            new(SystemConstants.ClaimTypes.UserName, user.UserName!),
+            new(SystemConstants.ClaimTypes.UserFullName, $"{user.FirstName} {user.LastName}"),
+            new(SystemConstants.ClaimTypes.Email, user.Email!),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64)
+        };
+
+        foreach (var role in roles)
+        {
+            claims.Add(new Claim(SystemConstants.ClaimTypes.Role, role));
+        }
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.SecretKey));
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var token = new JwtSecurityToken(
+            issuer: _jwtSettings.Issuer,
+            audience: _jwtSettings.Audience,
+            claims: claims,
+            expires: DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpirationMinutes),
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private static string GenerateRefreshToken()
+    {
+        var randomBytes = new byte[64];
+        using var rng = RandomNumberGenerator.Create();
+        rng.GetBytes(randomBytes);
+        return Convert.ToBase64String(randomBytes);
+    }
+
+    private UserSession CreateUserSession(Guid userId, string refreshToken, DateTime expiresAt, string? ipAddress, string? userAgent)
+    {
+        string? deviceOs = null;
+        string? deviceType = null;
+        string? browserName = null;
+        string? browserVersion = null;
+
+        if (!string.IsNullOrWhiteSpace(userAgent))
+        {
+            try
+            {
+                var parser = Parser.GetDefault();
+                var clientInfo = parser.Parse(userAgent);
+
+                browserName = clientInfo.UA.Family;
+                browserVersion = $"{clientInfo.UA.Major}.{clientInfo.UA.Minor}";
+                deviceOs = $"{clientInfo.OS.Family} {clientInfo.OS.Major}".Trim();
+                deviceType = clientInfo.Device.Family;
+            }
+            catch
+            {
+            }
+        }
+
+        return UserSession.Create(
+            userId,
+            refreshToken,
+            expiresAt,
+            ipAddress,
+            userAgent,
+            deviceOs,
+            deviceType,
+            browserName,
+            browserVersion);
+    }
+
+    private static void ParseAndSetDeviceInfo(UserSession session, string? userAgent)
+    {
+        if (string.IsNullOrWhiteSpace(userAgent))
+            return;
+
+        try
+        {
+            var parser = Parser.GetDefault();
+            var clientInfo = parser.Parse(userAgent);
+
+            session.BrowserName = clientInfo.UA.Family;
+            session.BrowserVersion = $"{clientInfo.UA.Major}.{clientInfo.UA.Minor}";
+            session.DeviceOs = $"{clientInfo.OS.Family} {clientInfo.OS.Major}".Trim();
+            session.DeviceType = clientInfo.Device.Family;
+        }
+        catch
+        {
+            // swallow parsing failures — device info is best-effort
+        }
+    }
+
+    private static void UpdateSessionDeviceInfo(UserSession session, string? ipAddress, string? userAgent)
+    {
+        if (!string.IsNullOrWhiteSpace(ipAddress))
+            session.IpAddress = ipAddress;
+
+        if (!string.IsNullOrWhiteSpace(userAgent))
+        {
+            session.UserAgent = userAgent;
+            ParseAndSetDeviceInfo(session, userAgent);
+        }
     }
 
     private static ApplicationUser MapToApplicationUser(RegisterUserRequest request)
