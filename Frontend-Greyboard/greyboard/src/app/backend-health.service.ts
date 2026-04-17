@@ -13,6 +13,7 @@ export interface HealthResponse {
   providedIn: 'root'
 })
 export class BackendHealthService {
+  
   private readonly http = inject(HttpClient);
   private readonly apiUrl = 'http://localhost:5112/health';
 
