@@ -13,6 +13,7 @@ using Greyboard.Domain.Entities.UserManagement.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using FCAI.Greyboard.Application.Abstraction.UserManagement.DTOs;
+using FCAI.Greyboard.Application.Abstraction.UserManagement.Services;
 using Greyboard.Infrastructure.SharedKernel.Email;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
@@ -31,6 +32,7 @@ public class IdentityService : IIdentityService
     private readonly EmailSettings _emailSettings;
     private readonly JwtSettings _jwtSettings;
     private readonly ILogger<IdentityService> _logger;
+    private readonly IEnumerable<IExternalAuthValidator> _externalAuthValidators;
 
     public IdentityService(
         UserManager<ApplicationUser> userManager,
@@ -38,7 +40,8 @@ public class IdentityService : IIdentityService
         IUnitOfWork unitOfWork,
         IOptions<EmailSettings> emailSettings,
         IOptions<JwtSettings> jwtSettings,
-        ILogger<IdentityService> logger)
+        ILogger<IdentityService> logger,
+        IEnumerable<IExternalAuthValidator> externalAuthValidators)
     {
         _userManager = userManager;
         _emailService = emailService;
@@ -46,6 +49,7 @@ public class IdentityService : IIdentityService
         _emailSettings = emailSettings.Value;
         _jwtSettings = jwtSettings.Value;
         _logger = logger;
+        _externalAuthValidators = externalAuthValidators;
     }
 
     public async Task<RegisterUserResponse> RegisterUserAsync(RegisterUserRequest request, CancellationToken cancellationToken = default)
@@ -203,6 +207,77 @@ public class IdentityService : IIdentityService
             UserFullName = $"{user.FirstName} {user.LastName}",
             Email = user.Email!,
             Role = primaryRole
+        };
+    }
+
+    public async Task<ExternalLoginResponse> ExternalLoginAsync(ExternalLoginRequest request, string? ipAddress, string? userAgent, CancellationToken cancellationToken = default)
+    {
+        var validator = _externalAuthValidators.FirstOrDefault(v => v.Provider == request.Provider);
+        if (validator == null)
+            throw new InvalidOperationException($"External auth validator for provider '{request.Provider}' is not registered.");
+
+        var authResult = await validator.ValidateAsync(request.Token, cancellationToken);
+        if (!authResult.IsValid)
+        {
+            _logger.LogWarning("{Provider} SSO failed: {Error}", request.Provider, authResult.ErrorMessage);
+            throw new UnauthorizedException(authResult.ErrorMessage ?? $"Invalid {request.Provider} token.");
+        }
+
+        var isNewUser = false;
+        var user = await _userManager.FindByEmailAsync(authResult.Email);
+
+        if (user == null)
+        {
+            isNewUser = true;
+            user = new ApplicationUser
+            {
+                UserName = authResult.Email,
+                Email = authResult.Email,
+                FirstName = authResult.FirstName,
+                LastName = authResult.LastName,
+                EmailConfirmed = true,
+                CreatedOn = DateTime.UtcNow
+            };
+
+            var createResult = await _userManager.CreateAsync(user);
+            if (!createResult.Succeeded)
+            {
+                var errors = string.Join(", ", createResult.Errors.Select(e => e.Description));
+                _logger.LogError("Failed to create user from {Provider} SSO. Errors: {Errors}", request.Provider, errors);
+                throw new BadRequestException($"Failed to register user via {request.Provider} SSO.");
+            }
+
+            await AssignDefaultRoleAsync(user);
+        }
+        else
+        {
+            ValidateAccountState(user);
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var primaryRole = roles.FirstOrDefault() ?? SystemConstants.Roles.User;
+
+        var accessToken = GenerateAccessToken(user, roles);
+        var refreshToken = GenerateRefreshToken();
+        var expiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays);
+
+        var session = CreateUserSession(user.Id, refreshToken, expiresAt, ipAddress, userAgent);
+
+        var sessionRepo = _unitOfWork.Repository<UserSession, Guid>();
+        await sessionRepo.AddAsync(session, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("User logged in via {Provider} SSO successfully. UserId: {UserId}, SessionId: {SessionId}", request.Provider, user.Id, session.Id);
+
+        return new ExternalLoginResponse
+        {
+            AccessToken = accessToken,
+            RefreshToken = refreshToken,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpirationMinutes),
+            UserFullName = $"{user.FirstName} {user.LastName}",
+            Email = user.Email!,
+            Role = primaryRole,
+            IsNewUser = isNewUser
         };
     }
 

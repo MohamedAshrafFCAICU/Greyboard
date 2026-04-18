@@ -38,19 +38,16 @@ You MUST:
 
 #### 🏷️ Feature Name
 
-Login
+{{FEATURE_NAME}}
 
 #### 📖 Feature Description
 
-Basic login with username and password
+{{FEATURE_DESCRIPTION}}
 
 #### 🔄 Feature Flow (Step-by-step)
-you need to validate the username and password are correct 
-you create a token (token settings must be put in app setting section)  put the needed payload - claims like user role,...etc 
-you need to refresh the token
-make a user session and fill the full session properties 
 
-you return login success if everything goes right overwise return login failed and throw the appropriate exception 
+{{FEATURE_FLOW}}
+
 ---
 
 ### 📥 Input Definition
@@ -59,13 +56,16 @@ you return login success if everything goes right overwise return login failed a
 
 (For each input property specify:)
 
-you take username and password both are required 
+* Name
+* Type
+* Required / Optional
+* Validation Rules (FluentValidation will be used)
 
 ---
 
 ### 📤 Output Definition
 
-you return the state (success/failed) also the token of the user 
+{{FEATURE_OUTPUT}}
 
 ---
 
