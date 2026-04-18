@@ -338,6 +338,30 @@ public class IdentityService : IIdentityService
         };
     }
 
+    public async Task LogoutAsync(LogoutRequest request, CancellationToken cancellationToken = default)
+    {
+        var sessionRepo = _unitOfWork.Repository<UserSession, Guid>();
+        
+        var session = await sessionRepo.GetFirstOrDefaultAsync(
+            s => s.RefreshToken == request.RefreshToken && s.SessionStatus == SessionStatus.Active, 
+            cancellationToken);
+
+        if (session is null)
+        {
+            _logger.LogWarning("Logout attempted with invalid or already revoked refresh token.");
+            throw new BadRequestException("Invalid session.");
+        }
+
+        session.SessionStatus = SessionStatus.LoggedOut;
+        session.LogoutAt = DateTime.UtcNow;
+        session.LogoutReason = LogoutReason.UserInitiated;
+
+        sessionRepo.Update(session);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("User {UserId} logged out successfully. SessionId: {SessionId}", session.UserId, session.Id);
+    }
+
     private void ValidateAccountState(ApplicationUser user)
     {
         if (!user.EmailConfirmed)
