@@ -31,6 +31,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IAttachmentService, AttachmentService>();
         services.AddScoped<IFileUploadResolver, FileUploadResolver>();
         services.AddScoped<IExternalAuthValidator, MicrosoftAuthValidator>();
+        services.AddScoped<IExternalAuthValidator, GoogleAuthValidator>();
 
         // Add HttpContextAccessor
         services.AddHttpContextAccessor();
