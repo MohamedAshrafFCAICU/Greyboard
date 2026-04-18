@@ -40,3 +40,36 @@ export interface confirmEmailResponse {
         message: string;
     };
 }
+
+export interface AuthTokenData {
+    accessToken: string;
+    refreshToken: string;
+    expiresAt: string;
+    userFullName: string;
+    email: string;
+    role: string;
+}
+
+export interface loginRequest { 
+    username: string;
+    password: string;
+}
+
+export interface loginResponse { 
+    statusCode: number,
+    success: boolean,
+    message: string,
+    data: AuthTokenData,
+    timestamp: string
+}
+
+export interface refreshTokenRequest { 
+    refreshToken: string
+}
+
+export interface refreshTokenResponse { 
+    statusCode: number,
+    success: boolean,
+    message: string,
+    data: AuthTokenData
+}

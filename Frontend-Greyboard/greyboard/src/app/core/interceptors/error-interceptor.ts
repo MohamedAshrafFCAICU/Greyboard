@@ -21,31 +21,16 @@ export class ErrorInterceptor implements HttpInterceptor {
           // Server-side error
           // Handle specific status codes
           switch (error.status) {
-            case 401:
-              // Unauthorized - token expired or invalid
-              console.error('Unauthorized access - redirecting to login');
-              localStorage.removeItem('token');
-              localStorage.removeItem('user');
-              this.router.navigate(['/login']);
-              break;
-
             case 403:
-              // Forbidden
               console.error('Access forbidden');
               break;
-
             case 404:
-              // Not found
               console.error('Resource not found');
               break;
-
             case 500:
-              // Server error
               console.error('Internal server error');
               break;
-
             case 0:
-              // Network error
               console.error('Network error - server might be down');
               break;
           }
