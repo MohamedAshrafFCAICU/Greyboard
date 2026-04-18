@@ -14,4 +14,6 @@ public interface IIdentityService
     Task<LoginResponse> RefreshTokenAsync(string refreshToken, string? ipAddress, string? userAgent, CancellationToken cancellationToken = default);
 
     Task<ExternalLoginResponse> ExternalLoginAsync(ExternalLoginRequest request, string? ipAddress, string? userAgent, CancellationToken cancellationToken = default);
+
+    Task LogoutAsync(LogoutRequest request, CancellationToken cancellationToken = default);
 }

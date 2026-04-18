@@ -1,6 +1,7 @@
 using Greyboard.Application.Abstractions.SharedKernel.DTOs;
 using Greyboard.Application.Abstractions.UserManagement.DTOs;
 using Greyboard.Application.Abstractions.UserManagement.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Greyboard.Infrastructure.SharedKernel.Email;
@@ -107,5 +108,16 @@ public class AuthController : ControllerBase
 
         var result = await _identityService.RefreshTokenAsync(request.RefreshToken, ipAddress, userAgent, cancellationToken);
         return Ok(ApiResponse<LoginResponse>.SuccessResponse(result));
+    }
+
+    [HttpPost("logout")]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Logout([FromBody] LogoutRequest request, CancellationToken cancellationToken)
+    {
+        await _identityService.LogoutAsync(request, cancellationToken);
+        return Ok(ApiResponse<bool>.SuccessResponse(true, "Successfully logged out."));
     }
 }
