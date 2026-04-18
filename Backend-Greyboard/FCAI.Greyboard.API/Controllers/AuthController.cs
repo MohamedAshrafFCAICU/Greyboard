@@ -82,6 +82,20 @@ public class AuthController : ControllerBase
         return Ok(ApiResponse<LoginResponse>.SuccessResponse(result));
     }
 
+    [HttpPost("login/external")]
+    [ProducesResponseType(typeof(ApiResponse<ExternalLoginResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ExternalLogin([FromBody] ExternalLoginRequest request, CancellationToken cancellationToken)
+    {
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var userAgent = Request.Headers.UserAgent.ToString();
+
+        var result = await _identityService.ExternalLoginAsync(request, ipAddress, userAgent, cancellationToken);
+        return Ok(ApiResponse<ExternalLoginResponse>.SuccessResponse(result));
+    }
+
+
     [HttpPost("refresh-token")]
     [ProducesResponseType(typeof(ApiResponse<LoginResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
