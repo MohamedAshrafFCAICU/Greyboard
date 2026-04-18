@@ -1,1 +1,94 @@
-<p>login works!</p>
+<div class="page-wrapper d-flex flex-column justify-content-center align-items-center min-vh-100">
+
+  <h2 class="fw-bold mb-1">Greyboard</h2>
+  <p class="text-muted mb-4">Sign in to your account</p>
+
+  <div class="card login-card shadow-sm p-4 w-100">
+
+    @if (successMessage) {
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      {{ successMessage }}
+      <button type="button" class="btn-close" (click)="successMessage = ''" aria-label="Close"></button>
+    </div>
+    }
+
+    @if (errorMessage) {
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      {{ errorMessage }}
+      <button type="button" class="btn-close" (click)="errorMessage = ''" aria-label="Close"></button>
+    </div>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+      <!-- Username -->
+      <div class="mb-3">
+        <label for="username" class="form-label fw-semibold">Username</label>
+        <input id="username" type="text" class="form-control" formControlName="username" placeholder="johndoe"
+          [class.is-invalid]="f['username'].invalid && f['username'].touched">
+        <div class="invalid-feedback">Username is required</div>
+      </div>
+
+      <!-- Password -->
+      <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <label for="password" class="form-label fw-semibold mb-0">Password</label>
+          <a routerLink="/forgetpass" class="text-decoration-none small text-muted">Forgot password?</a>
+        </div>
+        <div class="input-group">
+          <input id="password" [type]="showPassword ? 'text' : 'password'" class="form-control"
+            formControlName="password" placeholder="Enter your password"
+            [class.is-invalid]="f['password'].invalid && f['password'].touched">
+          <button type="button" class="input-group-text eye-btn" (click)="togglePassword()"
+            aria-label="Toggle password visibility">
+            <i [class]="showPassword ? 'fa-regular fa-eye-slash text-muted' : 'fa-regular fa-eye text-muted'"></i>
+          </button>
+          @if (f['password'].invalid && f['password'].touched) {
+          <div class="invalid-feedback d-block">Password is required</div>
+          }
+        </div>
+      </div>
+
+      <!-- Remember me -->
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="rememberMe" formControlName="rememberMe">
+        <label class="form-check-label text-muted small" for="rememberMe">Remember me</label>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="btn btn-dark w-100 mb-3 fw-semibold" [disabled]="isLoading">
+        @if (!isLoading) {
+          Sign in
+        } @else {
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Signing in...
+        }
+      </button>
+
+      <!-- Divider -->
+      <div class="divider text-center mb-3">
+        <span>Or continue with</span>
+      </div>
+
+      <!-- Social buttons -->
+      <div class="row g-2 mb-3">
+        <div class="col">
+          <button type="button" class="btn btn-outline-secondary w-100 social-btn" disabled>
+            <i class="fa-brands fa-google me-2"></i>Google
+          </button>
+        </div>
+        <div class="col">
+          <button type="button" class="btn btn-outline-secondary w-100 social-btn" disabled>
+            <i class="fa-brands fa-microsoft me-2"></i>Microsoft
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center small text-muted mb-0">
+        Don't have an account?
+        <a routerLink="/signup" class="text-decoration-none fw-semibold text-dark">Sign up</a>
+      </p>
+
+    </form>
+  </div>
+</div>

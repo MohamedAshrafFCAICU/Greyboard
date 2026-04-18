@@ -1,0 +1,50 @@
+:host {
+  display: block;
+  background-color: #ffffff;
+}
+
+.page-wrapper {
+  background-color: #ffffff;
+}
+
+.login-card {
+  max-width: 460px;
+  border-radius: 12px;
+  border: 1px solid #e0e0e0;
+  background-color: #ffffff;
+}
+
+.eye-btn {
+  background-color: #ffffff;
+  border-left: none;
+}
+
+.divider {
+  position: relative;
+  color: #6c757d;
+  font-size: 0.8rem;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 35%;
+  height: 1px;
+  background: #dee2e6;
+}
+
+.divider::before { left: 0; }
+.divider::after  { right: 0; }
+
+.divider span {
+  background: #ffffff;
+  padding: 0 10px;
+}
+
+.social-btn {
+  border-color: #e0e0e0;
+  color: #333;
+  font-size: 0.875rem;
+}

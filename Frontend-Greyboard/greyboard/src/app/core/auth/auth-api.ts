@@ -2,7 +2,12 @@ import { inject,Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { confirmEmailRequest, confirmEmailResponse, registerRequest, registerResponse } from './auth.model';
+import {
+  confirmEmailRequest, confirmEmailResponse,
+  registerRequest, registerResponse,
+  loginRequest, loginResponse,
+  refreshTokenRequest, refreshTokenResponse
+} from './auth.model';
 
 @Injectable({
   providedIn: 'root',
@@ -19,5 +24,15 @@ export class AuthApi {
   confirmEmail(request: confirmEmailRequest): Observable<confirmEmailResponse> {
     return this.http.post<confirmEmailResponse>(`${this.apiUrl}/confirm-email`, request);
   }
+
+  login(loginRequest: loginRequest): Observable<loginResponse> {
+    return this.http.post<loginResponse>(`${this.apiUrl}/login`, loginRequest);
+  }
+
+  refreshToken(refreshTokenRequest: refreshTokenRequest): Observable<refreshTokenResponse> {
+    return this.http.post<refreshTokenResponse>(`${this.apiUrl}/refresh-token`, refreshTokenRequest);
+  }
+
+  
 
 }
