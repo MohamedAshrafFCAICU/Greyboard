@@ -73,3 +73,19 @@ export interface refreshTokenResponse {
     message: string,
     data: AuthTokenData
 }
+
+export enum ExternalProvider {
+    Microsoft = 1,
+    Google = 2
+}
+
+export interface externalLoginRequest {
+    provider: ExternalProvider;
+    token: string;
+}
+
+export interface externalLoginResponse {
+    statusCode: number;
+    message: string;
+    data: AuthTokenData & { isNewUser: boolean };
+}

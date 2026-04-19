@@ -3,7 +3,8 @@ import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angula
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/auth/auth-service';
-import { loginRequest } from '../../../core/auth/auth.model';
+import { SsoService } from '../../../core/auth/sso.service';
+import { loginRequest, ExternalProvider } from '../../../core/auth/auth.model';
 
 @Component({
   standalone: true,
@@ -15,11 +16,13 @@ import { loginRequest } from '../../../core/auth/auth.model';
 export class LoginComponent implements OnInit {
   loginForm: FormGroup;
   isLoading = false;
+  isSsoLoading: 'google' | 'microsoft' | null = null;
   errorMessage = '';
   showPassword = false;
   successMessage = '';
 
   private readonly authService = inject(AuthService);
+  private readonly ssoService = inject(SsoService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -66,12 +69,7 @@ export class LoginComponent implements OnInit {
       next: (res) => {
         this.isLoading = false;
         if (res.success) {
-          const role = res.data.role;
-          if (role === 'Admin') {
-            this.router.navigate(['/adminDashboard']);
-          } else {
-            this.router.navigate(['/dashboard']);
-          }
+          this.navigateByRole(res.data.role);
         } else {
           this.errorMessage = res.message || 'Login failed. Please try again.';
         }
@@ -81,5 +79,65 @@ export class LoginComponent implements OnInit {
         this.isLoading = false;
       }
     });
+  }
+
+  async loginWithGoogle(): Promise<void> {
+    this.errorMessage = '';
+    this.isSsoLoading = 'google';
+    const rememberMe = !!this.f['rememberMe'].value;
+    try {
+      const token = await this.ssoService.getGoogleToken();
+      this.authService.externalLogin(ExternalProvider.Google, token, rememberMe).subscribe({
+        next: (res) => {
+          this.isSsoLoading = null;
+          if (res.statusCode === 200) {
+            this.navigateByRole(res.data.role);
+          } else {
+            this.errorMessage = res.message || 'Google sign-in failed.';
+          }
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.errorMessage = err?.error?.message || 'Google sign-in failed.';
+          this.isSsoLoading = null;
+        }
+      });
+    } catch (err: any) {
+      this.errorMessage = err?.message || 'Google sign-in was cancelled.';
+      this.isSsoLoading = null;
+    }
+  }
+
+  async loginWithMicrosoft(): Promise<void> {
+    this.errorMessage = '';
+    this.isSsoLoading = 'microsoft';
+    const rememberMe = !!this.f['rememberMe'].value;
+    try {
+      const token = await this.ssoService.getMicrosoftToken();
+      this.authService.externalLogin(ExternalProvider.Microsoft, token, rememberMe).subscribe({
+        next: (res) => {
+          this.isSsoLoading = null;
+          if (res.statusCode === 200) {
+            this.navigateByRole(res.data.role);
+          } else {
+            this.errorMessage = res.message || 'Microsoft sign-in failed.';
+          }
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.errorMessage = err?.error?.message || 'Microsoft sign-in failed.';
+          this.isSsoLoading = null;
+        }
+      });
+    } catch (err: any) {
+      this.errorMessage = err?.message || 'Microsoft sign-in was cancelled.';
+      this.isSsoLoading = null;
+    }
+  }
+
+  private navigateByRole(role: string): void {
+    if (role === 'Admin') {
+      this.router.navigate(['/adminDashboard']);
+    } else {
+      this.router.navigate(['/dashboard']);
+    }
   }
 }
