@@ -7,7 +7,9 @@ import {
   registerRequest, registerResponse,
   loginResponse, loginRequest,
   refreshTokenRequest, refreshTokenResponse,
-  AuthTokenData
+  AuthTokenData,
+  externalLoginRequest, externalLoginResponse,
+  ExternalProvider
 } from './auth.model';
 import { tap } from 'rxjs/operators';
 
@@ -108,5 +110,25 @@ export class AuthService {
     this.router.navigate(['/auth/login']);
   }
 
+  public externalLogin(provider: ExternalProvider, token: string, rememberMe = false): Observable<externalLoginResponse> {
+    const request: externalLoginRequest = { provider, token };
+    return this.authApi.externalLogin(request).pipe(
+      tap(response => {
+        if (response.statusCode === 200) {
+          const tokenData: AuthTokenData = {
+            accessToken:  response.data.accessToken,
+            refreshToken: response.data.refreshToken,
+            expiresAt:    response.data.expiresAt,
+            userFullName: response.data.userFullName,
+            email:        response.data.email,
+            role:         response.data.role,
+          };
+          this.currentUserSubject.next(tokenData);
+          this.isAuthenticatedSubject.next(true);
+          this.storeSession(tokenData, rememberMe);
+        }
+      })
+    );
+  }
 
 }

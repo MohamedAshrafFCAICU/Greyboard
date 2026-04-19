@@ -73,13 +73,27 @@
       <!-- Social buttons -->
       <div class="row g-2 mb-3">
         <div class="col">
-          <button type="button" class="btn btn-outline-secondary w-100 social-btn" disabled>
-            <i class="fa-brands fa-google me-2"></i>Google
+          <button type="button" class="btn btn-outline-secondary w-100 social-btn"
+            (click)="loginWithGoogle()"
+            [disabled]="isSsoLoading !== null || isLoading">
+            @if (isSsoLoading === 'google') {
+              <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            } @else {
+              <i class="fa-brands fa-google me-2"></i>
+            }
+            Google
           </button>
         </div>
         <div class="col">
-          <button type="button" class="btn btn-outline-secondary w-100 social-btn" disabled>
-            <i class="fa-brands fa-microsoft me-2"></i>Microsoft
+          <button type="button" class="btn btn-outline-secondary w-100 social-btn"
+            (click)="loginWithMicrosoft()"
+            [disabled]="isSsoLoading !== null || isLoading">
+            @if (isSsoLoading === 'microsoft') {
+              <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            } @else {
+              <i class="fa-brands fa-microsoft me-2"></i>
+            }
+            Microsoft
           </button>
         </div>
       </div>

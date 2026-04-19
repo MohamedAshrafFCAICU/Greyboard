@@ -6,7 +6,8 @@ import {
   confirmEmailRequest, confirmEmailResponse,
   registerRequest, registerResponse,
   loginRequest, loginResponse,
-  refreshTokenRequest, refreshTokenResponse
+  refreshTokenRequest, refreshTokenResponse,
+  externalLoginRequest, externalLoginResponse
 } from './auth.model';
 
 @Injectable({
@@ -33,6 +34,8 @@ export class AuthApi {
     return this.http.post<refreshTokenResponse>(`${this.apiUrl}/refresh-token`, refreshTokenRequest);
   }
 
-  
+  externalLogin(request: externalLoginRequest): Observable<externalLoginResponse> {
+    return this.http.post<externalLoginResponse>(`${this.apiUrl}/login/external`, request);
+  }
 
 }
