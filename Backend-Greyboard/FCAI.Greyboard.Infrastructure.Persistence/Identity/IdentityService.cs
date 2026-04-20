@@ -28,6 +28,7 @@ public class IdentityService : IIdentityService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IEmailService _emailService;
+    private readonly IFileStorageService _fileStorageService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly EmailSettings _emailSettings;
     private readonly JwtSettings _jwtSettings;
@@ -37,6 +38,7 @@ public class IdentityService : IIdentityService
     public IdentityService(
         UserManager<ApplicationUser> userManager,
         IEmailService emailService,
+        IFileStorageService fileStorageService,
         IUnitOfWork unitOfWork,
         IOptions<EmailSettings> emailSettings,
         IOptions<JwtSettings> jwtSettings,
@@ -45,6 +47,7 @@ public class IdentityService : IIdentityService
     {
         _userManager = userManager;
         _emailService = emailService;
+        _fileStorageService = fileStorageService;
         _unitOfWork = unitOfWork;
         _emailSettings = emailSettings.Value;
         _jwtSettings = jwtSettings.Value;
@@ -80,8 +83,6 @@ public class IdentityService : IIdentityService
 
         await SendConfirmationEmailAsync(user, cancellationToken);
 
-       
-
         var response = new RegisterUserResponse
         {
             UserId = user.Id,
@@ -94,7 +95,6 @@ public class IdentityService : IIdentityService
         _logger.LogInformation("User registered successfully. UserId: {UserId}, Username: {Username}", response.UserId, response.Username);
 
         return response;
-
     }
 
     public async Task<ConfirmEmailResponse> ConfirmEmailAsync(ConfirmEmailRequest request, CancellationToken cancellationToken = default)
@@ -362,6 +362,255 @@ public class IdentityService : IIdentityService
         _logger.LogInformation("User {UserId} logged out successfully. SessionId: {SessionId}", session.UserId, session.Id);
     }
 
+    public async Task<UserProfileResponse> GetUserProfileAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Retrieving profile for user {UserId}", userId);
+
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+
+        if (user is null)
+        {
+            _logger.LogWarning("User profile not found for UserId: {UserId}", userId);
+            throw new NotFoundException("User", userId);
+        }
+
+        _logger.LogInformation("Profile retrieved successfully for user {UserId}", userId);
+
+        return MapToUserProfileResponse(user);
+    }
+
+    public async Task<UserProfileResponse> UpdateUserProfileAsync(Guid userId, UpdateUserProfileRequest request, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Updating profile for user {UserId}", userId);
+
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+
+        if (user is null)
+        {
+            _logger.LogWarning("User not found for profile update. UserId: {UserId}", userId);
+            throw new NotFoundException("User", userId);
+        }
+
+        await ValidatePhoneNumberUniqueness(request.PhoneNumber, user.Id, cancellationToken);
+
+        ApplyProfileUpdates(user, request);
+
+        var updateResult = await _userManager.UpdateAsync(user);
+
+        if (!updateResult.Succeeded)
+        {
+            var errors = string.Join(", ", updateResult.Errors.Select(e => e.Description));
+            _logger.LogError("Profile update failed for user {UserId}. Errors: {Errors}", userId, errors);
+            throw new BadRequestException($"Profile update failed: {errors}");
+        }
+
+        _logger.LogInformation("Profile updated successfully for user {UserId}", userId);
+
+        return MapToUserProfileResponse(user);
+    }
+
+    public async Task<ChangeEmailResponse> RequestEmailChangeAsync(Guid userId, ChangeEmailRequest request, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Processing email change request for user {UserId}", userId);
+
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            throw new NotFoundException("User", userId);
+
+        var newEmail = request.NewEmail.Trim().ToLowerInvariant();
+
+        if (string.Equals(user.Email, newEmail, StringComparison.OrdinalIgnoreCase))
+            throw new BadRequestException("The new email address is the same as your current email.");
+
+        var existingUser = await _userManager.FindByEmailAsync(newEmail);
+        if (existingUser is not null)
+            throw ConflictException.ForDuplicateEmail(newEmail);
+
+        var token = await _userManager.GenerateChangeEmailTokenAsync(user, newEmail);
+
+        var verificationToken = new EmailVerificationToken
+        {
+            UserId = user.Id.ToString(),
+            Token = token,
+            NewEmail = newEmail,
+            ExpiresAt = DateTime.UtcNow.AddHours(_emailSettings.ConfirmationTokenExpirationHours),
+            IsUsed = false
+        };
+
+        var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
+        await tokenRepo.AddAsync(verificationToken, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await SendEmailChangeVerificationAsync(user, newEmail, verificationToken.Id.ToString("N"), cancellationToken);
+
+        _logger.LogInformation("Email change verification sent to {NewEmail} for user {UserId}", newEmail, userId);
+
+        return new ChangeEmailResponse
+        {
+            Message = "A verification email has been sent to your new email address. Please check your inbox to confirm the change."
+        };
+    }
+
+    public async Task<ChangeEmailResponse> ConfirmEmailChangeAsync(Guid userId, ConfirmEmailChangeRequest request, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Processing email change confirmation for user {UserId}", userId);
+
+        if (!Guid.TryParse(request.Code, out var codeGuid))
+            throw new BadRequestException("Invalid confirmation code format.");
+
+        var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
+
+        var verificationToken = await tokenRepo.GetFirstOrDefaultAsync(
+            t => t.Id == codeGuid && !t.IsUsed && t.ExpiresAt > DateTime.UtcNow && t.NewEmail != null,
+            cancellationToken);
+
+        if (verificationToken is null)
+        {
+            _logger.LogWarning("Invalid or expired email change code attempted by user {UserId}: {Code}", userId, request.Code);
+            throw new BadRequestException("Invalid or expired confirmation code. Please request a new email change.");
+        }
+
+        if (verificationToken.UserId != userId.ToString())
+        {
+            _logger.LogWarning("User {UserId} attempted to use email change token belonging to user {TokenUserId}", userId, verificationToken.UserId);
+            throw new UnauthorizedException("This confirmation code does not belong to your account.");
+        }
+
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            throw new NotFoundException("User", userId);
+
+        var result = await _userManager.ChangeEmailAsync(user, verificationToken.NewEmail!, verificationToken.Token);
+
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            _logger.LogError("Email change failed for user {UserId}. Errors: {Errors}", userId, errors);
+            throw new BadRequestException("Email change failed. The confirmation code may have expired. Please request a new email change.");
+        }
+
+        verificationToken.IsUsed = true;
+        verificationToken.UsedAt = DateTime.UtcNow;
+        user.LastModifiedOn = DateTime.UtcNow;
+
+        await _userManager.UpdateAsync(user);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Email changed successfully for user {UserId} to {NewEmail}", userId, verificationToken.NewEmail);
+
+        return new ChangeEmailResponse
+        {
+            Message = "Your email address has been changed successfully."
+        };
+    }
+
+    public async Task<UserProfileResponse> UploadProfilePictureAsync(Guid userId, Stream fileStream, string fileName, string contentType, long fileSize, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Uploading profile picture for user {UserId}", userId);
+
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            throw new NotFoundException("User", userId);
+
+        ValidateProfilePicture(fileName, fileSize);
+
+        if (!string.IsNullOrEmpty(user.PictureUrl))
+        {
+            await _fileStorageService.DeleteFileAsync(user.PictureUrl, cancellationToken);
+        }
+
+        var storageResult = await _fileStorageService.SaveFileAsync(
+            fileStream,
+            fileName,
+            SystemConstants.FileStorage.ProfilePicturesContainer,
+            new FileStorageOptions
+            {
+                ContentType = contentType,
+                GenerateUniqueName = true,
+                SubFolder = userId.ToString()
+            },
+            cancellationToken);
+
+        if (!storageResult.Success)
+        {
+            _logger.LogError("Failed to save profile picture for user {UserId}: {Error}", userId, storageResult.ErrorMessage);
+            throw new BadRequestException($"Failed to upload profile picture: {storageResult.ErrorMessage}");
+        }
+
+        user.PictureUrl = storageResult.FilePath;
+        user.LastModifiedOn = DateTime.UtcNow;
+
+        await _userManager.UpdateAsync(user);
+
+        _logger.LogInformation("Profile picture uploaded successfully for user {UserId}", userId);
+
+        return MapToUserProfileResponse(user);
+    }
+
+    public async Task<UserProfileResponse> DeleteProfilePictureAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Deleting profile picture for user {UserId}", userId);
+
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            throw new NotFoundException("User", userId);
+
+        if (string.IsNullOrEmpty(user.PictureUrl))
+            throw new BadRequestException("No profile picture to delete.");
+
+        await _fileStorageService.DeleteFileAsync(user.PictureUrl, cancellationToken);
+
+        user.PictureUrl = null;
+        user.LastModifiedOn = DateTime.UtcNow;
+
+        await _userManager.UpdateAsync(user);
+
+        _logger.LogInformation("Profile picture deleted successfully for user {UserId}", userId);
+
+        return MapToUserProfileResponse(user);
+    }
+
+    public async Task<ChangePasswordResponse> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Processing password change for user {UserId}", userId);
+
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            throw new NotFoundException("User", userId);
+
+        if (!await _userManager.HasPasswordAsync(user))
+        {
+            _logger.LogWarning("User {UserId} attempted to change password but uses external login", userId);
+            throw new BadRequestException("Your account uses external login (Google/Microsoft). Password change is not available. Please manage your password through your external provider.");
+        }
+
+        var isCurrentPasswordValid = await _userManager.CheckPasswordAsync(user, request.CurrentPassword);
+        if (!isCurrentPasswordValid)
+        {
+            _logger.LogWarning("Invalid current password provided by user {UserId}", userId);
+            throw new BadRequestException("The current password is incorrect.");
+        }
+
+        var result = await _userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            _logger.LogError("Password change failed for user {UserId}. Errors: {Errors}", userId, errors);
+            throw new BadRequestException($"Password change failed: {errors}");
+        }
+
+        user.LastModifiedOn = DateTime.UtcNow;
+        await _userManager.UpdateAsync(user);
+
+        _logger.LogInformation("Password changed successfully for user {UserId}", userId);
+
+        return new ChangePasswordResponse
+        {
+            Message = "Your password has been changed successfully."
+        };
+    }
+
     private void ValidateAccountState(ApplicationUser user)
     {
         if (!user.EmailConfirmed)
@@ -467,7 +716,6 @@ public class IdentityService : IIdentityService
         }
         catch
         {
-            // swallow parsing failures — device info is best-effort
         }
     }
 
@@ -540,7 +788,6 @@ public class IdentityService : IIdentityService
     {
         try
         {
-           
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
 
             var verificationToken = new EmailVerificationToken
@@ -555,7 +802,7 @@ public class IdentityService : IIdentityService
             await tokenRepo.AddAsync(verificationToken, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            var shortCode = verificationToken.Id.ToString("N"); // 32 hex chars, no hyphens
+            var shortCode = verificationToken.Id.ToString("N");
             var confirmationLink = $"{_emailSettings.ClientBaseUrl}/confirm-email?code={shortCode}";
 
             var emailMessage = new TemplatedEmailMessage
@@ -580,6 +827,93 @@ public class IdentityService : IIdentityService
             _logger.LogError(ex,
                 "Failed to send confirmation email to {Email} for user {UserId}.",
                 user.Email, user.Id);
+        }
+    }
+
+    private static UserProfileResponse MapToUserProfileResponse(ApplicationUser user)
+    {
+        return new UserProfileResponse
+        {
+            UserId = user.Id,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Email = user.Email ?? string.Empty,
+            PhoneNumber = user.PhoneNumber,
+            Country = user.Country,
+            DateOfBirth = user.DateOfBirth,
+            Title = user.Title,
+            PictureUrl = user.PictureUrl
+        };
+    }
+
+    private async Task ValidatePhoneNumberUniqueness(string? phoneNumber, Guid currentUserId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(phoneNumber))
+            return;
+
+        var trimmedPhone = phoneNumber.Trim();
+
+        var existingUser = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.PhoneNumber == trimmedPhone && u.Id != currentUserId, cancellationToken);
+
+        if (existingUser is not null)
+        {
+            throw ConflictException.ForDuplicate("User", "phone number", trimmedPhone);
+        }
+    }
+
+    private static void ApplyProfileUpdates(ApplicationUser user, UpdateUserProfileRequest request)
+    {
+        user.FirstName = request.FirstName.Trim();
+        user.LastName = request.LastName.Trim();
+        user.PhoneNumber = request.PhoneNumber?.Trim();
+        user.Country = request.Country.Trim();
+        user.DateOfBirth = request.DateOfBirth;
+        user.Title = request.Title?.Trim();
+        user.LastModifiedOn = DateTime.UtcNow;
+    }
+
+    private async Task SendEmailChangeVerificationAsync(ApplicationUser user, string newEmail, string shortCode, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var confirmationLink = $"{_emailSettings.ClientBaseUrl}/confirm-email-change?code={shortCode}";
+
+            var emailMessage = new TemplatedEmailMessage
+            {
+                To = newEmail,
+                TemplateType = EmailTemplateType.EmailChange,
+                TemplateData = new Dictionary<string, object>
+                {
+                    ["UserName"] = $"{user.FirstName} {user.LastName}",
+                    ["ConfirmationLink"] = confirmationLink,
+                    ["NewEmail"] = newEmail
+                }
+            };
+
+            await _emailService.SendTemplatedEmailAsync(emailMessage, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to send email change verification to {NewEmail} for user {UserId}", newEmail, user.Id);
+        }
+    }
+
+    private static void ValidateProfilePicture(string fileName, long fileSize)
+    {
+        var allowedExtensions = SystemConstants.AllowedFileExtensions.Images;
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+
+        if (!allowedExtensions.Contains(extension))
+        {
+            throw new BadRequestException(
+                $"Invalid file type '{extension}'. Allowed types: {string.Join(", ", allowedExtensions)}");
+        }
+
+        if (fileSize > SystemConstants.FileStorage.MaxProfilePictureSizeBytes)
+        {
+            var maxSizeMb = SystemConstants.FileStorage.MaxProfilePictureSizeBytes / (1024 * 1024);
+            throw new BadRequestException($"File size exceeds the maximum allowed size of {maxSizeMb}MB.");
         }
     }
 }
