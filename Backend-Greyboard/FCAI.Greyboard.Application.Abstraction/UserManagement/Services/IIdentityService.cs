@@ -30,4 +30,8 @@ public interface IIdentityService
     Task<UserProfileResponse> DeleteProfilePictureAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<ChangePasswordResponse> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken cancellationToken = default);
+
+    Task<ForgotPasswordResponse> ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default);
+
+    Task<ForgotPasswordResponse> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
 }

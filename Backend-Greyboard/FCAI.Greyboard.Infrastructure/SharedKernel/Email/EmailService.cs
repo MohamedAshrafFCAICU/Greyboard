@@ -313,5 +313,5 @@ public class EmailSettings
     public string FromName { get; set; } = "Greyboard LMS";
     public string BrandingBaseUrl { get; set; } = string.Empty;
     public string ClientBaseUrl { get; set; } = string.Empty;
-    public int ConfirmationTokenExpirationHours { get; set; } = 24;
+    public int ConfirmationTokenExpirationHours { get; set; } = 1;
 }
