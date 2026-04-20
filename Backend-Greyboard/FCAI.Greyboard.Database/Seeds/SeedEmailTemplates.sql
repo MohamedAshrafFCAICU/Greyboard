@@ -136,3 +136,37 @@ BEGIN
     );
     SET IDENTITY_INSERT EmailTemplates OFF;
 END
+
+-- 5. Email Change (Id = 5)
+IF NOT EXISTS (SELECT 1 FROM EmailTemplates WHERE Id = 5)
+BEGIN
+    SET IDENTITY_INSERT EmailTemplates ON;
+    INSERT INTO EmailTemplates (Id, [Type], [Subject], HtmlBody, CreatedBy, CreatedOn, IsDeleted)
+    VALUES (
+        5,
+        5, -- EmailChange
+        N'Confirm your new email address',
+        N'<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff;">
+    <div style="text-align: center; padding: 20px; background-color: #1a1a2e;">
+        <img src="{{AppCoverUrl}}" alt="Greyboard LMS" style="max-width: 200px; height: auto;" />
+    </div>
+    <div style="padding: 30px;">
+        <h1 style="color: #1a1a2e; margin-bottom: 20px;">Confirm Email Change</h1>
+        <p style="color: #333; font-size: 16px; line-height: 1.6;">Hi {{UserName}},</p>
+        <p style="color: #333; font-size: 16px; line-height: 1.6;">We received a request to change your email address to <strong>{{NewEmail}}</strong>. Please click the button below to confirm this change.</p>
+        <div style="text-align: center; margin: 30px 0;">
+            <a href="{{ConfirmationLink}}" style="background-color: #3498db; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold;">Confirm New Email</a>
+        </div>
+        <p style="color: #888; font-size: 14px;">If you did not request this change, please ignore this email. Your current email address will remain unchanged.</p>
+        <p style="color: #888; font-size: 12px;">If the button does not work, copy and paste this link: {{ConfirmationLink}}</p>
+    </div>
+    <div style="text-align: center; padding: 20px; background-color: #f5f5f5; color: #888; font-size: 12px;">
+        <p>&copy; 2026 Greyboard LMS. All rights reserved.</p>
+    </div>
+</div>',
+        N'System',
+        '2026-01-01T00:00:00',
+        0
+    );
+    SET IDENTITY_INSERT EmailTemplates OFF;
+END

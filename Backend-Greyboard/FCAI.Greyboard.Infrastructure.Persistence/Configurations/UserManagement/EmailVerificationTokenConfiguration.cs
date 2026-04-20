@@ -1,4 +1,4 @@
-﻿using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,6 +19,9 @@ public class EmailVerificationTokenConfiguration : IEntityTypeConfiguration<Emai
         builder.Property(e => e.Token)
             .IsRequired()
             .HasMaxLength(2048); // ASP.NET Identity tokens can be very long
+
+        builder.Property(e => e.NewEmail)
+            .HasMaxLength(256);
 
         builder.Property(e => e.ExpiresAt)
             .IsRequired();
