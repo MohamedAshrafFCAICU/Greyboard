@@ -611,6 +611,101 @@ public class IdentityService : IIdentityService
         };
     }
 
+    public async Task<ForgotPasswordResponse> ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Processing forgot password request for email {Email}", request.Email);
+
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+
+        if (user is null)
+        {
+            _logger.LogWarning("Forgot password requested for non-existent email: {Email}", request.Email);
+            return new ForgotPasswordResponse
+            {
+                Message = "If an account with this email exists, a password reset link has been sent."
+            };
+        }
+
+        if (!await _userManager.HasPasswordAsync(user))
+        {
+            _logger.LogWarning("Forgot password requested for SSO account: {Email}", request.Email);
+            return new ForgotPasswordResponse
+            {
+                Message = "If an account with this email exists, a password reset link has been sent."
+            };
+        }
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+
+        var verificationToken = new EmailVerificationToken
+        {
+            UserId = user.Id.ToString(),
+            Token = token,
+            ExpiresAt = DateTime.UtcNow.AddHours(_emailSettings.ConfirmationTokenExpirationHours),
+            IsUsed = false
+        };
+
+        var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
+        await tokenRepo.AddAsync(verificationToken, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await SendPasswordResetEmailAsync(user, verificationToken.Id.ToString("N"), cancellationToken);
+
+        _logger.LogInformation("Password reset email sent to {Email} for user {UserId}", user.Email, user.Id);
+
+        return new ForgotPasswordResponse
+        {
+            Message = "If an account with this email exists, a password reset link has been sent."
+        };
+    }
+
+    public async Task<ForgotPasswordResponse> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Processing password reset");
+
+        if (!Guid.TryParse(request.Code, out var codeGuid))
+            throw new BadRequestException("Invalid reset code format.");
+
+        var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
+
+        var verificationToken = await tokenRepo.GetFirstOrDefaultAsync(
+            t => t.Id == codeGuid && !t.IsUsed && t.ExpiresAt > DateTime.UtcNow,
+            cancellationToken);
+
+        if (verificationToken is null)
+        {
+            _logger.LogWarning("Invalid or expired password reset code: {Code}", request.Code);
+            throw new BadRequestException("Invalid or expired reset code. Please request a new password reset.");
+        }
+
+        var user = await _userManager.FindByIdAsync(verificationToken.UserId);
+        if (user is null)
+            throw new NotFoundException("User", verificationToken.UserId);
+
+        var result = await _userManager.ResetPasswordAsync(user, verificationToken.Token, request.NewPassword);
+
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            _logger.LogError("Password reset failed for user {UserId}. Errors: {Errors}", user.Id, errors);
+            throw new BadRequestException($"Password reset failed: {errors}");
+        }
+
+        verificationToken.IsUsed = true;
+        verificationToken.UsedAt = DateTime.UtcNow;
+        user.LastModifiedOn = DateTime.UtcNow;
+
+        await _userManager.UpdateAsync(user);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Password reset successfully for user {UserId}", user.Id);
+
+        return new ForgotPasswordResponse
+        {
+            Message = "Your password has been reset successfully. You can now sign in with your new password."
+        };
+    }
+
     private void ValidateAccountState(ApplicationUser user)
     {
         if (!user.EmailConfirmed)
@@ -914,6 +1009,31 @@ public class IdentityService : IIdentityService
         {
             var maxSizeMb = SystemConstants.FileStorage.MaxProfilePictureSizeBytes / (1024 * 1024);
             throw new BadRequestException($"File size exceeds the maximum allowed size of {maxSizeMb}MB.");
+        }
+    }
+
+    private async Task SendPasswordResetEmailAsync(ApplicationUser user, string shortCode, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var resetLink = $"{_emailSettings.ClientBaseUrl}/reset-password?code={shortCode}";
+
+            var emailMessage = new TemplatedEmailMessage
+            {
+                To = user.Email!,
+                TemplateType = EmailTemplateType.PasswordReset,
+                TemplateData = new Dictionary<string, object>
+                {
+                    ["UserName"] = $"{user.FirstName} {user.LastName}",
+                    ["ResetLink"] = resetLink
+                }
+            };
+
+            await _emailService.SendTemplatedEmailAsync(emailMessage, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to send password reset email to {Email} for user {UserId}", user.Email, user.Id);
         }
     }
 }

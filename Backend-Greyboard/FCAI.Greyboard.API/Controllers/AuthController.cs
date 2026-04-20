@@ -120,4 +120,23 @@ public class AuthController : ControllerBase
         await _identityService.LogoutAsync(request, cancellationToken);
         return Ok(ApiResponse<bool>.SuccessResponse(true, "Successfully logged out."));
     }
+
+    [HttpPost("forgot-password")]
+    [ProducesResponseType(typeof(ApiResponse<ForgotPasswordResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _identityService.ForgotPasswordAsync(request, cancellationToken);
+        return Ok(ApiResponse<ForgotPasswordResponse>.SuccessResponse(result));
+    }
+
+    [HttpPost("reset-password")]
+    [ProducesResponseType(typeof(ApiResponse<ForgotPasswordResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _identityService.ResetPasswordAsync(request, cancellationToken);
+        return Ok(ApiResponse<ForgotPasswordResponse>.SuccessResponse(result));
+    }
 }
