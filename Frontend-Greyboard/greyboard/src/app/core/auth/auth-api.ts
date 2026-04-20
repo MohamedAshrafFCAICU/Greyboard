@@ -8,7 +8,9 @@ import {
   loginRequest, loginResponse,
   refreshTokenRequest, refreshTokenResponse,
   externalLoginRequest, externalLoginResponse,
-  logoutRequest,logoutResponse
+  logoutRequest, logoutResponse,
+  forgotPasswordRequest, forgotPasswordResponse,
+  resetPasswordRequest, resetPasswordResponse
 } from './auth.model';
 
 @Injectable({
@@ -41,6 +43,14 @@ export class AuthApi {
 
   logout(request: logoutRequest): Observable<logoutResponse> {
     return this.http.post<logoutResponse>(`${this.apiUrl}/logout`, request);
+  }
+
+  forgotPassword(request: forgotPasswordRequest): Observable<forgotPasswordResponse> { 
+    return this.http.post<forgotPasswordResponse>(`${this.apiUrl}/forgot-password`, request);
+  }
+
+  resetPassword(request: resetPasswordRequest): Observable<resetPasswordResponse> {
+    return this.http.post<resetPasswordResponse>(`${this.apiUrl}/reset-password`, request);
   }
 
 }

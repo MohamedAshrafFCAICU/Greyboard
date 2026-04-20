@@ -2,11 +2,9 @@
   "ExpandedNodes": [
     "",
     "\\Backend-Greyboard",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Database\\Seeds",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence\\Identity"
   ],
-  "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence\\Identity\\ApplicationUser.cs",
   "PreviewInSolutionExplorer": false
 }

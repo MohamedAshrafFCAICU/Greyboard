@@ -99,3 +99,28 @@ export interface logoutResponse {
     message: string;
     data: boolean;
 }
+
+export interface forgotPasswordRequest {
+    email: string;
+}
+
+export interface forgotPasswordResponse {
+    statusCode: number;
+    sucess: boolean;
+    data: {
+        message: string;
+    };
+}
+
+export interface resetPasswordRequest { 
+    code: string;
+    newPassword: string;
+    confirmNewPassword: string;
+}
+
+export interface resetPasswordResponse { 
+    statusCode: number;
+    data: {
+        message: string;
+    };
+}

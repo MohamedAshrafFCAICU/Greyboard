@@ -10,7 +10,9 @@ import {
   AuthTokenData,
   externalLoginRequest, externalLoginResponse,
   ExternalProvider,
-  logoutRequest, logoutResponse
+  logoutRequest, logoutResponse,
+  forgotPasswordRequest, forgotPasswordResponse,
+  resetPasswordRequest, resetPasswordResponse
 } from './auth.model';
 import { tap } from 'rxjs/operators';
 
@@ -140,6 +142,14 @@ export class AuthService {
         }
       })
     );
+  }
+
+  public forgotPassword(request: forgotPasswordRequest): Observable<forgotPasswordResponse> {
+    return this.authApi.forgotPassword(request);
+  }
+
+  public resetPassword(request: resetPasswordRequest): Observable<resetPasswordResponse> {
+    return this.authApi.resetPassword(request);
   }
 
 }

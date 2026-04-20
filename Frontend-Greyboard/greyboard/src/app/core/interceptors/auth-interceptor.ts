@@ -8,7 +8,7 @@ import { AuthService } from '../auth/auth-service';
 let isRefreshing = false;
 const refreshSubject = new BehaviorSubject<string | null>(null);
 
-const PUBLIC_ROUTES = ['/auth/login', '/auth/register', '/auth/confirm-email', '/auth/refresh-token'];
+const PUBLIC_ROUTES = ['/auth/login', '/auth/register', '/auth/confirm-email', '/auth/refresh-token', '/auth/forgot-password', '/auth/reset-password'];
 
 function isPublicRoute(url: string): boolean {
   return PUBLIC_ROUTES.some(route => url.includes(route));
