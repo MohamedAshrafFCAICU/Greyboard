@@ -7,7 +7,8 @@ import {
   registerRequest, registerResponse,
   loginRequest, loginResponse,
   refreshTokenRequest, refreshTokenResponse,
-  externalLoginRequest, externalLoginResponse
+  externalLoginRequest, externalLoginResponse,
+  logoutRequest,logoutResponse
 } from './auth.model';
 
 @Injectable({
@@ -36,6 +37,10 @@ export class AuthApi {
 
   externalLogin(request: externalLoginRequest): Observable<externalLoginResponse> {
     return this.http.post<externalLoginResponse>(`${this.apiUrl}/login/external`, request);
+  }
+
+  logout(request: logoutRequest): Observable<logoutResponse> {
+    return this.http.post<logoutResponse>(`${this.apiUrl}/logout`, request);
   }
 
 }

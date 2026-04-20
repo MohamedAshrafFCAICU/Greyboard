@@ -8,10 +8,10 @@ export const noAuthGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   return authService.isAuthenticated.pipe(
-    take(1), // take the latest value and complete
+    take(1),
     map(isAuthenticated => {
-      if (isAuthenticated && (state.url === '/auth/login' || state.url === '/auth/signup' || state.url === '/auth/forgetpass')) {
-        router.navigate(['/dashboard']); // redirect to dashboard if authenticated and trying to access login/signup/forgot password
+      if (isAuthenticated) {
+        router.navigate(['/profile']);
         return false;
       }
       return true;
