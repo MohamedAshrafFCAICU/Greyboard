@@ -63,7 +63,7 @@ export class LoginComponent implements OnInit {
       password: this.f['password'].value,
     };
 
-    const rememberMe = !!this.f['rememberMe'].value;
+    const rememberMe: boolean = this.loginForm.get('rememberMe')?.value === true;
 
     this.authService.login(payload, rememberMe).subscribe({
       next: (res) => {
@@ -84,7 +84,7 @@ export class LoginComponent implements OnInit {
   async loginWithGoogle(): Promise<void> {
     this.errorMessage = '';
     this.isSsoLoading = 'google';
-    const rememberMe = !!this.f['rememberMe'].value;
+    const rememberMe: boolean = this.loginForm.get('rememberMe')?.value === true;
     try {
       const token = await this.ssoService.getGoogleToken();
       this.authService.externalLogin(ExternalProvider.Google, token, rememberMe).subscribe({
@@ -110,7 +110,7 @@ export class LoginComponent implements OnInit {
   async loginWithMicrosoft(): Promise<void> {
     this.errorMessage = '';
     this.isSsoLoading = 'microsoft';
-    const rememberMe = !!this.f['rememberMe'].value;
+    const rememberMe: boolean = this.loginForm.get('rememberMe')?.value === true;
     try {
       const token = await this.ssoService.getMicrosoftToken();
       this.authService.externalLogin(ExternalProvider.Microsoft, token, rememberMe).subscribe({
@@ -137,7 +137,7 @@ export class LoginComponent implements OnInit {
     if (role === 'Admin') {
       this.router.navigate(['/adminDashboard']);
     } else {
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/profile']);
     }
   }
 }

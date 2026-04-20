@@ -89,3 +89,13 @@ export interface externalLoginResponse {
     message: string;
     data: AuthTokenData & { isNewUser: boolean };
 }
+
+export interface logoutRequest {
+    refreshToken: string;
+}
+
+export interface logoutResponse { 
+    status: number;
+    message: string;
+    data: boolean;
+}

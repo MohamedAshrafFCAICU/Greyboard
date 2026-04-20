@@ -11,7 +11,7 @@ export const authGuard: CanActivateFn = () => {
     take(1), // take the latest value and complete
     map(isAuthenticated => {
       if (!isAuthenticated) {
-        router.navigate(['/auth/login']); // redirect to login if not authenticated
+        router.navigate(['/login']);
         return false;
       }
       return true;

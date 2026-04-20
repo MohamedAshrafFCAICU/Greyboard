@@ -9,7 +9,8 @@ import {
   refreshTokenRequest, refreshTokenResponse,
   AuthTokenData,
   externalLoginRequest, externalLoginResponse,
-  ExternalProvider
+  ExternalProvider,
+  logoutRequest, logoutResponse
 } from './auth.model';
 import { tap } from 'rxjs/operators';
 
@@ -103,11 +104,21 @@ export class AuthService {
     );
   }
 
-  public logout(): void {
+  private clearSession(): void {
     this.currentUserSubject.next(null);
     this.isAuthenticatedSubject.next(false);
     this.SESSION_KEYS.forEach(key => { localStorage.removeItem(key); sessionStorage.removeItem(key); });
-    this.router.navigate(['/auth/login']);
+    this.router.navigate(['/login']);
+  }
+
+  public logout(request: logoutRequest): Observable<logoutResponse>{
+    return this.authApi.logout(request).pipe(
+      tap(response => {
+        if (response.data) {
+          this.clearSession();
+        }
+      })
+    );
   }
 
   public externalLogin(provider: ExternalProvider, token: string, rememberMe = false): Observable<externalLoginResponse> {
