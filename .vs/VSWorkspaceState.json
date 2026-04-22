@@ -2,9 +2,11 @@
   "ExpandedNodes": [
     "",
     "\\Backend-Greyboard",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\SharedKernel",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\SharedKernel\\Constants",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\UserManagement\\Validators",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence\\Identity"
   ],
+  "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence",
   "PreviewInSolutionExplorer": false
 }

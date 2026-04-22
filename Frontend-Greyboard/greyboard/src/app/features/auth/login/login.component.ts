@@ -35,13 +35,21 @@ export class LoginComponent implements OnInit {
     });
   }
 
+  private returnUrl = '/profile';
+
   ngOnInit(): void {
+    this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/profile';
+
     const emailConfirmed = this.route.snapshot.queryParamMap.get('emailConfirmed');
     const registered = this.route.snapshot.queryParamMap.get('registered');
+    const info = this.route.snapshot.queryParamMap.get('info');
+
     if (emailConfirmed === 'true') {
       this.successMessage = 'Email confirmed successfully. You can now log in.';
     } else if (registered === 'true') {
       this.successMessage = 'Registration successful. Please check your email to confirm your account.';
+    } else if (info) {
+      this.successMessage = info;
     }
   }
 
@@ -102,7 +110,11 @@ export class LoginComponent implements OnInit {
         }
       });
     } catch (err: any) {
-      this.errorMessage = err?.message || 'Google sign-in was cancelled.';
+      // Don't show error if user simply cancelled
+      const msg: string = err?.message ?? '';
+      if (!msg.toLowerCase().includes('cancel') && !msg.toLowerCase().includes('dismiss') && !msg.toLowerCase().includes('closed')) {
+        this.errorMessage = msg || 'Google sign-in failed.';
+      }
       this.isSsoLoading = null;
     }
   }
@@ -128,12 +140,20 @@ export class LoginComponent implements OnInit {
         }
       });
     } catch (err: any) {
-      this.errorMessage = err?.message || 'Microsoft sign-in was cancelled.';
+      const msg: string = err?.message ?? '';
+      if (!msg.toLowerCase().includes('cancel') && !msg.toLowerCase().includes('dismiss') && !msg.toLowerCase().includes('closed') && !msg.toLowerCase().includes('user_cancelled')) {
+        this.errorMessage = msg || 'Microsoft sign-in failed.';
+      }
       this.isSsoLoading = null;
     }
   }
 
   private navigateByRole(role: string): void {
+    // If there's a returnUrl (e.g. from confirm-email-change), use it
+    if (this.returnUrl && this.returnUrl !== '/profile') {
+      this.router.navigateByUrl(this.returnUrl);
+      return;
+    }
     if (role === 'Admin') {
       this.router.navigate(['/adminDashboard']);
     } else {

@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { AuthApi } from './auth-api';
 import {
@@ -14,7 +14,7 @@ import {
   forgotPasswordRequest, forgotPasswordResponse,
   resetPasswordRequest, resetPasswordResponse
 } from './auth.model';
-import { tap } from 'rxjs/operators';
+import { tap, catchError } from 'rxjs/operators';
 
 @Injectable({
   providedIn: 'root',
@@ -115,10 +115,10 @@ export class AuthService {
 
   public logout(request: logoutRequest): Observable<logoutResponse>{
     return this.authApi.logout(request).pipe(
-      tap(response => {
-        if (response.data) {
-          this.clearSession();
-        }
+      tap(() => this.clearSession()),
+      catchError(() => {
+        this.clearSession();
+        return throwError(() => new Error('Logout failed'));
       })
     );
   }

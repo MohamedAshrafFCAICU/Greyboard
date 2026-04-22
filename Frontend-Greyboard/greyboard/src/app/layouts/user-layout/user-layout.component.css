@@ -6,7 +6,7 @@
     overflow-x: hidden;
 }
 
-/* Sidebar */
+/* Sidebar — fixed, always on top of content */
 #sidebar-wrapper {
     width: 200px;
     min-width: 200px;
@@ -18,27 +18,35 @@
     border-right: 1px solid #e8eaed;
     display: flex;
     flex-direction: column;
-    z-index: 100;
+    z-index: 200;
     transition: transform 0.25s ease-out;
     overflow: hidden;
 }
 
+/* Toggled = sidebar hidden (slides off-screen) */
 #wrapper.toggled #sidebar-wrapper {
     transform: translateX(-200px);
 }
 
-/* Page content wrapper */
+/* Sidebar spacer — in flex flow, matches sidebar width so content never overflows */
+#sidebar-spacer {
+    width: 200px;
+    min-width: 200px;
+    flex-shrink: 0;
+    transition: width 0.25s ease-out, min-width 0.25s ease-out;
+}
+
+#wrapper.toggled #sidebar-spacer {
+    width: 0;
+    min-width: 0;
+}
+
+/* Page content — takes remaining space */
 #page-content-wrapper {
     flex: 1;
-    margin-left: 200px;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    transition: margin-left 0.25s ease-out;
-}
-
-#wrapper.toggled #page-content-wrapper {
-    margin-left: 0;
 }
 
 /* Brand */
@@ -198,6 +206,11 @@
     letter-spacing: 0.03em;
 }
 
+.avatar-img {
+    object-fit: cover;
+    background-color: transparent;
+}
+
 .user-meta {
     display: flex;
     flex-direction: column;
@@ -240,5 +253,5 @@
 @media (max-width: 768px) {
     #sidebar-wrapper { transform: translateX(-200px); }
     #wrapper.toggled #sidebar-wrapper { transform: translateX(0); }
-    #page-content-wrapper { margin-left: 0; }
+    #sidebar-spacer { width: 0; min-width: 0; }
 }

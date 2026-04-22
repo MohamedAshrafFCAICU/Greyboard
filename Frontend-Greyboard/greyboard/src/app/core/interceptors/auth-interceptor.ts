@@ -3,12 +3,22 @@ import { HttpInterceptorFn, HttpErrorResponse, HttpHandlerFn, HttpRequest, HttpE
 import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { catchError, filter, switchMap, take } from 'rxjs/operators';
 import { AuthService } from '../auth/auth-service';
+import { Router } from '@angular/router';
 
 // State shared across calls (module-level, not instance-level)
 let isRefreshing = false;
 const refreshSubject = new BehaviorSubject<string | null>(null);
 
-const PUBLIC_ROUTES = ['/auth/login', '/auth/register', '/auth/confirm-email', '/auth/refresh-token', '/auth/forgot-password', '/auth/reset-password'];
+const PUBLIC_ROUTES = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/confirm-email',
+  '/auth/refresh-token',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/logout',
+  '/user/confirm-email-change',
+];
 
 function isPublicRoute(url: string): boolean {
   return PUBLIC_ROUTES.some(route => url.includes(route));
@@ -38,8 +48,12 @@ function handle401(
       }),
       catchError(err => {
         isRefreshing = false;
-        const rt = localStorage.getItem('refreshToken') ?? sessionStorage.getItem('refreshToken') ?? '';
-        authService.logout({ refreshToken: rt }).subscribe();
+        // Clear storage and redirect without calling logout API to avoid loop
+        ['accessToken', 'refreshToken', 'expiresAt', 'userFullName', 'email', 'role'].forEach(k => {
+          localStorage.removeItem(k);
+          sessionStorage.removeItem(k);
+        });
+        inject(Router).navigate(['/login']);
         return throwError(() => err);
       })
     );

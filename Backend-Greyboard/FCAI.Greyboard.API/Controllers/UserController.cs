@@ -62,10 +62,10 @@ public class UserController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<ChangeEmailResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [AllowAnonymous]
     public async Task<IActionResult> ConfirmEmailChange([FromBody] ConfirmEmailChangeRequest request, CancellationToken cancellationToken)
     {
-        var userId = GetAuthenticatedUserId();
-        var result = await _identityService.ConfirmEmailChangeAsync(userId, request, cancellationToken);
+        var result = await _identityService.ConfirmEmailChangeAsync(request, cancellationToken);
         return Ok(ApiResponse<ChangeEmailResponse>.SuccessResponse(result));
     }
 
