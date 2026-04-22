@@ -226,22 +226,25 @@ public class IdentityService : IIdentityService
         var isNewUser = false;
         var user = await _userManager.FindByEmailAsync(authResult.Email);
 
+
+        if(user != null && user.PasswordHash == null)
+            isNewUser = true;
+
+        
         if (user == null)
         {
             isNewUser = true;
             user = new ApplicationUser
             {
-                UserName = request.Username.Trim(),
-                Email = authResult.Email.Trim(),
+                UserName = authResult.Email,
+                Email = authResult.Email,
                 FirstName = authResult.FirstName,
                 LastName = authResult.LastName,
-                DateOfBirth = request.DateOfBirth,
-                Country = request.Country.Trim(),
                 EmailConfirmed = true,
                 CreatedOn = DateTime.UtcNow
             };
 
-            var createResult = await _userManager.CreateAsync(user, request.Password);
+            var createResult = await _userManager.CreateAsync(user);
             if (!createResult.Succeeded)
             {
                 var errors = string.Join(", ", createResult.Errors.Select(e => e.Description));
@@ -255,6 +258,8 @@ public class IdentityService : IIdentityService
         {
             ValidateAccountState(user);
         }
+
+        
 
         var roles = await _userManager.GetRolesAsync(user);
         var primaryRole = roles.FirstOrDefault() ?? SystemConstants.Roles.User;
