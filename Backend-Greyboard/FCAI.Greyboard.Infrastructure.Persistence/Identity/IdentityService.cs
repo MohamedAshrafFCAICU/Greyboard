@@ -231,15 +231,17 @@ public class IdentityService : IIdentityService
             isNewUser = true;
             user = new ApplicationUser
             {
-                UserName = authResult.Email,
-                Email = authResult.Email,
+                UserName = request.Username.Trim(),
+                Email = authResult.Email.Trim(),
                 FirstName = authResult.FirstName,
                 LastName = authResult.LastName,
+                DateOfBirth = request.DateOfBirth,
+                Country = request.Country.Trim(),
                 EmailConfirmed = true,
                 CreatedOn = DateTime.UtcNow
             };
 
-            var createResult = await _userManager.CreateAsync(user);
+            var createResult = await _userManager.CreateAsync(user, request.Password);
             if (!createResult.Succeeded)
             {
                 var errors = string.Join(", ", createResult.Errors.Select(e => e.Description));
