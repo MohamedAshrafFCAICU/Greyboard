@@ -713,6 +713,83 @@ public class IdentityService : IIdentityService
         };
     }
 
+    public async Task<LoginResponse> CompleteProfileAsync(Guid userId, CompleteProfileRequest request, CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Completing profile for user {UserId}", userId);
+
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            _logger.LogWarning("User not found for complete profile. UserId: {UserId}", userId);
+            throw new NotFoundException("User", userId);
+        }
+
+        if (user.UserName != request.Username)
+        {
+            var existingUserWithUsername = await _userManager.FindByNameAsync(request.Username);
+            if (existingUserWithUsername != null && existingUserWithUsername.Id != user.Id)
+            {
+                throw ConflictException.ForDuplicate("User", "username", request.Username);
+            }
+            
+            var setUserNameResult = await _userManager.SetUserNameAsync(user, request.Username);
+            if (!setUserNameResult.Succeeded)
+            {
+                var errors = string.Join(", ", setUserNameResult.Errors.Select(e => e.Description));
+                throw new BadRequestException($"Failed to update username: {errors}");
+            }
+        }
+
+        user.DateOfBirth = request.DateOfBirth;
+        user.Country = request.Country?.Trim() ?? string.Empty;
+        user.LastModifiedOn = DateTime.UtcNow;
+
+        var updateResult = await _userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            var errors = string.Join(", ", updateResult.Errors.Select(e => e.Description));
+            throw new BadRequestException($"Profile completion failed: {errors}");
+        }
+
+        var hasPassword = await _userManager.HasPasswordAsync(user);
+        if (!hasPassword && !string.IsNullOrWhiteSpace(request.Password))
+        {
+            var addPasswordResult = await _userManager.AddPasswordAsync(user, request.Password);
+            if (!addPasswordResult.Succeeded)
+            {
+                var errors = string.Join(", ", addPasswordResult.Errors.Select(e => e.Description));
+                throw new BadRequestException($"Failed to set password: {errors}");
+            }
+        }
+
+        var sessionRepo = _unitOfWork.Repository<UserSession, Guid>();
+        var activeSessions = await sessionRepo.GetAsync(
+            s => s.UserId == userId && s.SessionStatus == SessionStatus.Active, 
+            cancellationToken);
+
+        var activeSession = activeSessions.OrderByDescending(s => s.CreatedOn).FirstOrDefault();
+
+        if (activeSession is null)
+        {
+            throw new UnauthorizedException("No active session found. Please log in again.");
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        var primaryRole = roles.FirstOrDefault() ?? SystemConstants.Roles.User;
+
+        var accessToken = GenerateAccessToken(user, roles);
+
+        return new LoginResponse
+        {
+            AccessToken = accessToken,
+            RefreshToken = activeSession.RefreshToken,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpirationMinutes),
+            UserFullName = $"{user.FirstName} {user.LastName}",
+            Email = user.Email!,
+            Role = primaryRole
+        };
+    }
+
     private void ValidateAccountState(ApplicationUser user)
     {
         if (!user.EmailConfirmed)

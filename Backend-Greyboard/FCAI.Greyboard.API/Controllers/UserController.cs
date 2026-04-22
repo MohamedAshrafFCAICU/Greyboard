@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FCAI.Greyboard.Application.Abstraction.UserManagement.DTOs;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Application.Abstractions.SharedKernel.DTOs;
 using Greyboard.Application.Abstractions.UserManagement.DTOs;
@@ -44,6 +45,20 @@ public class UserController : ControllerBase
         var result = await _identityService.UpdateUserProfileAsync(userId, request, cancellationToken);
         return Ok(ApiResponse<UserProfileResponse>.SuccessResponse(result, "Profile updated successfully."));
     }
+
+    [HttpPost("complete-profile")]
+    [ProducesResponseType(typeof(ApiResponse<LoginResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CompleteProfile([FromBody] CompleteProfileRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _identityService.CompleteProfileAsync(userId, request, cancellationToken);
+        return Ok(ApiResponse<LoginResponse>.SuccessResponse(result, "Profile completed successfully"));
+    }
+
 
     [HttpPost("change-email")]
     [ProducesResponseType(typeof(ApiResponse<ChangeEmailResponse>), StatusCodes.Status200OK)]
