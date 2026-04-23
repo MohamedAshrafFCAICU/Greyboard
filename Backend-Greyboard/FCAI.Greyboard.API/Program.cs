@@ -43,6 +43,9 @@ try
 
     var app = builder.Build();
 
+    // Apply migrations and seed SQL scripts
+    await PersistenceServiceExtensions.ApplyMigrationsAndSeedDatabaseAsync(app.Services);
+
     // Seed default roles
     await PersistenceServiceExtensions.SeedRolesAsync(app.Services);
 

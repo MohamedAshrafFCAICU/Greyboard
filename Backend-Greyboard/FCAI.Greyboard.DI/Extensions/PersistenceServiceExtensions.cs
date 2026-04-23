@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using System.IO;
 
 namespace Greyboard.DI.Extensions;
 
@@ -90,6 +92,75 @@ public static class PersistenceServiceExtensions
             if (!await roleManager.RoleExistsAsync(role))
             {
                 await roleManager.CreateAsync(new IdentityRole<Guid> { Name = role });
+            }
+        }
+    }
+
+    public static async Task ApplyMigrationsAndSeedDatabaseAsync(IServiceProvider serviceProvider)
+    {
+        using var scope = serviceProvider.CreateScope();
+        var services = scope.ServiceProvider;
+
+        var context = services.GetRequiredService<ApplicationDbContext>();
+        var configuration = services.GetRequiredService<IConfiguration>();
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitialization");
+
+        var applyMigrations = configuration.GetValue<bool>("DatabaseInitialization:ApplyMigrations", true);
+        var applySeeds = configuration.GetValue<bool>("DatabaseInitialization:ApplySeeds", true);
+        var seedsPath = configuration.GetValue<string>("DatabaseInitialization:SeedsPath", "Seeds");
+
+        if (applyMigrations)
+        {
+            try
+            {
+                logger.LogInformation("Applying database migrations...");
+                await context.Database.MigrateAsync();
+                logger.LogInformation("Database migrations applied successfully.");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "An error occurred while applying the database migrations.");
+                throw;
+            }
+        }
+
+        if (applySeeds)
+        {
+            try
+            {
+                string targetSeedsPath;
+                if (Path.IsPathRooted(seedsPath))
+                {
+                    targetSeedsPath = seedsPath;
+                }
+                else
+                {
+                    // If not absolute, consider it relative to the current working directory (API root)
+                    targetSeedsPath = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), seedsPath));
+                }
+
+                if (Directory.Exists(targetSeedsPath))
+                {
+                    logger.LogInformation("Found Seeds directory at {SeedsPath}. Executing SQL seed scripts...", targetSeedsPath);
+                    var sqlFiles = Directory.GetFiles(targetSeedsPath, "*.sql");
+
+                    foreach (var file in sqlFiles)
+                    {
+                        logger.LogInformation("Executing seed script: {FileName}", Path.GetFileName(file));
+                        var sql = await File.ReadAllTextAsync(file);
+                        await context.Database.ExecuteSqlRawAsync(sql);
+                    }
+                    logger.LogInformation("Finished executing SQL seed scripts.");
+                }
+                else
+                {
+                    logger.LogWarning("Seeds directory not found at {SeedsPath}. Skipping SQL seeds execution.", targetSeedsPath);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "An error occurred while executing the database seed scripts.");
+                throw;
             }
         }
     }
