@@ -34,6 +34,7 @@
           @if (f['username'].errors?.['minlength']) { Username must be at least 3 characters. }
           @if (f['username'].errors?.['maxlength']) { Username must not exceed 30 characters. }
           @if (f['username'].errors?.['pattern']) { Username can only contain letters, numbers and underscores. }
+          @if (f['username'].errors?.['backend']) { {{ f['username'].errors?.['backend'] }} }
         </div>
       </div>
 
@@ -50,7 +51,8 @@
             <div class="invalid-feedback d-block">
               @if (f['password'].errors?.['required']) { Password is required. }
               @if (f['password'].errors?.['minlength']) { Password must be at least 8 characters. }
-              @if (f['password'].errors?.['pattern']) { Password must contain uppercase, lowercase, number and special character (@$!%*?&#). }
+              @if (f['password'].errors?.['pattern']) { Password must contain uppercase, lowercase, number and special character (&#64;$!%*?&#38;#). }
+              @if (f['password'].errors?.['backend']) { {{ f['password'].errors?.['backend'] }} }
             </div>
           }
         </div>
@@ -69,6 +71,7 @@
             <div class="invalid-feedback d-block">
               @if (f['confirmPassword'].errors?.['required']) { Please confirm your password. }
               @if (form.errors?.['mismatch']) { Passwords do not match. }
+              @if (f['confirmPassword'].errors?.['backend']) { {{ f['confirmPassword'].errors?.['backend'] }} }
             </div>
           }
         </div>
@@ -79,7 +82,14 @@
         <label class="form-label fw-semibold">Date of Birth <span class="text-danger">*</span></label>
         <input type="date" class="form-control" formControlName="dateOfBirth"
           [class.is-invalid]="f['dateOfBirth'].invalid && f['dateOfBirth'].touched" />
-        <div class="invalid-feedback">Date of birth is required.</div>
+        <div class="invalid-feedback">
+          @if (f['dateOfBirth'].errors?.['required']) { Date of birth is required. }
+          @if (f['dateOfBirth'].errors?.['invalidDate']) { Please enter a valid date. }
+          @if (f['dateOfBirth'].errors?.['futureDate']) { Date of birth cannot be in the future. }
+          @if (f['dateOfBirth'].errors?.['tooYoung']) { You must be at least 13 years old. }
+          @if (f['dateOfBirth'].errors?.['tooOld']) { Please enter a valid date of birth. }
+          @if (f['dateOfBirth'].errors?.['backend']) { {{ f['dateOfBirth'].errors?.['backend'] }} }
+        </div>
       </div>
 
       <!-- Country -->
@@ -137,6 +147,7 @@
         <div class="invalid-feedback">
           @if (f['country'].errors?.['required']) { Country is required. }
           @if (f['country'].errors?.['pattern']) { Please select a valid country. }
+          @if (f['country'].errors?.['backend']) { {{ f['country'].errors?.['backend'] }} }
         </div>
       </div>
 

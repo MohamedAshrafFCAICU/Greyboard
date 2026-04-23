@@ -1,6 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators, AbstractControl } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ProfileService } from '../services/profile-service.service';
 import { AuthService } from '../../../core/auth/auth-service';
@@ -9,6 +9,36 @@ function passwordsMatch(control: AbstractControl) {
   const p = control.get('password')?.value;
   const c = control.get('confirmPassword')?.value;
   return p === c ? null : { mismatch: true };
+}
+
+function dateOfBirthValidator(control: AbstractControl): ValidationErrors | null {
+  const value = control.value;
+  if (!value) return { required: true };
+  
+  const selectedDate = new Date(value);
+  const today = new Date();
+  const minDate = new Date();
+  minDate.setFullYear(today.getFullYear() - 120);
+  const maxDate = new Date();
+  maxDate.setFullYear(today.getFullYear() - 13);
+  
+  if (isNaN(selectedDate.getTime())) {
+    return { invalidDate: true };
+  }
+  
+  if (selectedDate > today) {
+    return { futureDate: true };
+  }
+  
+  if (selectedDate < minDate) {
+    return { tooOld: true };
+  }
+  
+  if (selectedDate > maxDate) {
+    return { tooYoung: true };
+  }
+  
+  return null;
 }
 
 @Component({
@@ -34,7 +64,7 @@ export class CompleteProfileComponent implements OnInit {
     username:        ['', [Validators.required, Validators.minLength(3), Validators.maxLength(30), Validators.pattern(/^[a-zA-Z0-9_]+$/)]],
     password:        ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/)]],
     confirmPassword: ['', Validators.required],
-    dateOfBirth:     ['', Validators.required],
+    dateOfBirth:     ['', [Validators.required, dateOfBirthValidator]],
     country:         ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]+$/)]],
   }, { validators: passwordsMatch });
 
@@ -95,6 +125,15 @@ export class CompleteProfileComponent implements OnInit {
               message: Array.isArray(msgs) ? (msgs as string[])[0] : String(msgs)
             }));
           }
+          
+          // Mark fields with backend errors as touched and set custom errors
+          this.fieldErrors.forEach(err => {
+            const control = this.form.get(err.field);
+            if (control) {
+              control.markAsTouched();
+              control.setErrors({ backend: err.message });
+            }
+          });
         } else {
           this.errorMessage = body?.message || 'Failed to complete profile.';
         }
