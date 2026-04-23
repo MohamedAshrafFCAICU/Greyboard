@@ -29,6 +29,16 @@
     </div>
     }
 
+    @if (fieldErrors.length) {
+      <div class="alert alert-danger">
+        <ul class="mb-0 ps-3">
+          @for (e of fieldErrors; track e.field) {
+            <li>{{ e.message }}</li>
+          }
+        </ul>
+      </div>
+    }
+
     <form [formGroup]="signupForm" (ngSubmit)="onSubmit()">
 
       <!-- First Name & Last Name -->
@@ -42,6 +52,7 @@
           <div class="invalid-feedback">
             @if (f['firstName'].errors?.['required']) { First name is required }
             @if (f['firstName'].errors?.['pattern']) { Only letters, spaces, hyphens and apostrophes (min 2) }
+            @if (f['firstName'].errors?.['backend']) { {{ f['firstName'].errors?.['backend'] }} }
           </div>
         </div>
         <div class="col-6">
@@ -53,6 +64,7 @@
           <div class="invalid-feedback">
             @if (f['lastName'].errors?.['required']) { Last name is required }
             @if (f['lastName'].errors?.['pattern']) { Only letters, spaces, hyphens and apostrophes (min 2) }
+            @if (f['lastName'].errors?.['backend']) { {{ f['lastName'].errors?.['backend'] }} }
           </div>
         </div>
       </div>
@@ -69,6 +81,7 @@
           @if (f['username'].errors?.['pattern'] || f['username'].errors?.['minlength']) {
           3–30 characters, letters, numbers and underscores only
           }
+          @if (f['username'].errors?.['backend']) { {{ f['username'].errors?.['backend'] }} }
         </div>
       </div>
 
@@ -82,6 +95,7 @@
         <div class="invalid-feedback">
           @if (f['email'].errors?.['required']) { Email is required }
           @if (f['email'].errors?.['email']) { Please enter a valid email address }
+          @if (f['email'].errors?.['backend']) { {{ f['email'].errors?.['backend'] }} }
         </div>
       </div>
 
@@ -99,7 +113,10 @@
               <i [class]="showPassword ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash'"></i>
             </button>
             @if (f['password'].invalid && f['password'].touched) {
-            <div class="invalid-feedback d-block">Check password requirements below</div>
+            <div class="invalid-feedback d-block">
+              @if (f['password'].errors?.['backend']) { {{ f['password'].errors?.['backend'] }} }
+              @else { Check password requirements below }
+            </div>
             }
           </div>
         </div>
@@ -119,6 +136,7 @@
             <div class="invalid-feedback d-block">
               @if (f['confirmPassword'].errors?.['required']) { Please confirm your password }
               @if (!f['confirmPassword'].errors?.['required'] && signupForm.errors?.['passwordMismatch']) { Passwords do not match }
+              @if (f['confirmPassword'].errors?.['backend']) { {{ f['confirmPassword'].errors?.['backend'] }} }
             </div>
             }
           </div>
@@ -181,7 +199,14 @@
         </label>
         <input id="dateOfBirth" type="date" class="form-control" formControlName="dateOfBirth"
           [class.is-invalid]="f['dateOfBirth'].invalid && f['dateOfBirth'].touched">
-        <div class="invalid-feedback">Date of birth is required</div>
+        <div class="invalid-feedback">
+          @if (f['dateOfBirth'].errors?.['required']) { Date of birth is required }
+          @if (f['dateOfBirth'].errors?.['invalidDate']) { Please enter a valid date }
+          @if (f['dateOfBirth'].errors?.['futureDate']) { Date of birth cannot be in the future }
+          @if (f['dateOfBirth'].errors?.['tooYoung']) { You must be at least 13 years old to register }
+          @if (f['dateOfBirth'].errors?.['tooOld']) { Please enter a valid date of birth }
+          @if (f['dateOfBirth'].errors?.['backend']) { {{ f['dateOfBirth'].errors?.['backend'] }} }
+        </div>
       </div>
 
       <!-- Country -->
@@ -259,7 +284,10 @@
           <option value="United States">United States</option>
           <option value="Yemen">Yemen</option>
         </select>
-        <div class="invalid-feedback">Country is required</div>
+        <div class="invalid-feedback">
+          @if (f['country'].errors?.['required']) { Country is required }
+          @if (f['country'].errors?.['backend']) { {{ f['country'].errors?.['backend'] }} }
+        </div>
       </div>
 
       <!-- Password Requirements -->

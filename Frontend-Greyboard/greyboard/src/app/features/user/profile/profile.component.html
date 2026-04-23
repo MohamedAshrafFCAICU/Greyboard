@@ -248,6 +248,11 @@
                         <button type="button" class="input-group-text eye-btn" (click)="showCurrentPw = !showCurrentPw">
                           <i [class]="showCurrentPw ? 'fa-regular fa-eye text-muted' : 'fa-regular fa-eye-slash text-muted'"></i>
                         </button>
+                        @if (pf['currentPassword'].invalid && pf['currentPassword'].touched) {
+                          <div class="invalid-feedback d-block">
+                            @if (pf['currentPassword'].errors?.['required']) { Current password is required. }
+                          </div>
+                        }
                       </div>
                     </div>
                     <div class="mb-3">
@@ -260,25 +265,57 @@
                           <i [class]="showNewPw ? 'fa-regular fa-eye text-muted' : 'fa-regular fa-eye-slash text-muted'"></i>
                         </button>
                         @if (pf['newPassword'].invalid && pf['newPassword'].touched) {
-                          <div class="invalid-feedback d-block">Min 8 characters required.</div>
+                          <div class="invalid-feedback d-block">
+                            @if (pf['newPassword'].errors?.['required']) { New password is required. }
+                            @else if (pf['newPassword'].errors?.['samePassword']) { New password must be different from current password. }
+                            @else if (pf['newPassword'].errors?.['minlength'] || pf['newPassword'].errors?.['pattern']) { Check password requirements below. }
+                          </div>
                         }
                       </div>
                     </div>
+
                     <div class="mb-4">
                       <label class="field-label">Confirm New Password</label>
                       <div class="input-group">
                         <input [type]="showConfirmPw ? 'text' : 'password'" class="form-control profile-input"
                           formControlName="confirmNewPassword"
-                          [class.is-invalid]="pf['confirmNewPassword'].touched && passwordForm.errors?.['mismatch']" />
+                          [class.is-invalid]="pf['confirmNewPassword'].touched && pf['confirmNewPassword'].errors?.['mismatch']" />
                         <button type="button" class="input-group-text eye-btn" (click)="showConfirmPw = !showConfirmPw">
                           <i [class]="showConfirmPw ? 'fa-regular fa-eye text-muted' : 'fa-regular fa-eye-slash text-muted'"></i>
                         </button>
-                        @if (pf['confirmNewPassword'].touched && passwordForm.errors?.['mismatch']) {
-                          <div class="invalid-feedback d-block">Passwords do not match.</div>
+                        @if (pf['confirmNewPassword'].invalid && pf['confirmNewPassword'].touched) {
+                          <div class="invalid-feedback d-block">
+                            @if (pf['confirmNewPassword'].errors?.['required']) { Please confirm your new password. }
+                            @else if (pf['confirmNewPassword'].errors?.['mismatch']) { Passwords do not match. }
+                          </div>
                         }
                       </div>
                     </div>
-                    <button type="submit" class="btn btn-dark btn-sm" [disabled]="isPasswordSubmitting">
+
+                    <!-- Password Requirements -->
+                    <div class="password-requirements mb-3">
+                      <p class="fw-semibold mb-2 small">Password requirements:</p>
+                      <ul class="list-unstyled mb-0 small">
+                        <li [class.req-met]="hasMinLength">
+                          <i class="fa-regular fa-circle-check me-2"></i>At least 8 characters
+                        </li>
+                        <li [class.req-met]="hasUppercase">
+                          <i class="fa-regular fa-circle-check me-2"></i>One uppercase letter
+                        </li>
+                        <li [class.req-met]="hasLowercase">
+                          <i class="fa-regular fa-circle-check me-2"></i>One lowercase letter
+                        </li>
+                        <li [class.req-met]="hasNumber">
+                          <i class="fa-regular fa-circle-check me-2"></i>One number
+                        </li>
+                        <li [class.req-met]="hasSpecial">
+                          <i class="fa-regular fa-circle-check me-2"></i>One special character (&#64;$!%*?&#38;#)
+                        </li>
+                      </ul>
+                    </div>
+
+
+                    <button type="submit" class="btn btn-dark btn-sm" [disabled]="isPasswordSubmitting || passwordForm.invalid">
                       @if (isPasswordSubmitting) {
                         <span class="spinner-border spinner-border-sm me-1"></span>
                       }

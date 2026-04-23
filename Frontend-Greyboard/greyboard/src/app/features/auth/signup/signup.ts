@@ -12,6 +12,36 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
   return password && confirm && password !== confirm ? { passwordMismatch: true } : null;
 }
 
+function dateOfBirthValidator(control: AbstractControl): ValidationErrors | null {
+  const value = control.value;
+  if (!value) return { required: true };
+  
+  const selectedDate = new Date(value);
+  const today = new Date();
+  const minDate = new Date();
+  minDate.setFullYear(today.getFullYear() - 120);
+  const maxDate = new Date();
+  maxDate.setFullYear(today.getFullYear() - 13);
+  
+  if (isNaN(selectedDate.getTime())) {
+    return { invalidDate: true };
+  }
+  
+  if (selectedDate > today) {
+    return { futureDate: true };
+  }
+  
+  if (selectedDate < minDate) {
+    return { tooOld: true };
+  }
+  
+  if (selectedDate > maxDate) {
+    return { tooYoung: true };
+  }
+  
+  return null;
+}
+
 @Component({
   standalone: true,
   selector: 'app-signup',
@@ -24,6 +54,7 @@ export class Signup {
   signupForm: FormGroup;
   isLoading = false;
   errorMessage = '';
+  fieldErrors: { field: string; message: string }[] = [];
   registrationEmail = '';
   registrationSuccess = false;
   showPassword = false;
@@ -46,7 +77,7 @@ export class Signup {
       title:           [''],
       phoneCode:       ['+1'],
       phone:           ['', [Validators.pattern(/^\d{6,14}$/)]],
-      dateOfBirth:     ['', Validators.required],
+      dateOfBirth:     ['', [Validators.required, dateOfBirthValidator]],
       country:         ['', Validators.required],
     }, { validators: passwordMatchValidator });
   }
@@ -71,6 +102,7 @@ export class Signup {
 
   onSubmit(): void {
     this.errorMessage = '';
+    this.fieldErrors = [];
     if (this.signupForm.invalid) {
       this.signupForm.markAllAsTouched();
       return;
@@ -98,9 +130,33 @@ export class Signup {
         this.registrationSuccess = true;
         this.signupForm.reset({ phoneCode: '+1' });
       },
-      error: (err: { error?: { message?: string } }) => {
-        this.errorMessage = err?.error?.message || 'Registration failed. Please try again later.';
+      error: (err: any) => {
         this.isLoading = false;
+        const body = err?.error;
+        
+        // Handle field-specific errors from backend
+        if (body?.errors) {
+          if (Array.isArray(body.errors)) {
+            this.fieldErrors = body.errors;
+          } else {
+            // Convert object format to array
+            this.fieldErrors = Object.entries(body.errors).map(([field, msgs]) => ({
+              field,
+              message: Array.isArray(msgs) ? (msgs as string[])[0] : String(msgs)
+            }));
+          }
+          
+          // Mark fields with backend errors as touched and set custom errors
+          this.fieldErrors.forEach(err => {
+            const control = this.signupForm.get(err.field);
+            if (control) {
+              control.markAsTouched();
+              control.setErrors({ backend: err.message });
+            }
+          });
+        } else {
+          this.errorMessage = body?.message || 'Registration failed. Please try again later.';
+        }
       }
     });
   }

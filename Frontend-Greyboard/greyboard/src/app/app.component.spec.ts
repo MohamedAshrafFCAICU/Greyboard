@@ -17,7 +17,7 @@ describe('AppComponent', () => {
   it(`should have the 'greyboard' title`, () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;
-    expect(app.title).toEqual('greyboard');
+    expect(app['title']).toEqual('Greyboard');
   });
 
   it('should render title', () => {

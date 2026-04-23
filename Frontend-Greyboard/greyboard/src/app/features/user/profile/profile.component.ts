@@ -1,16 +1,10 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ProfileService } from '../services/profile-service.service';
 import { UserProfile, UpdateProfileRequest } from '../models/profile.model';
 import { environment } from '../../../../environments/environment';
-
-function passwordsMatch(control: AbstractControl) {
-  const np = control.get('newPassword')?.value;
-  const cp = control.get('confirmNewPassword')?.value;
-  return np === cp ? null : { mismatch: true };
-}
 
 @Component({
   selector: 'app-profile',
@@ -50,12 +44,12 @@ export class ProfileComponent implements OnInit {
 
   ngOnInit(): void {
     this.profileForm = this.fb.group({
-      firstName:   ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/^[a-zA-Z\s'-]+$/)]],
-      lastName:    ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/^[a-zA-Z\s'-]+$/)]],
+      firstName: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/^[a-zA-Z\s'-]+$/)]],
+      lastName: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/^[a-zA-Z\s'-]+$/)]],
       phoneNumber: ['', [Validators.pattern(/^\+?[1-9]\d{1,14}$/)]],
-      country:     ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]+$/)]],
+      country: ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]+$/)]],
       dateOfBirth: ['', Validators.required],
-      title:       ['', [Validators.maxLength(50), Validators.pattern(/^[a-zA-Z.\s]*$/)]],
+      title: ['', [Validators.maxLength(50), Validators.pattern(/^[a-zA-Z.\s]*$/)]],
     });
 
     this.emailForm = this.fb.group({
@@ -63,10 +57,41 @@ export class ProfileComponent implements OnInit {
     });
 
     this.passwordForm = this.fb.group({
-      currentPassword:    ['', Validators.required],
-      newPassword:        ['', [Validators.required, Validators.minLength(8)]],
+      currentPassword: ['', Validators.required],
+      newPassword: ['', [
+        Validators.required,
+        Validators.minLength(8),
+        Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/)
+      ]],
       confirmNewPassword: ['', Validators.required],
-    }, { validators: passwordsMatch });
+    });
+
+    // Add passwordsDifferent validator to newPassword
+    this.passwordForm.get('newPassword')?.addValidators(this.passwordsDifferent.bind(this));
+
+    // Control-level cross-field validator so form.invalid catches it
+    this.passwordForm.get('confirmNewPassword')?.addValidators(
+      (control: AbstractControl): ValidationErrors | null => {
+        const newPass = control.parent?.get('newPassword')?.value;
+        const confirm = control.value;
+        if (!newPass || !confirm) return null;
+        return newPass === confirm ? null : { mismatch: true };
+      }
+    );
+
+    // Revalidate newPassword when currentPassword changes
+    this.passwordForm.get('currentPassword')?.valueChanges.subscribe(() => {
+      const newPw = this.passwordForm.get('newPassword');
+      newPw?.updateValueAndValidity({ emitEvent: false });
+      if (newPw?.value) newPw.markAsTouched();
+    });
+
+    // Revalidate confirmNewPassword whenever newPassword changes
+    this.passwordForm.get('newPassword')?.valueChanges.subscribe(() => {
+      const confirmCtrl = this.passwordForm.get('confirmNewPassword');
+      confirmCtrl?.updateValueAndValidity({ emitEvent: false });
+      if (confirmCtrl?.value) confirmCtrl.markAsTouched();
+    });
 
     this.loadProfile();
   }
@@ -85,12 +110,12 @@ export class ProfileComponent implements OnInit {
 
   private patchForm(p: UserProfile): void {
     this.profileForm.patchValue({
-      firstName:   p.firstName,
-      lastName:    p.lastName,
+      firstName: p.firstName,
+      lastName: p.lastName,
       phoneNumber: p.phoneNumber ?? '',
-      country:     p.country ?? '',
+      country: p.country ?? '',
       dateOfBirth: p.dateOfBirth ?? '',
-      title:       p.title ?? '',
+      title: p.title ?? '',
     });
   }
 
@@ -124,12 +149,12 @@ export class ProfileComponent implements OnInit {
     this.errorMessage = '';
 
     const req: UpdateProfileRequest = {
-      firstName:   this.profileForm.value.firstName.trim(),
-      lastName:    this.profileForm.value.lastName.trim(),
+      firstName: this.profileForm.value.firstName.trim(),
+      lastName: this.profileForm.value.lastName.trim(),
       phoneNumber: this.profileForm.value.phoneNumber || null,
-      country:     this.profileForm.value.country.trim(),
+      country: this.profileForm.value.country.trim(),
       dateOfBirth: this.profileForm.value.dateOfBirth,
-      title:       this.profileForm.value.title || null,
+      title: this.profileForm.value.title || null,
     };
 
     this.profileService.updateProfile(req).subscribe({
@@ -214,8 +239,8 @@ export class ProfileComponent implements OnInit {
     this.passwordFieldErrors = [];
 
     this.profileService.changePassword({
-      currentPassword:    this.passwordForm.value.currentPassword,
-      newPassword:        this.passwordForm.value.newPassword,
+      currentPassword: this.passwordForm.value.currentPassword,
+      newPassword: this.passwordForm.value.newPassword,
       confirmNewPassword: this.passwordForm.value.confirmNewPassword,
     }).subscribe({
       next: (res) => {
@@ -240,4 +265,23 @@ export class ProfileComponent implements OnInit {
   get f() { return this.profileForm.controls; }
   get ef() { return this.emailForm.controls; }
   get pf() { return this.passwordForm.controls; }
+
+  // Password validation helper
+  passwordsDifferent(control: AbstractControl): ValidationErrors | null {
+    if (!control.parent) return null;
+
+    const current = control.parent.get('currentPassword')?.value;
+    const newPass = control.value;
+
+    if (!current || !newPass) return null;
+
+    return current === newPass ? { samePassword: true } : null;
+  }
+
+  // Password requirement indicators
+  get hasUppercase(): boolean { return /[A-Z]/.test(this.pf['newPassword'].value ?? ''); }
+  get hasLowercase(): boolean { return /[a-z]/.test(this.pf['newPassword'].value ?? ''); }
+  get hasNumber(): boolean { return /[0-9]/.test(this.pf['newPassword'].value ?? ''); }
+  get hasSpecial(): boolean { return /[@$!%*?&#]/.test(this.pf['newPassword'].value ?? ''); }
+  get hasMinLength(): boolean { return (this.pf['newPassword'].value ?? '').length >= 8; }
 }

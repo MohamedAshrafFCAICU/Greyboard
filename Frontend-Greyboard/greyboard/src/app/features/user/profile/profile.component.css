@@ -216,3 +216,33 @@
   .profile-layout { flex-direction: column; }
   .profile-sidebar-card { width: 100%; min-width: unset; }
 }
+
+/* Password Requirements */
+.password-requirements {
+  background-color: #f8f9fa;
+  border: 1px solid #e8eaed;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+
+.password-requirements ul li {
+  color: #6c757d;
+  font-size: 0.85rem;
+  padding: 0.25rem 0;
+  transition: color 0.2s;
+}
+
+.password-requirements ul li.req-met {
+  color: #198754;
+}
+
+.password-requirements ul li i {
+  font-size: 0.9rem;
+}
+
+.eye-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0.5rem;
+}
