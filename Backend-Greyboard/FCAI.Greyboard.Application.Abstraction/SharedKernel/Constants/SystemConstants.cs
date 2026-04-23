@@ -22,6 +22,7 @@ public static class SystemConstants
     public static class Roles
     {
         public const string Admin = "Admin";
+        public const string User = "User";
         public const string Instructor = "Instructor";
         public const string Student = "Student";
         public const string TeachingAssistant = "TeachingAssistant";
@@ -29,6 +30,7 @@ public static class SystemConstants
 
     public static class FileStorage
     {
+        public const string UploadPrefix = "uploads";
         public const string TemporaryContainer = "temp";
         public const string CourseMaterialsContainer = "course-materials";
         public const string AssignmentsContainer = "assignments";

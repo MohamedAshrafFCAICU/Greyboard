@@ -1,10 +1,15 @@
-﻿// DI/Extensions/PersistenceServiceExtensions.cs
+using Greyboard.Application.Abstractions.SharedKernel.Constants;
+using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
+using Greyboard.Infrastructure.Persistence.Identity;
 using Greyboard.Infrastructure.Persistence.UnitOfWork;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using System.IO;
 
 namespace Greyboard.DI.Extensions;
 
@@ -39,9 +44,124 @@ public static class PersistenceServiceExtensions
 #endif
         });
 
+        // Register ASP.NET Core Identity
+        services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
+        {
+            // Password policy
+            options.Password.RequireDigit = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireUppercase = true;
+            options.Password.RequireNonAlphanumeric = true;
+            options.Password.RequiredLength = 8;
+
+            // Lockout settings
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.AllowedForNewUsers = true;
+
+            // User settings
+            options.User.RequireUniqueEmail = true;
+
+            // Sign-in settings
+            options.SignIn.RequireConfirmedEmail = true;
+        })
+        .AddEntityFrameworkStores<ApplicationDbContext>()
+        .AddDefaultTokenProviders();
+
+        // Bind JwtSettings from configuration
+        services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
+
         // Register Unit of Work
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+        // Register Identity Service
+        services.AddScoped<IIdentityService, IdentityService>();
+
         return services;
+    }
+
+    public static async Task SeedRolesAsync(IServiceProvider serviceProvider)
+    {
+        using var scope = serviceProvider.CreateScope();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+
+        string[] roles = [SystemConstants.Roles.Admin, SystemConstants.Roles.User, SystemConstants.Roles.Instructor, SystemConstants.Roles.Student, SystemConstants.Roles.TeachingAssistant];
+
+        foreach (var role in roles)
+        {
+            if (!await roleManager.RoleExistsAsync(role))
+            {
+                await roleManager.CreateAsync(new IdentityRole<Guid> { Name = role });
+            }
+        }
+    }
+
+    public static async Task ApplyMigrationsAndSeedDatabaseAsync(IServiceProvider serviceProvider)
+    {
+        using var scope = serviceProvider.CreateScope();
+        var services = scope.ServiceProvider;
+
+        var context = services.GetRequiredService<ApplicationDbContext>();
+        var configuration = services.GetRequiredService<IConfiguration>();
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseInitialization");
+
+        var applyMigrations = configuration.GetValue<bool>("DatabaseInitialization:ApplyMigrations", true);
+        var applySeeds = configuration.GetValue<bool>("DatabaseInitialization:ApplySeeds", true);
+        var seedsPath = configuration.GetValue<string>("DatabaseInitialization:SeedsPath", "Seeds");
+
+        if (applyMigrations)
+        {
+            try
+            {
+                logger.LogInformation("Applying database migrations...");
+                await context.Database.MigrateAsync();
+                logger.LogInformation("Database migrations applied successfully.");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "An error occurred while applying the database migrations.");
+                throw;
+            }
+        }
+
+        if (applySeeds)
+        {
+            try
+            {
+                string targetSeedsPath;
+                if (Path.IsPathRooted(seedsPath))
+                {
+                    targetSeedsPath = seedsPath;
+                }
+                else
+                {
+                    // If not absolute, consider it relative to the current working directory (API root)
+                    targetSeedsPath = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), seedsPath));
+                }
+
+                if (Directory.Exists(targetSeedsPath))
+                {
+                    logger.LogInformation("Found Seeds directory at {SeedsPath}. Executing SQL seed scripts...", targetSeedsPath);
+                    var sqlFiles = Directory.GetFiles(targetSeedsPath, "*.sql");
+
+                    foreach (var file in sqlFiles)
+                    {
+                        logger.LogInformation("Executing seed script: {FileName}", Path.GetFileName(file));
+                        var sql = await File.ReadAllTextAsync(file);
+                        await context.Database.ExecuteSqlRawAsync(sql);
+                    }
+                    logger.LogInformation("Finished executing SQL seed scripts.");
+                }
+                else
+                {
+                    logger.LogWarning("Seeds directory not found at {SeedsPath}. Skipping SQL seeds execution.", targetSeedsPath);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "An error occurred while executing the database seed scripts.");
+                throw;
+            }
+        }
     }
 }

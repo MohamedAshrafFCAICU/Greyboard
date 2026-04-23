@@ -14,4 +14,9 @@
     <ProjectReference Include="..\FCAI.Greyboard.Infrastructure\FCAI.Greyboard.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.8" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.8" />
+  </ItemGroup>
+
 </Project>

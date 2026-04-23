@@ -1,0 +1,36 @@
+<div class="auth-page d-flex flex-column justify-content-center align-items-center min-vh-100">
+  <div class="card auth-card shadow-sm p-4 w-100">
+
+    <button class="btn-back mb-3" (click)="goBack()">
+      <i class="fa-solid fa-arrow-left me-2"></i>Back to Profile
+    </button>
+
+    <h5 class="fw-bold mb-1">Change Email Address</h5>
+    <p class="text-muted small mb-4">Enter your new email. A verification link will be sent to it.</p>
+
+    @if (successMessage) {
+      <div class="alert alert-success">{{ successMessage }}</div>
+    }
+    @if (errorMessage) {
+      <div class="alert alert-danger">{{ errorMessage }}</div>
+    }
+
+    @if (!successMessage) {
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">New Email Address</label>
+          <input type="email" class="form-control" formControlName="newEmail"
+            placeholder="newemail@example.com"
+            [class.is-invalid]="f['newEmail'].invalid && f['newEmail'].touched" />
+          <div class="invalid-feedback">Please enter a valid email address.</div>
+        </div>
+        <button type="submit" class="btn btn-dark w-100" [disabled]="isLoading">
+          @if (isLoading) {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+          }
+          Send Verification Email
+        </button>
+      </form>
+    }
+  </div>
+</div>

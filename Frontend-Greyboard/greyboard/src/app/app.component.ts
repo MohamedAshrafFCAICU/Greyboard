@@ -1,46 +1,26 @@
-import { Component } from '@angular/core';
-import { DatePipe, NgClass } from '@angular/common';
+import { Component, HostListener, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { catchError, of } from 'rxjs';
-import { BackendHealthService, HealthResponse } from './backend-health.service';
+import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NgClass, DatePipe],
+  imports: [RouterOutlet],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
 export class AppComponent {
   protected readonly title = 'Greyboard';
-  protected healthResponse: HealthResponse | null = null;
-  protected errorMessage: string | null = null;
-  protected isLoading = false;
 
-  constructor(private readonly backendHealthService: BackendHealthService) {
-    this.testBackendConnection();
-  }
-
-  protected testBackendConnection(): void {
-    this.isLoading = true;
-    this.errorMessage = null;
-
-    this.backendHealthService
-      .checkHealth()
-      .pipe(
-        catchError((error) => {
-          this.healthResponse = null;
-          this.errorMessage = error?.message ?? 'Failed to reach the backend API.';
-          this.isLoading = false;
-          return of(null);
-        })
-      )
-      .subscribe((response) => {
-        if (response) {
-          this.healthResponse = response;
-        }
-
-        this.isLoading = false;
-      });
+  // Fires when the user closes the tab/browser — only when session storage was used (no remember me)
+  @HostListener('window:beforeunload')
+  onBeforeUnload(): void {
+    const refreshToken = sessionStorage.getItem('refreshToken');
+    if (refreshToken) {
+      // sendBeacon ensures the request completes even as the page unloads
+      const url = `${environment.apiUrl}/auth/logout`;
+      const payload = JSON.stringify({ refreshToken });
+      navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
+    }
   }
 }

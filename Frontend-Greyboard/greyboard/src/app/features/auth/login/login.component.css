@@ -1,0 +1,84 @@
+:host {
+  display: block;
+  background-color: #ffffff;
+}
+
+.page-wrapper {
+  background-color: #ffffff;
+}
+
+.login-card {
+  max-width: 460px;
+  border-radius: 12px;
+  border: 1px solid #e0e0e0;
+  background-color: #ffffff;
+}
+
+.eye-btn {
+  background-color: #ffffff;
+  border-left: none;
+}
+
+.divider {
+  position: relative;
+  color: #6c757d;
+  font-size: 0.8rem;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 35%;
+  height: 1px;
+  background: #dee2e6;
+}
+
+.divider::before { left: 0; }
+.divider::after  { right: 0; }
+
+.divider span {
+  background: #ffffff;
+  padding: 0 10px;
+}
+
+.social-btn {
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: 1px solid #e0e0e0;
+  color: #333;
+}
+
+.social-btn-google {
+  color: #444;
+  border-color: #dadce0;
+  background: #fff;
+}
+
+.social-btn-google:hover:not(:disabled) {
+  background: #f8f9fa;
+  border-color: #c5c5c5;
+}
+
+.social-btn-google i { color: #00ff22; }
+
+.social-btn-microsoft {
+  color: #444;
+  border-color: #dadce0;
+  background: #fff;
+}
+
+.social-btn-microsoft:hover:not(:disabled) {
+  background: #f8f9fa;
+  border-color: #c5c5c5;
+}
+
+.social-btn-microsoft i { color: #00A4EF; }
+
+.sso-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}

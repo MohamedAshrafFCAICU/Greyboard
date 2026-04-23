@@ -1,8 +1,9 @@
 {
   "ExpandedNodes": [
     "",
-    "\\Backend-Greyboard"
+    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence\\Identity"
   ],
-  "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.sln",
+  "SelectedNode": "\\Backend-Greyboard",
   "PreviewInSolutionExplorer": false
 }

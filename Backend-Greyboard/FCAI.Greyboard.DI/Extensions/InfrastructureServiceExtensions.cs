@@ -1,9 +1,11 @@
-﻿// DI/Extensions/InfrastructureServiceExtensions.cs
+// DI/Extensions/InfrastructureServiceExtensions.cs
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Greyboard.Infrastructure.SharedKernel.Attachments;
 using Greyboard.Infrastructure.SharedKernel.Email;
 using Greyboard.Infrastructure.SharedKernel.FileStorage;
 using Greyboard.Infrastructure.SharedKernel.Logging;
+using Greyboard.Infrastructure.ExternalAuth;
+using FCAI.Greyboard.Application.Abstraction.UserManagement.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,6 +30,8 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
         services.AddScoped<IAttachmentService, AttachmentService>();
         services.AddScoped<IFileUploadResolver, FileUploadResolver>();
+        services.AddScoped<IExternalAuthValidator, MicrosoftAuthValidator>();
+        services.AddScoped<IExternalAuthValidator, GoogleAuthValidator>();
 
         // Add HttpContextAccessor
         services.AddHttpContextAccessor();

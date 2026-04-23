@@ -1,6 +1,8 @@
 // API/Program.cs
+using FluentValidation.AspNetCore;
 using Greyboard.API.Extensions;
 using Greyboard.DI;
+using Greyboard.DI.Extensions;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,6 +31,10 @@ try
     builder.Services.AddGreyboardCors(builder.Configuration);
 
     builder.Services.AddControllers();
+    
+    // Add FluentValidation for automatic model validation in controllers
+    builder.Services.AddFluentValidationAutoValidation();
+    
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options =>
     {
@@ -36,6 +42,12 @@ try
     });
 
     var app = builder.Build();
+
+    // Apply migrations and seed SQL scripts
+    await PersistenceServiceExtensions.ApplyMigrationsAndSeedDatabaseAsync(app.Services);
+
+    // Seed default roles
+    await PersistenceServiceExtensions.SeedRolesAsync(app.Services);
 
     // Configure middleware pipeline
     if (app.Environment.IsDevelopment())
@@ -48,6 +60,7 @@ try
     app.UseGreyboardMiddleware();
     app.UseGreyboardCors();
 
+    app.UseStaticFiles();
     app.UseHttpsRedirection();
     app.UseAuthentication();
     app.UseAuthorization();

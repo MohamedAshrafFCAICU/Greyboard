@@ -1,0 +1,42 @@
+<div class="page-wrapper d-flex flex-column justify-content-center align-items-center min-vh-100">
+
+  <h2 class="fw-bold mb-1">Greyboard</h2>
+  <p class="text-muted mb-4">Email Change Confirmation</p>
+
+  <div class="card login-card shadow-sm p-4 w-50 text-center">
+
+    @if (status === 'loading') {
+      <div class="py-3">
+        <div class="spinner-border mb-3" role="status" style="width:2.5rem;height:2.5rem"></div>
+        <p class="text-muted mb-0">Confirming your email change...</p>
+      </div>
+    }
+
+    @if (status === 'success') {
+      <div class="py-2">
+        <div class="status-icon status-icon-success mx-auto mb-3">
+          <i class="fa-solid fa-check"></i>
+        </div>
+        <h5 class="fw-bold mb-2">Email Changed Successfully</h5>
+        <p class="text-muted small mb-4">{{ message }}</p>
+        <button class="btn btn-dark w-100 fw-semibold" (click)="goToProfile()">
+          Go to Profile
+        </button>
+      </div>
+    }
+
+    @if (status === 'error') {
+      <div class="py-2">
+        <div class="status-icon status-icon-error mx-auto mb-3">
+          <i class="fa-solid fa-xmark"></i>
+        </div>
+        <h5 class="fw-bold mb-2">Confirmation Failed</h5>
+        <p class="text-muted small mb-4">{{ message }}</p>
+        <button class="btn btn-dark w-100 fw-semibold" (click)="goToProfile()">
+          Back to Profile
+        </button>
+      </div>
+    }
+
+  </div>
+</div>

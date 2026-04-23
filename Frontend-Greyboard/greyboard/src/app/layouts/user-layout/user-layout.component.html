@@ -1,0 +1,76 @@
+<div id="wrapper" [class.toggled]="sidebarCollapsed()">
+
+  <!-- Sidebar -->
+  <aside id="sidebar-wrapper">
+    <div class="sidebar-heading">
+      <span class="brand-text">Greyboard</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a routerLink="/courses" routerLinkActive="active-link" class="nav-item">
+        <i class="fa-regular fa-rectangle-list"></i>
+        <span>Courses</span>
+      </a>
+      <a routerLink="/calendar" routerLinkActive="active-link" class="nav-item">
+        <i class="fa-regular fa-calendar-days"></i>
+        <span>Calendar</span>
+      </a>
+      <a routerLink="/attendance" routerLinkActive="active-link" class="nav-item">
+        <i class="fa-solid fa-qrcode"></i>
+        <span>Attendance</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a routerLink="/profile" routerLinkActive="active-link" class="nav-item">
+        <i class="fa-regular fa-user"></i>
+        <span>Profile</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Spacer that matches sidebar width — keeps content wrapper from overflowing -->
+  <div id="sidebar-spacer"></div>
+
+  <!-- Page content -->
+  <div id="page-content-wrapper">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="btn-icon" (click)="toggleSidebar()" aria-label="Toggle sidebar">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+
+      <div class="topbar-right">
+        <button class="btn-icon position-relative" aria-label="Notifications">
+          <i class="fa-regular fa-bell"></i>
+          <span class="notif-dot"></span>
+        </button>
+
+        <div class="topbar-divider"></div>
+
+        <div class="user-info">
+          @if (topbarPictureUrl) {
+            <img [src]="topbarPictureUrl" alt="Avatar" class="avatar avatar-img" />
+          } @else {
+            <div class="avatar">{{ initials }}</div>
+          }
+          <div class="user-meta">
+            <span class="user-name">{{ displayName }}</span>
+            <span class="user-role">{{ displayTitle }}</span>
+          </div>
+        </div>
+
+        <button class="btn-icon logout-btn" (click)="logout()" aria-label="Logout">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Page content -->
+    <main class="page-content">
+      <router-outlet />
+    </main>
+
+  </div>
+</div>
