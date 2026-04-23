@@ -384,7 +384,6 @@ public class LocalFileStorageService : IFileStorageService
     }
 
     #region Helper Methods
-
     private (string FullPath, string FileName) PrepareFilePath(string fileName, string containerName, FileStorageOptions? options)
     {
         var finalFileName = options?.GenerateUniqueName == true
@@ -422,11 +421,15 @@ public class LocalFileStorageService : IFileStorageService
 
     private string GetFullPath(string relativePath)
     {
-        if (Path.IsPathRooted(relativePath))
+        var cleanPath = RemoveBaseUrl(relativePath);
+        cleanPath = RemoveBasePath(cleanPath);
+
+        if (Path.IsPathRooted(cleanPath))
         {
-            return relativePath;
+            return cleanPath;
         }
-        return Path.Combine(_settings.BasePath, relativePath);
+
+        return Path.Combine(_settings.BasePath, cleanPath);
     }
 
     private string GetRelativePath(string fullPath)
@@ -492,6 +495,45 @@ public class LocalFileStorageService : IFileStorageService
             ".7z" => "application/x-7z-compressed",
             _ => "application/octet-stream"
         };
+    }
+
+    private string RemoveBaseUrl(string path)
+    {
+        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(_settings.BaseUrl))
+        {
+            return path;
+        }
+
+        var normalizedPath = path.Replace('\\', '/');
+        var normalizedBaseUrl = _settings.BaseUrl.TrimEnd('/');
+
+        // Ensure we match the full segment, not partial (e.g., "/uploads" vs "/uploads-archive")
+        if (normalizedPath.Equals(normalizedBaseUrl, StringComparison.OrdinalIgnoreCase) ||
+            normalizedPath.StartsWith(normalizedBaseUrl + "/", StringComparison.OrdinalIgnoreCase))
+        {
+            return normalizedPath.Substring(normalizedBaseUrl.Length).TrimStart('/');
+        }
+
+        return path;
+    }
+
+    private string RemoveBasePath(string path)
+    {
+        if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(_settings.BasePath))
+        {
+            return path;
+        }
+
+        var normalizedPath = path.Replace('\\', '/');
+        var normalizedBasePath = _settings.BasePath.Replace('\\', '/').TrimEnd('/');
+
+        if (normalizedPath.Equals(normalizedBasePath, StringComparison.OrdinalIgnoreCase) ||
+            normalizedPath.StartsWith(normalizedBasePath + "/", StringComparison.OrdinalIgnoreCase))
+        {
+            return normalizedPath.Substring(normalizedBasePath.Length).TrimStart('/');
+        }
+
+        return path;
     }
 
     #endregion

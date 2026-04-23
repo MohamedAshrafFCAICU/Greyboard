@@ -147,6 +147,7 @@ public class IdentityService : IIdentityService
 
         verificationToken.IsUsed = true;
         verificationToken.UsedAt = DateTime.UtcNow;
+        tokenRepo.Update(verificationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Email confirmed successfully for user {UserId}, email {Email}",
@@ -227,10 +228,10 @@ public class IdentityService : IIdentityService
         var user = await _userManager.FindByEmailAsync(authResult.Email);
 
 
-        if(user != null && user.PasswordHash == null)
+        if (user != null && user.PasswordHash == null)
             isNewUser = true;
 
-        
+
         if (user == null)
         {
             isNewUser = true;
@@ -259,7 +260,7 @@ public class IdentityService : IIdentityService
             ValidateAccountState(user);
         }
 
-        
+
 
         var roles = await _userManager.GetRolesAsync(user);
         var primaryRole = roles.FirstOrDefault() ?? SystemConstants.Roles.User;
@@ -458,57 +459,55 @@ public class IdentityService : IIdentityService
         };
     }
 
-    public async Task<ChangeEmailResponse> ConfirmEmailChangeAsync(Guid userId, ConfirmEmailChangeRequest request, CancellationToken cancellationToken = default)
+    public async Task<ChangeEmailResponse> ConfirmEmailChangeAsync(ConfirmEmailChangeRequest request, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Processing email change confirmation for user {UserId}", userId);
+        _logger.LogInformation("Processing email change confirmation");
 
         if (!Guid.TryParse(request.Code, out var codeGuid))
             throw new BadRequestException("Invalid confirmation code format.");
 
-        var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
-
-        var verificationToken = await tokenRepo.GetFirstOrDefaultAsync(
-            t => t.Id == codeGuid && !t.IsUsed && t.ExpiresAt > DateTime.UtcNow && t.NewEmail != null,
-            cancellationToken);
-
-        if (verificationToken is null)
+        return await _unitOfWork.ExecuteInTransactionAsync(async (ct) =>
         {
-            _logger.LogWarning("Invalid or expired email change code attempted by user {UserId}: {Code}", userId, request.Code);
-            throw new BadRequestException("Invalid or expired confirmation code. Please request a new email change.");
-        }
+            var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
 
-        if (verificationToken.UserId != userId.ToString())
-        {
-            _logger.LogWarning("User {UserId} attempted to use email change token belonging to user {TokenUserId}", userId, verificationToken.UserId);
-            throw new UnauthorizedException("This confirmation code does not belong to your account.");
-        }
+            var verificationToken = await tokenRepo.GetFirstOrDefaultAsync(
+                t => t.Id == codeGuid && !t.IsUsed && t.ExpiresAt > DateTime.UtcNow && t.NewEmail != null,
+                ct);
 
-        var user = await _userManager.FindByIdAsync(userId.ToString());
-        if (user is null)
-            throw new NotFoundException("User", userId);
+            if (verificationToken is null)
+            {
+                _logger.LogWarning("Invalid or expired email change code attempted: {Code}", request.Code);
+                throw new BadRequestException("Invalid or expired confirmation code. Please request a new email change.");
+            }
 
-        var result = await _userManager.ChangeEmailAsync(user, verificationToken.NewEmail!, verificationToken.Token);
+            var user = await _userManager.FindByIdAsync(verificationToken.UserId.ToString());
+            if (user is null)
+                throw new NotFoundException("User");
 
-        if (!result.Succeeded)
-        {
-            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            _logger.LogError("Email change failed for user {UserId}. Errors: {Errors}", userId, errors);
-            throw new BadRequestException("Email change failed. The confirmation code may have expired. Please request a new email change.");
-        }
+            var result = await _userManager.ChangeEmailAsync(user, verificationToken.NewEmail!, verificationToken.Token);
 
-        verificationToken.IsUsed = true;
-        verificationToken.UsedAt = DateTime.UtcNow;
-        user.LastModifiedOn = DateTime.UtcNow;
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                _logger.LogError("Email change failed. Errors: {Errors}", errors);
+                throw new BadRequestException("Email change failed. The confirmation code may have expired. Please request a new email change.");
+            }
 
-        await _userManager.UpdateAsync(user);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+            var utcNow = DateTime.UtcNow;
+            verificationToken.IsUsed = true;
+            verificationToken.UsedAt = utcNow;
+            user.LastModifiedOn = utcNow;
 
-        _logger.LogInformation("Email changed successfully for user {UserId} to {NewEmail}", userId, verificationToken.NewEmail);
+            await _userManager.UpdateAsync(user);
+            tokenRepo.Update(verificationToken);
 
-        return new ChangeEmailResponse
-        {
-            Message = "Your email address has been changed successfully."
-        };
+            _logger.LogInformation("Email changed successfully for user {UserId}", user.Id);
+
+            return new ChangeEmailResponse
+            {
+                Message = "Your email address has been changed successfully."
+            };
+        }, cancellationToken);
     }
 
     public async Task<UserProfileResponse> UploadProfilePictureAsync(Guid userId, Stream fileStream, string fileName, string contentType, long fileSize, CancellationToken cancellationToken = default)
@@ -544,7 +543,7 @@ public class IdentityService : IIdentityService
             throw new BadRequestException($"Failed to upload profile picture: {storageResult.ErrorMessage}");
         }
 
-        user.PictureUrl = storageResult.FilePath;
+        user.PictureUrl = storageResult.Url;
         user.LastModifiedOn = DateTime.UtcNow;
 
         await _userManager.UpdateAsync(user);
@@ -700,6 +699,7 @@ public class IdentityService : IIdentityService
 
         verificationToken.IsUsed = true;
         verificationToken.UsedAt = DateTime.UtcNow;
+        tokenRepo.Update(verificationToken);
         user.LastModifiedOn = DateTime.UtcNow;
 
         await _userManager.UpdateAsync(user);

@@ -44,7 +44,41 @@
 }
 
 .social-btn {
-  border-color: #e0e0e0;
-  color: #333;
   font-size: 0.875rem;
+  font-weight: 500;
+  border: 1px solid #e0e0e0;
+  color: #333;
+}
+
+.social-btn-google {
+  color: #444;
+  border-color: #dadce0;
+  background: #fff;
+}
+
+.social-btn-google:hover:not(:disabled) {
+  background: #f8f9fa;
+  border-color: #c5c5c5;
+}
+
+.social-btn-google i { color: #00ff22; }
+
+.social-btn-microsoft {
+  color: #444;
+  border-color: #dadce0;
+  background: #fff;
+}
+
+.social-btn-microsoft:hover:not(:disabled) {
+  background: #f8f9fa;
+  border-color: #c5c5c5;
+}
+
+.social-btn-microsoft i { color: #00A4EF; }
+
+.sso-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  flex-shrink: 0;
 }

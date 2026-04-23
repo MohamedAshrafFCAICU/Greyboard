@@ -1,1 +1,298 @@
-<p>profile works!</p>
+<div class="profile-page">
+
+  <div class="page-header mb-4">
+    <h4 class="fw-bold mb-0">Profile Settings</h4>
+    <p class="text-muted small mb-0">Manage your account information and preferences</p>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      {{ successMessage }}
+      <button type="button" class="btn-close" (click)="successMessage = ''"></button>
+    </div>
+  }
+  @if (errorMessage) {
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      {{ errorMessage }}
+      <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+    </div>
+  }
+
+  <div class="profile-layout">
+
+    <!-- Left card: avatar + summary -->
+    <div class="profile-sidebar-card">
+      <div class="avatar-wrapper">
+        @if (pictureUrl) {
+          <img [src]="pictureUrl" alt="Profile picture" class="avatar-img" />
+        } @else {
+          <div class="avatar-initials">{{ initials }}</div>
+        }
+        <label class="avatar-edit-btn" title="Change photo" [class.loading]="isUploadingPicture">
+          @if (isUploadingPicture) {
+            <span class="spinner-border spinner-border-sm"></span>
+          } @else {
+            <i class="fa-solid fa-camera"></i>
+          }
+          <input type="file" accept="image/*" class="d-none" (change)="onPictureSelected($event)" [disabled]="isUploadingPicture" />
+        </label>
+      </div>
+
+      @if (profile()) {
+        <h6 class="fw-bold mt-3 mb-0">{{ profile()!.firstName }} {{ profile()!.lastName }}</h6>
+        <p class="text-muted small mb-3">{{ profile()!.title || 'No title set' }}</p>
+
+        <div class="profile-meta">
+          <span><i class="fa-regular fa-envelope"></i> {{ profile()!.email }}</span>
+          @if (profile()!.phoneNumber) {
+            <span><i class="fa-solid fa-phone"></i> {{ profile()!.phoneNumber }}</span>
+          }
+          @if (profile()!.country) {
+            <span><i class="fa-solid fa-location-dot"></i> {{ profile()!.country }}</span>
+          }
+        </div>
+
+        @if (profile()!.pictureUrl) {
+          <button class="btn btn-sm btn-outline-danger mt-3 w-100" (click)="deletePicture()">
+            Remove photo
+          </button>
+        }
+      }
+    </div>
+
+    <!-- Right card: tabs -->
+    <div class="profile-main-card">
+
+      <!-- Tabs -->
+      <div class="profile-tabs">
+        <button class="tab-btn" [class.active]="activeTab === 'personal'" (click)="activeTab = 'personal'">
+          Personal Info
+        </button>
+        <button class="tab-btn" [class.active]="activeTab === 'security'" (click)="activeTab = 'security'">
+          Security
+        </button>
+      </div>
+
+      <!-- Personal Info Tab -->
+      @if (activeTab === 'personal') {
+        <div class="tab-content-area">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <h6 class="fw-semibold mb-0">Personal Information</h6>
+            @if (!isEditing) {
+              <button class="btn btn-sm btn-outline-secondary" (click)="startEdit()">Edit</button>
+            }
+          </div>
+
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="field-label">First Name</label>
+                <input type="text" class="form-control profile-input" formControlName="firstName"
+                  [readonly]="!isEditing"
+                  [class.is-invalid]="f['firstName'].invalid && f['firstName'].touched" />
+                <div class="invalid-feedback">
+                  @if (f['firstName'].errors?.['required']) { First name is required. }
+                  @if (f['firstName'].errors?.['pattern']) { Only letters, spaces, hyphens and apostrophes allowed. }
+                  @if (f['firstName'].errors?.['maxlength']) { Maximum 100 characters. }
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="field-label">Last Name</label>
+                <input type="text" class="form-control profile-input" formControlName="lastName"
+                  [readonly]="!isEditing"
+                  [class.is-invalid]="f['lastName'].invalid && f['lastName'].touched" />
+                <div class="invalid-feedback">
+                  @if (f['lastName'].errors?.['required']) { Last name is required. }
+                  @if (f['lastName'].errors?.['pattern']) { Only letters, spaces, hyphens and apostrophes allowed. }
+                  @if (f['lastName'].errors?.['maxlength']) { Maximum 100 characters. }
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="field-label">Phone Number</label>
+                <input type="text" class="form-control profile-input" formControlName="phoneNumber"
+                  [readonly]="!isEditing" placeholder="+201234567890"
+                  [class.is-invalid]="f['phoneNumber'].invalid && f['phoneNumber'].touched" />
+                <div class="invalid-feedback">
+                  @if (f['phoneNumber'].errors?.['pattern']) { Please enter a valid phone number (e.g., +201234567890). }
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="field-label">Country</label>
+                <input type="text" class="form-control profile-input" formControlName="country"
+                  [readonly]="!isEditing"
+                  [class.is-invalid]="f['country'].invalid && f['country'].touched" />
+                <div class="invalid-feedback">
+                  @if (f['country'].errors?.['required']) { Country is required. }
+                  @if (f['country'].errors?.['pattern']) { Only letters and spaces allowed. }
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="field-label">Date of Birth</label>
+                <input type="date" class="form-control profile-input" formControlName="dateOfBirth"
+                  [readonly]="!isEditing"
+                  [class.is-invalid]="f['dateOfBirth'].invalid && f['dateOfBirth'].touched" />
+                <div class="invalid-feedback">Date of birth is required.</div>
+              </div>
+              <div class="col-12">
+                <label class="field-label">Title</label>
+                <input type="text" class="form-control profile-input" formControlName="title"
+                  [readonly]="!isEditing" placeholder="e.g. Eng., Dr."
+                  [class.is-invalid]="f['title'].invalid && f['title'].touched" />
+                <div class="invalid-feedback">
+                  @if (f['title'].errors?.['pattern']) { Only letters, dots and spaces allowed. }
+                  @if (f['title'].errors?.['maxlength']) { Maximum 50 characters. }
+                </div>
+              </div>
+            </div>
+
+            @if (isEditing) {
+              <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-dark" [disabled]="isSaving">
+                  @if (isSaving) {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                  }
+                  Save Changes
+                </button>
+                <button type="button" class="btn btn-outline-secondary" (click)="cancelEdit()">Cancel</button>
+              </div>
+            }
+          </form>
+        </div>
+      }
+
+      <!-- Security Tab -->
+      @if (activeTab === 'security') {
+        <div class="tab-content-area">
+          <h6 class="fw-semibold mb-4">Security Settings</h6>
+
+          <!-- Change Email -->
+          <div class="security-item" [class.expanded]="activeSecurityPanel === 'email'">
+            <div class="security-item-header" (click)="toggleSecurityPanel('email')">
+              <div>
+                <p class="fw-semibold mb-1">Email Address</p>
+                <p class="text-muted small mb-0">{{ profile()?.email }}</p>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="btn btn-outline-secondary btn-sm">Change Email</span>
+                <i class="fa-solid fa-chevron-down chevron" [class.rotated]="activeSecurityPanel === 'email'"></i>
+              </div>
+            </div>
+
+            <div class="panel-body" [class.open]="activeSecurityPanel === 'email'">
+              <div class="panel-inner">
+                @if (emailSuccess) {
+                  <div class="alert alert-success py-2 small">{{ emailSuccess }}</div>
+                }
+                @if (emailError) {
+                  <div class="alert alert-danger py-2 small">{{ emailError }}</div>
+                }
+                @if (!emailSuccess) {
+                  <form [formGroup]="emailForm" (ngSubmit)="submitEmailChange()">
+                    <div class="mb-3">
+                      <label class="field-label">New Email Address</label>
+                      <input type="email" class="form-control profile-input" formControlName="newEmail"
+                        placeholder="newemail@example.com"
+                        [class.is-invalid]="ef['newEmail'].invalid && ef['newEmail'].touched" />
+                      <div class="invalid-feedback">Please enter a valid email address.</div>
+                    </div>
+                    <button type="submit" class="btn btn-dark btn-sm" [disabled]="isEmailSubmitting">
+                      @if (isEmailSubmitting) {
+                        <span class="spinner-border spinner-border-sm me-1"></span>
+                      }
+                      Send Verification Email
+                    </button>
+                  </form>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Change Password -->
+          <div class="security-item mt-3" [class.expanded]="activeSecurityPanel === 'password'">
+            <div class="security-item-header" (click)="toggleSecurityPanel('password')">
+              <div>
+                <p class="fw-semibold mb-1">Password</p>
+                <p class="text-muted small mb-0">Update your account password</p>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="btn btn-outline-secondary btn-sm">Change Password</span>
+                <i class="fa-solid fa-chevron-down chevron" [class.rotated]="activeSecurityPanel === 'password'"></i>
+              </div>
+            </div>
+
+            <div class="panel-body" [class.open]="activeSecurityPanel === 'password'">
+              <div class="panel-inner">
+                @if (passwordSuccess) {
+                  <div class="alert alert-success py-2 small">{{ passwordSuccess }}</div>
+                }
+                @if (passwordError) {
+                  <div class="alert alert-danger py-2 small">{{ passwordError }}</div>
+                }
+                @if (passwordFieldErrors.length) {
+                  <div class="alert alert-danger py-2 small">
+                    <ul class="mb-0 ps-3">
+                      @for (e of passwordFieldErrors; track e.field) {
+                        <li>{{ e.message }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+                @if (!passwordSuccess) {
+                  <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()">
+                    <div class="mb-3">
+                      <label class="field-label">Current Password</label>
+                      <div class="input-group">
+                        <input [type]="showCurrentPw ? 'text' : 'password'" class="form-control profile-input"
+                          formControlName="currentPassword"
+                          [class.is-invalid]="pf['currentPassword'].invalid && pf['currentPassword'].touched" />
+                        <button type="button" class="input-group-text eye-btn" (click)="showCurrentPw = !showCurrentPw">
+                          <i [class]="showCurrentPw ? 'fa-regular fa-eye text-muted' : 'fa-regular fa-eye-slash text-muted'"></i>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="mb-3">
+                      <label class="field-label">New Password</label>
+                      <div class="input-group">
+                        <input [type]="showNewPw ? 'text' : 'password'" class="form-control profile-input"
+                          formControlName="newPassword"
+                          [class.is-invalid]="pf['newPassword'].invalid && pf['newPassword'].touched" />
+                        <button type="button" class="input-group-text eye-btn" (click)="showNewPw = !showNewPw">
+                          <i [class]="showNewPw ? 'fa-regular fa-eye text-muted' : 'fa-regular fa-eye-slash text-muted'"></i>
+                        </button>
+                        @if (pf['newPassword'].invalid && pf['newPassword'].touched) {
+                          <div class="invalid-feedback d-block">Min 8 characters required.</div>
+                        }
+                      </div>
+                    </div>
+                    <div class="mb-4">
+                      <label class="field-label">Confirm New Password</label>
+                      <div class="input-group">
+                        <input [type]="showConfirmPw ? 'text' : 'password'" class="form-control profile-input"
+                          formControlName="confirmNewPassword"
+                          [class.is-invalid]="pf['confirmNewPassword'].touched && passwordForm.errors?.['mismatch']" />
+                        <button type="button" class="input-group-text eye-btn" (click)="showConfirmPw = !showConfirmPw">
+                          <i [class]="showConfirmPw ? 'fa-regular fa-eye text-muted' : 'fa-regular fa-eye-slash text-muted'"></i>
+                        </button>
+                        @if (pf['confirmNewPassword'].touched && passwordForm.errors?.['mismatch']) {
+                          <div class="invalid-feedback d-block">Passwords do not match.</div>
+                        }
+                      </div>
+                    </div>
+                    <button type="submit" class="btn btn-dark btn-sm" [disabled]="isPasswordSubmitting">
+                      @if (isPasswordSubmitting) {
+                        <span class="spinner-border spinner-border-sm me-1"></span>
+                      }
+                      Change Password
+                    </button>
+                  </form>
+                }
+              </div>
+            </div>
+          </div>
+
+        </div>
+      }
+
+    </div>
+  </div>
+</div>

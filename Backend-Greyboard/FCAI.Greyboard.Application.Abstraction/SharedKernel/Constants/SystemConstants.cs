@@ -30,6 +30,7 @@ public static class SystemConstants
 
     public static class FileStorage
     {
+        public const string UploadPrefix = "uploads";
         public const string TemporaryContainer = "temp";
         public const string CourseMaterialsContainer = "course-materials";
         public const string AssignmentsContainer = "assignments";

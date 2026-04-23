@@ -29,6 +29,9 @@
     </div>
   </aside>
 
+  <!-- Spacer that matches sidebar width — keeps content wrapper from overflowing -->
+  <div id="sidebar-spacer"></div>
+
   <!-- Page content -->
   <div id="page-content-wrapper">
 
@@ -47,10 +50,14 @@
         <div class="topbar-divider"></div>
 
         <div class="user-info">
-          <div class="avatar">{{ initials }}</div>
+          @if (topbarPictureUrl) {
+            <img [src]="topbarPictureUrl" alt="Avatar" class="avatar avatar-img" />
+          } @else {
+            <div class="avatar">{{ initials }}</div>
+          }
           <div class="user-meta">
-            <span class="user-name">{{ currentUser?.userFullName }}</span>
-            <span class="user-role">{{ currentUser?.role }}</span>
+            <span class="user-name">{{ displayName }}</span>
+            <span class="user-role">{{ displayTitle }}</span>
           </div>
         </div>
 

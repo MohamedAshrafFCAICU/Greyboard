@@ -1,0 +1,154 @@
+<div class="page-wrapper d-flex flex-column justify-content-center align-items-center min-vh-100">
+
+  <h2 class="fw-bold mb-1">Complete Your Profile</h2>
+  <p class="text-muted mb-4">A few more details to get you started</p>
+
+  <div class="card login-card shadow-sm p-4 w-100">
+
+    @if (errorMessage) {
+      <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        {{ errorMessage }}
+        <button type="button" class="btn-close" (click)="errorMessage = ''"></button>
+      </div>
+    }
+
+    @if (fieldErrors.length) {
+      <div class="alert alert-danger">
+        <ul class="mb-0 ps-3">
+          @for (e of fieldErrors; track e.field) {
+            <li>{{ e.message }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+
+      <!-- Username -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Username <span class="text-danger">*</span></label>
+        <input type="text" class="form-control" formControlName="username"
+          [class.is-invalid]="f['username'].invalid && f['username'].touched" />
+        <div class="invalid-feedback">
+          @if (f['username'].errors?.['required']) { Username is required. }
+          @if (f['username'].errors?.['minlength']) { Username must be at least 3 characters. }
+          @if (f['username'].errors?.['maxlength']) { Username must not exceed 30 characters. }
+          @if (f['username'].errors?.['pattern']) { Username can only contain letters, numbers and underscores. }
+        </div>
+      </div>
+
+      <!-- Password -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Password <span class="text-danger">*</span></label>
+        <div class="input-group">
+          <input [type]="showPassword ? 'text' : 'password'" class="form-control" formControlName="password"
+            [class.is-invalid]="f['password'].invalid && f['password'].touched" />
+          <button type="button" class="input-group-text eye-btn" (click)="showPassword = !showPassword">
+            <i [class]="showPassword ? 'fa-regular fa-eye text-muted' : 'fa-regular fa-eye-slash text-muted'"></i>
+          </button>
+          @if (f['password'].invalid && f['password'].touched) {
+            <div class="invalid-feedback d-block">
+              @if (f['password'].errors?.['required']) { Password is required. }
+              @if (f['password'].errors?.['minlength']) { Password must be at least 8 characters. }
+              @if (f['password'].errors?.['pattern']) { Password must contain uppercase, lowercase, number and special character (@$!%*?&#). }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Confirm Password -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Confirm Password <span class="text-danger">*</span></label>
+        <div class="input-group">
+          <input [type]="showConfirm ? 'text' : 'password'" class="form-control" formControlName="confirmPassword"
+            [class.is-invalid]="(f['confirmPassword'].invalid && f['confirmPassword'].touched) || (f['confirmPassword'].touched && form.errors?.['mismatch'])" />
+          <button type="button" class="input-group-text eye-btn" (click)="showConfirm = !showConfirm">
+            <i [class]="showConfirm ? 'fa-regular fa-eye text-muted' : 'fa-regular fa-eye-slash text-muted'"></i>
+          </button>
+          @if (f['confirmPassword'].touched) {
+            <div class="invalid-feedback d-block">
+              @if (f['confirmPassword'].errors?.['required']) { Please confirm your password. }
+              @if (form.errors?.['mismatch']) { Passwords do not match. }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Date of Birth -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Date of Birth <span class="text-danger">*</span></label>
+        <input type="date" class="form-control" formControlName="dateOfBirth"
+          [class.is-invalid]="f['dateOfBirth'].invalid && f['dateOfBirth'].touched" />
+        <div class="invalid-feedback">Date of birth is required.</div>
+      </div>
+
+      <!-- Country -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Country <span class="text-danger">*</span></label>
+        <select class="form-select" formControlName="country"
+          [class.is-invalid]="f['country'].invalid && f['country'].touched">
+          <option value="">Select a country</option>
+          <option value="Afghanistan">Afghanistan</option>
+          <option value="Algeria">Algeria</option>
+          <option value="Argentina">Argentina</option>
+          <option value="Australia">Australia</option>
+          <option value="Austria">Austria</option>
+          <option value="Belgium">Belgium</option>
+          <option value="Brazil">Brazil</option>
+          <option value="Canada">Canada</option>
+          <option value="China">China</option>
+          <option value="Egypt">Egypt</option>
+          <option value="France">France</option>
+          <option value="Germany">Germany</option>
+          <option value="India">India</option>
+          <option value="Indonesia">Indonesia</option>
+          <option value="Italy">Italy</option>
+          <option value="Japan">Japan</option>
+          <option value="Jordan">Jordan</option>
+          <option value="Kuwait">Kuwait</option>
+          <option value="Lebanon">Lebanon</option>
+          <option value="Malaysia">Malaysia</option>
+          <option value="Mexico">Mexico</option>
+          <option value="Morocco">Morocco</option>
+          <option value="Netherlands">Netherlands</option>
+          <option value="Nigeria">Nigeria</option>
+          <option value="Norway">Norway</option>
+          <option value="Pakistan">Pakistan</option>
+          <option value="Palestine">Palestine</option>
+          <option value="Philippines">Philippines</option>
+          <option value="Poland">Poland</option>
+          <option value="Portugal">Portugal</option>
+          <option value="Qatar">Qatar</option>
+          <option value="Russia">Russia</option>
+          <option value="Saudi Arabia">Saudi Arabia</option>
+          <option value="Singapore">Singapore</option>
+          <option value="South Africa">South Africa</option>
+          <option value="South Korea">South Korea</option>
+          <option value="Spain">Spain</option>
+          <option value="Sweden">Sweden</option>
+          <option value="Switzerland">Switzerland</option>
+          <option value="Turkey">Turkey</option>
+          <option value="Ukraine">Ukraine</option>
+          <option value="United Arab Emirates">United Arab Emirates</option>
+          <option value="United Kingdom">United Kingdom</option>
+          <option value="United States">United States</option>
+          <option value="Yemen">Yemen</option>
+        </select>
+        <div class="invalid-feedback">
+          @if (f['country'].errors?.['required']) { Country is required. }
+          @if (f['country'].errors?.['pattern']) { Please select a valid country. }
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-dark w-100 fw-semibold" [disabled]="isLoading">
+        @if (isLoading) {
+          <span class="spinner-border spinner-border-sm me-2"></span>
+          Completing...
+        } @else {
+          Complete Profile
+        }
+      </button>
+
+    </form>
+  </div>
+</div>
