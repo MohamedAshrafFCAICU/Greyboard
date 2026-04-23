@@ -90,26 +90,41 @@
                 <input type="text" class="form-control profile-input" formControlName="firstName"
                   [readonly]="!isEditing"
                   [class.is-invalid]="f['firstName'].invalid && f['firstName'].touched" />
-                <div class="invalid-feedback">First name is required.</div>
+                <div class="invalid-feedback">
+                  @if (f['firstName'].errors?.['required']) { First name is required. }
+                  @if (f['firstName'].errors?.['pattern']) { Only letters, spaces, hyphens and apostrophes allowed. }
+                  @if (f['firstName'].errors?.['maxlength']) { Maximum 100 characters. }
+                </div>
               </div>
               <div class="col-md-6">
                 <label class="field-label">Last Name</label>
                 <input type="text" class="form-control profile-input" formControlName="lastName"
                   [readonly]="!isEditing"
                   [class.is-invalid]="f['lastName'].invalid && f['lastName'].touched" />
-                <div class="invalid-feedback">Last name is required.</div>
+                <div class="invalid-feedback">
+                  @if (f['lastName'].errors?.['required']) { Last name is required. }
+                  @if (f['lastName'].errors?.['pattern']) { Only letters, spaces, hyphens and apostrophes allowed. }
+                  @if (f['lastName'].errors?.['maxlength']) { Maximum 100 characters. }
+                </div>
               </div>
               <div class="col-12">
                 <label class="field-label">Phone Number</label>
                 <input type="text" class="form-control profile-input" formControlName="phoneNumber"
-                  [readonly]="!isEditing" placeholder="+201234567890" />
+                  [readonly]="!isEditing" placeholder="+201234567890"
+                  [class.is-invalid]="f['phoneNumber'].invalid && f['phoneNumber'].touched" />
+                <div class="invalid-feedback">
+                  @if (f['phoneNumber'].errors?.['pattern']) { Please enter a valid phone number (e.g., +201234567890). }
+                </div>
               </div>
               <div class="col-12">
                 <label class="field-label">Country</label>
                 <input type="text" class="form-control profile-input" formControlName="country"
                   [readonly]="!isEditing"
                   [class.is-invalid]="f['country'].invalid && f['country'].touched" />
-                <div class="invalid-feedback">Country is required.</div>
+                <div class="invalid-feedback">
+                  @if (f['country'].errors?.['required']) { Country is required. }
+                  @if (f['country'].errors?.['pattern']) { Only letters and spaces allowed. }
+                </div>
               </div>
               <div class="col-12">
                 <label class="field-label">Date of Birth</label>
@@ -121,7 +136,12 @@
               <div class="col-12">
                 <label class="field-label">Title</label>
                 <input type="text" class="form-control profile-input" formControlName="title"
-                  [readonly]="!isEditing" placeholder="e.g. Eng., Dr." />
+                  [readonly]="!isEditing" placeholder="e.g. Eng., Dr."
+                  [class.is-invalid]="f['title'].invalid && f['title'].touched" />
+                <div class="invalid-feedback">
+                  @if (f['title'].errors?.['pattern']) { Only letters, dots and spaces allowed. }
+                  @if (f['title'].errors?.['maxlength']) { Maximum 50 characters. }
+                </div>
               </div>
             </div>
 

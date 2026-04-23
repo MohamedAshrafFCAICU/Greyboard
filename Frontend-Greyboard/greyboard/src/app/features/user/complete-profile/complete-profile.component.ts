@@ -1,0 +1,104 @@
+import { Component, inject, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule, FormBuilder, Validators, AbstractControl } from '@angular/forms';
+import { Router } from '@angular/router';
+import { ProfileService } from '../services/profile-service.service';
+import { AuthService } from '../../../core/auth/auth-service';
+
+function passwordsMatch(control: AbstractControl) {
+  const p = control.get('password')?.value;
+  const c = control.get('confirmPassword')?.value;
+  return p === c ? null : { mismatch: true };
+}
+
+@Component({
+  selector: 'app-complete-profile',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: './complete-profile.component.html',
+  styleUrl: './complete-profile.component.css',
+})
+export class CompleteProfileComponent implements OnInit {
+  private readonly profileService = inject(ProfileService);
+  private readonly authService = inject(AuthService);
+  private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
+
+  isLoading = false;
+  errorMessage = '';
+  fieldErrors: { field: string; message: string }[] = [];
+  showPassword = false;
+  showConfirm = false;
+
+  form = this.fb.group({
+    username:        ['', [Validators.required, Validators.minLength(3), Validators.maxLength(30), Validators.pattern(/^[a-zA-Z0-9_]+$/)]],
+    password:        ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/)]],
+    confirmPassword: ['', Validators.required],
+    dateOfBirth:     ['', Validators.required],
+    country:         ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]+$/)]],
+  }, { validators: passwordsMatch });
+
+  ngOnInit(): void {
+    // If profile already complete (dateOfBirth set), skip this page
+    this.profileService.getProfile().subscribe({
+      next: (res) => {
+        if (res.success && res.data.dateOfBirth) {
+          this.router.navigate(['/profile']);
+        }
+      }
+    });
+  }
+
+  get f() { return this.form.controls; }
+
+  onSubmit(): void {
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.fieldErrors = [];
+
+    const val = this.form.value;
+    this.profileService.completeProfile({
+      username:        val.username!,
+      password:        val.password!,
+      confirmPassword: val.confirmPassword!,
+      dateOfBirth:     val.dateOfBirth!,
+      country:         val.country!,
+    }).subscribe({
+      next: (res) => {
+        this.isLoading = false;
+        if (res.success) {
+          // Update stored session with new tokens
+          const rememberMe = !!localStorage.getItem('accessToken');
+          const keys = ['accessToken', 'refreshToken', 'expiresAt', 'userFullName', 'email', 'role'] as const;
+          const storage = rememberMe ? localStorage : sessionStorage;
+          keys.forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
+          storage.setItem('accessToken',  res.data.accessToken);
+          storage.setItem('refreshToken', res.data.refreshToken);
+          storage.setItem('expiresAt',    res.data.expiresAt);
+          storage.setItem('userFullName', res.data.userFullName);
+          storage.setItem('email',        res.data.email);
+          storage.setItem('role',         res.data.role);
+          this.router.navigate(['/profile']);
+        }
+      },
+      error: (err) => {
+        this.isLoading = false;
+        const body = err?.error;
+        if (body?.errors) {
+          // Handle both array and object error formats
+          if (Array.isArray(body.errors)) {
+            this.fieldErrors = body.errors;
+          } else {
+            this.fieldErrors = Object.entries(body.errors).map(([field, msgs]) => ({
+              field,
+              message: Array.isArray(msgs) ? (msgs as string[])[0] : String(msgs)
+            }));
+          }
+        } else {
+          this.errorMessage = body?.message || 'Failed to complete profile.';
+        }
+      }
+    });
+  }
+}

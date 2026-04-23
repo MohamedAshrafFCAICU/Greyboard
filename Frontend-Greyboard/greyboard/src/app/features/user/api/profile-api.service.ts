@@ -8,6 +8,8 @@ import {
   ChangeEmailResponse,
   ChangePasswordRequest,
   ChangePasswordResponse,
+  CompleteProfileRequest,
+  CompleteProfileResponse,
   ConfirmEmailChangeRequest,
   ConfirmEmailChangeResponse,
   DeleteProfilePictureResponse,
@@ -56,5 +58,9 @@ export class ProfileApiService {
 
   changePassword(request: ChangePasswordRequest): Observable<ChangePasswordResponse> {
     return this.http.post<ChangePasswordResponse>(`${this.apiUrl}/change-password`, request);
+  }
+
+  completeProfile(request: CompleteProfileRequest): Observable<CompleteProfileResponse> {
+    return this.http.post<CompleteProfileResponse>(`${this.apiUrl}/complete-profile`, request);
   }
 }

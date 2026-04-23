@@ -99,7 +99,11 @@ export class LoginComponent implements OnInit {
         next: (res) => {
           this.isSsoLoading = null;
           if (res.statusCode === 200) {
-            this.navigateByRole(res.data.role);
+            if (res.data.isNewUser) {
+              this.router.navigate(['/complete-profile']);
+            } else {
+              this.navigateByRole(res.data.role);
+            }
           } else {
             this.errorMessage = res.message || 'Google sign-in failed.';
           }
@@ -129,7 +133,11 @@ export class LoginComponent implements OnInit {
         next: (res) => {
           this.isSsoLoading = null;
           if (res.statusCode === 200) {
-            this.navigateByRole(res.data.role);
+            if (res.data.isNewUser) {
+              this.router.navigate(['/complete-profile']);
+            } else {
+              this.navigateByRole(res.data.role);
+            }
           } else {
             this.errorMessage = res.message || 'Microsoft sign-in failed.';
           }

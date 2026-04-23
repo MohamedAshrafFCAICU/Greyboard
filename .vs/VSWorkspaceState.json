@@ -2,13 +2,15 @@
   "ExpandedNodes": [
     "",
     "\\Backend-Greyboard",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\SharedKernel\\Constants",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence\\Identity",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedKernel",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedKernel\\FileStorage"
+    "\\Backend-Greyboard\\FCAI.Greyboard.API",
+    "\\Backend-Greyboard\\FCAI.Greyboard.API\\Controllers",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\UserManagement",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\UserManagement\\Services",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\UserManagement",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\UserManagement\\Validators"
   ],
-  "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence\\Identity\\IdentityService.cs",
+  "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.Application\\UserManagement\\Validators\\ExternalLoginRequestValidator.cs",
   "PreviewInSolutionExplorer": false
 }

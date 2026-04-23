@@ -1,0 +1,25 @@
+:host {
+  display: block;
+  background-color: #ffffff;
+}
+
+.page-wrapper {
+  background-color: #ffffff;
+}
+
+.login-card {
+  max-width: 460px;
+  border-radius: 12px;
+  border: 1px solid #e0e0e0;
+  background-color: #ffffff;
+}
+
+.eye-btn {
+  background-color: #ffffff;
+  border-left: none;
+  cursor: pointer;
+}
+
+.eye-btn:hover {
+  background-color: #f8f9fa;
+}

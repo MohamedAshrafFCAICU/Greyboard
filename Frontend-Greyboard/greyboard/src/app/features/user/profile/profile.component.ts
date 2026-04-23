@@ -50,12 +50,12 @@ export class ProfileComponent implements OnInit {
 
   ngOnInit(): void {
     this.profileForm = this.fb.group({
-      firstName:   ['', [Validators.required, Validators.maxLength(100)]],
-      lastName:    ['', [Validators.required, Validators.maxLength(100)]],
-      phoneNumber: [''],
-      country:     ['', Validators.required],
+      firstName:   ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/^[a-zA-Z\s'-]+$/)]],
+      lastName:    ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/^[a-zA-Z\s'-]+$/)]],
+      phoneNumber: ['', [Validators.pattern(/^\+?[1-9]\d{1,14}$/)]],
+      country:     ['', [Validators.required, Validators.pattern(/^[a-zA-Z\s]+$/)]],
       dateOfBirth: ['', Validators.required],
-      title:       [''],
+      title:       ['', [Validators.maxLength(50), Validators.pattern(/^[a-zA-Z.\s]*$/)]],
     });
 
     this.emailForm = this.fb.group({

@@ -5,6 +5,8 @@ import {
   ChangeEmailResponse,
   ChangePasswordRequest,
   ChangePasswordResponse,
+  CompleteProfileRequest,
+  CompleteProfileResponse,
   ConfirmEmailChangeRequest,
   ConfirmEmailChangeResponse,
   DeleteProfilePictureResponse,
@@ -59,5 +61,9 @@ export class ProfileService {
 
   changePassword(request: ChangePasswordRequest): Observable<ChangePasswordResponse> {
     return this.profileApi.changePassword(request);
+  }
+
+  completeProfile(request: CompleteProfileRequest): Observable<CompleteProfileResponse> {
+    return this.profileApi.completeProfile(request);
   }
 }

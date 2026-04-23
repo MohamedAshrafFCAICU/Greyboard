@@ -81,3 +81,25 @@ export interface ApiErrorResponse {
     message: string;
   }[];
 }
+
+export interface CompleteProfileRequest {
+  username: string;
+  password?: string;
+  confirmPassword?: string;
+  dateOfBirth: string;
+  country: string;
+}
+
+export interface CompleteProfileResponse {
+  statusCode: number;
+  success: boolean;
+  message: string;
+  data: {
+    accessToken: string;
+    refreshToken: string;
+    expiresAt: string;
+    userFullName: string;
+    email: string;
+    role: string;
+  };
+}
