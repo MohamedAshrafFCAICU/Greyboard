@@ -33,6 +33,19 @@ public class CourseController : ControllerBase
         return Ok(ApiResponse<GetCourseResponse>.SuccessResponse(result));
     }
 
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(ApiResponse<GetCourseResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateCourse(Guid id, [FromBody] UpdateCourseRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _courseService.UpdateCourseByIdAsync(id, userId, request, cancellationToken);
+        return Ok(ApiResponse<GetCourseResponse>.SuccessResponse(result, "Course updated successfully."));
+    }
+
     private Guid GetAuthenticatedUserId()
     {
         var userIdClaim = User.FindFirst(SystemConstants.ClaimTypes.UserId)?.Value

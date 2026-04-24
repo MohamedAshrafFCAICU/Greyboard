@@ -37,6 +37,34 @@ public class CourseService : ICourseService
         return GetCourseResponse.FromCourse(course, userRole);
     }
 
+    public async Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, UpdateCourseRequest request, CancellationToken cancellationToken = default)
+    {
+        var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, cancellationToken);
+
+        if (course is null)
+            throw NotFoundException.ForEntity<Course>(courseId);
+
+        if (course.CreatorId != userId)
+            throw new ForbiddenException("Only the course creator can update this course.");
+
+        course.Update(
+            request.CourseName,
+            request.CourseCode,
+            request.Description,
+            request.CoverImageUrl,
+            request.Visibility,
+            request.MaxStudents,
+            request.AllowWaitlist,
+            request.SpecifiedDomain,
+            request.IdGenType,
+            request.CoursePolicy,
+            request.GradingPolicy);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
+    }
+
     private async Task<CourseUserRole> ResolveUserRoleAsync(Course course, Guid userId, CancellationToken cancellationToken)
     {
         if (course.CreatorId == userId)
@@ -54,3 +82,4 @@ public class CourseService : ICourseService
         };
     }
 }
+
