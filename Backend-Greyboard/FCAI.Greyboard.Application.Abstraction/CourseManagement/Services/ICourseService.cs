@@ -1,0 +1,8 @@
+using Greyboard.Application.Abstractions.CourseManagement.DTOs;
+
+namespace Greyboard.Application.Abstractions.CourseManagement.Services;
+
+public interface ICourseService
+{
+    Task<GetCourseResponse> GetCourseByIdAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
+}
