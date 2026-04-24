@@ -1,0 +1,35 @@
+using Greyboard.Application.Abstractions.CourseManagement.Enums;
+using Greyboard.Domain.Entities.CourseManagement;
+
+namespace Greyboard.Application.Abstractions.CourseManagement.DTOs;
+
+public class GetCourseResponse
+{
+    public Guid CourseId { get; set; }
+    public string CourseName { get; set; } = string.Empty;
+    public string? CourseCode { get; set; }
+    public string? Description { get; set; }
+    public string? CoverImageUrl { get; set; }
+    public string GeneratedCode { get; set; } = string.Empty;
+    public string? CoursePolicy { get; set; }
+    public string? GradingPolicy { get; set; }
+    public int NumberOfStudentsEnrolled { get; set; }
+    public string UserRole { get; set; } = string.Empty;
+
+    public static GetCourseResponse FromCourse(Course course, CourseUserRole userRole)
+    {
+        return new GetCourseResponse
+        {
+            CourseId = course.Id,
+            CourseName = course.CourseName,
+            CourseCode = course.CourseCode,
+            Description = course.Description,
+            CoverImageUrl = course.CoverImageUrl,
+            GeneratedCode = course.GeneratedCode,
+            CoursePolicy = course.CoursePolicy,
+            GradingPolicy = course.GradingPolicy,
+            NumberOfStudentsEnrolled = course.NumberOfStudentsEnrolled,
+            UserRole = userRole.ToString()
+        };
+    }
+}

@@ -1,0 +1,85 @@
+using Greyboard.Application.Abstractions.CourseManagement.DTOs;
+using Greyboard.Application.Abstractions.CourseManagement.Enums;
+using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.SharedKernel.Exceptions;
+using Greyboard.Domain.Entities.CourseManagement;
+using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.SharedKernel.Interfaces;
+using Microsoft.Extensions.Logging;
+
+namespace Greyboard.Application.CourseManagement.Services;
+
+public class CourseService : ICourseService
+{
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICourseEnrollmentRepository _enrollmentRepository;
+    private readonly ILogger<CourseService> _logger;
+
+    public CourseService(
+        IUnitOfWork unitOfWork,
+        ICourseEnrollmentRepository enrollmentRepository,
+        ILogger<CourseService> logger)
+    {
+        _unitOfWork = unitOfWork;
+        _enrollmentRepository = enrollmentRepository;
+        _logger = logger;
+    }
+
+    public async Task<GetCourseResponse> GetCourseByIdAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await _unitOfWork.Repository<Course, Guid>().GetByIdAsync(courseId, cancellationToken);
+
+        if (course is null)
+            throw NotFoundException.ForEntity<Course>(courseId);
+
+        var userRole = await ResolveUserRoleAsync(course, userId, cancellationToken);
+
+        return GetCourseResponse.FromCourse(course, userRole);
+    }
+
+    public async Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, UpdateCourseRequest request, CancellationToken cancellationToken = default)
+    {
+        var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, cancellationToken);
+
+        if (course is null)
+            throw NotFoundException.ForEntity<Course>(courseId);
+
+        if (course.CreatorId != userId)
+            throw new ForbiddenException("Only the course creator can update this course.");
+
+        course.Update(
+            request.CourseName,
+            request.CourseCode,
+            request.Description,
+            request.CoverImageUrl,
+            request.Visibility,
+            request.MaxStudents,
+            request.AllowWaitlist,
+            request.SpecifiedDomain,
+            request.IdGenType,
+            request.CoursePolicy,
+            request.GradingPolicy);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
+    }
+
+    private async Task<CourseUserRole> ResolveUserRoleAsync(Course course, Guid userId, CancellationToken cancellationToken)
+    {
+        if (course.CreatorId == userId)
+            return CourseUserRole.Creator;
+
+        var enrollment = await _enrollmentRepository.GetEnrollmentAsync(course.Id, userId, cancellationToken);
+
+        if (enrollment is null || enrollment.EnrollmentStatus != EnrollmentStatus.Accepted)
+            throw new ForbiddenException("You do not have permission to access this course.");
+
+        return enrollment.Role switch
+        {
+            CourseRole.Instructor => CourseUserRole.Instructor,
+            _ => CourseUserRole.Student
+        };
+    }
+}
+
