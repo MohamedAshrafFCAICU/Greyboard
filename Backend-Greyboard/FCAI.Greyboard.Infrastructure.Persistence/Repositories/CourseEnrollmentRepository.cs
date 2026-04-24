@@ -20,4 +20,10 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.CourseId == courseId && e.UserId == userId, cancellationToken);
     }
+
+    public async Task<CourseEnrollment?> GetEnrollmentForUpdateAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await _context.CourseEnrollments
+            .FirstOrDefaultAsync(e => e.CourseId == courseId && e.UserId == userId, cancellationToken);
+    }
 }

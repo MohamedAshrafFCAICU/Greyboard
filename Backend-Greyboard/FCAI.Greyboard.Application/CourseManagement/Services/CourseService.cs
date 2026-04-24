@@ -65,6 +65,32 @@ public class CourseService : ICourseService
         return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
     }
 
+    public async Task LeaveCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, ct);
+
+            if (course is null)
+                throw NotFoundException.ForEntity<Course>(courseId);
+
+            if (course.CreatorId == userId)
+                throw new ForbiddenException("The course creator cannot leave the course.");
+
+            var enrollment = await _enrollmentRepository.GetEnrollmentForUpdateAsync(courseId, userId, ct);
+
+            if (enrollment is null || enrollment.EnrollmentStatus != EnrollmentStatus.Accepted)
+                throw new ForbiddenException("You are not an active member of this course.");
+
+            enrollment.Leave();
+
+            if (enrollment.Role == CourseRole.Student)
+                course.DecrementEnrollmentCount();
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }, cancellationToken);
+    }
+
     private async Task<CourseUserRole> ResolveUserRoleAsync(Course course, Guid userId, CancellationToken cancellationToken)
     {
         if (course.CreatorId == userId)

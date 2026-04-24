@@ -1,9 +1,13 @@
 {
   "ExpandedNodes": [
     "",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence\\Identity"
+    "\\Backend-Greyboard",
+    "\\Backend-Greyboard\\FCAI.Greyboard.API",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\UserManagement",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\UserManagement\\DTOs",
+    "\\Frontend-Greyboard"
   ],
-  "SelectedNode": "\\Backend-Greyboard",
+  "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.API\\Program.cs",
   "PreviewInSolutionExplorer": false
 }
