@@ -1,6 +1,7 @@
 // Infrastructure.Persistence/Context/ApplicationDbContext.cs
 using System.Reflection;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
+using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.UserManagement;
 using Greyboard.Domain.SharedKernel.Base;
@@ -45,6 +46,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
 
+    public DbSet<Course> Courses => Set<Course>();
+    public DbSet<CourseEnrollment> CourseEnrollments => Set<CourseEnrollment>();
+    public DbSet<MaterialModule> MaterialModules => Set<MaterialModule>();
+    public DbSet<CourseMaterial> CourseMaterials => Set<CourseMaterial>();
+
     #endregion
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -87,7 +93,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
         // Process all tracked entities
         var entries = ChangeTracker.Entries()
-            .Where(e => e.Entity is Entity<int> || e.Entity is Entity<Guid>)
+            .Where(e => e.Entity is Entity<int> || e.Entity is Entity<Guid> || e.Entity is CourseEnrollment)
             .ToList();
 
         foreach (var entry in entries)
@@ -128,7 +134,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         var currentTime = DateTime.UtcNow;
 
         var entries = ChangeTracker.Entries()
-            .Where(e => e.Entity is Entity<int> || e.Entity is Entity<Guid>)
+            .Where(e => e.Entity is Entity<int> || e.Entity is Entity<Guid> || e.Entity is CourseEnrollment)
             .ToList();
 
         foreach (var entry in entries)
@@ -171,6 +177,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
                     guidEntity.LastModifiedOn = currentTime;
                     guidEntity.LastModifiedBy = currentUser;
                 }
+                else if (entry.Entity is CourseEnrollment enrollmentToDelete)
+                {
+                    entry.State = EntityState.Modified;
+                    enrollmentToDelete.IsDeleted = true;
+                    enrollmentToDelete.DeletedOn = currentTime;
+                    enrollmentToDelete.DeletedBy = currentUser;
+                    enrollmentToDelete.LastModifiedOn = currentTime;
+                    enrollmentToDelete.LastModifiedBy = currentUser;
+                }
                 break;
         }
     }
@@ -190,6 +205,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             guidEntity.CreatedBy = currentUser;
             guidEntity.LastModifiedOn = currentTime;
             guidEntity.LastModifiedBy = currentUser;
+        }
+        else if (entry.Entity is CourseEnrollment enrollment)
+        {
+            enrollment.CreatedOn = currentTime;
+            enrollment.CreatedBy = currentUser;
+            enrollment.LastModifiedOn = currentTime;
+            enrollment.LastModifiedBy = currentUser;
         }
     }
 
@@ -211,6 +233,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
             entry.Property(nameof(Entity<Guid>.CreatedOn)).IsModified = false;
             entry.Property(nameof(Entity<Guid>.CreatedBy)).IsModified = false;
+        }
+        else if (entry.Entity is CourseEnrollment enrollment)
+        {
+            enrollment.LastModifiedOn = currentTime;
+            enrollment.LastModifiedBy = currentUser;
+
+            entry.Property(nameof(CourseEnrollment.CreatedOn)).IsModified = false;
+            entry.Property(nameof(CourseEnrollment.CreatedBy)).IsModified = false;
         }
     }
 
