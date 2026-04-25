@@ -32,6 +32,9 @@ public class CourseService : ICourseService
         if (course is null)
             throw NotFoundException.ForEntity<Course>(courseId);
 
+        if (course.IsDeleted)
+            throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
+
         var userRole = await ResolveUserRoleAsync(course, userId, cancellationToken);
 
         return GetCourseResponse.FromCourse(course, userRole);
@@ -43,6 +46,9 @@ public class CourseService : ICourseService
 
         if (course is null)
             throw NotFoundException.ForEntity<Course>(courseId);
+
+        if (course.IsDeleted)
+            throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
 
         if (course.CreatorId != userId)
             throw new ForbiddenException("Only the course creator can update this course.");
@@ -63,6 +69,53 @@ public class CourseService : ICourseService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
+    }
+
+    public async Task LeaveCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, ct);
+
+            if (course is null)
+                throw NotFoundException.ForEntity<Course>(courseId);
+
+            if (course.IsDeleted)
+                throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
+
+            if (course.CreatorId == userId)
+                throw new ForbiddenException("The course creator cannot leave the course.");
+
+            var enrollment = await _enrollmentRepository.GetEnrollmentForUpdateAsync(courseId, userId, ct);
+
+            if (enrollment is null || enrollment.EnrollmentStatus != EnrollmentStatus.Accepted)
+                throw new ForbiddenException("You are not an active member of this course.");
+
+            enrollment.Leave();
+
+            if (enrollment.Role == CourseRole.Student)
+                course.DecrementEnrollmentCount();
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }, cancellationToken);
+    }
+
+    public async Task DeleteCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, cancellationToken);
+
+        if (course is null)
+            throw NotFoundException.ForEntity<Course>(courseId);
+
+        if (course.CreatorId != userId)
+            throw new ForbiddenException("Only the course creator can delete this course.");
+
+        if (course.IsDeleted)
+            throw new BusinessRuleException("CourseAlreadyDeleted", "This course has already been deleted.");
+
+        course.MarkAsDeleted(userId.ToString());
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<CourseUserRole> ResolveUserRoleAsync(Course course, Guid userId, CancellationToken cancellationToken)
