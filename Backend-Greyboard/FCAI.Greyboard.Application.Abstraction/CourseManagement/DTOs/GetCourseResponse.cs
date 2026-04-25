@@ -10,6 +10,8 @@ public class GetCourseResponse
     public string? CourseCode { get; set; }
     public string? Description { get; set; }
     public string? CoverImageUrl { get; set; }
+    public int? MaxStudents { get; set; }
+    public string? SpecifiedDomain { get; set; }
     public string GeneratedCode { get; set; } = string.Empty;
     public string? CoursePolicy { get; set; }
     public string? GradingPolicy { get; set; }
@@ -25,6 +27,8 @@ public class GetCourseResponse
             CourseCode = course.CourseCode,
             Description = course.Description,
             CoverImageUrl = course.CoverImageUrl,
+            MaxStudents = course.MaxStudents,
+            SpecifiedDomain = course.SpecifiedDomain,
             GeneratedCode = course.GeneratedCode,
             CoursePolicy = course.CoursePolicy,
             GradingPolicy = course.GradingPolicy,

@@ -64,3 +64,12 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
     }
 }
 
+
+    public async Task<List<CourseEnrollment>> GetPendingEnrollmentsForUpdateAsync(Guid courseId, CancellationToken cancellationToken = default)
+    {
+        return await _context.CourseEnrollments
+            .Where(e => e.CourseId == courseId && e.EnrollmentStatus == EnrollmentStatus.Pending)
+            .OrderBy(e => e.CreatedOn)
+            .ToListAsync(cancellationToken);
+    }
+}
