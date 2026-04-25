@@ -21,6 +21,40 @@ public class CourseController : ControllerBase
         _courseService = courseService;
     }
 
+    [HttpGet("enrolled")]
+    [ProducesResponseType(typeof(ApiResponse<List<CourseListItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetEnrolledCourses([FromQuery] string? search, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _courseService.GetEnrolledCoursesAsync(userId, search, cancellationToken);
+        return Ok(ApiResponse<List<CourseListItemResponse>>.SuccessResponse(result));
+    }
+
+    [HttpGet("public")]
+    [ProducesResponseType(typeof(ApiResponse<PaginatedResponse<CourseListItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetAllPublicCourses(
+        [FromQuery] string? search,
+        [FromQuery] int pageIndex = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _courseService.GetAllPublicCoursesAsync(userId, search, pageIndex, pageSize, cancellationToken);
+        return Ok(ApiResponse<PaginatedResponse<CourseListItemResponse>>.SuccessResponse(result));
+    }
+
+    [HttpGet("archived")]
+    [ProducesResponseType(typeof(ApiResponse<List<CourseListItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetArchivedCourses([FromQuery] string? search, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _courseService.GetArchivedCoursesAsync(userId, search, cancellationToken);
+        return Ok(ApiResponse<List<CourseListItemResponse>>.SuccessResponse(result));
+    }
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(ApiResponse<GetCourseResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]

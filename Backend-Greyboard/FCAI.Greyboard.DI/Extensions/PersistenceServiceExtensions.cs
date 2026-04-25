@@ -81,6 +81,7 @@ public static class PersistenceServiceExtensions
         services.AddScoped<IIdentityService, IdentityService>();
 
         services.AddScoped<ICourseEnrollmentRepository, CourseEnrollmentRepository>();
+        services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<ICourseService, CourseService>();
 
         return services;
