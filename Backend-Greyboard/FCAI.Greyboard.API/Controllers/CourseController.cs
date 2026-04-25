@@ -58,6 +58,18 @@ public class CourseController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "You have left the course successfully."));
     }
 
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteCourse(Guid id, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        await _courseService.DeleteCourseAsync(id, userId, cancellationToken);
+        return Ok(ApiResponse<object>.SuccessResponse(new { }, "Course deleted successfully."));
+    }
+
     private Guid GetAuthenticatedUserId()
     {
         var userIdClaim = User.FindFirst(SystemConstants.ClaimTypes.UserId)?.Value
