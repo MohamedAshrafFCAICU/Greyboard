@@ -1,3 +1,4 @@
+using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Enums;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
@@ -15,22 +16,42 @@ public class CourseService : ICourseService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly ICourseRepository _courseRepository;
+    private readonly IFileStorageService _fileStorageService;
     private readonly ILogger<CourseService> _logger;
 
     public CourseService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
         ICourseRepository courseRepository,
+        IFileStorageService fileStorageService,
         ILogger<CourseService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _courseRepository = courseRepository;
+        _fileStorageService = fileStorageService;
         _logger = logger;
     }
 
-    public async Task<CreateCourseResponse> CreateCourseAsync(Guid userId, CreateCourseRequest request, CancellationToken cancellationToken = default)
+    public async Task<CreateCourseResponse> CreateCourseAsync(Guid userId, CreateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default)
     {
+        string? finalCoverImageUrl = request.CoverImageUrl;
+
+        if (coverImageStream is not null && !string.IsNullOrEmpty(coverImageFileName))
+        {
+            var storageResult = await _fileStorageService.SaveFileAsync(
+                coverImageStream,
+                coverImageFileName,
+                "courses/covers",
+                new FileStorageOptions { ContentType = coverImageContentType, GenerateUniqueName = true },
+                cancellationToken);
+
+            if (storageResult.Success)
+            {
+                finalCoverImageUrl = storageResult.Url ?? storageResult.FilePath;
+            }
+        }
+
         return await _unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
             var generatedCode = await GenerateUniqueCodeAsync(ct);
@@ -46,7 +67,7 @@ public class CourseService : ICourseService
                 request.AllowWaitlist,
                 request.SpecifiedDomain,
                 request.Visibility,
-                request.CoverImageUrl,
+                finalCoverImageUrl,
                 request.CoursePolicy,
                 request.GradingPolicy);
 
@@ -76,7 +97,7 @@ public class CourseService : ICourseService
         return GetCourseResponse.FromCourse(course, userRole);
     }
 
-    public async Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, UpdateCourseRequest request, CancellationToken cancellationToken = default)
+    public async Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, UpdateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default)
     {
         var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, cancellationToken);
 
@@ -89,11 +110,28 @@ public class CourseService : ICourseService
         if (course.CreatorId != userId)
             throw new ForbiddenException("Only the course creator can update this course.");
 
+        string? finalCoverImageUrl = request.CoverImageUrl;
+
+        if (coverImageStream is not null && !string.IsNullOrEmpty(coverImageFileName))
+        {
+            var storageResult = await _fileStorageService.SaveFileAsync(
+                coverImageStream,
+                coverImageFileName,
+                "courses/covers",
+                new FileStorageOptions { ContentType = coverImageContentType, GenerateUniqueName = true },
+                cancellationToken);
+
+            if (storageResult.Success)
+            {
+                finalCoverImageUrl = storageResult.Url ?? storageResult.FilePath;
+            }
+        }
+
         course.Update(
             request.CourseName,
             request.CourseCode,
             request.Description,
-            request.CoverImageUrl,
+            finalCoverImageUrl,
             request.Visibility,
             request.MaxStudents,
             request.AllowWaitlist,

@@ -25,10 +25,22 @@ public class CourseController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<CreateCourseResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> CreateCourse([FromBody] CreateCourseRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateCourse([FromForm] CreateCourseRequest request, IFormFile? coverImage, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _courseService.CreateCourseAsync(userId, request, cancellationToken);
+
+        Stream? coverImageStream = null;
+        string? coverImageFileName = null;
+        string? coverImageContentType = null;
+
+        if (coverImage != null)
+        {
+            coverImageStream = coverImage.OpenReadStream();
+            coverImageFileName = coverImage.FileName;
+            coverImageContentType = coverImage.ContentType;
+        }
+
+        var result = await _courseService.CreateCourseAsync(userId, request, coverImageStream, coverImageFileName, coverImageContentType, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, ApiResponse<CreateCourseResponse>.CreatedResponse(result, "Course created successfully."));
     }
 
@@ -84,10 +96,22 @@ public class CourseController : ControllerBase
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateCourse(Guid id, [FromBody] UpdateCourseRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateCourse(Guid id, [FromForm] UpdateCourseRequest request, IFormFile? coverImage, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _courseService.UpdateCourseByIdAsync(id, userId, request, cancellationToken);
+
+        Stream? coverImageStream = null;
+        string? coverImageFileName = null;
+        string? coverImageContentType = null;
+
+        if (coverImage != null)
+        {
+            coverImageStream = coverImage.OpenReadStream();
+            coverImageFileName = coverImage.FileName;
+            coverImageContentType = coverImage.ContentType;
+        }
+
+        var result = await _courseService.UpdateCourseByIdAsync(id, userId, request, coverImageStream, coverImageFileName, coverImageContentType, cancellationToken);
         return Ok(ApiResponse<GetCourseResponse>.SuccessResponse(result, "Course updated successfully."));
     }
 

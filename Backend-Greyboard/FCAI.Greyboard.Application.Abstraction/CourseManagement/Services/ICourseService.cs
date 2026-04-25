@@ -5,9 +5,9 @@ namespace Greyboard.Application.Abstractions.CourseManagement.Services;
 
 public interface ICourseService
 {
-    Task<CreateCourseResponse> CreateCourseAsync(Guid userId, CreateCourseRequest request, CancellationToken cancellationToken = default);
+    Task<CreateCourseResponse> CreateCourseAsync(Guid userId, CreateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default);
     Task<GetCourseResponse> GetCourseByIdAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
-    Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, UpdateCourseRequest request, CancellationToken cancellationToken = default);
+    Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, UpdateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default);
     Task LeaveCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
     Task DeleteCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
     Task<List<CourseListItemResponse>> GetEnrolledCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default);
