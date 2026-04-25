@@ -1,10 +1,9 @@
-﻿// models/course.model.ts
-
 export type UserRole = 'Creator' | 'Instructor' | 'Student';
 
 export interface ApiResponse<T = null> {
   statusCode: number;
   success: boolean;
+  isSuccess?: boolean;  // some endpoints use this instead
   message: string;
   timestamp?: string;
   data?: T;
@@ -18,6 +17,8 @@ export interface CourseInfo {
   description: string;
   coverImageUrl: string | null;
   generatedCode: string;
+  maxStudents: number;
+  specifiedDomain: string | null;
   coursePolicy: string | null;
   gradingPolicy: string | null;
   numberOfStudentsEnrolled: number;

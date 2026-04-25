@@ -1,13 +1,34 @@
 <div class="course-page-wrapper">
   <div class="course-container">
     
-    <!-- Back to Courses Link -->
-    <button class="btn-back mb-3" routerLink="/courses">
-      <i class="fa-solid fa-arrow-left me-2"></i>Back to Courses
-    </button>
+    <!-- Top Navigation Bar -->
+    <div class="top-nav-bar mb-3">
+      <button class="btn-back" routerLink="/courses">
+        <i class="fa-solid fa-arrow-left me-2"></i>Back to Courses
+      </button>
+
+      <!-- Action Buttons -->
+      @if (course$ | async; as course) {
+        <div class="action-buttons-section">
+          @if (course.userRole === 'Creator') {
+            <button type="button" class="btn btn-outline-secondary" (click)="courseHeader.openSettingsDialog()">
+              <i class="fa-solid fa-gear me-1"></i>
+              Course Settings
+            </button>
+            <button type="button" class="btn btn-outline-danger" (click)="courseHeader.confirmRemoveCourse()">
+              Remove Course
+            </button>
+          } @else {
+            <button type="button" class="btn btn-outline-danger" (click)="courseHeader.confirmUnenroll()">
+              Unenroll
+            </button>
+          }
+        </div>
+      }
+    </div>
 
     <!-- Course Header -->
-    <app-course-header></app-course-header>
+    <app-course-header #courseHeader></app-course-header>
 
     <!-- Tab Navigation -->
     <div class="course-tabs">

@@ -1,4 +1,5 @@
-﻿import { Injectable } from '@angular/core';
+import { Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, map } from 'rxjs';
 import { CourseApiService } from '../api/course-api.service';
 import { CourseInfo, UserRole } from '../models/course.model';
@@ -15,7 +16,10 @@ export class CourseStateService {
     map(course => course?.userRole ?? null)
   );
 
-  constructor(private courseApi: CourseApiService) {}
+  constructor(
+    private courseApi: CourseApiService,
+    private router: Router
+  ) {}
 
   loadCourse(id: string): void {
     this.courseApi.getCourse(id).subscribe({
@@ -27,6 +31,30 @@ export class CourseStateService {
       error: (err) => {
         console.error('Failed to load course:', err);
         this.courseSubject.next(null);
+      }
+    });
+  }
+
+  leaveCourse(id: string): void {
+    this.courseApi.leaveCourse(id).subscribe({
+      next: () => {
+        this.clearCourse();
+        this.router.navigate(['/courses']);
+      },
+      error: (err) => {
+        console.error('Failed to leave course:', err);
+      }
+    });
+  }
+
+  deleteCourse(id: string): void {
+    this.courseApi.deleteCourse(id).subscribe({
+      next: () => {
+        this.clearCourse();
+        this.router.navigate(['/courses']);
+      },
+      error: (err) => {
+        console.error('Failed to delete course:', err);
       }
     });
   }

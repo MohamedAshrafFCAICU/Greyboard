@@ -23,16 +23,29 @@ export class CourseHeaderComponent implements OnInit {
 
   showInfoDialog = false;
   showSettingsDialog = false;
+  showConfirmDialog = false;
+  confirmDialogTitle = '';
+  confirmDialogMessage = '';
+  confirmDialogAction: (() => void) | null = null;
   isSubmitting = false;
   settingsForm!: FormGroup;
   fieldErrors: { field: string; message: string }[] = [];
   settingsError = '';
+  
+  // Cover image handling
+  selectedCoverImage: File | null = null;
+  coverImagePreview: string | null = null;
+  
+  // Collapsible sections in info dialog
+  coursePolicyExpanded = false;
+  gradingPolicyExpanded = false;
 
   ngOnInit(): void {
     this.settingsForm = this.fb.group({
       courseName: ['', Validators.required],
       courseCode: ['', Validators.required],
-      description: ['', Validators.required],
+      description: ['', [Validators.required, Validators.maxLength(100)]],
+      coverImageUrl: [''],
       maxStudents: ['', [Validators.required, Validators.min(1)]],
       specifiedDomain: [''],
       coursePolicy: [''],
@@ -42,6 +55,17 @@ export class CourseHeaderComponent implements OnInit {
     this.course$.subscribe((course: CourseInfo | null) => {
       this.course.set(course);
     });
+  }
+
+  getDescriptionCharCount(): number {
+    return this.settingsForm.get('description')?.value?.length || 0;
+  }
+
+  getDescriptionCharClass(): string {
+    const count = this.getDescriptionCharCount();
+    if (count >= 100) return 'text-danger';
+    if (count >= 80) return 'text-warning';
+    return 'text-muted';
   }
 
   openInfoDialog(): void {
@@ -59,13 +83,16 @@ export class CourseHeaderComponent implements OnInit {
         courseName: c.courseName,
         courseCode: c.courseCode,
         description: c.description,
-        maxStudents: '',
-        specifiedDomain: '',
+        coverImageUrl: c.coverImageUrl ?? '',
+        maxStudents: c.maxStudents,
+        specifiedDomain: c.specifiedDomain ?? '',
         coursePolicy: c.coursePolicy ?? '',
         gradingPolicy: c.gradingPolicy ?? ''
       });
+      this.coverImagePreview = c.coverImageUrl;
     }
     this.showSettingsDialog = true;
+    this.selectedCoverImage = null;
     this.fieldErrors = [];
     this.settingsError = '';
   }
@@ -73,8 +100,20 @@ export class CourseHeaderComponent implements OnInit {
   closeSettingsDialog(): void {
     this.showSettingsDialog = false;
     this.settingsForm.reset();
+    this.selectedCoverImage = null;
+    this.coverImagePreview = null;
     this.fieldErrors = [];
     this.settingsError = '';
+  }
+
+  onCoverImageUrlChange(): void {
+    const url = this.settingsForm.get('coverImageUrl')?.value;
+    this.coverImagePreview = url || null;
+  }
+
+  removeCoverImage(): void {
+    this.settingsForm.patchValue({ coverImageUrl: '' });
+    this.coverImagePreview = null;
   }
 
   submitSettings(): void {
@@ -94,7 +133,7 @@ export class CourseHeaderComponent implements OnInit {
       courseName: this.settingsForm.value.courseName as string,
       courseCode: this.settingsForm.value.courseCode as string,
       description: this.settingsForm.value.description as string,
-      coverImageUrl: c.coverImageUrl,
+      coverImageUrl: (this.settingsForm.value.coverImageUrl as string) || null,
       visibility: 1,
       maxStudents: this.settingsForm.value.maxStudents as number,
       allowWaitlist: false,
@@ -133,5 +172,45 @@ export class CourseHeaderComponent implements OnInit {
 
   get f() {
     return this.settingsForm.controls;
+  }
+
+  confirmUnenroll(): void {
+    console.log('confirmUnenroll called');
+    this.confirmDialogTitle = 'Leave Course';
+    this.confirmDialogMessage = 'Are you sure you want to leave this course?';
+    this.confirmDialogAction = () => {
+      const c = this.course();
+      if (c) {
+        this.courseState.leaveCourse(c.courseId);
+      }
+    };
+    this.showConfirmDialog = true;
+  }
+
+  confirmRemoveCourse(): void {
+    console.log('confirmRemoveCourse called');
+    this.confirmDialogTitle = 'Delete Course';
+    this.confirmDialogMessage = 'Are you sure you want to delete this course? This action cannot be undone.';
+    this.confirmDialogAction = () => {
+      const c = this.course();
+      if (c) {
+        this.courseState.deleteCourse(c.courseId);
+      }
+    };
+    this.showConfirmDialog = true;
+  }
+
+  executeConfirmAction(): void {
+    if (this.confirmDialogAction) {
+      this.confirmDialogAction();
+    }
+    this.closeConfirmDialog();
+  }
+
+  closeConfirmDialog(): void {
+    this.showConfirmDialog = false;
+    this.confirmDialogTitle = '';
+    this.confirmDialogMessage = '';
+    this.confirmDialogAction = null;
   }
 }

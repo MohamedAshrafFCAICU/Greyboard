@@ -19,4 +19,12 @@ export class CourseApiService {
   updateCourse(id: string, body: UpdateCourseRequest): Observable<ApiResponse<CourseInfo>> {
     return this.http.put<ApiResponse<CourseInfo>>(`${this.baseUrl}/${id}`, body);
   }
+
+  leaveCourse(id: string): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/${id}/leave`, null);
+  }
+
+  deleteCourse(id: string): Observable<ApiResponse> {
+    return this.http.delete<ApiResponse>(`${this.baseUrl}/${id}`);
+  }
 }

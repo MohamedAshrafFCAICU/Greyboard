@@ -3,6 +3,54 @@
   border: 1px solid #e8eaed;
   border-radius: 12px;
   padding: 2rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* When cover image exists */
+.course-header-card.has-cover-image {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-height: 250px;
+  display: flex;
+  align-items: flex-end;
+}
+
+/* Overlay for better text readability */
+.cover-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.7));
+  z-index: 1;
+}
+
+/* Content wrapper */
+.header-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+/* Adjust text colors when cover image exists */
+.course-header-card.has-cover-image .course-title,
+.course-header-card.has-cover-image .course-code,
+.course-header-card.has-cover-image .course-description,
+.course-header-card.has-cover-image .stat-item {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.course-header-card.has-cover-image .icon-btn {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.course-header-card.has-cover-image .icon-btn:hover {
+  color: #e8eaed;
 }
 
 .header-top {
@@ -48,6 +96,13 @@
 
 .action-section {
   flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+
+.action-section button {
+  pointer-events: auto !important;
+  cursor: pointer !important;
 }
 
 .course-description {
@@ -76,15 +131,28 @@
   font-size: 0.95rem;
 }
 
-.badge-creator {
-  background-color: #0f1117;
-  color: #fff;
+.badge-role {
   padding: 0.35rem 0.75rem;
   border-radius: 6px;
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+}
+
+.badge-creator {
+  background-color: #ffb01c;
+  color: #fff;
+}
+
+.badge-instructor {
+  background-color: #2563eb;
+  color: #fff;
+}
+
+.badge-student {
+  background-color: #059669;
+  color: #fff;
 }
 
 /* Modal Overlay */
@@ -173,11 +241,24 @@
   margin-bottom: 0;
 }
 
+.info-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  padding: 0.5rem 0;
+  transition: opacity 0.15s;
+}
+
+.info-section-header:hover {
+  opacity: 0.7;
+}
+
 .info-section-title {
   font-size: 0.95rem;
   font-weight: 600;
   color: #0f1117;
-  margin-bottom: 0.75rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -197,6 +278,17 @@
   color: #333;
   line-height: 1.6;
   white-space: pre-wrap;
+  margin-top: 0.75rem;
+}
+
+.chevron {
+  font-size: 0.75rem;
+  color: #6c757d;
+  transition: transform 0.25s ease;
+}
+
+.chevron.rotated {
+  transform: rotate(180deg);
 }
 
 /* Settings Form */
@@ -240,4 +332,86 @@
     max-width: 100%;
     max-height: 95vh;
   }
+}
+
+
+/* Confirmation Dialog */
+.modal-card-small {
+  max-width: 450px;
+}
+
+.confirm-message {
+  font-size: 0.95rem;
+  color: #333;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* Cover Image Upload */
+.cover-image-upload {
+  display: flex;
+  flex-direction: column;
+}
+
+.image-preview-container {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e8eaed;
+}
+
+.cover-preview {
+  width: 20%;
+  height: auto;
+  max-height: 200px;
+  object-fit: cover;
+  display: block;
+}
+
+.btn-remove-image {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  background: rgba(0, 0, 0, 0.7);
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-remove-image:hover {
+  background: rgba(0, 0, 0, 0.9);
+}
+
+.upload-placeholder {
+  width: 100%;
+  max-width: 500px;
+  height: 150px;
+  border: 2px dashed #e8eaed;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #6c757d;
+  background-color: #f8f9fa;
+}
+
+.upload-placeholder i {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+  opacity: 0.5;
+}
+
+.upload-placeholder p {
+  margin: 0;
+  font-size: 0.875rem;
 }
