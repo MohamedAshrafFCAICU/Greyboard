@@ -90,5 +90,10 @@ public class CourseEnrollment
         RejectionReason = reason;
     }
 
+    public void Leave()
+    {
+        EnrollmentStatus = EnrollmentStatus.Left;
+    }
+
     #endregion
 }

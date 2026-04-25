@@ -5,4 +5,5 @@ namespace Greyboard.Domain.SharedKernel.Interfaces;
 public interface ICourseEnrollmentRepository
 {
     Task<CourseEnrollment?> GetEnrollmentAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
+    Task<CourseEnrollment?> GetEnrollmentForUpdateAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
 }

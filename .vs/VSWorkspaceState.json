@@ -2,15 +2,12 @@
   "ExpandedNodes": [
     "",
     "\\Backend-Greyboard",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application",
+    "\\Backend-Greyboard\\FCAI.Greyboard.API",
     "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\SharedKernel",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\SharedKernel\\Constants",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\UserManagement",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Domain",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums"
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\UserManagement",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\UserManagement\\DTOs",
+    "\\Frontend-Greyboard"
   ],
+  "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.API\\Program.cs",
   "PreviewInSolutionExplorer": false
 }
