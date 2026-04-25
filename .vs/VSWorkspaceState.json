@@ -1,9 +1,16 @@
 {
   "ExpandedNodes": [
     "",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence\\Identity"
+    "\\Backend-Greyboard",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\SharedKernel",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\SharedKernel\\Constants",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\UserManagement",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Domain",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums"
   ],
-  "SelectedNode": "\\Backend-Greyboard",
   "PreviewInSolutionExplorer": false
 }
