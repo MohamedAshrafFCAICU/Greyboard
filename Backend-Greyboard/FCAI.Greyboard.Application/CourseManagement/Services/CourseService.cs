@@ -29,6 +29,38 @@ public class CourseService : ICourseService
         _logger = logger;
     }
 
+    public async Task<CreateCourseResponse> CreateCourseAsync(Guid userId, CreateCourseRequest request, CancellationToken cancellationToken = default)
+    {
+        return await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var generatedCode = await GenerateUniqueCodeAsync(ct);
+
+            var course = Course.Create(
+                userId,
+                request.CourseName,
+                generatedCode,
+                request.IdGenType,
+                request.CourseCode,
+                request.Description,
+                request.MaxStudents,
+                request.AllowWaitlist,
+                request.SpecifiedDomain,
+                request.Visibility,
+                request.CoverImageUrl,
+                request.CoursePolicy,
+                request.GradingPolicy);
+
+            await _unitOfWork.Repository<Course, Guid>().AddAsync(course, ct);
+
+            var enrollment = CourseEnrollment.CreateInstructorAssignment(course.Id, userId, userId);
+            await _enrollmentRepository.AddAsync(enrollment, ct);
+
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return CreateCourseResponse.FromCourse(course);
+        }, cancellationToken);
+    }
+
     public async Task<GetCourseResponse> GetCourseByIdAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
     {
         var course = await _unitOfWork.Repository<Course, Guid>().GetByIdAsync(courseId, cancellationToken);
@@ -178,5 +210,23 @@ public class CourseService : ICourseService
             CourseRole.Instructor => CourseUserRole.Instructor,
             _ => CourseUserRole.Student
         };
+    }
+
+    private async Task<string> GenerateUniqueCodeAsync(CancellationToken cancellationToken)
+    {
+        const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        var random = Random.Shared;
+        string code;
+
+        do
+        {
+            code = new string(Enumerable.Range(0, 8)
+                .Select(_ => chars[random.Next(chars.Length)])
+                .ToArray());
+        }
+        while (await _unitOfWork.Repository<Course, Guid>()
+            .ExistsAsync(c => c.GeneratedCode == code, cancellationToken));
+
+        return code;
     }
 }

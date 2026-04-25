@@ -26,4 +26,9 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
         return await _context.CourseEnrollments
             .FirstOrDefaultAsync(e => e.CourseId == courseId && e.UserId == userId, cancellationToken);
     }
+
+    public async Task AddAsync(CourseEnrollment enrollment, CancellationToken cancellationToken = default)
+    {
+        await _context.CourseEnrollments.AddAsync(enrollment, cancellationToken);
+    }
 }

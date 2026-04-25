@@ -21,6 +21,17 @@ public class CourseController : ControllerBase
         _courseService = courseService;
     }
 
+    [HttpPost]
+    [ProducesResponseType(typeof(ApiResponse<CreateCourseResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> CreateCourse([FromBody] CreateCourseRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _courseService.CreateCourseAsync(userId, request, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, ApiResponse<CreateCourseResponse>.CreatedResponse(result, "Course created successfully."));
+    }
+
     [HttpGet("enrolled")]
     [ProducesResponseType(typeof(ApiResponse<List<CourseListItemResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]

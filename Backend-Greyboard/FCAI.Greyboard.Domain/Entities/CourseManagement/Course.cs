@@ -16,7 +16,11 @@ public class Course : Entity<Guid>, IAggregateRoot
         string? description = null,
         int? maxStudents = null,
         bool allowWaitlist = false,
-        string? specifiedDomain = null)
+        string? specifiedDomain = null,
+        CourseVisibility visibility = CourseVisibility.Private,
+        string? coverImageUrl = null,
+        string? coursePolicy = null,
+        string? gradingPolicy = null)
     {
         return new Course
         {
@@ -28,11 +32,14 @@ public class Course : Entity<Guid>, IAggregateRoot
             CourseCode = courseCode,
             Description = description,
             Status = CourseStatus.Active,
-            Visibility = CourseVisibility.Private,
+            Visibility = visibility,
             NumberOfStudentsEnrolled = 0,
             MaxStudents = maxStudents,
             AllowWaitlist = allowWaitlist,
-            SpecifiedDomain = specifiedDomain
+            SpecifiedDomain = specifiedDomain,
+            CoverImageUrl = coverImageUrl,
+            CoursePolicy = coursePolicy,
+            GradingPolicy = gradingPolicy
         };
     }
 
