@@ -1,0 +1,61 @@
+.course-page-wrapper {
+  min-height: 100vh;
+  background-color: #f8f9fa;
+  padding: 2rem 1rem;
+}
+
+.course-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Tab Navigation */
+.course-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid #e8eaed;
+  background: #fff;
+  padding: 0 1.5rem;
+  border-radius: 12px 12px 0 0;
+  margin-top: 1.5rem;
+}
+
+.tab-link {
+  padding: 1rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #6c757d;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+
+.tab-link:hover {
+  color: #0f1117;
+}
+
+.tab-link.active {
+  color: #0f1117;
+  border-bottom-color: #0f1117;
+}
+
+/* Tab Content */
+.tab-content-wrapper {
+  background: #fff;
+  border-radius: 0 0 12px 12px;
+  padding: 2rem 1.5rem;
+  min-height: 400px;
+}
+
+@media (max-width: 768px) {
+  .course-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .tab-link {
+    padding: 0.875rem 1rem;
+    font-size: 0.85rem;
+  }
+}
