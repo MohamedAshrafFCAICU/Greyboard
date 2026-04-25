@@ -1,4 +1,5 @@
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
+using Greyboard.Application.Abstractions.SharedKernel.DTOs;
 
 namespace Greyboard.Application.Abstractions.CourseManagement.Services;
 
@@ -8,4 +9,7 @@ public interface ICourseService
     Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, UpdateCourseRequest request, CancellationToken cancellationToken = default);
     Task LeaveCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
     Task DeleteCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
+    Task<List<CourseListItemResponse>> GetEnrolledCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default);
+    Task<PaginatedResponse<CourseListItemResponse>> GetAllPublicCoursesAsync(Guid userId, string? search, int pageIndex, int pageSize, CancellationToken cancellationToken = default);
+    Task<List<CourseListItemResponse>> GetArchivedCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default);
 }

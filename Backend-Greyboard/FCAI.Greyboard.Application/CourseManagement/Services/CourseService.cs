@@ -1,6 +1,7 @@
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Enums;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.SharedKernel.DTOs;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
@@ -13,15 +14,18 @@ public class CourseService : ICourseService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
+    private readonly ICourseRepository _courseRepository;
     private readonly ILogger<CourseService> _logger;
 
     public CourseService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
+        ICourseRepository courseRepository,
         ILogger<CourseService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
+        _courseRepository = courseRepository;
         _logger = logger;
     }
 
@@ -118,6 +122,47 @@ public class CourseService : ICourseService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<List<CourseListItemResponse>> GetEnrolledCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default)
+    {
+        var projections = await _courseRepository.GetEnrolledCoursesAsync(userId, search, cancellationToken);
+
+        return projections
+            .Select(p => CourseListItemResponse.FromProjection(p, ResolveRoleFromProjection(p, userId)))
+            .ToList();
+    }
+
+    public async Task<PaginatedResponse<CourseListItemResponse>> GetAllPublicCoursesAsync(Guid userId, string? search, int pageIndex, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var (items, totalCount) = await _courseRepository.GetPublicCoursesNotEnrolledAsync(userId, search, pageIndex, pageSize, cancellationToken);
+
+        var mapped = items
+            .Select(p => CourseListItemResponse.FromProjection(p, null))
+            .ToList();
+
+        return PaginatedResponse<CourseListItemResponse>.Create(mapped, pageIndex, pageSize, totalCount);
+    }
+
+    public async Task<List<CourseListItemResponse>> GetArchivedCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default)
+    {
+        var projections = await _courseRepository.GetArchivedEnrolledCoursesAsync(userId, search, cancellationToken);
+
+        return projections
+            .Select(p => CourseListItemResponse.FromProjection(p, ResolveRoleFromProjection(p, userId)))
+            .ToList();
+    }
+
+    private static CourseUserRole ResolveRoleFromProjection(CourseListProjection projection, Guid userId)
+    {
+        if (projection.CreatorId == userId)
+            return CourseUserRole.Creator;
+
+        return projection.EnrollmentRole switch
+        {
+            CourseRole.Instructor => CourseUserRole.Instructor,
+            _ => CourseUserRole.Student
+        };
+    }
+
     private async Task<CourseUserRole> ResolveUserRoleAsync(Course course, Guid userId, CancellationToken cancellationToken)
     {
         if (course.CreatorId == userId)
@@ -135,4 +180,3 @@ public class CourseService : ICourseService
         };
     }
 }
-
