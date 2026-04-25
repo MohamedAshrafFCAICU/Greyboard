@@ -35,4 +35,9 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
             .OrderBy(e => e.CreatedOn)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task AddAsync(CourseEnrollment enrollment, CancellationToken cancellationToken = default)
+    {
+        await _context.CourseEnrollments.AddAsync(enrollment, cancellationToken);
+    }
 }
