@@ -57,6 +57,8 @@ public class CourseService : ICourseService
         if (course.CreatorId != userId)
             throw new ForbiddenException("Only the course creator can update this course.");
 
+        var wasWaitlistEnabled = course.AllowWaitlist;
+
         course.Update(
             request.CourseName,
             request.CourseCode,
@@ -69,6 +71,12 @@ public class CourseService : ICourseService
             request.IdGenType,
             request.CoursePolicy,
             request.GradingPolicy);
+
+        // Handle waitlist to no-waitlist transition
+        if (wasWaitlistEnabled && !request.AllowWaitlist)
+        {
+            await HandleWaitlistDisablingAsync(course, request.MaxStudents, userId, cancellationToken);
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -178,5 +186,55 @@ public class CourseService : ICourseService
             CourseRole.Instructor => CourseUserRole.Instructor,
             _ => CourseUserRole.Student
         };
+    }
+
+    private async Task HandleWaitlistDisablingAsync(Course course, int? maxStudents, Guid userId, CancellationToken cancellationToken)
+    {
+        var pendingEnrollments = await _enrollmentRepository.GetPendingEnrollmentsForUpdateAsync(course.Id, cancellationToken);
+
+        if (pendingEnrollments.Count == 0)
+            return;
+
+        if (!maxStudents.HasValue)
+        {
+            // Accept all pending requests when MaxStudents is null
+            foreach (var enrollment in pendingEnrollments)
+            {
+                enrollment.Accept(userId);
+                course.IncrementEnrollmentCount();
+            }
+        }
+        else
+        {
+            // Accept oldest requests that don't exceed MaxStudents
+            var availableSlots = maxStudents.Value - course.NumberOfStudentsEnrolled;
+
+            if (availableSlots > 0)
+            {
+                var enrollmentsToAccept = pendingEnrollments.Take(availableSlots).ToList();
+
+                foreach (var enrollment in enrollmentsToAccept)
+                {
+                    enrollment.Accept(userId);
+                    course.IncrementEnrollmentCount();
+                }
+
+                // Reject the remaining pending enrollments
+                var enrollmentsToReject = pendingEnrollments.Skip(availableSlots);
+
+                foreach (var enrollment in enrollmentsToReject)
+                {
+                    enrollment.Reject(userId, "Course capacity reached. Waitlist has been disabled.");
+                }
+            }
+            else
+            {
+                // No available slots, reject all pending enrollments
+                foreach (var enrollment in pendingEnrollments)
+                {
+                    enrollment.Reject(userId, "Course capacity reached. Waitlist has been disabled.");
+                }
+            }
+        }
     }
 }
