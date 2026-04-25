@@ -1,6 +1,7 @@
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Enums;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.SharedKernel.DTOs;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
@@ -13,15 +14,18 @@ public class CourseService : ICourseService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
+    private readonly ICourseRepository _courseRepository;
     private readonly ILogger<CourseService> _logger;
 
     public CourseService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
+        ICourseRepository courseRepository,
         ILogger<CourseService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
+        _courseRepository = courseRepository;
         _logger = logger;
     }
 
@@ -53,6 +57,8 @@ public class CourseService : ICourseService
         if (course.CreatorId != userId)
             throw new ForbiddenException("Only the course creator can update this course.");
 
+        var wasWaitlistEnabled = course.AllowWaitlist;
+
         course.Update(
             request.CourseName,
             request.CourseCode,
@@ -65,6 +71,12 @@ public class CourseService : ICourseService
             request.IdGenType,
             request.CoursePolicy,
             request.GradingPolicy);
+
+        // Handle waitlist to no-waitlist transition
+        if (wasWaitlistEnabled && !request.AllowWaitlist)
+        {
+            await HandleWaitlistDisablingAsync(course, request.MaxStudents, userId, cancellationToken);
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -118,6 +130,47 @@ public class CourseService : ICourseService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<List<CourseListItemResponse>> GetEnrolledCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default)
+    {
+        var projections = await _courseRepository.GetEnrolledCoursesAsync(userId, search, cancellationToken);
+
+        return projections
+            .Select(p => CourseListItemResponse.FromProjection(p, ResolveRoleFromProjection(p, userId)))
+            .ToList();
+    }
+
+    public async Task<PaginatedResponse<CourseListItemResponse>> GetAllPublicCoursesAsync(Guid userId, string? search, int pageIndex, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var (items, totalCount) = await _courseRepository.GetPublicCoursesNotEnrolledAsync(userId, search, pageIndex, pageSize, cancellationToken);
+
+        var mapped = items
+            .Select(p => CourseListItemResponse.FromProjection(p, null))
+            .ToList();
+
+        return PaginatedResponse<CourseListItemResponse>.Create(mapped, pageIndex, pageSize, totalCount);
+    }
+
+    public async Task<List<CourseListItemResponse>> GetArchivedCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default)
+    {
+        var projections = await _courseRepository.GetArchivedEnrolledCoursesAsync(userId, search, cancellationToken);
+
+        return projections
+            .Select(p => CourseListItemResponse.FromProjection(p, ResolveRoleFromProjection(p, userId)))
+            .ToList();
+    }
+
+    private static CourseUserRole ResolveRoleFromProjection(CourseListProjection projection, Guid userId)
+    {
+        if (projection.CreatorId == userId)
+            return CourseUserRole.Creator;
+
+        return projection.EnrollmentRole switch
+        {
+            CourseRole.Instructor => CourseUserRole.Instructor,
+            _ => CourseUserRole.Student
+        };
+    }
+
     private async Task<CourseUserRole> ResolveUserRoleAsync(Course course, Guid userId, CancellationToken cancellationToken)
     {
         if (course.CreatorId == userId)
@@ -134,5 +187,54 @@ public class CourseService : ICourseService
             _ => CourseUserRole.Student
         };
     }
-}
 
+    private async Task HandleWaitlistDisablingAsync(Course course, int? maxStudents, Guid userId, CancellationToken cancellationToken)
+    {
+        var pendingEnrollments = await _enrollmentRepository.GetPendingEnrollmentsForUpdateAsync(course.Id, cancellationToken);
+
+        if (pendingEnrollments.Count == 0)
+            return;
+
+        if (!maxStudents.HasValue)
+        {
+            // Accept all pending requests when MaxStudents is null
+            foreach (var enrollment in pendingEnrollments)
+            {
+                enrollment.Accept(userId);
+                course.IncrementEnrollmentCount();
+            }
+        }
+        else
+        {
+            // Accept oldest requests that don't exceed MaxStudents
+            var availableSlots = maxStudents.Value - course.NumberOfStudentsEnrolled;
+
+            if (availableSlots > 0)
+            {
+                var enrollmentsToAccept = pendingEnrollments.Take(availableSlots).ToList();
+
+                foreach (var enrollment in enrollmentsToAccept)
+                {
+                    enrollment.Accept(userId);
+                    course.IncrementEnrollmentCount();
+                }
+
+                // Reject the remaining pending enrollments
+                var enrollmentsToReject = pendingEnrollments.Skip(availableSlots);
+
+                foreach (var enrollment in enrollmentsToReject)
+                {
+                    enrollment.Reject(userId, "Course capacity reached. Waitlist has been disabled.");
+                }
+            }
+            else
+            {
+                // No available slots, reject all pending enrollments
+                foreach (var enrollment in pendingEnrollments)
+                {
+                    enrollment.Reject(userId, "Course capacity reached. Waitlist has been disabled.");
+                }
+            }
+        }
+    }
+}
