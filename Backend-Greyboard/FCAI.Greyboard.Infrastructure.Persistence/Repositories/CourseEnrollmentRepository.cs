@@ -62,8 +62,6 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
-}
-
 
     public async Task<List<CourseEnrollment>> GetPendingEnrollmentsForUpdateAsync(Guid courseId, CancellationToken cancellationToken = default)
     {
@@ -73,3 +71,7 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
             .ToListAsync(cancellationToken);
     }
 }
+
+
+ 
+
