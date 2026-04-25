@@ -104,6 +104,30 @@ public class CourseController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Course deleted successfully."));
     }
 
+    [HttpGet("{id:guid}/enrollments")]
+    [ProducesResponseType(typeof(ApiResponse<GetCourseEnrollmentsResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetCourseEnrollments(Guid id, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _courseService.GetCourseEnrollmentsAsync(id, userId, cancellationToken);
+        return Ok(ApiResponse<GetCourseEnrollmentsResponse>.SuccessResponse(result));
+    }
+
+    [HttpGet("{id:guid}/waiting-list")]
+    [ProducesResponseType(typeof(ApiResponse<GetWaitingListResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetWaitingList(Guid id, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _courseService.GetWaitingListAsync(id, userId, cancellationToken);
+        return Ok(ApiResponse<GetWaitingListResponse>.SuccessResponse(result));
+    }
+
     private Guid GetAuthenticatedUserId()
     {
         var userIdClaim = User.FindFirst(SystemConstants.ClaimTypes.UserId)?.Value

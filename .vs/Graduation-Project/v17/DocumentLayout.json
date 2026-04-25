@@ -1,7 +1,20 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "D:\\Graduation-Project\\",
-  "Documents": [],
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|D:\\Graduation-Project\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Course.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Course.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|D:\\Graduation-Project\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseVisibility.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseVisibility.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|D:\\Graduation-Project\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseStatus.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseStatus.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
   "DocumentGroupContainers": [
     {
       "Orientation": 1,
@@ -9,7 +22,7 @@
       "DocumentGroups": [
         {
           "DockedHeight": 341,
-          "SelectedChildIndex": -1,
+          "SelectedChildIndex": 16,
           "Children": [
             {
               "$type": "Bookmark",
@@ -70,6 +83,49 @@
             {
               "$type": "Bookmark",
               "Name": "ST:1:0:{e8b06f52-6d01-11d2-aa7d-00c04f990343}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Course.cs",
+              "DocumentMoniker": "D:\\Graduation-Project\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Course.cs",
+              "RelativeDocumentMoniker": "Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Course.cs",
+              "ToolTip": "D:\\Graduation-Project\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Course.cs",
+              "RelativeToolTip": "Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Course.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAACEAAAAZAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-25T14:28:14.415Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "CourseVisibility.cs",
+              "DocumentMoniker": "D:\\Graduation-Project\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseVisibility.cs",
+              "RelativeDocumentMoniker": "Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseVisibility.cs",
+              "ToolTip": "D:\\Graduation-Project\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseVisibility.cs",
+              "RelativeToolTip": "Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseVisibility.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-25T14:28:10.231Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "CourseStatus.cs",
+              "DocumentMoniker": "D:\\Graduation-Project\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseStatus.cs",
+              "RelativeDocumentMoniker": "Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseStatus.cs",
+              "ToolTip": "D:\\Graduation-Project\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseStatus.cs",
+              "RelativeToolTip": "Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums\\CourseStatus.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-25T14:28:07.315Z",
+              "EditorCaption": ""
             }
           ]
         },

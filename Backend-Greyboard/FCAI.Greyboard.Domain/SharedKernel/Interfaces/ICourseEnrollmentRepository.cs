@@ -1,9 +1,29 @@
 using Greyboard.Domain.Entities.CourseManagement;
+using Greyboard.Domain.Entities.CourseManagement.Enums;
 
 namespace Greyboard.Domain.SharedKernel.Interfaces;
+
+public record EnrollmentMemberProjection(
+    string FirstName,
+    string LastName,
+    string Email,
+    string? ProfilePicUrl,
+    string? StudentIdInCourse,
+    CourseRole Role,
+    DateTime EnrollmentRequestedAt);
+
+public record PendingEnrollmentProjection(
+    string FirstName,
+    string LastName,
+    string Email,
+    string? ProfilePicUrl,
+    string? StudentIdInCourse,
+    DateTime RequestedAt);
 
 public interface ICourseEnrollmentRepository
 {
     Task<CourseEnrollment?> GetEnrollmentAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
     Task<CourseEnrollment?> GetEnrollmentForUpdateAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
+    Task<List<EnrollmentMemberProjection>> GetAcceptedEnrollmentsAsync(Guid courseId, CancellationToken cancellationToken = default);
+    Task<List<PendingEnrollmentProjection>> GetPendingEnrollmentsAsync(Guid courseId, CancellationToken cancellationToken = default);
 }

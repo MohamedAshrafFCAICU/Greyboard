@@ -151,6 +151,75 @@ public class CourseService : ICourseService
             .ToList();
     }
 
+    public async Task<GetCourseEnrollmentsResponse> GetCourseEnrollmentsAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await _unitOfWork.Repository<Course, Guid>().GetByIdAsync(courseId, cancellationToken);
+
+        if (course is null)
+            throw NotFoundException.ForEntity<Course>(courseId);
+
+        if (course.IsDeleted)
+            throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
+
+        await ResolveUserRoleAsync(course, userId, cancellationToken);
+
+        var enrollments = await _enrollmentRepository.GetAcceptedEnrollmentsAsync(courseId, cancellationToken);
+
+        return BuildEnrollmentsResponse(enrollments, course);
+    }
+
+    public async Task<GetWaitingListResponse> GetWaitingListAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await _unitOfWork.Repository<Course, Guid>().GetByIdAsync(courseId, cancellationToken);
+
+        if (course is null)
+            throw NotFoundException.ForEntity<Course>(courseId);
+
+        if (course.IsDeleted)
+            throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
+
+        if (course.CreatorId != userId)
+            throw new ForbiddenException("Only the course creator can view the waiting list.");
+
+        if (!course.AllowWaitlist)
+            throw new BusinessRuleException("WaitlistDisabled", "Waitlist is not enabled for this course.");
+
+        var pendingEnrollments = await _enrollmentRepository.GetPendingEnrollmentsAsync(courseId, cancellationToken);
+
+        return new GetWaitingListResponse
+        {
+            PendingRequests = pendingEnrollments.Select(p => new WaitingListItemResponse
+            {
+                FirstName = p.FirstName,
+                LastName = p.LastName,
+                Email = p.Email,
+                ProfilePicUrl = p.ProfilePicUrl,
+                StudentIdInCourse = p.StudentIdInCourse,
+                RequestedAt = p.RequestedAt
+            }).ToList()
+        };
+    }
+
+    private static GetCourseEnrollmentsResponse BuildEnrollmentsResponse(List<EnrollmentMemberProjection> enrollments, Course course)
+    {
+        var items = enrollments.Select(e => new CourseEnrollmentItemResponse
+        {
+            FirstName = e.FirstName,
+            LastName = e.LastName,
+            Email = e.Email,
+            ProfilePicUrl = e.ProfilePicUrl,
+            StudentIdInCourse = e.StudentIdInCourse,
+            Role = e.Role == CourseRole.Instructor ? "Instructor" : "Student",
+            EnrollmentRequestedAt = e.EnrollmentRequestedAt
+        }).ToList();
+
+        return new GetCourseEnrollmentsResponse
+        {
+            NumberOfStudents = course.NumberOfStudentsEnrolled,
+            Enrollments = items
+        };
+    }
+
     private static CourseUserRole ResolveRoleFromProjection(CourseListProjection projection, Guid userId)
     {
         if (projection.CreatorId == userId)
@@ -180,3 +249,4 @@ public class CourseService : ICourseService
         };
     }
 }
+
