@@ -68,6 +68,16 @@ export class CourseHeaderComponent implements OnInit {
     return 'text-muted';
   }
 
+  getFullImageUrl(url: string | null): string {
+    if (!url) return '';
+    // If URL already starts with http:// or https://, return as is
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    // Otherwise, prepend the backend URL
+    return `http://localhost:5112${url}`;
+  }
+
   openInfoDialog(): void {
     this.showInfoDialog = true;
   }
@@ -79,17 +89,20 @@ export class CourseHeaderComponent implements OnInit {
   openSettingsDialog(): void {
     const c = this.course();
     if (c) {
+      // Only populate URL field if it's an external URL (starts with http:// or https://)
+      const isExternalUrl = c.coverImageUrl && (c.coverImageUrl.startsWith('http://') || c.coverImageUrl.startsWith('https://'));
+      
       this.settingsForm.patchValue({
         courseName: c.courseName,
         courseCode: c.courseCode,
         description: c.description,
-        coverImageUrl: c.coverImageUrl ?? '',
+        coverImageUrl: isExternalUrl ? c.coverImageUrl : '',
         maxStudents: c.maxStudents,
         specifiedDomain: c.specifiedDomain ?? '',
         coursePolicy: c.coursePolicy ?? '',
         gradingPolicy: c.gradingPolicy ?? ''
       });
-      this.coverImagePreview = c.coverImageUrl;
+      this.coverImagePreview = c.coverImageUrl ? this.getFullImageUrl(c.coverImageUrl) : null;
     }
     this.showSettingsDialog = true;
     this.selectedCoverImage = null;
@@ -107,12 +120,47 @@ export class CourseHeaderComponent implements OnInit {
   }
 
   onCoverImageUrlChange(): void {
+    // Clear file selection when URL is entered
+    this.selectedCoverImage = null;
     const url = this.settingsForm.get('coverImageUrl')?.value;
     this.coverImagePreview = url || null;
   }
 
+  onCoverImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        this.settingsError = 'Please select a valid image file.';
+        return;
+      }
+      
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        this.settingsError = 'Image size must be less than 5MB.';
+        return;
+      }
+      
+      this.selectedCoverImage = file;
+      this.settingsError = '';
+      
+      // Clear URL input when file is selected
+      this.settingsForm.patchValue({ coverImageUrl: '' });
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onload = (e: ProgressEvent<FileReader>) => {
+        this.coverImagePreview = e.target?.result as string;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
   removeCoverImage(): void {
     this.settingsForm.patchValue({ coverImageUrl: '' });
+    this.selectedCoverImage = null;
     this.coverImagePreview = null;
   }
 
@@ -129,21 +177,43 @@ export class CourseHeaderComponent implements OnInit {
     this.fieldErrors = [];
     this.settingsError = '';
 
-    const request: UpdateCourseRequest = {
-      courseName: this.settingsForm.value.courseName as string,
-      courseCode: this.settingsForm.value.courseCode as string,
-      description: this.settingsForm.value.description as string,
-      coverImageUrl: (this.settingsForm.value.coverImageUrl as string) || null,
-      visibility: 1,
-      maxStudents: this.settingsForm.value.maxStudents as number,
-      allowWaitlist: false,
-      specifiedDomain: (this.settingsForm.value.specifiedDomain as string) || null,
-      idGenType: 0,
-      coursePolicy: (this.settingsForm.value.coursePolicy as string) || null,
-      gradingPolicy: (this.settingsForm.value.gradingPolicy as string) || null
-    };
+    // Build FormData for multipart/form-data request
+    const formData = new FormData();
+    formData.append('CourseName', this.settingsForm.value.courseName as string);
+    formData.append('CourseCode', this.settingsForm.value.courseCode as string);
+    formData.append('Description', this.settingsForm.value.description as string);
+    formData.append('Visibility', '1');
+    formData.append('MaxStudents', this.settingsForm.value.maxStudents?.toString() || '');
+    formData.append('AllowWaitlist', 'false');
+    formData.append('IdGenType', '0');
+    
+    // Add optional fields
+    const coverImageUrl = this.settingsForm.value.coverImageUrl as string;
+    if (coverImageUrl) {
+      formData.append('CoverImageUrl', coverImageUrl);
+    }
+    
+    const specifiedDomain = this.settingsForm.value.specifiedDomain as string;
+    if (specifiedDomain) {
+      formData.append('SpecifiedDomain', specifiedDomain);
+    }
+    
+    const coursePolicy = this.settingsForm.value.coursePolicy as string;
+    if (coursePolicy) {
+      formData.append('CoursePolicy', coursePolicy);
+    }
+    
+    const gradingPolicy = this.settingsForm.value.gradingPolicy as string;
+    if (gradingPolicy) {
+      formData.append('GradingPolicy', gradingPolicy);
+    }
+    
+    // Add file if selected
+    if (this.selectedCoverImage) {
+      formData.append('coverImage', this.selectedCoverImage);
+    }
 
-    this.courseApi.updateCourse(c.courseId, request).subscribe({
+    this.courseApi.updateCourse(c.courseId, formData).subscribe({
       next: (response: ApiResponse<CourseInfo>) => {
         this.isSubmitting = false;
         if (response.success && response.data) {

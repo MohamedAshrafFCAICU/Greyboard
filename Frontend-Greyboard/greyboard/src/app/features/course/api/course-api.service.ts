@@ -16,7 +16,7 @@ export class CourseApiService {
     return this.http.get<ApiResponse<CourseInfo>>(`${this.baseUrl}/${id}`);
   }
 
-  updateCourse(id: string, body: UpdateCourseRequest): Observable<ApiResponse<CourseInfo>> {
+  updateCourse(id: string, body: FormData | UpdateCourseRequest): Observable<ApiResponse<CourseInfo>> {
     return this.http.put<ApiResponse<CourseInfo>>(`${this.baseUrl}/${id}`, body);
   }
 
