@@ -1,0 +1,317 @@
+@if (course$ | async; as course) {
+<div class="course-header-card" [class.has-cover-image]="course.coverImageUrl" [style.background-image]="course.coverImageUrl ? 'url(' + getFullImageUrl(course.coverImageUrl) + ')' : 'none'">
+  
+  <!-- Overlay for better text readability when cover image exists -->
+  @if (course.coverImageUrl) {
+    <div class="cover-overlay"></div>
+  }
+
+  <!-- Content -->
+  <div class="header-content">
+    <!-- Course Title -->
+    <div class="header-top">
+      <div class="title-section">
+        <h1 class="course-title">
+          {{ course.courseName }}
+          @if (course.userRole !== 'Creator') {
+            <button class="icon-btn" (click)="openInfoDialog()" title="Course Information">
+              <i class="fa-solid fa-circle-info"></i>
+            </button>
+          }
+        </h1>
+        <p class="course-code">{{ course.courseCode }}</p>
+      </div>
+    </div>
+
+    <!-- Course Description -->
+    <p class="course-description">{{ course.description }}</p>
+
+    <!-- Course Stats -->
+    <div class="course-stats">
+      <span class="stat-item">
+        <i class="fa-solid fa-user-group"></i>
+        {{ course.numberOfStudentsEnrolled }} students
+      </span>
+      @if (course.userRole === 'Creator') {
+        <span class="badge-role badge-creator">
+          Creator
+        </span>
+      } @else if (course.userRole === 'Instructor') {
+        <span class="badge-role badge-instructor">
+          Instructor
+        </span>
+      } @else if (course.userRole === 'Student') {
+        <span class="badge-role badge-student">
+          Student
+        </span>
+      }
+    </div>
+  </div>
+
+</div>
+}
+
+<!-- Info Dialog -->
+@if (showInfoDialog) {
+  <div class="modal-overlay" (click)="closeInfoDialog()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      
+      <!-- Header -->
+      <div class="modal-header">
+        <h5 class="modal-title">Course Information</h5>
+        <button class="btn-close-modal" (click)="closeInfoDialog()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="modal-body">
+        @if (course$ | async; as course) {
+          
+          <!-- Course Policy -->
+          <div class="info-section">
+            <div class="info-section-header" (click)="coursePolicyExpanded = !coursePolicyExpanded">
+              <div class="info-section-title">
+                <i class="fa-regular fa-file-lines"></i>
+                Course Policy
+              </div>
+              <i class="fa-solid fa-chevron-down chevron" [class.rotated]="coursePolicyExpanded"></i>
+            </div>
+            @if (coursePolicyExpanded) {
+              <div class="info-box">
+                {{ course.coursePolicy || 'No course policy provided.' }}
+              </div>
+            }
+          </div>
+
+          <!-- Grading Policy -->
+          <div class="info-section">
+            <div class="info-section-header" (click)="gradingPolicyExpanded = !gradingPolicyExpanded">
+              <div class="info-section-title">
+                <i class="fa-solid fa-graduation-cap"></i>
+                Grading Policy
+              </div>
+              <i class="fa-solid fa-chevron-down chevron" [class.rotated]="gradingPolicyExpanded"></i>
+            </div>
+            @if (gradingPolicyExpanded) {
+              <div class="info-box">
+                {{ course.gradingPolicy || 'No grading policy provided.' }}
+              </div>
+            }
+          </div>
+
+        }
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer">
+        <button class="btn btn-dark" (click)="closeInfoDialog()">Close</button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- Settings Dialog -->
+@if (showSettingsDialog) {
+  <div class="modal-overlay" (click)="closeSettingsDialog()">
+    <div class="modal-card modal-card-large" (click)="$event.stopPropagation()">
+      
+      <!-- Header -->
+      <div class="modal-header">
+        <h5 class="modal-title">Course Settings</h5>
+        <button class="btn-close-modal" (click)="closeSettingsDialog()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="modal-body modal-body-scrollable">
+        
+        @if (settingsError) {
+          <div class="alert alert-danger">{{ settingsError }}</div>
+        }
+
+        <form [formGroup]="settingsForm" (ngSubmit)="submitSettings()">
+          
+          <!-- Cover Image -->
+          <div class="mb-4">
+            <label class="field-label">Cover Image</label>
+            <div class="cover-image-section">
+              @if (coverImagePreview) {
+                <div class="image-preview-container mb-3">
+                  <img [src]="coverImagePreview" alt="Cover preview" class="cover-preview" />
+                  <button type="button" class="btn-remove-image" (click)="removeCoverImage()" title="Remove image">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+              }
+              
+              <!-- URL Input -->
+              <div class="mb-2">
+                <label class="form-label small">Image URL</label>
+                <input type="url" class="form-control settings-input" formControlName="coverImageUrl"
+                  placeholder="https://example.com/image.jpg"
+                  (input)="onCoverImageUrlChange()"
+                  [class.is-invalid]="getFieldError('coverImageUrl')" />
+                @if (getFieldError('coverImageUrl')) {
+                  <div class="invalid-feedback d-block">{{ getFieldError('coverImageUrl') }}</div>
+                }
+              </div>
+              
+              <!-- OR Divider -->
+              <div class="text-center my-2">
+                <small class="text-muted">— OR —</small>
+              </div>
+              
+              <!-- File Upload -->
+              <div>
+                <input type="file" #fileInput accept="image/*" (change)="onCoverImageSelected($event)" class="d-none" />
+                <button type="button" class="btn btn-outline-secondary w-100" (click)="fileInput.click()">
+                  <i class="fa-solid fa-upload me-1"></i>
+                  Upload from Device
+                </button>
+              </div>
+              
+              <small class="text-muted d-block mt-2">Recommended: 1200x400px, Max size: 5MB</small>
+            </div>
+          </div>
+
+          <!-- Course Name -->
+          <div class="mb-3">
+            <label class="field-label">Course Name</label>
+            <input type="text" class="form-control settings-input" formControlName="courseName"
+              [class.is-invalid]="f['courseName'].invalid && f['courseName'].touched || getFieldError('courseName')" />
+            @if (getFieldError('courseName')) {
+              <div class="invalid-feedback d-block">{{ getFieldError('courseName') }}</div>
+            } @else if (f['courseName'].invalid && f['courseName'].touched) {
+              <div class="invalid-feedback d-block">Course name is required.</div>
+            }
+          </div>
+
+          <!-- Course Code -->
+          <div class="mb-3">
+            <label class="field-label">Course Code</label>
+            <input type="text" class="form-control settings-input" formControlName="courseCode"
+              [class.is-invalid]="f['courseCode'].invalid && f['courseCode'].touched || getFieldError('courseCode')" />
+            @if (getFieldError('courseCode')) {
+              <div class="invalid-feedback d-block">{{ getFieldError('courseCode') }}</div>
+            } @else if (f['courseCode'].invalid && f['courseCode'].touched) {
+              <div class="invalid-feedback d-block">Course code is required.</div>
+            }
+          </div>
+
+          <!-- Course Description -->
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="field-label mb-0">Course Description</label>
+              <small [class]="getDescriptionCharClass()">
+                {{ getDescriptionCharCount() }} / 100
+              </small>
+            </div>
+            <textarea class="form-control settings-input" formControlName="description" rows="4" maxlength="100"
+              [class.is-invalid]="f['description'].invalid && f['description'].touched || getFieldError('description')"></textarea>
+            @if (getFieldError('description')) {
+              <div class="invalid-feedback d-block">{{ getFieldError('description') }}</div>
+            } @else if (f['description'].invalid && f['description'].touched) {
+              @if (f['description'].errors?.['required']) {
+                <div class="invalid-feedback d-block">Course description is required.</div>
+              }
+              @if (f['description'].errors?.['maxlength']) {
+                <div class="invalid-feedback d-block">Description cannot exceed 100 characters.</div>
+              }
+            }
+          </div>
+
+          <!-- Max Number of Students -->
+          <div class="mb-3">
+            <label class="field-label">Max Number of Students</label>
+            <input type="number" class="form-control settings-input" formControlName="maxStudents"
+              placeholder="50"
+              [class.is-invalid]="f['maxStudents'].invalid && f['maxStudents'].touched || getFieldError('maxStudents')" />
+            @if (getFieldError('maxStudents')) {
+              <div class="invalid-feedback d-block">{{ getFieldError('maxStudents') }}</div>
+            } @else if (f['maxStudents'].invalid && f['maxStudents'].touched) {
+              <div class="invalid-feedback d-block">Please enter a valid number (minimum 1).</div>
+            }
+          </div>
+
+          <!-- Specified Domain -->
+          <div class="mb-3">
+            <label class="field-label">Specified Domain</label>
+            <input type="text" class="form-control settings-input" formControlName="specifiedDomain"
+              placeholder="e.g., auc.edu.eg (optional)"
+              [class.is-invalid]="getFieldError('specifiedDomain')" />
+            @if (getFieldError('specifiedDomain')) {
+              <div class="invalid-feedback d-block">{{ getFieldError('specifiedDomain') }}</div>
+            }
+          </div>
+
+          <!-- Course Policy -->
+          <div class="mb-3">
+            <label class="field-label">Course Policy</label>
+            <textarea class="form-control settings-input" formControlName="coursePolicy" rows="4"
+              placeholder="e.g., Attendance is mandatory. Late submissions will incur a 10% penalty per day."
+              [class.is-invalid]="getFieldError('coursePolicy')"></textarea>
+            @if (getFieldError('coursePolicy')) {
+              <div class="invalid-feedback d-block">{{ getFieldError('coursePolicy') }}</div>
+            }
+          </div>
+
+          <!-- Grading Policy -->
+          <div class="mb-3">
+            <label class="field-label">Grading Policy</label>
+            <textarea class="form-control settings-input" formControlName="gradingPolicy" rows="4"
+              placeholder="e.g., Final grades will be calculated as follows: Midterm Exam (30%), Final Exam (40%)..."
+              [class.is-invalid]="getFieldError('gradingPolicy')"></textarea>
+            @if (getFieldError('gradingPolicy')) {
+              <div class="invalid-feedback d-block">{{ getFieldError('gradingPolicy') }}</div>
+            }
+          </div>
+
+        </form>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer">
+        <button class="btn btn-dark" (click)="submitSettings()" [disabled]="isSubmitting">
+          @if (isSubmitting) {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+          }
+          Save Changes
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+
+<!-- Confirmation Dialog -->
+@if (showConfirmDialog) {
+  <div class="modal-overlay" (click)="closeConfirmDialog()">
+    <div class="modal-card modal-card-small" (click)="$event.stopPropagation()">
+      
+      <!-- Header -->
+      <div class="modal-header">
+        <h5 class="modal-title">{{ confirmDialogTitle }}</h5>
+        <button class="btn-close-modal" (click)="closeConfirmDialog()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="modal-body">
+        <p class="confirm-message">{{ confirmDialogMessage }}</p>
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="closeConfirmDialog()">Cancel</button>
+        <button class="btn btn-danger" (click)="executeConfirmAction()">Confirm</button>
+      </div>
+
+    </div>
+  </div>
+}
