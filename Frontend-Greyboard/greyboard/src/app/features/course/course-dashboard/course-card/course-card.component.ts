@@ -1,0 +1,22 @@
+import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { CourseListItemResponse } from '../../models/course.model';
+import { environment } from '../../../../../environments/environment';
+
+@Component({
+  selector: 'app-course-card',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './course-card.component.html',
+  styleUrl: '../course-dashboard.component.css'
+})
+export class CourseCardComponent {
+  @Input() course!: CourseListItemResponse;
+  @Output() viewCourse = new EventEmitter<string>();
+
+  getCoverImageUrl(url: string | null): string {
+    if (!url) return '';
+    if (url.startsWith('http')) return url;
+    return `${environment.apiUrl.replace('/api', '')}/${url}`;
+  }
+}

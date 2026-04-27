@@ -3,7 +3,7 @@ export type UserRole = 'Creator' | 'Instructor' | 'Student';
 export interface ApiResponse<T = null> {
   statusCode: number;
   success: boolean;
-  isSuccess?: boolean;  // some endpoints use this instead
+  isSuccess?: boolean;  
   message: string;
   timestamp?: string;
   data?: T;
@@ -38,3 +38,67 @@ export interface UpdateCourseRequest {
   coursePolicy: string | null;
   gradingPolicy: string | null;
 }
+
+export interface CreateCourseRequest {
+  CourseName: string;           
+  CourseCode?: string;
+  Description?: string;
+  MaxStudents?: number;
+  SpecifiedDomain?: string;
+  CoursePolicy?: string;
+  GradingPolicy?: string;
+  IdGenType?: 0 | 1;
+  AllowWaitlist?: boolean;
+  Visibility?: 0 | 1;
+  CoverImageUrl?: string;       
+  coverImage?: File;
+}
+
+export interface CreateCourseData {
+  courseId: string;
+  courseName: string;
+  joinCode: string;
+  generatedCode?: string;
+  coverImageUrl: string;
+}
+
+export interface CourseListItemResponse {
+  courseId: string;
+  courseName: string;
+  courseCode: string | null;
+  description: string | null;
+  coverImageUrl: string | null;
+  numberOfStudentsEnrolled: number;
+  creatorName: string;
+  userRole: UserRole | null;
+  idGenType?: 0 | 1; 
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  pageIndex: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export interface GetPublicCoursesParams {
+  search?: string;
+  pageIndex?: number;
+  pageSize?: number;
+}
+
+export interface GetEnrolledCoursesParams {
+  search?: string;
+}
+
+export interface GetArchivedCoursesParams {
+  search?: string;
+}
+
+export interface JoinCourseRequest {
+  generatedCode?: string;     
+  studentIdInCourse?: string; 
+  courseId?: string;          
+}
+

@@ -1,8 +1,14 @@
-﻿import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+﻿import { Injectable,inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { ApiResponse, CourseInfo, UpdateCourseRequest } from '../models/course.model';
+import {
+  ApiResponse, CourseInfo, UpdateCourseRequest, 
+  CreateCourseRequest, CreateCourseData,
+  GetEnrolledCoursesParams, CourseListItemResponse, GetPublicCoursesParams, GetArchivedCoursesParams,
+  PaginatedResponse,
+  JoinCourseRequest
+} from '../models/course.model';
 
 @Injectable({
   providedIn: 'root'
@@ -10,7 +16,7 @@ import { ApiResponse, CourseInfo, UpdateCourseRequest } from '../models/course.m
 export class CourseApiService {
   private baseUrl = `${environment.apiUrl}/Course`;
 
-  constructor(private http: HttpClient) {}
+  private readonly http = inject(HttpClient);
 
   getCourse(id: string): Observable<ApiResponse<CourseInfo>> {
     return this.http.get<ApiResponse<CourseInfo>>(`${this.baseUrl}/${id}`);
@@ -27,4 +33,82 @@ export class CourseApiService {
   deleteCourse(id: string): Observable<ApiResponse> {
     return this.http.delete<ApiResponse>(`${this.baseUrl}/${id}`);
   }
+
+  createCourse(courseData: CreateCourseRequest): Observable<ApiResponse<CreateCourseData>> {
+    const formData = new FormData();
+
+    formData.append('CourseName', courseData.CourseName);
+
+    if (courseData.coverImage)
+      formData.append('coverImage', courseData.coverImage);
+
+    if (courseData.CourseCode)
+      formData.append('CourseCode', courseData.CourseCode);
+
+    if (courseData.Description)
+      formData.append('Description', courseData.Description);
+
+    if (courseData.MaxStudents != null)
+      formData.append('MaxStudents', String(courseData.MaxStudents));
+
+    if (courseData.SpecifiedDomain)
+      formData.append('SpecifiedDomain', courseData.SpecifiedDomain);
+
+    if (courseData.CoursePolicy)
+      formData.append('CoursePolicy', courseData.CoursePolicy);
+
+    if (courseData.GradingPolicy)
+      formData.append('GradingPolicy', courseData.GradingPolicy);
+
+    if (courseData.IdGenType != null)
+      formData.append('IdGenType', String(courseData.IdGenType));
+
+    if (courseData.AllowWaitlist != null)
+      formData.append('AllowWaitlist', String(courseData.AllowWaitlist));
+
+    if (courseData.Visibility != null)
+      formData.append('Visibility', String(courseData.Visibility));
+
+    if (!courseData.coverImage && courseData.CoverImageUrl)
+      formData.append('CoverImageUrl', courseData.CoverImageUrl);
+
+    return this.http.post<ApiResponse<CreateCourseData>>(this.baseUrl, formData);
+  }
+
+  getEnrolledCourses(params?: GetEnrolledCoursesParams): Observable<ApiResponse<CourseListItemResponse[]>> {
+    let httpParams = new HttpParams();
+    if (params?.search) httpParams = httpParams.set('search', params.search);
+
+    return this.http.get<ApiResponse<CourseListItemResponse[]>>(
+      `${this.baseUrl}/enrolled`,
+      { params: httpParams }
+    );
+  }
+
+  getPublicCourses(params?: GetPublicCoursesParams): Observable<ApiResponse<PaginatedResponse<CourseListItemResponse>>> {
+    let httpParams = new HttpParams();
+    if (params?.search) httpParams = httpParams.set('search', params.search);
+    if (params?.pageIndex) httpParams = httpParams.set('pageIndex', String(params.pageIndex));
+    if (params?.pageSize) httpParams = httpParams.set('pageSize', String(params.pageSize));
+
+    return this.http.get<ApiResponse<PaginatedResponse<CourseListItemResponse>>>(
+      `${this.baseUrl}/public`,
+      { params: httpParams }
+    );
+  }
+
+  getArchivedCourses(params?: GetArchivedCoursesParams): Observable<ApiResponse<CourseListItemResponse[]>> {
+    let httpParams = new HttpParams();
+    if (params?.search) httpParams = httpParams.set('search', params.search);
+
+    return this.http.get<ApiResponse<CourseListItemResponse[]>>(
+      `${this.baseUrl}/archived`,
+      { params: httpParams }
+    );
+  }
+
+  joinCourse(body: JoinCourseRequest): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/join`, body);
+  }
+
 }

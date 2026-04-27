@@ -2,6 +2,10 @@ import { Routes } from '@angular/router';
 
 export const courseRoutes: Routes = [
   {
+    path: '',
+    loadComponent: () => import('./course-dashboard/course-dashboard.component').then(m => m.CourseDashboardComponent)
+  },
+  {
     path: ':id',
     loadComponent: () => import('./course-page/course-page.component').then(m => m.CoursePageComponent),
     children: [
