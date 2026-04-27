@@ -3,6 +3,7 @@ using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Enums;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
 using Greyboard.Application.Abstractions.SharedKernel.DTOs;
+using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
@@ -17,6 +18,7 @@ public class CourseService : ICourseService
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly ICourseRepository _courseRepository;
     private readonly IFileStorageService _fileStorageService;
+    private readonly IIdentityService _identityService;
     private readonly ILogger<CourseService> _logger;
 
     public CourseService(
@@ -24,12 +26,14 @@ public class CourseService : ICourseService
         ICourseEnrollmentRepository enrollmentRepository,
         ICourseRepository courseRepository,
         IFileStorageService fileStorageService,
+        IIdentityService identityService,
         ILogger<CourseService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _courseRepository = courseRepository;
         _fileStorageService = fileStorageService;
+        _identityService = identityService;
         _logger = logger;
     }
 
@@ -324,5 +328,112 @@ public class CourseService : ICourseService
                 }
             }
         }
+    }
+
+    public async Task<JoinCourseResponse> JoinCourseAsync(Guid userId, JoinCourseRequest request, CancellationToken cancellationToken = default)
+    {
+        return await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var course = await ResolveCourseForJoinAsync(request, ct);
+
+            await ValidateJoinEligibilityAsync(course, userId, ct);
+
+            var studentId = await ResolveStudentIdAsync(course, request.StudentIdInCourse, ct);
+
+            var enrollment = CourseEnrollment.Create(course.Id, userId, studentId);
+
+            if (course.AllowWaitlist)
+            {
+                await _enrollmentRepository.AddAsync(enrollment, ct);
+            }
+            else
+            {
+                enrollment.Accept(userId);
+                course.IncrementEnrollmentCount();
+                await _enrollmentRepository.AddAsync(enrollment, ct);
+            }
+
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return JoinCourseResponse.FromEnrollment(course, enrollment);
+        }, cancellationToken);
+    }
+
+    private async Task<Course> ResolveCourseForJoinAsync(JoinCourseRequest request, CancellationToken cancellationToken)
+    {
+        Course? course;
+
+        if (!string.IsNullOrWhiteSpace(request.GeneratedCode))
+        {
+            course = await _unitOfWork.Repository<Course, Guid>()
+                .GetFirstOrDefaultAsync(c => c.GeneratedCode == request.GeneratedCode, cancellationToken);
+
+            if (course is null)
+                throw new BusinessRuleException("InvalidCourseCode", "The course code you entered is invalid.");
+        }
+        else
+        {
+            course = await _unitOfWork.Repository<Course, Guid>()
+                .GetByIdForUpdateAsync(request.CourseId!.Value, cancellationToken);
+
+            if (course is null)
+                throw NotFoundException.ForEntity<Course>(request.CourseId!.Value);
+
+            if (course.Visibility != CourseVisibility.Public)
+                throw new ForbiddenException("This course is not public. Please use the course code to join.");
+        }
+
+        if (course.IsDeleted)
+            throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
+
+        return course;
+    }
+
+    private async Task ValidateJoinEligibilityAsync(Course course, Guid userId, CancellationToken cancellationToken)
+    {
+        if (course.CreatorId == userId)
+            throw new BusinessRuleException("CreatorCannotJoin", "You are the creator of this course and already enrolled as an instructor.");
+
+        var existingEnrollment = await _enrollmentRepository.GetEnrollmentAsync(course.Id, userId, cancellationToken);
+
+        if (existingEnrollment is not null)
+        {
+            if (existingEnrollment.EnrollmentStatus == EnrollmentStatus.Accepted)
+                throw new BusinessRuleException("AlreadyEnrolled", "You are already enrolled in this course.");
+
+            if (existingEnrollment.EnrollmentStatus == EnrollmentStatus.Pending)
+                throw new BusinessRuleException("AlreadyOnWaitlist", "You are already on the waiting list for this course.");
+        }
+
+        if (course.IsFull && !course.AllowWaitlist)
+            throw new BusinessRuleException("CourseFull", "This course has reached its maximum number of students.");
+
+        if (!string.IsNullOrWhiteSpace(course.SpecifiedDomain))
+        {
+            var userEmail = await _identityService.GetUserEmailAsync(userId, cancellationToken);
+
+            if (string.IsNullOrEmpty(userEmail))
+                throw new BusinessRuleException("EmailNotFound", "Unable to verify your email domain.");
+
+            var emailDomain = userEmail.Split('@').LastOrDefault();
+
+            if (!string.Equals(emailDomain, course.SpecifiedDomain, StringComparison.OrdinalIgnoreCase))
+                throw new BusinessRuleException("DomainNotAllowed",
+                    $"This course requires an account with the domain '@{course.SpecifiedDomain}'. Your current account domain is '@{emailDomain}'.");
+        }
+    }
+
+    private async Task<string?> ResolveStudentIdAsync(Course course, string? providedStudentId, CancellationToken cancellationToken)
+    {
+        if (course.IdGenType == StudentIdGenerationType.Auto)
+        {
+            var maxId = await _enrollmentRepository.GetMaxAutoStudentIdAsync(course.Id, cancellationToken);
+            return (maxId + 1).ToString();
+        }
+
+        if (string.IsNullOrWhiteSpace(providedStudentId))
+            throw new BusinessRuleException("StudentIdRequired", "This course requires you to enter your student ID.");
+
+        return providedStudentId.Trim();
     }
 }

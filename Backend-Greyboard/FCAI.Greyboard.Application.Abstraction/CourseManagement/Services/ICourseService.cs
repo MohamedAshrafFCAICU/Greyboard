@@ -13,4 +13,5 @@ public interface ICourseService
     Task<List<CourseListItemResponse>> GetEnrolledCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default);
     Task<PaginatedResponse<CourseListItemResponse>> GetAllPublicCoursesAsync(Guid userId, string? search, int pageIndex, int pageSize, CancellationToken cancellationToken = default);
     Task<List<CourseListItemResponse>> GetArchivedCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default);
+    Task<JoinCourseResponse> JoinCourseAsync(Guid userId, JoinCourseRequest request, CancellationToken cancellationToken = default);
 }
