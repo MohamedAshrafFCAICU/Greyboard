@@ -1,0 +1,352 @@
+<div class="dashboard-page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <h1 class="page-title">Course Catalog</h1>
+    <p class="page-subtitle">Browse and enroll in available courses</p>
+    <button class="btn-create" (click)="openCreateModal()">Create Course</button>
+  </div>
+
+  <!-- Search -->
+  <div class="search-bar">
+    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Search your enrolled courses..."
+      (input)="onSearch($event)"
+    />
+  </div>
+
+  <!-- Course Grid -->
+  @if (isLoading()) {
+    <div class="loading-state">Loading courses...</div>
+  } @else {
+    <div class="course-grid">
+
+      <!-- Join New Course card -->
+      <div class="course-card join-card"
+           (click)="openJoinModal()"
+           (mouseenter)="joinCardHovered.set(true)"
+           (mouseleave)="joinCardHovered.set(false)">
+        <div class="join-card-top">
+          <div class="join-icon-circle" [class.rotated]="joinCardHovered()">
+            <i class="fa-solid fa-plus"></i>
+          </div>
+        </div>
+        <div class="join-card-body">
+          <h3 class="join-title">Join New Course</h3>
+          <p class="join-subtitle">Discover and enroll in available courses</p>
+          <p class="join-browse" [class.visible]="joinCardHovered()">
+            Browse Courses <i class="fa-solid fa-arrow-right"></i>
+          </p>
+        </div>
+      </div>
+
+      <!-- Enrolled / Created courses -->
+      @for (course of filteredCourses(); track course.courseId) {
+        <div class="course-card">
+          <div class="course-card-cover">
+            @if (course.coverImageUrl) {
+              <img [src]="getCoverImageUrl(course.coverImageUrl)" alt="Cover" class="cover-img" />
+            } @else {
+              <div class="cover-placeholder">
+                <i class="fa-solid fa-book-open"></i>
+              </div>
+            }
+          </div>
+          <div class="course-card-body">
+            <div class="course-card-top-row">
+              <h3 class="course-name">{{ course.courseName }}</h3>
+              @if (course.userRole) {
+                <span class="role-badge" [class]="'role-' + course.userRole.toLowerCase()">
+                  {{ course.userRole }}
+                </span>
+              }
+            </div>
+            @if (course.courseCode) {
+              <p class="course-code">{{ course.courseCode }}</p>
+            }
+            @if (course.description) {
+              <p class="course-desc">{{ course.description }}</p>
+            }
+            <div class="course-meta">
+              <span><i class="fa-solid fa-user-group"></i> {{ course.numberOfStudentsEnrolled }} students</span>
+            </div>
+            <p class="course-instructor">
+              Instructor: {{ course.creatorName }}
+            </p>
+            <button class="btn-view-course" (click)="navigateToCourse(course.courseId)">
+              View Course
+            </button>
+          </div>
+        </div>
+      }
+
+    </div>
+  }
+
+</div>
+
+<!-- Join Course Modal -->
+@if (showJoinModal()) {
+  <div class="joincode-backdrop" (click)="closeJoinModal()">
+    <div class="modal-panel join-modal-panel" (click)="$event.stopPropagation()">
+
+      <div class="modal-header" style="text-align: left;">
+        <h2 class="modal-title" style="text-align: left;">Join Course</h2>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Join by code -->
+        <div class="join-code-row">
+          <input type="text" class="form-input join-code-input"
+            placeholder="Enter course entry code (e.g., ABC123XYZ)" />
+          <button class="btn-join">Join</button>
+        </div>
+
+        <!-- Divider -->
+        <p class="browse-divider">Or browse available courses</p>
+
+        <!-- Browse search -->
+        <div class="search-bar" style="margin-bottom: 0.75rem;">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" class="search-input"
+            placeholder="Search available courses..."
+            [value]="browseSearchQuery()"
+            (input)="onBrowseSearch($event)" />
+        </div>
+
+        <!-- Public courses list -->
+        <div class="public-courses-list">
+          @if (publicCoursesLoading()) {
+            <div class="loading-state">Loading courses...</div>
+          } @else if (publicCourses().length === 0) {
+            <div class="loading-state">No courses found.</div>
+          } @else {
+            @for (course of publicCourses(); track course.courseId) {
+              <div class="public-course-item" (click)="openEntryCodeModal(course)">
+                <div class="public-course-info">
+                  <h4 class="public-course-name">{{ course.courseName }}</h4>
+                  @if (course.courseCode) {
+                    <p class="public-course-code">{{ course.courseCode }}</p>
+                  }
+                  @if (course.description) {
+                    <p class="public-course-desc">{{ course.description }}</p>
+                  }
+                  <div class="public-course-meta">
+                    <span><i class="fa-solid fa-user-group"></i> {{ course.numberOfStudentsEnrolled }} students</span>
+                    <span>Instructor: {{ course.creatorName }}</span>
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        </div>
+
+        <!-- Pagination -->
+        @if (totalPages() > 1) {
+          <div class="pagination-row">
+            <button class="page-btn" [disabled]="currentPage() === 1" (click)="goToPage(currentPage() - 1)">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            @for (p of [].constructor(totalPages()); track $index) {
+              <button class="page-btn" [class.active]="currentPage() === $index + 1"
+                (click)="goToPage($index + 1)">
+                {{ $index + 1 }}
+              </button>
+            }
+            <button class="page-btn" [disabled]="currentPage() === totalPages()" (click)="goToPage(currentPage() + 1)">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        }
+
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- Entry Code Modal (shown when a public course is clicked) -->
+@if (showEntryCodeModal()) {
+  <div class="joincode-backdrop" (click)="closeEntryCodeModal()">
+    <div class="entry-code-panel" (click)="$event.stopPropagation()">
+
+      <h2 class="entry-code-title">Enter Course Entry Code</h2>
+      <p class="entry-code-subtitle">
+        Please enter the course entry code to join:
+        <strong>{{ selectedPublicCourse()?.courseName }}</strong>
+      </p>
+
+      <input
+        type="text"
+        class="form-input"
+        placeholder="ABC123XYZ"
+        [value]="entryCode()"
+        (input)="entryCode.set($any($event.target).value)"
+      />
+
+      @if (joinError()) {
+        <p class="field-error" style="margin-top: 0.4rem;">{{ joinError() }}</p>
+      }
+
+      <div class="entry-code-footer">
+        <button class="btn-cancel" (click)="closeEntryCodeModal()">Back</button>
+        <button class="btn-submit" (click)="submitJoinWithCode()">Join</button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- Join Code Modal (after course creation) -->
+@if (showJoinCodeModal()) {
+  <div class="joincode-backdrop" (click)="closeJoinCodeModal()">
+    <div class="joincode-panel" (click)="$event.stopPropagation()">
+
+      <div class="joincode-header">
+        <div class="joincode-success-icon">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <h2 class="modal-title">Course Created!</h2>
+        <p class="modal-subtitle">
+          Share this join code with students to let them enroll in
+          <strong>{{ createdCourseName() }}</strong>
+        </p>
+      </div>
+
+      <div class="joincode-body">
+        <p class="joincode-label">Join Code</p>
+        <div class="joincode-box">
+          <span class="joincode-value">{{ joinCode() }}</span>
+          <button class="btn-copy" (click)="copyJoinCode()">
+            @if (joinCodeCopied()) {
+              <i class="fa-solid fa-check"></i> Copied!
+            } @else {
+              <i class="fa-regular fa-copy"></i> Copy
+            }
+          </button>
+        </div>
+      </div>
+
+      <div class="joincode-footer">
+        <button class="btn-submit" (click)="closeJoinCodeModal()">
+          Go to Course
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- Create Course Modal -->
+@if (showCreateModal()) {
+  <div class="modal-backdrop" (click)="closeCreateModal()">
+    <div class="modal-panel create-modal-panel" (click)="$event.stopPropagation()">
+
+      <div class="modal-header" style="text-align: center;">
+        <h2 class="modal-title">Create Course</h2>
+      </div>
+
+      <div class="modal-body">
+        <form [formGroup]="createForm">
+
+          <div class="form-group">
+            <label class="form-label">Course Name</label>
+            <input formControlName="courseName" type="text" class="form-input"
+              placeholder="e.g., Introduction to Computer Science" />
+            @if (createForm.get('courseName')?.invalid && createForm.get('courseName')?.touched) {
+              <span class="field-error">Course name is required.</span>
+            }
+            @if (getFieldError('CourseName')) {
+              <span class="field-error">{{ getFieldError('CourseName') }}</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Course Code</label>
+            <input formControlName="courseCode" type="text" class="form-input"
+              placeholder="e.g., CS 101" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Course Description</label>
+            <textarea formControlName="description" class="form-textarea" rows="3"
+              placeholder="e.g., This course covers fundamental concepts in computer science including algorithms, data structures, and programming."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Cover Photo</label>
+            <label class="file-input-label">
+              <span class="btn-choose-file">Choose File</span>
+              <span class="file-name">{{ coverFileName() }}</span>
+              <input type="file" accept="image/*" class="hidden-file-input" (change)="onCoverImageSelected($event)" />
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Max Number of Students</label>
+            <input formControlName="maxStudents" type="number" class="form-input"
+              placeholder="e.g., 50" min="1" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Specified Domain</label>
+            <input formControlName="specifiedDomain" type="text" class="form-input"
+              placeholder="e.g., auc.edu.eg" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Course Policy</label>
+            <textarea formControlName="coursePolicy" class="form-textarea" rows="3"
+              placeholder="e.g., Attendance is mandatory. Late submissions will incur a 10% penalty per day."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Grading Policy</label>
+            <textarea formControlName="gradingPolicy" class="form-textarea" rows="3"
+              placeholder="e.g., Midterm: 30%, Final: 40%, Assignments: 20%, Participation: 10%"></textarea>
+          </div>
+
+          <div class="form-checkboxes">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="autoGeneratedStudentId" />
+              <span>Auto-generated Student ID</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="allowWaitList" />
+              <span>Allow Wait List</span>
+            </label>
+          </div>
+
+          <div class="form-visibility">
+            <span class="form-label">Visibility:</span>
+            <label class="radio-label">
+              <input type="radio" formControlName="visibility" value="0" />
+              <span>Public</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" formControlName="visibility" value="1" />
+              <span>Private</span>
+            </label>
+          </div>
+
+          @if (createError()) {
+            <p class="form-error">{{ createError() }}</p>
+          }
+
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeCreateModal()" [disabled]="isSubmitting()">Cancel</button>
+        <button class="btn-submit" (click)="submitCreate()" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Creating...' : 'Create' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+}

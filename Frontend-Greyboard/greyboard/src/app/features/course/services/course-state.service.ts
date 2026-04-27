@@ -1,13 +1,21 @@
-import { Injectable } from '@angular/core';
+import { Injectable,inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, map } from 'rxjs';
 import { CourseApiService } from '../api/course-api.service';
-import { CourseInfo, UserRole } from '../models/course.model';
+import {
+  CourseInfo, CreateCourseRequest, UserRole, CreateCourseData,
+  CourseListItemResponse, PaginatedResponse, GetEnrolledCoursesParams,
+  GetPublicCoursesParams, GetArchivedCoursesParams
+ } from '../models/course.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CourseStateService {
+  
+  private readonly courseApi = inject(CourseApiService);
+  private readonly router = inject(Router);
+
   private courseSubject = new BehaviorSubject<CourseInfo | null>(null);
 
   course$: Observable<CourseInfo | null> = this.courseSubject.asObservable();
@@ -16,10 +24,75 @@ export class CourseStateService {
     map(course => course?.userRole ?? null)
   );
 
-  constructor(
-    private courseApi: CourseApiService,
-    private router: Router
-  ) {}
+  private enrolledCoursesSubject = new BehaviorSubject<CourseListItemResponse[]>([]);
+  enrolledCourses$: Observable<CourseListItemResponse[]> = this.enrolledCoursesSubject.asObservable();
+
+  private publicCoursesSubject = new BehaviorSubject<PaginatedResponse<CourseListItemResponse> | null>(null);
+  publicCourses$: Observable<PaginatedResponse<CourseListItemResponse> | null> = this.publicCoursesSubject.asObservable();
+
+  private archivedCoursesSubject = new BehaviorSubject<CourseListItemResponse[]>([]);
+  archivedCourses$: Observable<CourseListItemResponse[]> = this.archivedCoursesSubject.asObservable();
+
+
+  createCourse(
+    courseData: CreateCourseRequest,
+    onSuccess?: (data: CreateCourseData) => void,
+    onError?: (err: any) => void
+  ): void {
+    this.courseApi.createCourse(courseData).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          onSuccess?.(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to create course:', err);
+        onError?.(err);
+      }
+    });
+  }
+
+  loadEnrolledCourses(params?: GetEnrolledCoursesParams): void {
+    this.courseApi.getEnrolledCourses(params).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.enrolledCoursesSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load enrolled courses:', err);
+        this.enrolledCoursesSubject.next([]);
+      }
+    });
+  }
+
+  loadPublicCourses(params?: GetPublicCoursesParams): void {
+    this.courseApi.getPublicCourses(params).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.publicCoursesSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load public courses:', err);
+        this.publicCoursesSubject.next(null);
+      }
+    });
+  }
+
+  loadArchivedCourses(params?: GetArchivedCoursesParams): void {
+    this.courseApi.getArchivedCourses(params).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.archivedCoursesSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load archived courses:', err);
+        this.archivedCoursesSubject.next([]);
+      }
+    });
+  }
 
   loadCourse(id: string): void {
     this.courseApi.getCourse(id).subscribe({
