@@ -81,6 +81,11 @@
   gap: 1.5rem;
 }
 
+.course-grid app-join-course,
+.course-grid app-course-card {
+  display: contents;
+}
+
 /* Card base */
 .course-card {
   background: #ffffff;
@@ -103,6 +108,8 @@
   background: #fafafa;
   display: flex;
   flex-direction: column;
+  cursor: pointer;
+  text-align: center;
 }
 
 .join-card:hover {
@@ -370,6 +377,12 @@
   background: #ffffff;
 }
 
+.form-input.input-error,
+.form-textarea.input-error,
+.file-input-label.input-error {
+  border-color: #dc2626;
+}
+
 .form-input::placeholder,
 .form-textarea::placeholder {
   color: #9ca3af;
@@ -461,7 +474,9 @@
   display: block;
   font-size: 0.78rem;
   color: #dc2626;
-  margin-top: 0.3rem;
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+  line-height: 1.3;
 }
 
 .form-error {
@@ -607,17 +622,6 @@
 }
 
 /* ── Join card hover effects ── */
-.join-card {
-  cursor: pointer;
-  text-align: center;
-}
-
-.join-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .join-icon-circle {
   transition: transform 0.3s ease;
 }
@@ -838,4 +842,54 @@
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 0.5rem;
+}
+
+/* ── Cover Photo Tabs ── */
+.cover-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 0.6rem;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+  width: fit-content;
+}
+
+.cover-tab {
+  padding: 0.4rem 1rem;
+  border: none;
+  background: #f9fafb;
+  color: #6b7280;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.cover-tab:first-child {
+  border-right: 1.5px solid #e5e7eb;
+}
+
+.cover-tab.active {
+  background: #0f1117;
+  color: #ffffff;
+}
+
+.cover-tab:hover:not(.active) {
+  background: #f3f4f6;
+  color: #0f1117;
+}
+
+/* ── Waitlist icon ── */
+.waitlist-icon {
+  font-size: 2.5rem;
+  color: #d97706;
+  margin-bottom: 0.25rem;
+}
+
+/* ── Form hint ── */
+.form-hint {
+  font-size: 0.78rem;
+  color: #9ca3af;
+  margin: -0.2rem 0 0.5rem;
 }

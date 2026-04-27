@@ -5,7 +5,8 @@ import { CourseApiService } from '../api/course-api.service';
 import {
   CourseInfo, CreateCourseRequest, UserRole, CreateCourseData,
   CourseListItemResponse, PaginatedResponse, GetEnrolledCoursesParams,
-  GetPublicCoursesParams, GetArchivedCoursesParams
+  GetPublicCoursesParams, GetArchivedCoursesParams,
+  JoinCourseRequest
  } from '../models/course.model';
 
 @Injectable({
@@ -47,6 +48,24 @@ export class CourseStateService {
       },
       error: (err) => {
         console.error('Failed to create course:', err);
+        onError?.(err);
+      }
+    });
+  }
+
+  joinCourse(
+    body: JoinCourseRequest,
+    onSuccess?: (message: string) => void,
+    onError?: (err: any) => void
+  ): void {
+    this.courseApi.joinCourse(body).subscribe({
+      next: (response) => {
+        if (response.success) {
+          onSuccess?.(response.message);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to join course:', err);
         onError?.(err);
       }
     });

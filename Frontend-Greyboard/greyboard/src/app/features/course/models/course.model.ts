@@ -3,7 +3,7 @@ export type UserRole = 'Creator' | 'Instructor' | 'Student';
 export interface ApiResponse<T = null> {
   statusCode: number;
   success: boolean;
-  isSuccess?: boolean;  // some endpoints use this instead
+  isSuccess?: boolean;  
   message: string;
   timestamp?: string;
   data?: T;
@@ -71,6 +71,7 @@ export interface CourseListItemResponse {
   numberOfStudentsEnrolled: number;
   creatorName: string;
   userRole: UserRole | null;
+  idGenType?: 0 | 1; 
 }
 
 export interface PaginatedResponse<T> {
@@ -94,3 +95,10 @@ export interface GetEnrolledCoursesParams {
 export interface GetArchivedCoursesParams {
   search?: string;
 }
+
+export interface JoinCourseRequest {
+  generatedCode?: string;     
+  studentIdInCourse?: string; 
+  courseId?: string;          
+}
+

@@ -6,7 +6,8 @@ import {
   ApiResponse, CourseInfo, UpdateCourseRequest, 
   CreateCourseRequest, CreateCourseData,
   GetEnrolledCoursesParams, CourseListItemResponse, GetPublicCoursesParams, GetArchivedCoursesParams,
-  PaginatedResponse
+  PaginatedResponse,
+  JoinCourseRequest
 } from '../models/course.model';
 
 @Injectable({
@@ -104,6 +105,10 @@ export class CourseApiService {
       `${this.baseUrl}/archived`,
       { params: httpParams }
     );
+  }
+
+  joinCourse(body: JoinCourseRequest): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/join`, body);
   }
 
 }
