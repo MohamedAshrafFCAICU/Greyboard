@@ -40,4 +40,27 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
     {
         await _context.CourseEnrollments.AddAsync(enrollment, cancellationToken);
     }
+
+    public async Task<int> GetMaxAutoStudentIdAsync(Guid courseId, CancellationToken cancellationToken = default)
+    {
+        var maxId = await _context.CourseEnrollments
+            .Where(e => e.CourseId == courseId
+                        && e.StudentIdInCourse != null
+                        && e.Role == CourseRole.Student)
+            .Select(e => e.StudentIdInCourse!)
+            .ToListAsync(cancellationToken);
+
+        if (maxId.Count == 0)
+            return 0;
+
+        return maxId
+            .Select(id => int.TryParse(id, out var parsed) ? parsed : 0)
+            .Max();
+    }
+
+    public async Task<bool> IsStudentIdInUseAsync(Guid courseId, string studentId, CancellationToken cancellationToken = default)
+    {
+        return await _context.CourseEnrollments
+            .AnyAsync(e => e.CourseId == courseId && e.StudentIdInCourse == studentId, cancellationToken);
+    }
 }
