@@ -57,4 +57,10 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
             .Select(id => int.TryParse(id, out var parsed) ? parsed : 0)
             .Max();
     }
+
+    public async Task<bool> IsStudentIdInUseAsync(Guid courseId, string studentId, CancellationToken cancellationToken = default)
+    {
+        return await _context.CourseEnrollments
+            .AnyAsync(e => e.CourseId == courseId && e.StudentIdInCourse == studentId, cancellationToken);
+    }
 }

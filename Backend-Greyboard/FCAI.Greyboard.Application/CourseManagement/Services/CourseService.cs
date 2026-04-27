@@ -434,6 +434,12 @@ public class CourseService : ICourseService
         if (string.IsNullOrWhiteSpace(providedStudentId))
             throw new BusinessRuleException("StudentIdRequired", "This course requires you to enter your student ID.");
 
-        return providedStudentId.Trim();
+        var trimmedId = providedStudentId.Trim();
+        
+        var isTaken = await _enrollmentRepository.IsStudentIdInUseAsync(course.Id, trimmedId, cancellationToken);
+        if (isTaken)
+            throw new BusinessRuleException("StudentIdTaken", "The provided student ID is already in use by another student in this course.");
+
+        return trimmedId;
     }
 }
