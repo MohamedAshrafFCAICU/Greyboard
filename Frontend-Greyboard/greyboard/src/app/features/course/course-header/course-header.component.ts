@@ -35,6 +35,7 @@ export class CourseHeaderComponent implements OnInit {
   // Cover image handling
   selectedCoverImage: File | null = null;
   coverImagePreview: string | null = null;
+  coverInputMode: 'file' | 'url' = 'url';
   
   // Collapsible sections in info dialog
   coursePolicyExpanded = false;
@@ -46,8 +47,11 @@ export class CourseHeaderComponent implements OnInit {
       courseCode: ['', Validators.required],
       description: ['', [Validators.required, Validators.maxLength(100)]],
       coverImageUrl: [''],
+      visibility: [1, Validators.required],
       maxStudents: ['', [Validators.required, Validators.min(1)]],
+      allowWaitlist: [false],
       specifiedDomain: [''],
+      idGenType: [0, Validators.required],
       coursePolicy: [''],
       gradingPolicy: ['']
     });
@@ -97,8 +101,11 @@ export class CourseHeaderComponent implements OnInit {
         courseCode: c.courseCode,
         description: c.description,
         coverImageUrl: isExternalUrl ? c.coverImageUrl : '',
+        visibility: 1, // Default to Public, adjust based on your needs
         maxStudents: c.maxStudents,
+        allowWaitlist: false, // Default value
         specifiedDomain: c.specifiedDomain ?? '',
+        idGenType: 0, // Default value
         coursePolicy: c.coursePolicy ?? '',
         gradingPolicy: c.gradingPolicy ?? ''
       });
@@ -182,10 +189,10 @@ export class CourseHeaderComponent implements OnInit {
     formData.append('CourseName', this.settingsForm.value.courseName as string);
     formData.append('CourseCode', this.settingsForm.value.courseCode as string);
     formData.append('Description', this.settingsForm.value.description as string);
-    formData.append('Visibility', '1');
+    formData.append('Visibility', this.settingsForm.value.visibility?.toString() || '1');
     formData.append('MaxStudents', this.settingsForm.value.maxStudents?.toString() || '');
-    formData.append('AllowWaitlist', 'false');
-    formData.append('IdGenType', '0');
+    formData.append('AllowWaitlist', this.settingsForm.value.allowWaitlist?.toString() || 'false');
+    formData.append('IdGenType', this.settingsForm.value.idGenType?.toString() || '0');
     
     // Add optional fields
     const coverImageUrl = this.settingsForm.value.coverImageUrl as string;
