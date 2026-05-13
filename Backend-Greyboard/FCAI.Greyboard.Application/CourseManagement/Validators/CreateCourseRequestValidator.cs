@@ -3,7 +3,7 @@ using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 
 namespace Greyboard.Application.CourseManagement.Validators;
 
-public class CreateCourseRequestValidator : AbstractValidator<CreateCourseRequest>
+public class CreateCourseRequestValidator : AbstractValidator<CreateOrUpdateCourseRequest>
 {
     public CreateCourseRequestValidator()
     {

@@ -25,7 +25,7 @@ public class CourseController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<CreateCourseResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> CreateCourse([FromForm] CreateCourseRequest request, IFormFile? coverImage, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateCourse([FromForm] CreateOrUpdateCourseRequest request, IFormFile? coverImage, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
 
@@ -96,7 +96,7 @@ public class CourseController : ControllerBase
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateCourse(Guid id, [FromForm] UpdateCourseRequest request, IFormFile? coverImage, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateCourse(Guid id, [FromForm] CreateOrUpdateCourseRequest request, IFormFile? coverImage, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
 

@@ -1,5 +1,6 @@
 using Greyboard.Application.Abstractions.CourseManagement.Enums;
 using Greyboard.Domain.Entities.CourseManagement;
+using Greyboard.Domain.Entities.CourseManagement.Enums;
 
 namespace Greyboard.Application.Abstractions.CourseManagement.DTOs;
 
@@ -16,9 +17,12 @@ public class GetCourseResponse
     public string? CoursePolicy { get; set; }
     public string? GradingPolicy { get; set; }
     public int NumberOfStudentsEnrolled { get; set; }
+    public bool AllowWaitlist { get; set; }
+    public CourseVisibility Visibility { get; set; }
     public string UserRole { get; set; } = string.Empty;
+    public string? StudentIdInCourse { get; set; }
 
-    public static GetCourseResponse FromCourse(Course course, CourseUserRole userRole)
+    public static GetCourseResponse FromCourse(Course course, CourseUserRole userRole, string? studentIdInCourse = null)
     {
         return new GetCourseResponse
         {
@@ -33,7 +37,10 @@ public class GetCourseResponse
             CoursePolicy = course.CoursePolicy,
             GradingPolicy = course.GradingPolicy,
             NumberOfStudentsEnrolled = course.NumberOfStudentsEnrolled,
-            UserRole = userRole.ToString()
+            AllowWaitlist = course.AllowWaitlist,
+            Visibility = course.Visibility,
+            UserRole = userRole.ToString(),
+            StudentIdInCourse = studentIdInCourse
         };
     }
 }

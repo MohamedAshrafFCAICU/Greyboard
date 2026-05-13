@@ -2,7 +2,7 @@ using Greyboard.Domain.Entities.CourseManagement.Enums;
 
 namespace Greyboard.Application.Abstractions.CourseManagement.DTOs;
 
-public class CreateCourseRequest
+public class CreateOrUpdateCourseRequest
 {
     public string CourseName { get; set; } = string.Empty;
     public string? CourseCode { get; set; }
