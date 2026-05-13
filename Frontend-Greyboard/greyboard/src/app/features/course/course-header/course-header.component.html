@@ -32,6 +32,18 @@
         <i class="fa-solid fa-user-group"></i>
         {{ course.numberOfStudentsEnrolled }} students
       </span>
+      @if (course.userRole === 'Student' && course.studentIdInCourse) {
+        <span class="stat-item">
+          <i class="fa-solid fa-id-card"></i>
+          ID: {{ course.studentIdInCourse }}
+        </span>
+      }
+      @if ((course.userRole === 'Creator' || course.userRole === 'Instructor') && course.generatedCode) {
+        <span class="stat-item">
+          <i class="fa-solid fa-key"></i>
+          Code: {{ course.generatedCode }}
+        </span>
+      }
       @if (course.userRole === 'Creator') {
         <span class="badge-role badge-creator">
           Creator
@@ -284,15 +296,6 @@
             <label class="radio-label">
               <input type="radio" formControlName="visibility" [value]="1" />
               <span>Private</span>
-            </label>
-          </div>
-
-          <!-- ID Generation (as checkbox) -->
-          <div class="form-checkboxes">
-            <label class="checkbox-label">
-              <input type="checkbox" [checked]="f['idGenType'].value === 0" 
-                (change)="settingsForm.patchValue({ idGenType: $any($event.target).checked ? 0 : 1 })" />
-              <span>Auto-generated Student ID</span>
             </label>
           </div>
 

@@ -51,7 +51,6 @@ export class CourseHeaderComponent implements OnInit {
       maxStudents: ['', [Validators.required, Validators.min(1)]],
       allowWaitlist: [false],
       specifiedDomain: [''],
-      idGenType: [0, Validators.required],
       coursePolicy: [''],
       gradingPolicy: ['']
     });
@@ -101,11 +100,10 @@ export class CourseHeaderComponent implements OnInit {
         courseCode: c.courseCode,
         description: c.description,
         coverImageUrl: isExternalUrl ? c.coverImageUrl : '',
-        visibility: 1, // Default to Public, adjust based on your needs
+        visibility: c.visibility,
         maxStudents: c.maxStudents,
-        allowWaitlist: false, // Default value
+        allowWaitlist: c.allowWaitlist,
         specifiedDomain: c.specifiedDomain ?? '',
-        idGenType: 0, // Default value
         coursePolicy: c.coursePolicy ?? '',
         gradingPolicy: c.gradingPolicy ?? ''
       });
@@ -192,7 +190,6 @@ export class CourseHeaderComponent implements OnInit {
     formData.append('Visibility', this.settingsForm.value.visibility?.toString() || '1');
     formData.append('MaxStudents', this.settingsForm.value.maxStudents?.toString() || '');
     formData.append('AllowWaitlist', this.settingsForm.value.allowWaitlist?.toString() || 'false');
-    formData.append('IdGenType', this.settingsForm.value.idGenType?.toString() || '0');
     
     // Add optional fields
     const coverImageUrl = this.settingsForm.value.coverImageUrl as string;

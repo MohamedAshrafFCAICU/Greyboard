@@ -22,7 +22,10 @@ export interface CourseInfo {
   coursePolicy: string | null;
   gradingPolicy: string | null;
   numberOfStudentsEnrolled: number;
+  allowWaitlist: boolean;
+  visibility: 0 | 1;
   userRole: UserRole;
+  studentIdInCourse: string | null;
 }
 
 export interface UpdateCourseRequest {
