@@ -37,7 +37,7 @@ public class CourseService : ICourseService
         _logger = logger;
     }
 
-    public async Task<CreateCourseResponse> CreateCourseAsync(Guid userId, CreateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default)
+    public async Task<CreateCourseResponse> CreateCourseAsync(Guid userId, CreateOrUpdateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default)
     {
         string? finalCoverImageUrl = request.CoverImageUrl;
 
@@ -96,12 +96,18 @@ public class CourseService : ICourseService
         if (course.IsDeleted)
             throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
 
-        var userRole = await ResolveUserRoleAsync(course, userId, cancellationToken);
+        var enrollment = await _enrollmentRepository.GetEnrollmentAsync(course.Id, userId, cancellationToken);
+        
+        var userRole = ResolveUserRole(course, userId, enrollment);
+        
+        var studentIdInCourse = enrollment?.Role == CourseRole.Student && enrollment.EnrollmentStatus == EnrollmentStatus.Accepted
+            ? enrollment.StudentIdInCourse
+            : null;
 
-        return GetCourseResponse.FromCourse(course, userRole);
+        return GetCourseResponse.FromCourse(course, userRole, studentIdInCourse);
     }
 
-    public async Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, UpdateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default)
+    public async Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, CreateOrUpdateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default)
     {
         var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, cancellationToken);
 
@@ -239,6 +245,21 @@ public class CourseService : ICourseService
             return CourseUserRole.Creator;
 
         return projection.EnrollmentRole switch
+        {
+            CourseRole.Instructor => CourseUserRole.Instructor,
+            _ => CourseUserRole.Student
+        };
+    }
+
+    private CourseUserRole ResolveUserRole(Course course, Guid userId, CourseEnrollment? enrollment)
+    {
+        if (course.CreatorId == userId)
+            return CourseUserRole.Creator;
+
+        if (enrollment is null || enrollment.EnrollmentStatus != EnrollmentStatus.Accepted)
+            throw new ForbiddenException("You do not have permission to access this course.");
+
+        return enrollment.Role switch
         {
             CourseRole.Instructor => CourseUserRole.Instructor,
             _ => CourseUserRole.Student
