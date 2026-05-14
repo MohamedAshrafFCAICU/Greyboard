@@ -2,11 +2,7 @@
   "ExpandedNodes": [
     "",
     "\\Backend-Greyboard",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums",
-    "\\Frontend-Greyboard"
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application"
   ],
   "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.sln",
   "PreviewInSolutionExplorer": false

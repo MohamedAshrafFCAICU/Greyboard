@@ -26,6 +26,8 @@ public interface ICourseEnrollmentRepository
 {
     Task<CourseEnrollment?> GetEnrollmentAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
     Task<CourseEnrollment?> GetEnrollmentForUpdateAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
+    Task<CourseEnrollment?> GetEnrollmentIncludingDeletedAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
+    Task<CourseEnrollment?> GetEnrollmentIncludingDeletedForUpdateAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
     Task<List<EnrollmentMemberProjection>> GetAcceptedEnrollmentsAsync(Guid courseId, CancellationToken cancellationToken = default);
     Task<List<PendingEnrollmentProjection>> GetPendingEnrollmentsAsync(Guid courseId, CancellationToken cancellationToken = default);
     Task AddAsync(CourseEnrollment enrollment, CancellationToken cancellationToken = default);

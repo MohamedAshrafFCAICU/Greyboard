@@ -28,6 +28,21 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
             .FirstOrDefaultAsync(e => e.CourseId == courseId && e.UserId == userId, cancellationToken);
     }
 
+    public async Task<CourseEnrollment?> GetEnrollmentIncludingDeletedAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await _context.CourseEnrollments
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.CourseId == courseId && e.UserId == userId, cancellationToken);
+    }
+
+    public async Task<CourseEnrollment?> GetEnrollmentIncludingDeletedForUpdateAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await _context.CourseEnrollments
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(e => e.CourseId == courseId && e.UserId == userId, cancellationToken);
+    }
+
     public async Task<List<EnrollmentMemberProjection>> GetAcceptedEnrollmentsAsync(Guid courseId, CancellationToken cancellationToken = default)
     {
         return await (from e in _context.CourseEnrollments
@@ -98,7 +113,7 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
     public async Task<bool> IsStudentIdInUseAsync(Guid courseId, string studentId, CancellationToken cancellationToken = default)
     {
         return await _context.CourseEnrollments
-            .AnyAsync(e => e.CourseId == courseId && e.StudentIdInCourse == studentId, cancellationToken);
+            .AnyAsync(e => e.CourseId == courseId && e.StudentIdInCourse == studentId && !e.IsDeleted, cancellationToken);
     }
 
     public async Task<List<CourseEnrollment>> GetEnrollmentsByUserIdsForUpdateAsync(Guid courseId, List<Guid> userIds, CancellationToken cancellationToken = default)

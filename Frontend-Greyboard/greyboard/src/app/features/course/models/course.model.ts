@@ -156,3 +156,37 @@ export interface ManageEnrollmentRequest {
   enrollmentUserId: string;
   action: 0 | 1; // 0 = Remove, 1 = AssignInstructor
 }
+export interface CreateModuleRequest{
+  name: string;
+  description?: string;
+}
+
+export interface UpdateModuleRequest {
+  name: string;
+  description?: string;
+}
+
+export interface ReorderModulesRequest {
+  moduleIds: string[];
+}
+
+export interface ModuleData { 
+  moduleId: string;
+  courseId: string;
+  name: string;
+  description: string | null;
+  orderIndex: number;
+  createdOn: string;
+}
+
+export type CreateModuleResponse = ApiResponse<ModuleData>;
+
+export type GetAllModulesResponse = ApiResponse<ModuleData[]>;
+
+export type GetModuleByIdResponse = ApiResponse<ModuleData>;
+
+export type UpdateModuleResponse = ApiResponse<ModuleData>;
+
+export type DeleteModuleResponse = ApiResponse<null>;
+
+export type ReorderModulesResponse = ApiResponse<ModuleData[]>;
