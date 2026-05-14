@@ -7,10 +7,10 @@ import {
   CreateCourseRequest, CreateCourseData,
   GetEnrolledCoursesParams, CourseListItemResponse, GetPublicCoursesParams, GetArchivedCoursesParams,
   PaginatedResponse,
-  JoinCourseRequest, CreateModuleRequest, CreateModuleResponse,
+  JoinCourseRequest, 
+  CreateModuleRequest, CreateModuleResponse,
   GetAllModulesResponse, GetModuleByIdResponse, UpdateModuleRequest, UpdateModuleResponse,
-  DeleteModuleResponse, ReorderModulesRequest, ReorderModulesResponse
-  JoinCourseRequest,
+  DeleteModuleResponse, ReorderModulesRequest, ReorderModulesResponse,
   CourseEnrollmentsResponse,
   WaitingListResponse,
   RespondToEnrollmentRequest,
