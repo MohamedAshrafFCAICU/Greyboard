@@ -1,0 +1,161 @@
+import { Injectable,inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { BehaviorSubject, Observable, map } from 'rxjs';
+import { CourseApiService } from '../api/course-api.service';
+import {
+  CourseInfo, CreateCourseRequest, UserRole, CreateCourseData,
+  CourseListItemResponse, PaginatedResponse, GetEnrolledCoursesParams,
+  GetPublicCoursesParams, GetArchivedCoursesParams,
+  JoinCourseRequest
+ } from '../models/course.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class CourseStateService {
+  
+  private readonly courseApi = inject(CourseApiService);
+  private readonly router = inject(Router);
+
+  private courseSubject = new BehaviorSubject<CourseInfo | null>(null);
+
+  course$: Observable<CourseInfo | null> = this.courseSubject.asObservable();
+
+  userRole$: Observable<UserRole | null> = this.course$.pipe(
+    map(course => course?.userRole ?? null)
+  );
+
+  private enrolledCoursesSubject = new BehaviorSubject<CourseListItemResponse[]>([]);
+  enrolledCourses$: Observable<CourseListItemResponse[]> = this.enrolledCoursesSubject.asObservable();
+
+  private publicCoursesSubject = new BehaviorSubject<PaginatedResponse<CourseListItemResponse> | null>(null);
+  publicCourses$: Observable<PaginatedResponse<CourseListItemResponse> | null> = this.publicCoursesSubject.asObservable();
+
+  private archivedCoursesSubject = new BehaviorSubject<CourseListItemResponse[]>([]);
+  archivedCourses$: Observable<CourseListItemResponse[]> = this.archivedCoursesSubject.asObservable();
+
+
+  createCourse(
+    courseData: CreateCourseRequest,
+    onSuccess?: (data: CreateCourseData) => void,
+    onError?: (err: any) => void
+  ): void {
+    this.courseApi.createCourse(courseData).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          onSuccess?.(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to create course:', err);
+        onError?.(err);
+      }
+    });
+  }
+
+  joinCourse(
+    body: JoinCourseRequest,
+    onSuccess?: (message: string) => void,
+    onError?: (err: any) => void
+  ): void {
+    this.courseApi.joinCourse(body).subscribe({
+      next: (response) => {
+        if (response.success) {
+          onSuccess?.(response.message);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to join course:', err);
+        onError?.(err);
+      }
+    });
+  }
+
+  loadEnrolledCourses(params?: GetEnrolledCoursesParams): void {
+    this.courseApi.getEnrolledCourses(params).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.enrolledCoursesSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load enrolled courses:', err);
+        this.enrolledCoursesSubject.next([]);
+      }
+    });
+  }
+
+  loadPublicCourses(params?: GetPublicCoursesParams): void {
+    this.courseApi.getPublicCourses(params).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.publicCoursesSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load public courses:', err);
+        this.publicCoursesSubject.next(null);
+      }
+    });
+  }
+
+  loadArchivedCourses(params?: GetArchivedCoursesParams): void {
+    this.courseApi.getArchivedCourses(params).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.archivedCoursesSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load archived courses:', err);
+        this.archivedCoursesSubject.next([]);
+      }
+    });
+  }
+
+  loadCourse(id: string): void {
+    this.courseApi.getCourse(id).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.courseSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load course:', err);
+        this.courseSubject.next(null);
+      }
+    });
+  }
+
+  leaveCourse(id: string): void {
+    this.courseApi.leaveCourse(id).subscribe({
+      next: () => {
+        this.clearCourse();
+        this.router.navigate(['/courses']);
+      },
+      error: (err) => {
+        console.error('Failed to leave course:', err);
+      }
+    });
+  }
+
+  deleteCourse(id: string): void {
+    this.courseApi.deleteCourse(id).subscribe({
+      next: () => {
+        this.clearCourse();
+        this.router.navigate(['/courses']);
+      },
+      error: (err) => {
+        console.error('Failed to delete course:', err);
+      }
+    });
+  }
+
+  updateCourseState(updated: CourseInfo): void {
+    this.courseSubject.next(updated);
+  }
+
+  clearCourse(): void {
+    this.courseSubject.next(null);
+  }
+}

@@ -2,13 +2,10 @@
   "ExpandedNodes": [
     "",
     "\\Backend-Greyboard",
-    "\\Backend-Greyboard\\FCAI.Greyboard.API",
     "\\Backend-Greyboard\\FCAI.Greyboard.Application",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\UserManagement",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application.Abstraction\\UserManagement\\DTOs",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\CourseManagement",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\CourseManagement\\Services",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Domain\\Entities\\CourseManagement\\Enums",
     "\\Frontend-Greyboard"
   ],
   "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.sln",

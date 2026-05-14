@@ -33,6 +33,10 @@ export const routes: Routes = [
             { path: 'change-password',  component: ChangePasswordComponent },
             { path: 'dashboard',        component: ProfileComponent },
             { path: 'adminDashboard',   component: ProfileComponent },
+            {
+                path: 'courses',
+                loadChildren: () => import('./features/course/course.routes').then(m => m.courseRoutes)
+            },
         ]
     },
     { path: '**', redirectTo: '/login' }

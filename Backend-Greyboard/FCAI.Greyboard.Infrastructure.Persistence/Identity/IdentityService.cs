@@ -1120,4 +1120,10 @@ public class IdentityService : IIdentityService
             _logger.LogError(ex, "Failed to send password reset email to {Email} for user {UserId}", user.Email, user.Id);
         }
     }
+
+    public async Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        return user?.Email;
+    }
 }

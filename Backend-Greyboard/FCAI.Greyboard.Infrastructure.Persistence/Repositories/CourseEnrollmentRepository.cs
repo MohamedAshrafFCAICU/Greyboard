@@ -32,9 +32,10 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
     {
         return await (from e in _context.CourseEnrollments
                       join u in _context.Users on e.UserId equals u.Id
-                      where e.CourseId == courseId && e.EnrollmentStatus == EnrollmentStatus.Accepted
+                      where e.CourseId == courseId && e.EnrollmentStatus == EnrollmentStatus.Accepted && !e.IsDeleted
                       orderby e.Role, u.FirstName, u.LastName
                       select new EnrollmentMemberProjection(
+                          e.UserId,
                           u.FirstName,
                           u.LastName,
                           u.Email ?? string.Empty,
@@ -50,9 +51,10 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
     {
         return await (from e in _context.CourseEnrollments
                       join u in _context.Users on e.UserId equals u.Id
-                      where e.CourseId == courseId && e.EnrollmentStatus == EnrollmentStatus.Pending
+                      where e.CourseId == courseId && e.EnrollmentStatus == EnrollmentStatus.Pending && !e.IsDeleted
                       orderby e.CreatedOn
                       select new PendingEnrollmentProjection(
+                          e.UserId,
                           u.FirstName,
                           u.LastName,
                           u.Email ?? string.Empty,
@@ -66,12 +68,44 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
     public async Task<List<CourseEnrollment>> GetPendingEnrollmentsForUpdateAsync(Guid courseId, CancellationToken cancellationToken = default)
     {
         return await _context.CourseEnrollments
-            .Where(e => e.CourseId == courseId && e.EnrollmentStatus == EnrollmentStatus.Pending)
+            .Where(e => e.CourseId == courseId && e.EnrollmentStatus == EnrollmentStatus.Pending && !e.IsDeleted)
+            .OrderBy(e => e.CreatedOn)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task AddAsync(CourseEnrollment enrollment, CancellationToken cancellationToken = default)
+    {
+        await _context.CourseEnrollments.AddAsync(enrollment, cancellationToken);
+    }
+
+    public async Task<int> GetMaxAutoStudentIdAsync(Guid courseId, CancellationToken cancellationToken = default)
+    {
+        var maxId = await _context.CourseEnrollments
+            .Where(e => e.CourseId == courseId
+                        && e.StudentIdInCourse != null
+                        && e.Role == CourseRole.Student)
+            .Select(e => e.StudentIdInCourse!)
+            .ToListAsync(cancellationToken);
+
+        if (maxId.Count == 0)
+            return 0;
+
+        return maxId
+            .Select(id => int.TryParse(id, out var parsed) ? parsed : 0)
+            .Max();
+    }
+
+    public async Task<bool> IsStudentIdInUseAsync(Guid courseId, string studentId, CancellationToken cancellationToken = default)
+    {
+        return await _context.CourseEnrollments
+            .AnyAsync(e => e.CourseId == courseId && e.StudentIdInCourse == studentId, cancellationToken);
+    }
+
+    public async Task<List<CourseEnrollment>> GetEnrollmentsByUserIdsForUpdateAsync(Guid courseId, List<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        return await _context.CourseEnrollments
+            .Where(e => e.CourseId == courseId && userIds.Contains(e.UserId))
             .OrderBy(e => e.CreatedOn)
             .ToListAsync(cancellationToken);
     }
 }
-
-
- 
-

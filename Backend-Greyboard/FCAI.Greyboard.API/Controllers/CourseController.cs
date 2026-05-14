@@ -15,10 +15,35 @@ namespace Greyboard.API.Controllers;
 public class CourseController : ControllerBase
 {
     private readonly ICourseService _courseService;
+    private readonly IEnrollmentService _enrollmentService;
 
-    public CourseController(ICourseService courseService)
+    public CourseController(ICourseService courseService, IEnrollmentService enrollmentService)
     {
         _courseService = courseService;
+        _enrollmentService = enrollmentService;
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(ApiResponse<CreateCourseResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> CreateCourse([FromForm] CreateOrUpdateCourseRequest request, IFormFile? coverImage, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+
+        Stream? coverImageStream = null;
+        string? coverImageFileName = null;
+        string? coverImageContentType = null;
+
+        if (coverImage != null)
+        {
+            coverImageStream = coverImage.OpenReadStream();
+            coverImageFileName = coverImage.FileName;
+            coverImageContentType = coverImage.ContentType;
+        }
+
+        var result = await _courseService.CreateCourseAsync(userId, request, coverImageStream, coverImageFileName, coverImageContentType, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, ApiResponse<CreateCourseResponse>.CreatedResponse(result, "Course created successfully."));
     }
 
     [HttpGet("enrolled")]
@@ -73,10 +98,22 @@ public class CourseController : ControllerBase
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateCourse(Guid id, [FromBody] UpdateCourseRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateCourse(Guid id, [FromForm] CreateOrUpdateCourseRequest request, IFormFile? coverImage, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _courseService.UpdateCourseByIdAsync(id, userId, request, cancellationToken);
+
+        Stream? coverImageStream = null;
+        string? coverImageFileName = null;
+        string? coverImageContentType = null;
+
+        if (coverImage != null)
+        {
+            coverImageStream = coverImage.OpenReadStream();
+            coverImageFileName = coverImage.FileName;
+            coverImageContentType = coverImage.ContentType;
+        }
+
+        var result = await _courseService.UpdateCourseByIdAsync(id, userId, request, coverImageStream, coverImageFileName, coverImageContentType, cancellationToken);
         return Ok(ApiResponse<GetCourseResponse>.SuccessResponse(result, "Course updated successfully."));
     }
 
@@ -104,6 +141,19 @@ public class CourseController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Course deleted successfully."));
     }
 
+    [HttpPost("join")]
+    [ProducesResponseType(typeof(ApiResponse<JoinCourseResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> JoinCourse([FromBody] JoinCourseRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _courseService.JoinCourseAsync(userId, request, cancellationToken);
+        return Ok(ApiResponse<JoinCourseResponse>.SuccessResponse(result, $"You have been {result.Status.ToLower()} successfully."));
+    }
+
     [HttpGet("{id:guid}/enrollments")]
     [ProducesResponseType(typeof(ApiResponse<GetCourseEnrollmentsResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
@@ -112,7 +162,7 @@ public class CourseController : ControllerBase
     public async Task<IActionResult> GetCourseEnrollments(Guid id, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _courseService.GetCourseEnrollmentsAsync(id, userId, cancellationToken);
+        var result = await _enrollmentService.GetCourseEnrollmentsAsync(id, userId, cancellationToken);
         return Ok(ApiResponse<GetCourseEnrollmentsResponse>.SuccessResponse(result));
     }
 
@@ -124,8 +174,47 @@ public class CourseController : ControllerBase
     public async Task<IActionResult> GetWaitingList(Guid id, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _courseService.GetWaitingListAsync(id, userId, cancellationToken);
+        var result = await _enrollmentService.GetWaitingListAsync(id, userId, cancellationToken);
         return Ok(ApiResponse<GetWaitingListResponse>.SuccessResponse(result));
+    }
+
+    [HttpPost("{id:guid}/enrollments/respond")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RespondToEnrollment(Guid id, [FromBody] RespondToEnrollmentRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        await _enrollmentService.RespondToEnrollmentAsync(id, userId, request, cancellationToken);
+        return Ok(ApiResponse<object>.SuccessResponse(new { }, "Enrollment response processed successfully."));
+    }
+
+    [HttpPost("{id:guid}/enrollments/respond-bulk")]
+    [ProducesResponseType(typeof(ApiResponse<RespondToEnrollmentsBulkResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RespondToEnrollmentsBulk(Guid id, [FromBody] RespondToEnrollmentsBulkRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _enrollmentService.RespondToEnrollmentsBulkAsync(id, userId, request, cancellationToken);
+        return Ok(ApiResponse<RespondToEnrollmentsBulkResponse>.SuccessResponse(result, $"Processed {result.TotalProcessed} enrollments: {result.AcceptedCount} accepted, {result.RejectedCount} rejected, {result.RejectedDueToCapacityCount} rejected due to capacity."));
+    }
+
+    [HttpPost("{id:guid}/enrollments/manage")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ManageEnrollment(Guid id, [FromBody] ManageEnrollmentRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        await _enrollmentService.ManageEnrollmentAsync(id, userId, request, cancellationToken);
+        return Ok(ApiResponse<object>.SuccessResponse(new { }, "Enrollment action completed successfully."));
     }
 
     private Guid GetAuthenticatedUserId()

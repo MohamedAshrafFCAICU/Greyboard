@@ -46,9 +46,9 @@ public class CourseEnrollment
 
     #region Enrollment Data
 
-    public string? StudentIdInCourse { get; set; }
+    public string? StudentIdInCourse { get; private set; }
     public EnrollmentStatus EnrollmentStatus { get; private set; } = EnrollmentStatus.Pending;
-    public CourseRole Role { get; set; } = CourseRole.Student;
+    public CourseRole Role { get; private set; } = CourseRole.Student;
 
     #endregion
 
@@ -93,6 +93,23 @@ public class CourseEnrollment
     public void Leave()
     {
         EnrollmentStatus = EnrollmentStatus.Left;
+    }
+
+    public void Remove(Guid removedById)
+    {
+        IsDeleted = true;
+        DeletedOn = DateTime.UtcNow;
+        DeletedBy = removedById.ToString();
+    }
+
+    public void PromoteToInstructor()
+    {
+        Role = CourseRole.Instructor;
+    }
+
+    public void SetStudentId(string? studentId)
+    {
+        StudentIdInCourse = studentId;
     }
 
     #endregion
