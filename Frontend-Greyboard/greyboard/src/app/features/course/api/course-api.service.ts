@@ -7,7 +7,13 @@ import {
   CreateCourseRequest, CreateCourseData,
   GetEnrolledCoursesParams, CourseListItemResponse, GetPublicCoursesParams, GetArchivedCoursesParams,
   PaginatedResponse,
-  JoinCourseRequest
+  JoinCourseRequest,
+  CourseEnrollmentsResponse,
+  WaitingListResponse,
+  RespondToEnrollmentRequest,
+  RespondToEnrollmentsBulkRequest,
+  RespondToEnrollmentsBulkResponse,
+  ManageEnrollmentRequest
 } from '../models/course.model';
 
 @Injectable({
@@ -109,6 +115,27 @@ export class CourseApiService {
 
   joinCourse(body: JoinCourseRequest): Observable<ApiResponse> {
     return this.http.post<ApiResponse>(`${this.baseUrl}/join`, body);
+  }
+
+  // Enrollment Management APIs
+  getCourseEnrollments(courseId: string): Observable<ApiResponse<CourseEnrollmentsResponse>> {
+    return this.http.get<ApiResponse<CourseEnrollmentsResponse>>(`${this.baseUrl}/${courseId}/enrollments`);
+  }
+
+  getWaitingList(courseId: string): Observable<ApiResponse<WaitingListResponse>> {
+    return this.http.get<ApiResponse<WaitingListResponse>>(`${this.baseUrl}/${courseId}/waiting-list`);
+  }
+
+  respondToEnrollment(courseId: string, body: RespondToEnrollmentRequest): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/${courseId}/enrollments/respond`, body);
+  }
+
+  respondToEnrollmentsBulk(courseId: string, body: RespondToEnrollmentsBulkRequest): Observable<ApiResponse<RespondToEnrollmentsBulkResponse>> {
+    return this.http.post<ApiResponse<RespondToEnrollmentsBulkResponse>>(`${this.baseUrl}/${courseId}/enrollments/respond-bulk`, body);
+  }
+
+  manageEnrollment(courseId: string, body: ManageEnrollmentRequest): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/${courseId}/enrollments/manage`, body);
   }
 
 }

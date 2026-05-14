@@ -1,5 +1,242 @@
-<div class="tab-placeholder">
-  <h2 class="placeholder-title">People</h2>
-  <p class="placeholder-text">This section will display course participants, instructors, and students.</p>
-  <p class="placeholder-note">Full implementation coming soon.</p>
+<div class="people-container">
+  
+  <!-- Header -->
+  <div class="people-header">
+    <h2 class="people-title">Course Participants</h2>
+    </div>
+
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-state">
+      <i class="fa-solid fa-spinner fa-spin"></i>
+      Loading participants...
+    </div>
+  }
+
+  <!-- Error State -->
+  @if (error) {
+    <div class="error-state">
+      <i class="fa-solid fa-exclamation-circle"></i>
+      {{ error }}
+    </div>
+  }
+
+  <!-- Instructors Section -->
+  @if (!isLoading && !error) {
+    <div class="section-card">
+      <div class="section-header" [class.disabled]="instructorsCount === 0" (click)="instructorsCount > 0 && (instructorsExpanded = !instructorsExpanded)">
+        <h3 class="section-title">Instructors ({{ instructorsCount }})</h3>
+        @if (instructorsCount > 0) {
+          <i class="fa-solid fa-chevron-down chevron" [class.rotated]="instructorsExpanded"></i>
+        }
+      </div>
+      
+      @if (instructorsExpanded && instructorsCount > 0) {
+        <div class="section-content">
+          @for (instructor of instructors; track instructor.userId) {
+            <div class="member-item">
+              <div class="member-info">
+                <div class="member-avatar">
+                  @if (instructor.profilePicUrl) {
+                    <img [src]="instructor.profilePicUrl" [alt]="instructor.firstName" />
+                  } @else {
+                    <div class="avatar-initials">{{ getInitials(instructor.firstName, instructor.lastName) }}</div>
+                  }
+                </div>
+                <div class="member-details">
+                  <div class="member-name">{{ instructor.firstName }} {{ instructor.lastName }}</div>
+                  <div class="member-email">{{ instructor.email }}</div>
+                </div>
+              </div>
+              @if (isCreator()) {
+                <button class="btn-remove" (click)="confirmRemoveMember(instructor)" title="Remove instructor">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Waitlist Section -->
+    @if (isCreatorOrInstructor()) {
+      <div class="section-card">
+        <div class="section-header" [class.disabled]="waitlistCount === 0" (click)="waitlistCount > 0 && (waitlistExpanded = !waitlistExpanded)">
+          <h3 class="section-title">Waitlist ({{ waitlistCount }})</h3>
+          @if (waitlistCount > 0) {
+            <i class="fa-solid fa-chevron-down chevron" [class.rotated]="waitlistExpanded"></i>
+          }
+        </div>
+        
+        @if (waitlistExpanded && waitlistCount > 0) {
+          <div class="section-content">
+            @for (request of waitlist; track request.userId) {
+              <div class="member-item waitlist-item">
+                <div class="member-info">
+                  <div class="member-avatar">
+                    @if (request.profilePicUrl) {
+                      <img [src]="request.profilePicUrl" [alt]="request.firstName" />
+                    } @else {
+                      <div class="avatar-initials">{{ getInitials(request.firstName, request.lastName) }}</div>
+                    }
+                  </div>
+                  <div class="member-details">
+                    <div class="member-name">{{ request.firstName }} {{ request.lastName }}</div>
+                    <div class="member-email">{{ request.email }}</div>
+                    <div class="member-meta">Requested: {{ request.requestedAt | date: 'MMM d, yyyy' }}</div>
+                  </div>
+                </div>
+                <div class="waitlist-actions">
+                  <button class="btn-accept" (click)="acceptEnrollment(request.userId)" title="Accept">
+                    <i class="fa-solid fa-check"></i>
+                  </button>
+                  <button class="btn-reject" (click)="rejectEnrollment(request.userId)" title="Reject">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Students Section -->
+    <div class="section-card">
+      <div class="section-header" [class.disabled]="studentsCount === 0" (click)="studentsCount > 0 && (studentsExpanded = !studentsExpanded)">
+        <h3 class="section-title">Students ({{ studentsCount }})</h3>
+        @if (studentsCount > 0) {
+          <i class="fa-solid fa-chevron-down chevron" [class.rotated]="studentsExpanded"></i>
+        }
+      </div>
+      
+      @if (studentsExpanded && studentsCount > 0) {
+        <div class="section-content">
+          @for (student of students; track student.userId) {
+            <div class="member-item">
+              <div class="member-info">
+                <div class="member-avatar">
+                  @if (student.profilePicUrl) {
+                    <img [src]="student.profilePicUrl" [alt]="student.firstName" />
+                  } @else {
+                    <div class="avatar-initials">{{ getInitials(student.firstName, student.lastName) }}</div>
+                  }
+                </div>
+                <div class="member-details">
+                  <div class="member-name">{{ student.firstName }} {{ student.lastName }}</div>
+                  <div class="member-email">{{ student.email }}</div>
+                  @if (student.studentIdInCourse) {
+                    <div class="member-meta">ID: {{ student.studentIdInCourse }}</div>
+                  }
+                </div>
+              </div>
+              @if (isCreatorOrInstructor()) {
+                <div class="student-actions">
+                  @if (isCreator()) {
+                    <button class="btn-assign-instructor" (click)="confirmAssignInstructor(student)">
+                      Assign Instructor
+                    </button>
+                  }
+                  <button class="btn-remove" (click)="confirmRemoveMember(student)" title="Remove student">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
 </div>
+
+<!-- Confirmation Dialog -->
+@if (showConfirmDialog) {
+  <div class="modal-overlay" (click)="closeConfirmDialog()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      
+      <!-- Header -->
+      <div class="modal-header">
+        <h5 class="modal-title">{{ confirmDialogTitle }}</h5>
+        <button class="btn-close-modal" (click)="closeConfirmDialog()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="modal-body">
+        <p class="confirm-message">{{ confirmDialogMessage }}</p>
+        @if (memberToRemove) {
+          <div class="member-info-box">
+            <div class="member-avatar-small">
+              @if (memberToRemove.profilePicUrl) {
+                <img [src]="memberToRemove.profilePicUrl" [alt]="memberToRemove.firstName" />
+              } @else {
+                <div class="avatar-initials-small">{{ getInitials(memberToRemove.firstName, memberToRemove.lastName) }}</div>
+              }
+            </div>
+            <div class="member-info-text">
+              <div class="member-name-bold">{{ memberToRemove.firstName }} {{ memberToRemove.lastName }}</div>
+              <div class="member-email-small">{{ memberToRemove.email }}</div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="closeConfirmDialog()">Cancel</button>
+        <button class="btn btn-danger" (click)="executeRemoveMember()">Remove</button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- Assign Instructor Dialog -->
+@if (showAssignDialog) {
+  <div class="modal-overlay" (click)="closeAssignDialog()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      
+      <!-- Header -->
+      <div class="modal-header">
+        <h5 class="modal-title">Assign Instructor Role</h5>
+        <button class="btn-close-modal" (click)="closeAssignDialog()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="modal-body">
+        <p class="confirm-message">Are you sure you want to promote this student to instructor?</p>
+        @if (studentToPromote) {
+          <div class="member-info-box">
+            <div class="member-avatar-small">
+              @if (studentToPromote.profilePicUrl) {
+                <img [src]="studentToPromote.profilePicUrl" [alt]="studentToPromote.firstName" />
+              } @else {
+                <div class="avatar-initials-small">{{ getInitials(studentToPromote.firstName, studentToPromote.lastName) }}</div>
+              }
+            </div>
+            <div class="member-info-text">
+              <div class="member-name-bold">{{ studentToPromote.firstName }} {{ studentToPromote.lastName }}</div>
+              <div class="member-email-small">{{ studentToPromote.email }}</div>
+              @if (studentToPromote.studentIdInCourse) {
+                <div class="member-meta-small">ID: {{ studentToPromote.studentIdInCourse }}</div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="closeAssignDialog()">Cancel</button>
+        <button class="btn btn-primary" (click)="executeAssignInstructor()">Assign Instructor</button>
+      </div>
+
+    </div>
+  </div>
+}
