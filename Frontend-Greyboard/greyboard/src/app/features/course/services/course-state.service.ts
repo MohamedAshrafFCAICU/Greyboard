@@ -6,7 +6,9 @@ import {
   CourseInfo, CreateCourseRequest, UserRole, CreateCourseData,
   CourseListItemResponse, PaginatedResponse, GetEnrolledCoursesParams,
   GetPublicCoursesParams, GetArchivedCoursesParams,
-  JoinCourseRequest
+  JoinCourseRequest,
+  CreateModuleRequest,
+  ModuleData, UpdateModuleRequest
  } from '../models/course.model';
 
 @Injectable({
@@ -25,6 +27,10 @@ export class CourseStateService {
     map(course => course?.userRole ?? null)
   );
 
+
+  // BehaviorSubject is a state variable that remembers the latest value 
+  // and notifies all subscribers whenever it changes.
+
   private enrolledCoursesSubject = new BehaviorSubject<CourseListItemResponse[]>([]);
   enrolledCourses$: Observable<CourseListItemResponse[]> = this.enrolledCoursesSubject.asObservable();
 
@@ -33,6 +39,12 @@ export class CourseStateService {
 
   private archivedCoursesSubject = new BehaviorSubject<CourseListItemResponse[]>([]);
   archivedCourses$: Observable<CourseListItemResponse[]> = this.archivedCoursesSubject.asObservable();
+
+  private modulesSubject = new BehaviorSubject<ModuleData[]>([]);
+  modules$ = this.modulesSubject.asObservable();
+
+  private moduleSubject = new BehaviorSubject<ModuleData | null>(null);
+  module$ = this.moduleSubject.asObservable();
 
 
   createCourse(
@@ -158,4 +170,105 @@ export class CourseStateService {
   clearCourse(): void {
     this.courseSubject.next(null);
   }
+
+  createModule(
+    courseId: string,
+    moduleData: CreateModuleRequest,
+    onSuccess?: (data: ModuleData) => void,
+    onError?: (err: any) => void): void
+  {
+    this.courseApi.createModule(courseId, moduleData).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          onSuccess?.(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to create module:', err);
+        onError?.(err);
+      }
+    });
+  }
+
+  loadAllModules(courseId: string): void {
+    this.courseApi.getAllModules(courseId).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.modulesSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load modules:', err);
+        this.modulesSubject.next([]);
+      }
+    });
+  }
+
+  loadModuleById(courseId: string, moduleId: string): void {
+    this.courseApi.getModuleById(courseId, moduleId).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.moduleSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load module:', err);
+        this.moduleSubject.next(null);
+      }
+    });
+  }
+
+  updateModule(
+    courseId: string,
+    moduleId: string,
+    body: UpdateModuleRequest
+  ): void {
+    this.courseApi.updateModule(courseId, moduleId, body).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          const updated = response.data;
+
+          const current = this.modulesSubject.value.map(m =>
+            m.moduleId === moduleId ? updated : m
+          );
+
+          this.modulesSubject.next(current);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to update module:', err);
+      }
+    });
+  }
+
+  deleteModule(courseId: string, moduleId: string): void {
+    this.courseApi.deleteModule(courseId, moduleId).subscribe({
+      next: (response) => {
+        if (response.success) {
+          const filtered = this.modulesSubject.value.filter(
+            m => m.moduleId !== moduleId
+          );
+
+          this.modulesSubject.next(filtered);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to delete module:', err);
+      }
+    });
+  }
+
+  reorderModules(courseId: string, moduleIds: string[]): void {
+    this.courseApi.reorderModules(courseId, { moduleIds }).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.modulesSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to reorder modules:', err);
+      }
+    });
+  }
+
 }

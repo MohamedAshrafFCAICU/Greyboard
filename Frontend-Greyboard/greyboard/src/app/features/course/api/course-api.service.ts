@@ -7,7 +7,9 @@ import {
   CreateCourseRequest, CreateCourseData,
   GetEnrolledCoursesParams, CourseListItemResponse, GetPublicCoursesParams, GetArchivedCoursesParams,
   PaginatedResponse,
-  JoinCourseRequest
+  JoinCourseRequest, CreateModuleRequest, CreateModuleResponse,
+  GetAllModulesResponse, GetModuleByIdResponse, UpdateModuleRequest, UpdateModuleResponse,
+  DeleteModuleResponse, ReorderModulesRequest, ReorderModulesResponse
 } from '../models/course.model';
 
 @Injectable({
@@ -109,6 +111,30 @@ export class CourseApiService {
 
   joinCourse(body: JoinCourseRequest): Observable<ApiResponse> {
     return this.http.post<ApiResponse>(`${this.baseUrl}/join`, body);
+  }
+
+  createModule(courseId: string, request: CreateModuleRequest): Observable<CreateModuleResponse> {
+    return this.http.post<CreateModuleResponse>(`${this.baseUrl}/${courseId}/modules`, request);
+  }
+
+  getAllModules(courseId: string): Observable<GetAllModulesResponse> {
+    return this.http.get<GetAllModulesResponse>(`${this.baseUrl}/${courseId}/modules`);
+  }
+
+  getModuleById(courseId: string, moduleId: string): Observable<GetModuleByIdResponse> {
+    return this.http.get<GetModuleByIdResponse>(`${this.baseUrl}/${courseId}/modules/${moduleId}`);
+  }
+
+  updateModule(courseId: string, moduleId: string, request: UpdateModuleRequest): Observable<UpdateModuleResponse> {
+    return this.http.put<UpdateModuleResponse>(`${this.baseUrl}/${courseId}/modules/${moduleId}`, request);
+  }
+
+  deleteModule(courseId: string, moduleId: string): Observable<DeleteModuleResponse> {
+    return this.http.delete<DeleteModuleResponse>(`${this.baseUrl}/${courseId}/modules/${moduleId}`);
+  }
+
+  reorderModules(courseId: string, request: ReorderModulesRequest): Observable<ReorderModulesResponse> {
+    return this.http.put<ReorderModulesResponse>(`${this.baseUrl}/${courseId}/modules/reorder`, request);
   }
 
 }
