@@ -118,6 +118,7 @@ public class CourseEnrollment
         DeletedOn = null;
         DeletedBy = null;
         EnrollmentStatus = EnrollmentStatus.Pending;
+        Role = CourseRole.Student;
         RespondedAt = null;
         RespondedById = null;
         RejectionReason = null;
