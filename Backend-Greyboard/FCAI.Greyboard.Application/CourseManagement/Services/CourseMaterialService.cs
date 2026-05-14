@@ -1,0 +1,196 @@
+using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using Greyboard.Application.Abstractions.CourseManagement.DTOs;
+using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.CourseManagement.Helpers;
+using Greyboard.Application.SharedKernel.Exceptions;
+using Greyboard.Domain.Entities.CourseManagement;
+using Greyboard.Domain.SharedKernel.Interfaces;
+using Microsoft.Extensions.Logging;
+
+namespace Greyboard.Application.CourseManagement.Services;
+
+public class CourseMaterialService : ICourseMaterialService
+{
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICourseEnrollmentRepository _enrollmentRepository;
+    private readonly IFileStorageService _fileStorageService;
+    private readonly ILogger<CourseMaterialService> _logger;
+
+    public CourseMaterialService(
+        IUnitOfWork unitOfWork,
+        ICourseEnrollmentRepository enrollmentRepository,
+        IFileStorageService fileStorageService,
+        ILogger<CourseMaterialService> logger)
+    {
+        _unitOfWork = unitOfWork;
+        _enrollmentRepository = enrollmentRepository;
+        _fileStorageService = fileStorageService;
+        _logger = logger;
+    }
+
+    public async Task<CourseMaterialResponse> AddContentAsync(Guid courseId, Guid moduleId, Guid userId, Stream fileStream, string fileName, string? contentType, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        await EnsureModuleBelongsToCourseAsync(moduleId, courseId, cancellationToken);
+
+        var storageResult = await _fileStorageService.SaveFileAsync(
+            fileStream,
+            fileName,
+            $"courses/{courseId}/modules/{moduleId}/materials",
+            new FileStorageOptions { ContentType = contentType, GenerateUniqueName = true },
+            cancellationToken);
+
+        if (!storageResult.Success)
+        {
+            _logger.LogError("Failed to save file {FileName} for module {ModuleId}: {Error}", fileName, moduleId, storageResult.ErrorMessage);
+            throw new BusinessRuleException("FileUploadFailed", "Failed to upload the file. Please try again.");
+        }
+
+        var fileExtension = Path.GetExtension(fileName);
+        var fileSize = storageResult.Size;
+
+        var orderIndex = await _unitOfWork.Repository<CourseMaterial, Guid>()
+            .CountAsync(m => m.ModuleId == moduleId && !m.IsDeleted, cancellationToken) + 1;
+
+        var material = CourseMaterial.Create(
+            moduleId,
+            fileName,
+            storageResult.FilePath ?? storageResult.Url ?? string.Empty,
+            fileExtension,
+            fileSize,
+            orderIndex);
+
+        await _unitOfWork.Repository<CourseMaterial, Guid>().AddAsync(material, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return CourseMaterialResponse.FromEntity(material);
+    }
+
+    public async Task<List<CourseMaterialResponse>> GetAllContentByModuleAsync(Guid courseId, Guid moduleId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+
+        await EnsureModuleBelongsToCourseAsync(moduleId, courseId, cancellationToken);
+
+        var materials = await _unitOfWork.Repository<CourseMaterial, Guid>()
+            .GetAsync(m => m.ModuleId == moduleId, cancellationToken);
+
+        return materials
+            .Where(m => !m.IsDeleted)
+            .OrderBy(m => m.OrderIndex)
+            .Select(CourseMaterialResponse.FromEntity)
+            .ToList();
+    }
+
+    public async Task<FileDownloadResult> DownloadContentAsync(Guid courseId, Guid moduleId, Guid materialId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+
+        var material = await GetMaterialOrThrowAsync(materialId, moduleId, cancellationToken);
+
+        var downloadResult = await _fileStorageService.DownloadFileAsync(material.FilePath, cancellationToken);
+
+        if (downloadResult is null)
+        {
+            _logger.LogError("File not found on storage for material {MaterialId}, path: {FilePath}", materialId, material.FilePath);
+            throw new NotFoundException("The requested file could not be found on the server.");
+        }
+
+        downloadResult.FileName = material.FileName;
+
+        return downloadResult;
+    }
+
+    public async Task RemoveContentAsync(Guid courseId, Guid moduleId, Guid materialId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        var material = await GetMaterialForUpdateOrThrowAsync(materialId, moduleId, cancellationToken);
+
+        material.MarkAsDeleted(userId.ToString());
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<List<CourseMaterialResponse>> ReorderContentAsync(Guid courseId, Guid moduleId, Guid userId, ReorderCourseMaterialsRequest request, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        await EnsureModuleBelongsToCourseAsync(moduleId, courseId, cancellationToken);
+
+        var materials = await _unitOfWork.Repository<CourseMaterial, Guid>()
+            .GetAsync(m => m.ModuleId == moduleId, cancellationToken);
+
+        var activeMaterials = materials.Where(m => !m.IsDeleted).ToList();
+
+        if (request.MaterialIds.Count != activeMaterials.Count)
+            throw new BusinessRuleException("InvalidMaterialList", "The provided list must contain all active materials in the module.");
+
+        var materialLookup = activeMaterials.ToDictionary(m => m.Id);
+        var repo = _unitOfWork.Repository<CourseMaterial, Guid>();
+
+        for (int i = 0; i < request.MaterialIds.Count; i++)
+        {
+            if (!materialLookup.TryGetValue(request.MaterialIds[i], out var material))
+                throw NotFoundException.ForEntity<CourseMaterial>(request.MaterialIds[i]);
+
+            material.SetOrderIndex(i + 1);
+            repo.Update(material);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return activeMaterials
+            .OrderBy(m => m.OrderIndex)
+            .Select(CourseMaterialResponse.FromEntity)
+            .ToList();
+    }
+
+    private async Task EnsureModuleBelongsToCourseAsync(Guid moduleId, Guid courseId, CancellationToken cancellationToken)
+    {
+        var module = await _unitOfWork.Repository<MaterialModule, Guid>().GetByIdAsync(moduleId, cancellationToken);
+
+        if (module is null || module.CourseId != courseId)
+            throw NotFoundException.ForEntity<MaterialModule>(moduleId);
+
+        if (module.IsDeleted)
+            throw new BusinessRuleException("ModuleDeleted", "This module has been deleted.");
+    }
+
+    private async Task<CourseMaterial> GetMaterialOrThrowAsync(Guid materialId, Guid moduleId, CancellationToken cancellationToken)
+    {
+        var material = await _unitOfWork.Repository<CourseMaterial, Guid>().GetByIdAsync(materialId, cancellationToken);
+
+        if (material is null || material.ModuleId != moduleId)
+            throw NotFoundException.ForEntity<CourseMaterial>(materialId);
+
+        if (material.IsDeleted)
+            throw new BusinessRuleException("MaterialDeleted", "This content has been deleted.");
+
+        return material;
+    }
+
+    private async Task<CourseMaterial> GetMaterialForUpdateOrThrowAsync(Guid materialId, Guid moduleId, CancellationToken cancellationToken)
+    {
+        var material = await _unitOfWork.Repository<CourseMaterial, Guid>().GetByIdForUpdateAsync(materialId, cancellationToken);
+
+        if (material is null || material.ModuleId != moduleId)
+            throw NotFoundException.ForEntity<CourseMaterial>(materialId);
+
+        if (material.IsDeleted)
+            throw new BusinessRuleException("MaterialDeleted", "This content has been deleted.");
+
+        return material;
+    }
+}
