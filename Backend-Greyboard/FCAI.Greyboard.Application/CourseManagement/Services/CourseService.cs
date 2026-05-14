@@ -368,8 +368,9 @@ public class CourseService : ICourseService
 
         if (!string.IsNullOrWhiteSpace(request.GeneratedCode))
         {
-            course = await _unitOfWork.Repository<Course, Guid>()
-                .GetFirstOrDefaultAsync(c => c.GeneratedCode == request.GeneratedCode, cancellationToken);
+            course = _unitOfWork.Repository<Course, Guid>()
+                .GetQueryable(trackChanges: true)
+                .FirstOrDefault(c => c.GeneratedCode == request.GeneratedCode);
 
             if (course is null)
                 throw new BusinessRuleException("InvalidCourseCode", "The course code you entered is invalid.");
