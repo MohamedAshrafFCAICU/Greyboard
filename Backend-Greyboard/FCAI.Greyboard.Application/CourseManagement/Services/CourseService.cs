@@ -4,6 +4,7 @@ using Greyboard.Application.Abstractions.CourseManagement.Enums;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
 using Greyboard.Application.Abstractions.SharedKernel.DTOs;
 using Greyboard.Application.Abstractions.UserManagement.Services;
+using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
@@ -88,18 +89,12 @@ public class CourseService : ICourseService
 
     public async Task<GetCourseResponse> GetCourseByIdAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
     {
-        var course = await _unitOfWork.Repository<Course, Guid>().GetByIdAsync(courseId, cancellationToken);
-
-        if (course is null)
-            throw NotFoundException.ForEntity<Course>(courseId);
-
-        if (course.IsDeleted)
-            throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
 
         var enrollment = await _enrollmentRepository.GetEnrollmentAsync(course.Id, userId, cancellationToken);
-        
+
         var userRole = ResolveUserRole(course, userId, enrollment);
-        
+
         var studentIdInCourse = enrollment?.Role == CourseRole.Student && enrollment.EnrollmentStatus == EnrollmentStatus.Accepted
             ? enrollment.StudentIdInCourse
             : null;
@@ -109,13 +104,7 @@ public class CourseService : ICourseService
 
     public async Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, CreateOrUpdateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default)
     {
-        var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, cancellationToken);
-
-        if (course is null)
-            throw NotFoundException.ForEntity<Course>(courseId);
-
-        if (course.IsDeleted)
-            throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
+        var course = await CourseHelper.GetCourseForUpdateOrThrowAsync(_unitOfWork, courseId, cancellationToken);
 
         if (course.CreatorId != userId)
             throw new ForbiddenException("Only the course creator can update this course.");
@@ -152,7 +141,6 @@ public class CourseService : ICourseService
             request.CoursePolicy,
             request.GradingPolicy);
 
-        // Handle waitlist to no-waitlist transition
         if (wasWaitlistEnabled && !request.AllowWaitlist)
         {
             await HandleWaitlistDisablingAsync(course, request.MaxStudents, userId, cancellationToken);
@@ -167,13 +155,7 @@ public class CourseService : ICourseService
     {
         await _unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
-            var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, ct);
-
-            if (course is null)
-                throw NotFoundException.ForEntity<Course>(courseId);
-
-            if (course.IsDeleted)
-                throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
+            var course = await CourseHelper.GetCourseForUpdateOrThrowAsync(_unitOfWork, courseId, ct);
 
             if (course.CreatorId == userId)
                 throw new ForbiddenException("The course creator cannot leave the course.");
@@ -239,6 +221,35 @@ public class CourseService : ICourseService
             .ToList();
     }
 
+    public async Task<JoinCourseResponse> JoinCourseAsync(Guid userId, JoinCourseRequest request, CancellationToken cancellationToken = default)
+    {
+        return await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var course = await ResolveCourseForJoinAsync(request, ct);
+
+            await ValidateJoinEligibilityAsync(course, userId, ct);
+
+            var studentId = await ResolveStudentIdAsync(course, request.StudentIdInCourse, ct);
+
+            var enrollment = CourseEnrollment.Create(course.Id, userId, studentId);
+
+            if (course.AllowWaitlist)
+            {
+                await _enrollmentRepository.AddAsync(enrollment, ct);
+            }
+            else
+            {
+                enrollment.Accept(userId);
+                course.IncrementEnrollmentCount();
+                await _enrollmentRepository.AddAsync(enrollment, ct);
+            }
+
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return JoinCourseResponse.FromEnrollment(course, enrollment);
+        }, cancellationToken);
+    }
+
     private static CourseUserRole ResolveRoleFromProjection(CourseListProjection projection, Guid userId)
     {
         if (projection.CreatorId == userId)
@@ -255,23 +266,6 @@ public class CourseService : ICourseService
     {
         if (course.CreatorId == userId)
             return CourseUserRole.Creator;
-
-        if (enrollment is null || enrollment.EnrollmentStatus != EnrollmentStatus.Accepted)
-            throw new ForbiddenException("You do not have permission to access this course.");
-
-        return enrollment.Role switch
-        {
-            CourseRole.Instructor => CourseUserRole.Instructor,
-            _ => CourseUserRole.Student
-        };
-    }
-
-    private async Task<CourseUserRole> ResolveUserRoleAsync(Course course, Guid userId, CancellationToken cancellationToken)
-    {
-        if (course.CreatorId == userId)
-            return CourseUserRole.Creator;
-
-        var enrollment = await _enrollmentRepository.GetEnrollmentAsync(course.Id, userId, cancellationToken);
 
         if (enrollment is null || enrollment.EnrollmentStatus != EnrollmentStatus.Accepted)
             throw new ForbiddenException("You do not have permission to access this course.");
@@ -310,7 +304,6 @@ public class CourseService : ICourseService
 
         if (!maxStudents.HasValue)
         {
-            // Accept all pending requests when MaxStudents is null
             foreach (var enrollment in pendingEnrollments)
             {
                 enrollment.Accept(userId);
@@ -319,7 +312,6 @@ public class CourseService : ICourseService
         }
         else
         {
-            // Accept oldest requests that don't exceed MaxStudents
             var availableSlots = maxStudents.Value - course.NumberOfStudentsEnrolled;
 
             if (availableSlots > 0)
@@ -332,7 +324,6 @@ public class CourseService : ICourseService
                     course.IncrementEnrollmentCount();
                 }
 
-                // Reject the remaining pending enrollments
                 var enrollmentsToReject = pendingEnrollments.Skip(availableSlots);
 
                 foreach (var enrollment in enrollmentsToReject)
@@ -342,42 +333,12 @@ public class CourseService : ICourseService
             }
             else
             {
-                // No available slots, reject all pending enrollments
                 foreach (var enrollment in pendingEnrollments)
                 {
                     enrollment.Reject(userId, "Course capacity reached. Waitlist has been disabled.");
                 }
             }
         }
-    }
-
-    public async Task<JoinCourseResponse> JoinCourseAsync(Guid userId, JoinCourseRequest request, CancellationToken cancellationToken = default)
-    {
-        return await _unitOfWork.ExecuteInTransactionAsync(async ct =>
-        {
-            var course = await ResolveCourseForJoinAsync(request, ct);
-
-            await ValidateJoinEligibilityAsync(course, userId, ct);
-
-            var studentId = await ResolveStudentIdAsync(course, request.StudentIdInCourse, ct);
-
-            var enrollment = CourseEnrollment.Create(course.Id, userId, studentId);
-
-            if (course.AllowWaitlist)
-            {
-                await _enrollmentRepository.AddAsync(enrollment, ct);
-            }
-            else
-            {
-                enrollment.Accept(userId);
-                course.IncrementEnrollmentCount();
-                await _enrollmentRepository.AddAsync(enrollment, ct);
-            }
-
-            await _unitOfWork.SaveChangesAsync(ct);
-
-            return JoinCourseResponse.FromEnrollment(course, enrollment);
-        }, cancellationToken);
     }
 
     private async Task<Course> ResolveCourseForJoinAsync(JoinCourseRequest request, CancellationToken cancellationToken)
@@ -456,7 +417,7 @@ public class CourseService : ICourseService
             throw new BusinessRuleException("StudentIdRequired", "This course requires you to enter your student ID.");
 
         var trimmedId = providedStudentId.Trim();
-        
+
         var isTaken = await _enrollmentRepository.IsStudentIdInUseAsync(course.Id, trimmedId, cancellationToken);
         if (isTaken)
             throw new BusinessRuleException("StudentIdTaken", "The provided student ID is already in use by another student in this course.");

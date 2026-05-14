@@ -1,5 +1,6 @@
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
@@ -26,8 +27,9 @@ public class MaterialModuleService : IMaterialModuleService
 
     public async Task<MaterialModuleResponse> CreateModuleAsync(Guid courseId, Guid userId, CreateOrUpdateMaterialModuleRequest request, CancellationToken cancellationToken = default)
     {
-        var course = await GetCourseOrThrowAsync(courseId, cancellationToken);
-        EnsureInstructorAccess(course, userId, await GetEnrollmentIfNotCreatorAsync(course, userId, cancellationToken));
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
 
         var orderIndex = await _unitOfWork.Repository<MaterialModule, Guid>()
             .CountAsync(m => m.CourseId == courseId, cancellationToken) + 1;
@@ -42,8 +44,9 @@ public class MaterialModuleService : IMaterialModuleService
 
     public async Task<MaterialModuleResponse> GetModuleByIdAsync(Guid courseId, Guid moduleId, Guid userId, CancellationToken cancellationToken = default)
     {
-        var course = await GetCourseOrThrowAsync(courseId, cancellationToken);
-        EnsureEnrolledAccess(course, userId, await GetEnrollmentIfNotCreatorAsync(course, userId, cancellationToken));
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
 
         var module = await GetModuleOrThrowAsync(moduleId, courseId, cancellationToken);
 
@@ -52,8 +55,9 @@ public class MaterialModuleService : IMaterialModuleService
 
     public async Task<List<MaterialModuleResponse>> GetAllModulesAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
     {
-        var course = await GetCourseOrThrowAsync(courseId, cancellationToken);
-        EnsureEnrolledAccess(course, userId, await GetEnrollmentIfNotCreatorAsync(course, userId, cancellationToken));
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
 
         var modules = await _unitOfWork.Repository<MaterialModule, Guid>()
             .GetAsync(m => m.CourseId == courseId, cancellationToken);
@@ -66,8 +70,9 @@ public class MaterialModuleService : IMaterialModuleService
 
     public async Task<MaterialModuleResponse> UpdateModuleAsync(Guid courseId, Guid moduleId, Guid userId, CreateOrUpdateMaterialModuleRequest request, CancellationToken cancellationToken = default)
     {
-        var course = await GetCourseOrThrowAsync(courseId, cancellationToken);
-        EnsureInstructorAccess(course, userId, await GetEnrollmentIfNotCreatorAsync(course, userId, cancellationToken));
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
 
         var module = await GetModuleForUpdateOrThrowAsync(moduleId, courseId, cancellationToken);
 
@@ -80,8 +85,9 @@ public class MaterialModuleService : IMaterialModuleService
 
     public async Task DeleteModuleAsync(Guid courseId, Guid moduleId, Guid userId, CancellationToken cancellationToken = default)
     {
-        var course = await GetCourseOrThrowAsync(courseId, cancellationToken);
-        EnsureInstructorAccess(course, userId, await GetEnrollmentIfNotCreatorAsync(course, userId, cancellationToken));
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
 
         var module = await GetModuleForUpdateOrThrowAsync(moduleId, courseId, cancellationToken);
 
@@ -92,8 +98,9 @@ public class MaterialModuleService : IMaterialModuleService
 
     public async Task<List<MaterialModuleResponse>> ReorderModulesAsync(Guid courseId, Guid userId, ReorderMaterialModulesRequest request, CancellationToken cancellationToken = default)
     {
-        var course = await GetCourseOrThrowAsync(courseId, cancellationToken);
-        EnsureInstructorAccess(course, userId, await GetEnrollmentIfNotCreatorAsync(course, userId, cancellationToken));
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
 
         var modules = await _unitOfWork.Repository<MaterialModule, Guid>()
             .GetAsync(m => m.CourseId == courseId, cancellationToken);
@@ -123,19 +130,6 @@ public class MaterialModuleService : IMaterialModuleService
             .ToList();
     }
 
-    private async Task<Course> GetCourseOrThrowAsync(Guid courseId, CancellationToken cancellationToken)
-    {
-        var course = await _unitOfWork.Repository<Course, Guid>().GetByIdAsync(courseId, cancellationToken);
-
-        if (course is null)
-            throw NotFoundException.ForEntity<Course>(courseId);
-
-        if (course.IsDeleted)
-            throw new BusinessRuleException("CourseDeleted", "This course has been deleted.");
-
-        return course;
-    }
-
     private async Task<MaterialModule> GetModuleOrThrowAsync(Guid moduleId, Guid courseId, CancellationToken cancellationToken)
     {
         var module = await _unitOfWork.Repository<MaterialModule, Guid>().GetByIdAsync(moduleId, cancellationToken);
@@ -160,31 +154,5 @@ public class MaterialModuleService : IMaterialModuleService
             throw new BusinessRuleException("ModuleDeleted", "This module has been deleted.");
 
         return module;
-    }
-
-    private async Task<CourseEnrollment?> GetEnrollmentIfNotCreatorAsync(Course course, Guid userId, CancellationToken cancellationToken)
-    {
-        if (course.CreatorId == userId)
-            return null;
-
-        return await _enrollmentRepository.GetEnrollmentAsync(course.Id, userId, cancellationToken);
-    }
-
-    private static void EnsureInstructorAccess(Course course, Guid userId, CourseEnrollment? enrollment)
-    {
-        if (course.CreatorId == userId)
-            return;
-
-        if (enrollment is null || enrollment.EnrollmentStatus != EnrollmentStatus.Accepted || enrollment.Role != CourseRole.Instructor)
-            throw new ForbiddenException("Only instructors can manage modules in this course.");
-    }
-
-    private static void EnsureEnrolledAccess(Course course, Guid userId, CourseEnrollment? enrollment)
-    {
-        if (course.CreatorId == userId)
-            return;
-
-        if (enrollment is null || enrollment.EnrollmentStatus != EnrollmentStatus.Accepted)
-            throw new ForbiddenException("You do not have permission to access this course.");
     }
 }
