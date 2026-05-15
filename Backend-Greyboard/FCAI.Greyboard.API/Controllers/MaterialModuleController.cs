@@ -46,6 +46,18 @@ public class MaterialModuleController : ControllerBase
         return Ok(ApiResponse<List<MaterialModuleResponse>>.SuccessResponse(result));
     }
 
+    [HttpGet("with-content")]
+    [ProducesResponseType(typeof(ApiResponse<List<MaterialModuleWithContentResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAllModulesWithContent(Guid courseId, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _moduleService.GetAllModulesWithContentAsync(courseId, userId, cancellationToken);
+        return Ok(ApiResponse<List<MaterialModuleWithContentResponse>>.SuccessResponse(result));
+    }
+
     [HttpGet("{moduleId:guid}")]
     [ProducesResponseType(typeof(ApiResponse<MaterialModuleResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
