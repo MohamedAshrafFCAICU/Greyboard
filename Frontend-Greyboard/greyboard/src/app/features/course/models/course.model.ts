@@ -105,6 +105,57 @@ export interface JoinCourseRequest {
   courseId?: string;          
 }
 
+export interface CourseEnrollmentItemResponse {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  profilePicUrl: string | null;
+  studentIdInCourse: string | null;
+  role: 'Student' | 'Instructor';
+  enrollmentRequestedAt: string;
+}
+
+export interface WaitingListItemResponse {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  profilePicUrl: string | null;
+  studentIdInCourse: string | null;
+  requestedAt: string;
+}
+
+export interface CourseEnrollmentsResponse {
+  numberOfStudents: number;
+  enrollments: CourseEnrollmentItemResponse[];
+}
+
+export interface WaitingListResponse {
+  pendingRequests: WaitingListItemResponse[];
+}
+
+export interface RespondToEnrollmentRequest {
+  enrollmentUserId: string;
+  response: 0 | 1; // 0 = Reject, 1 = Accept
+}
+
+export interface RespondToEnrollmentsBulkRequest {
+  enrollmentUserIds: string[];
+  response: 0 | 1;
+}
+
+export interface RespondToEnrollmentsBulkResponse {
+  totalProcessed: number;
+  acceptedCount: number;
+  rejectedCount: number;
+  rejectedDueToCapacityCount: number;
+}
+
+export interface ManageEnrollmentRequest {
+  enrollmentUserId: string;
+  action: 0 | 1; // 0 = Remove, 1 = AssignInstructor
+}
 export interface CreateModuleRequest{
   name: string;
   description?: string;

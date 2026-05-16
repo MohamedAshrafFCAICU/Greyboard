@@ -1,11 +1,10 @@
 .course-page-wrapper {
   min-height: 100vh;
   background-color: #f8f9fa;
-  padding: 0rem 1rem 2rem 1rem;
 }
 
 .course-container {
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
 }
 
@@ -14,7 +13,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
 }
 
 /* Back Button */
@@ -52,13 +51,15 @@
   gap: 0;
   border-bottom: 1px solid #e8eaed;
   background: #fff;
-  padding: 0 1.5rem;
+  padding: 0 1rem;
   border-radius: 12px 12px 0 0;
-  margin-top: 1rem;
+  margin-top: 0.5rem;
+  border: 1px solid #e8eaed;
+  border-bottom: 1px solid #e8eaed;
 }
 
 .tab-link {
-  padding: 1rem 1.25rem;
+  padding: 0.875rem 1rem;
   font-size: 0.9rem;
   font-weight: 500;
   color: #6c757d;
@@ -81,8 +82,10 @@
 .tab-content-wrapper {
   background: #fff;
   border-radius: 0 0 12px 12px;
-  padding: 2rem 1.5rem;
+  padding: 1.25rem 1rem;
   min-height: 400px;
+  border: 1px solid #e8eaed;
+  border-top: none;
 }
 
 @media (max-width: 768px) {

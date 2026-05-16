@@ -3,7 +3,7 @@
   <!-- Header row -->
   <div class="d-flex align-items-center justify-content-between mb-4">
     <h5 class="fw-bold mb-0">Course Materials</h5>
-    @if (isCreator) {
+    @if (isCreatorOrInstructor) {
       <div class="d-flex gap-2">
         <button class="btn btn-outline-dark btn-sm" (click)="openAddModal()">
           <i class="fa-solid fa-plus me-1"></i>Add Module
@@ -38,15 +38,15 @@
     <div class="text-center py-5 text-muted">
       <i class="fa-solid fa-folder-open fa-2x mb-3 d-block"></i>
       <p class="mb-0">No modules yet.</p>
-      @if (isCreator) {
+      @if (isCreatorOrInstructor) {
         <p class="small">Click <strong>Add Module</strong> to get started.</p>
       }
     </div>
   }
 
-  <!-- Module list with drag-and-drop (creator only) -->
+  <!-- Module list with drag-and-drop (creator or instructor) -->
   @if (!loadingModules() && !loadError() && modules().length > 0) {
-    @if (isCreator) {
+    @if (isCreatorOrInstructor) {
       <div cdkDropList (cdkDropListDropped)="onDrop($event)" class="module-list">
         @for (module of modules(); track module.moduleId) {
           <div cdkDrag class="module-card mb-2" [cdkDragData]="module">

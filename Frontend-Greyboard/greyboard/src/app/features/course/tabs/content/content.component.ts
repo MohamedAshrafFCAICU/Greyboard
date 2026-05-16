@@ -87,6 +87,10 @@ export class ContentComponent implements OnInit, OnDestroy {
     return this.userRole() === 'Creator';
   }
 
+  get isCreatorOrInstructor(): boolean {
+    return this.userRole() === 'Creator' || this.userRole() === 'Instructor';
+  }
+
   // ── Module Loading ──────────────────────────────────────────────────────────
 
   loadModules(): void {

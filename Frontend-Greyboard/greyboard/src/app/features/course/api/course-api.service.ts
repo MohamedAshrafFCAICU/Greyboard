@@ -7,9 +7,16 @@ import {
   CreateCourseRequest, CreateCourseData,
   GetEnrolledCoursesParams, CourseListItemResponse, GetPublicCoursesParams, GetArchivedCoursesParams,
   PaginatedResponse,
-  JoinCourseRequest, CreateModuleRequest, CreateModuleResponse,
+  JoinCourseRequest, 
+  CreateModuleRequest, CreateModuleResponse,
   GetAllModulesResponse, GetModuleByIdResponse, UpdateModuleRequest, UpdateModuleResponse,
-  DeleteModuleResponse, ReorderModulesRequest, ReorderModulesResponse
+  DeleteModuleResponse, ReorderModulesRequest, ReorderModulesResponse,
+  CourseEnrollmentsResponse,
+  WaitingListResponse,
+  RespondToEnrollmentRequest,
+  RespondToEnrollmentsBulkRequest,
+  RespondToEnrollmentsBulkResponse,
+  ManageEnrollmentRequest
 } from '../models/course.model';
 
 @Injectable({
@@ -135,6 +142,27 @@ export class CourseApiService {
 
   reorderModules(courseId: string, request: ReorderModulesRequest): Observable<ReorderModulesResponse> {
     return this.http.put<ReorderModulesResponse>(`${this.baseUrl}/${courseId}/modules/reorder`, request);
+  }
+
+  // Enrollment Management APIs
+  getCourseEnrollments(courseId: string): Observable<ApiResponse<CourseEnrollmentsResponse>> {
+    return this.http.get<ApiResponse<CourseEnrollmentsResponse>>(`${this.baseUrl}/${courseId}/enrollments`);
+  }
+
+  getWaitingList(courseId: string): Observable<ApiResponse<WaitingListResponse>> {
+    return this.http.get<ApiResponse<WaitingListResponse>>(`${this.baseUrl}/${courseId}/waiting-list`);
+  }
+
+  respondToEnrollment(courseId: string, body: RespondToEnrollmentRequest): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/${courseId}/enrollments/respond`, body);
+  }
+
+  respondToEnrollmentsBulk(courseId: string, body: RespondToEnrollmentsBulkRequest): Observable<ApiResponse<RespondToEnrollmentsBulkResponse>> {
+    return this.http.post<ApiResponse<RespondToEnrollmentsBulkResponse>>(`${this.baseUrl}/${courseId}/enrollments/respond-bulk`, body);
+  }
+
+  manageEnrollment(courseId: string, body: ManageEnrollmentRequest): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/${courseId}/enrollments/manage`, body);
   }
 
 }
