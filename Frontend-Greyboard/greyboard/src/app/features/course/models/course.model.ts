@@ -179,6 +179,29 @@ export interface ModuleData {
   createdOn: string;
 }
 
+export interface UploadModuleMaterialRequest {
+  file: File;
+}
+
+export interface ModuleMaterialData {
+  id: string;
+  moduleId: string;
+  fileName: string;
+  filePath: string;
+  fileExtension: string;
+  fileSize: number;
+  orderIndex: number;
+  createdOn: string;
+}
+
+export interface GetModuleMaterial {
+  material: ModuleMaterialData[];
+}
+
+export interface ReorderMaterialRequest { 
+  materialIds: string[];
+}
+
 export type CreateModuleResponse = ApiResponse<ModuleData>;
 
 export type GetAllModulesResponse = ApiResponse<ModuleData[]>;
@@ -190,3 +213,15 @@ export type UpdateModuleResponse = ApiResponse<ModuleData>;
 export type DeleteModuleResponse = ApiResponse<null>;
 
 export type ReorderModulesResponse = ApiResponse<ModuleData[]>;
+
+export type UploadModuleMaterialResponse = ApiResponse<ModuleMaterialData>;
+
+export type GetModuleMaterialResponse = ApiResponse<ModuleMaterialData[]>;
+
+export type DownloadModuleMaterialErrorResponse = ApiResponse<null>;
+
+export type DeleteModuleMaterialResponse = ApiResponse<null>;
+
+export type ReorderMaterialResponse = ApiResponse<ModuleMaterialData[]>;
+
+export type GetAllModulesWithMaterialsResponse = ApiResponse<(ModuleData & { materials: ModuleMaterialData[] })[]>;
