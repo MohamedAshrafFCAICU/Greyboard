@@ -36,6 +36,12 @@ export class PeopleComponent implements OnInit {
   isLoading = false;
   error: string | null = null;
 
+  // Multi-select functionality (only for waitlist)
+  selectedWaitlist = new Set<string>();
+  
+  // Selection mode toggle (only for waitlist)
+  waitlistSelectionMode = false;
+  
   // Confirmation dialog
   showConfirmDialog = false;
   confirmDialogTitle = '';
@@ -45,6 +51,13 @@ export class PeopleComponent implements OnInit {
   // Assign instructor dialog
   showAssignDialog = false;
   studentToPromote: CourseEnrollmentItemResponse | null = null;
+  
+  // Bulk action dialog
+  showBulkActionDialog = false;
+  bulkActionTitle = '';
+  bulkActionMessage = '';
+  bulkActionType: 'accept' | 'reject' | 'remove' | 'assign' | null = null;
+  bulkActionTarget: 'instructors' | 'students' | 'waitlist' | null = null;
 
   ngOnInit(): void {
     this.courseId = this.route.parent?.snapshot.paramMap.get('id') || '';
@@ -106,6 +119,95 @@ export class PeopleComponent implements OnInit {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
   }
 
+  // ── Selection Mode Methods ──────────────────────────────────────────────────
+  
+  toggleWaitlistSelectionMode(): void {
+    this.waitlistSelectionMode = !this.waitlistSelectionMode;
+    if (this.waitlistSelectionMode) {
+      this.waitlistExpanded = true;
+    } else {
+      this.selectedWaitlist.clear();
+    }
+  }
+
+  // ── Multi-Select Methods ────────────────────────────────────────────────────
+
+  toggleWaitlistSelection(userId: string): void {
+    if (this.selectedWaitlist.has(userId)) {
+      this.selectedWaitlist.delete(userId);
+    } else {
+      this.selectedWaitlist.add(userId);
+    }
+  }
+
+  toggleSelectAllWaitlist(): void {
+    if (this.selectedWaitlist.size === this.waitlist.length) {
+      this.selectedWaitlist.clear();
+    } else {
+      this.waitlist.forEach(w => this.selectedWaitlist.add(w.userId));
+    }
+  }
+
+  // ── Bulk Actions (Waitlist Only) ───────────────────────────────────────────
+
+  confirmBulkAccept(): void {
+    const count = this.selectedWaitlist.size;
+    this.bulkActionTitle = 'Accept Selected Requests';
+    this.bulkActionMessage = `Are you sure you want to accept ${count} enrollment request${count > 1 ? 's' : ''}?`;
+    this.bulkActionType = 'accept';
+    this.bulkActionTarget = 'waitlist';
+    this.showBulkActionDialog = true;
+  }
+
+  confirmBulkReject(): void {
+    const count = this.selectedWaitlist.size;
+    this.bulkActionTitle = 'Reject Selected Requests';
+    this.bulkActionMessage = `Are you sure you want to reject ${count} enrollment request${count > 1 ? 's' : ''}?`;
+    this.bulkActionType = 'reject';
+    this.bulkActionTarget = 'waitlist';
+    this.showBulkActionDialog = true;
+  }
+
+  executeBulkAction(): void {
+    if (!this.bulkActionType || !this.bulkActionTarget) return;
+
+    if (this.bulkActionType === 'accept' || this.bulkActionType === 'reject') {
+      this.executeBulkWaitlistAction();
+    }
+  }
+
+  executeBulkWaitlistAction(): void {
+    const userIds = Array.from(this.selectedWaitlist);
+    const response = this.bulkActionType === 'accept' ? 1 : 0;
+
+    this.courseApi.respondToEnrollmentsBulk(this.courseId, {
+      enrollmentUserIds: userIds,
+      response: response as 0 | 1
+    }).subscribe({
+      next: () => {
+        this.loadEnrollments();
+        this.loadWaitlist();
+        this.selectedWaitlist.clear();
+        this.closeBulkActionDialog();
+        this.waitlistSelectionMode = false;
+      },
+      error: () => {
+        this.closeBulkActionDialog();
+      }
+    });
+  }
+
+  closeBulkActionDialog(): void {
+    this.showBulkActionDialog = false;
+    this.bulkActionTitle = '';
+    this.bulkActionMessage = '';
+    this.bulkActionType = null;
+    this.bulkActionTarget = null;
+  }
+
+  // ── Single Actions ──────────────────────────────────────────────────────────
+
+
   acceptEnrollment(userId: string): void {
     this.courseApi.respondToEnrollment(this.courseId, {
       enrollmentUserId: userId,
@@ -115,8 +217,8 @@ export class PeopleComponent implements OnInit {
         this.loadEnrollments();
         this.loadWaitlist();
       },
-      error: (err) => {
-        alert('Failed to accept enrollment');
+      error: () => {
+        // Handle error silently or show a toast notification
       }
     });
   }
@@ -129,8 +231,8 @@ export class PeopleComponent implements OnInit {
       next: () => {
         this.loadWaitlist();
       },
-      error: (err) => {
-        alert('Failed to reject enrollment');
+      error: () => {
+        // Handle error silently or show a toast notification
       }
     });
   }
@@ -144,8 +246,8 @@ export class PeopleComponent implements OnInit {
         next: () => {
           this.loadEnrollments();
         },
-        error: (err) => {
-          alert('Failed to assign instructor role');
+        error: () => {
+          // Handle error silently or show a toast notification
         }
       });
     }
@@ -167,8 +269,7 @@ export class PeopleComponent implements OnInit {
         this.loadEnrollments();
         this.closeAssignDialog();
       },
-      error: (err) => {
-        alert('Failed to assign instructor role');
+      error: () => {
         this.closeAssignDialog();
       }
     });
@@ -204,8 +305,7 @@ export class PeopleComponent implements OnInit {
         this.loadEnrollments();
         this.closeConfirmDialog();
       },
-      error: (err) => {
-        alert(`Failed to remove ${this.memberToRemove?.role.toLowerCase()}`);
+      error: () => {
         this.closeConfirmDialog();
       }
     });
@@ -227,8 +327,8 @@ export class PeopleComponent implements OnInit {
         next: () => {
           this.loadEnrollments();
         },
-        error: (err) => {
-          alert('Failed to remove member');
+        error: () => {
+          // Handle error silently or show a toast notification
         }
       });
     }

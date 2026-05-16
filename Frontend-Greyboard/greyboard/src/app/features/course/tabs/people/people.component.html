@@ -3,7 +3,7 @@
   <!-- Header -->
   <div class="people-header">
     <h2 class="people-title">Course Participants</h2>
-    </div>
+  </div>
 
   <!-- Loading State -->
   @if (isLoading) {
@@ -62,17 +62,50 @@
     <!-- Waitlist Section -->
     @if (isCreatorOrInstructor()) {
       <div class="section-card">
-        <div class="section-header" [class.disabled]="waitlistCount === 0" (click)="waitlistCount > 0 && (waitlistExpanded = !waitlistExpanded)">
+        <div class="section-header" [class.disabled]="waitlistCount === 0" (click)="waitlistCount > 0 && !waitlistSelectionMode && (waitlistExpanded = !waitlistExpanded)">
           <h3 class="section-title">Waitlist ({{ waitlistCount }})</h3>
-          @if (waitlistCount > 0) {
-            <i class="fa-solid fa-chevron-down chevron" [class.rotated]="waitlistExpanded"></i>
-          }
+          <div class="section-actions">
+            @if (waitlistCount > 0 && waitlistSelectionMode) {
+              <input type="checkbox" class="select-all-checkbox"
+                [checked]="selectedWaitlist.size === waitlist.length && waitlist.length > 0"
+                (click)="$event.stopPropagation(); toggleSelectAllWaitlist()" />
+            }
+            @if (waitlistCount > 0 && !waitlistSelectionMode) {
+              <button class="btn-select" (click)="$event.stopPropagation(); toggleWaitlistSelectionMode()">
+                <i class="fa-solid fa-check-square"></i> Select
+              </button>
+            }
+            @if (waitlistSelectionMode) {
+              <button class="btn-cancel-select" (click)="$event.stopPropagation(); toggleWaitlistSelectionMode()">
+                Cancel
+              </button>
+            }
+            @if (waitlistCount > 0 && !waitlistSelectionMode) {
+              <i class="fa-solid fa-chevron-down chevron" [class.rotated]="waitlistExpanded"></i>
+            }
+          </div>
         </div>
+        
+        <!-- Bulk Actions Toolbar for Waitlist -->
+        @if (selectedWaitlist.size > 0) {
+          <div class="bulk-actions-toolbar">
+            <span class="selected-count">{{ selectedWaitlist.size }} selected</span>
+            <div class="bulk-actions">
+              <button class="btn-bulk-action btn-bulk-success" (click)="confirmBulkAccept()">
+                <i class="fa-solid fa-check"></i> Accept Selected
+              </button>
+              <button class="btn-bulk-action btn-bulk-danger" (click)="confirmBulkReject()">
+                <i class="fa-solid fa-xmark"></i> Reject Selected
+              </button>
+              <button class="btn-bulk-cancel" (click)="selectedWaitlist.clear()">Cancel</button>
+            </div>
+          </div>
+        }
         
         @if (waitlistExpanded && waitlistCount > 0) {
           <div class="section-content">
             @for (request of waitlist; track request.userId) {
-              <div class="member-item waitlist-item">
+              <div class="member-item waitlist-item" [class.selected]="selectedWaitlist.has(request.userId)">
                 <div class="member-info">
                   <div class="member-avatar">
                     @if (request.profilePicUrl) {
@@ -87,14 +120,21 @@
                     <div class="member-meta">Requested: {{ request.requestedAt | date: 'MMM d, yyyy' }}</div>
                   </div>
                 </div>
-                <div class="waitlist-actions">
-                  <button class="btn-accept" (click)="acceptEnrollment(request.userId)" title="Accept">
-                    <i class="fa-solid fa-check"></i>
-                  </button>
-                  <button class="btn-reject" (click)="rejectEnrollment(request.userId)" title="Reject">
-                    <i class="fa-solid fa-xmark"></i>
-                  </button>
-                </div>
+                @if (waitlistSelectionMode) {
+                  <input type="checkbox" class="member-checkbox"
+                    [checked]="selectedWaitlist.has(request.userId)"
+                    (change)="toggleWaitlistSelection(request.userId)" />
+                }
+                @if (!waitlistSelectionMode) {
+                  <div class="waitlist-actions">
+                    <button class="btn-accept" (click)="acceptEnrollment(request.userId)" title="Accept">
+                      <i class="fa-solid fa-check"></i>
+                    </button>
+                    <button class="btn-reject" (click)="rejectEnrollment(request.userId)" title="Reject">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                }
               </div>
             }
           </div>
@@ -156,16 +196,12 @@
 @if (showConfirmDialog) {
   <div class="modal-overlay" (click)="closeConfirmDialog()">
     <div class="modal-card" (click)="$event.stopPropagation()">
-      
-      <!-- Header -->
       <div class="modal-header">
         <h5 class="modal-title">{{ confirmDialogTitle }}</h5>
         <button class="btn-close-modal" (click)="closeConfirmDialog()">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-
-      <!-- Body -->
       <div class="modal-body">
         <p class="confirm-message">{{ confirmDialogMessage }}</p>
         @if (memberToRemove) {
@@ -184,13 +220,10 @@
           </div>
         }
       </div>
-
-      <!-- Footer -->
       <div class="modal-footer">
         <button class="btn btn-outline-secondary" (click)="closeConfirmDialog()">Cancel</button>
         <button class="btn btn-danger" (click)="executeRemoveMember()">Remove</button>
       </div>
-
     </div>
   </div>
 }
@@ -199,16 +232,12 @@
 @if (showAssignDialog) {
   <div class="modal-overlay" (click)="closeAssignDialog()">
     <div class="modal-card" (click)="$event.stopPropagation()">
-      
-      <!-- Header -->
       <div class="modal-header">
         <h5 class="modal-title">Assign Instructor Role</h5>
         <button class="btn-close-modal" (click)="closeAssignDialog()">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-
-      <!-- Body -->
       <div class="modal-body">
         <p class="confirm-message">Are you sure you want to promote this student to instructor?</p>
         @if (studentToPromote) {
@@ -230,13 +259,31 @@
           </div>
         }
       </div>
-
-      <!-- Footer -->
       <div class="modal-footer">
         <button class="btn btn-outline-secondary" (click)="closeAssignDialog()">Cancel</button>
         <button class="btn btn-primary" (click)="executeAssignInstructor()">Assign Instructor</button>
       </div>
+    </div>
+  </div>
+}
 
+<!-- Bulk Action Dialog -->
+@if (showBulkActionDialog) {
+  <div class="modal-overlay" (click)="closeBulkActionDialog()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ bulkActionTitle }}</h5>
+        <button class="btn-close-modal" (click)="closeBulkActionDialog()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-message">{{ bulkActionMessage }}</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="closeBulkActionDialog()">Cancel</button>
+        <button class="btn btn-primary" (click)="executeBulkAction()">Confirm</button>
+      </div>
     </div>
   </div>
 }
