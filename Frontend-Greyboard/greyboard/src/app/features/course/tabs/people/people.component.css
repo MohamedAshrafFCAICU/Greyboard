@@ -42,16 +42,19 @@
 /* Loading & Error States */
 .loading-state,
 .error-state {
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   padding: 3rem 1rem;
   color: #6c757d;
+  text-align: center;
 }
 
 .loading-state i,
 .error-state i {
   font-size: 2rem;
   margin-bottom: 1rem;
-  display: block;
 }
 
 .error-state {

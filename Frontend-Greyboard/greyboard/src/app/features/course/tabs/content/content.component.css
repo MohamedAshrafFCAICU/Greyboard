@@ -181,3 +181,19 @@
 .file-icon-ppt     { color: #ffb74d; } /* light orange */
 .file-icon-excel   { color: #81c784; } /* light green */
 .file-icon-default { color: #212529; } /* black */
+
+/* Loading state — matches people tab style */
+.content-loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  color: #6c757d;
+  text-align: center;
+}
+
+.content-loading-state i {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
