@@ -106,3 +106,78 @@
 .module-action-btn.text-danger:hover:not(:disabled) {
   color: var(--bs-danger) !important;
 }
+
+/* Material rows */
+.material-row {
+  background: #fff;
+  transition: background-color 0.1s ease;
+}
+
+.material-row:last-child {
+  border-bottom: none !important;
+}
+
+.material-row:hover {
+  background-color: #f8f9fa;
+}
+
+.material-drag-placeholder {
+  height: 48px;
+  background: #ced4da;
+  border: 2px dashed #868e96;
+  border-radius: 0.25rem;
+}
+
+.drag-handle-material {
+  cursor: grab;
+  padding: 0 4px;
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.drag-handle-material:hover {
+  opacity: 1;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+/* Course-settings-style file input for upload modal */
+.content-file-input-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  margin-bottom: 0;
+}
+
+.btn-choose-file {
+  display: inline-block;
+  padding: 0.375rem 0.875rem;
+  background: #f0f0f0;
+  border: 1px solid #ced4da;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+
+.content-file-input-label:hover .btn-choose-file {
+  background: #e2e6ea;
+}
+
+.content-file-name {
+  font-size: 0.875rem;
+  color: #6c757d;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* File type icon colors */
+.file-icon-pdf     { color: #e57373; } /* light red */
+.file-icon-word    { color: #64b5f6; } /* light blue */
+.file-icon-ppt     { color: #ffb74d; } /* light orange */
+.file-icon-excel   { color: #81c784; } /* light green */
+.file-icon-default { color: #212529; } /* black */

@@ -8,7 +8,8 @@ import {
   GetPublicCoursesParams, GetArchivedCoursesParams,
   JoinCourseRequest,
   CreateModuleRequest,
-  ModuleData, UpdateModuleRequest
+  ModuleData, UpdateModuleRequest,
+  ModuleMaterialData
  } from '../models/course.model';
 
 @Injectable({
@@ -45,6 +46,9 @@ export class CourseStateService {
 
   private moduleSubject = new BehaviorSubject<ModuleData | null>(null);
   module$ = this.moduleSubject.asObservable();
+
+  private moduleMaterialsSubject = new BehaviorSubject<ModuleMaterialData[]>([]);
+  moduleMaterials$ = this.moduleMaterialsSubject.asObservable();
 
 
   createCourse(
@@ -267,6 +271,101 @@ export class CourseStateService {
       },
       error: (err) => {
         console.error('Failed to reorder modules:', err);
+      }
+    });
+  }
+
+  uploadMaterialFile(courseId: string, moduleId: string, file: File): void {
+    this.courseApi.uploadMaterialFile(courseId, moduleId, { file }).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          const updated = response.data;
+
+          const current = this.moduleMaterialsSubject.value.concat(updated);
+
+          this.moduleMaterialsSubject.next(current);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to upload module material:', err);
+      }
+    });
+  }
+
+  getModuleMaterial(courseId: string, moduleId: string): void {
+    this.courseApi.getModuleMaterial(courseId, moduleId).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.moduleMaterialsSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to get module material:', err);
+      }
+    });
+  }
+
+  downloadModuleMaterial(courseId: string, moduleId: string, materialId: string): void {
+    this.courseApi.downloadModuleMaterial(courseId, moduleId, materialId).subscribe({
+      next: (blob) => {
+        // Handle the downloaded blob (e.g., save it to disk, open it in a new tab, etc.)
+        // blobToFile(blob, `material-${materialId}`).then(file => {
+        //   const url = URL.createObjectURL(file);
+        //   const a = document.createElement('a');
+        //   a.href = url;
+        //   a.download = `material-${materialId}`;
+        //   document.body.appendChild(a);
+        //   a.click();
+        //   document.body.removeChild(a);
+        //   URL.revokeObjectURL(url);
+        // });
+      },
+      error: (err) => {
+        console.error('Failed to download module material:', err);
+      }
+    });
+  }
+
+  deleteModuleMaterial(courseId: string, moduleId: string, materialId: string): void {
+    this.courseApi.deleteModuleMaterial(courseId, moduleId, materialId).subscribe({
+      next: (response) => {
+        if (response.success) {
+          const filtered = this.moduleMaterialsSubject.value.filter(
+            m => m.id !== materialId
+          );
+
+          this.moduleMaterialsSubject.next(filtered);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to delete module material:', err);
+      }
+    });
+  }
+
+  reorderModuleMaterial(courseId: string, moduleId: string, materialIds: string[]): void {
+    this.courseApi.reorderModuleMaterial(courseId, moduleId, { materialIds }).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.moduleMaterialsSubject.next(response.data);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to reorder module materials:', err);
+      }
+    });
+  }
+
+
+  getAllModulesWithMaterials(courseId: string): void {
+    this.courseApi.getAllModulesWithMaterials(courseId).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.moduleMaterialsSubject.next(response.data.flatMap(m => m.materials));
+        }
+      },
+      error: (err) => {
+        console.error('Failed to get all modules with materials:', err);
       }
     });
   }
