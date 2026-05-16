@@ -32,8 +32,8 @@ public class EnrollmentService : IEnrollmentService
         CourseHelper.EnsureCreatorOrInstructorAccess(course, userId, enrollment);
 
         var enrollments = await _enrollmentRepository.GetAcceptedEnrollmentsAsync(courseId, cancellationToken);
-
-        return BuildEnrollmentsResponse(enrollments, course);
+        var enrollmentsWithoutCreator = enrollments.Where(e => e.UserId != course.CreatorId).ToList();
+        return BuildEnrollmentsResponse(enrollmentsWithoutCreator, course);
     }
 
     public async Task<GetWaitingListResponse> GetWaitingListAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
