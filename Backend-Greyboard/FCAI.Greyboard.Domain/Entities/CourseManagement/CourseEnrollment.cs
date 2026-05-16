@@ -112,5 +112,22 @@ public class CourseEnrollment
         StudentIdInCourse = studentId;
     }
 
+    public void Restore(string? newStudentId = null)
+    {
+        IsDeleted = false;
+        DeletedOn = null;
+        DeletedBy = null;
+        EnrollmentStatus = EnrollmentStatus.Pending;
+        Role = CourseRole.Student;
+        RespondedAt = null;
+        RespondedById = null;
+        RejectionReason = null;
+        
+        if (newStudentId is not null)
+        {
+            StudentIdInCourse = newStudentId;
+        }
+    }
+
     #endregion
 }

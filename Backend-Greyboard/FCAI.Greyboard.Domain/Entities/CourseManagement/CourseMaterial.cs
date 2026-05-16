@@ -36,17 +36,26 @@ public class CourseMaterial : Entity<Guid>
 
     #region File Metadata
 
-    public string FileName { get; set; } = string.Empty;
-    public string FilePath { get; set; } = string.Empty;
-    public string FileExtension { get; set; } = string.Empty;
-    public long FileSize { get; set; }
+    public string FileName { get; private set; } = string.Empty;
+    public string FilePath { get; private set; } = string.Empty;
+    public string FileExtension { get; private set; } = string.Empty;
+    public long FileSize { get; private set; }
 
     #endregion
 
     #region Content
 
-    public string? ExternalUrlContent { get; set; }
-    public int OrderIndex { get; set; }
+    public string? ExternalUrlContent { get; private set; }
+    public int OrderIndex { get; private set; }
+
+    #endregion
+
+    #region Domain Behavior
+
+    public void SetOrderIndex(int orderIndex)
+    {
+        OrderIndex = orderIndex;
+    }
 
     #endregion
 }

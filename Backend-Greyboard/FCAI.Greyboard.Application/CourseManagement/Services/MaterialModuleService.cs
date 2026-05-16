@@ -68,6 +68,22 @@ public class MaterialModuleService : IMaterialModuleService
             .ToList();
     }
 
+    public async Task<List<MaterialModuleWithContentResponse>> GetAllModulesWithContentAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+
+        var modules = await _unitOfWork.Repository<MaterialModule, Guid>()
+            .GetAsync(m => m.CourseId == courseId, cancellationToken, m => m.Materials);
+
+        return modules
+            .Where(m => !m.IsDeleted)
+            .OrderBy(m => m.OrderIndex)
+            .Select(MaterialModuleWithContentResponse.FromEntity)
+            .ToList();
+    }
+
     public async Task<MaterialModuleResponse> UpdateModuleAsync(Guid courseId, Guid moduleId, Guid userId, CreateOrUpdateMaterialModuleRequest request, CancellationToken cancellationToken = default)
     {
         var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);

@@ -227,21 +227,42 @@ public class CourseService : ICourseService
         {
             var course = await ResolveCourseForJoinAsync(request, ct);
 
-            await ValidateJoinEligibilityAsync(course, userId, ct);
+            var existingEnrollment = await _enrollmentRepository.GetEnrollmentIncludingDeletedForUpdateAsync(course.Id, userId, ct);
 
-            var studentId = await ResolveStudentIdAsync(course, request.StudentIdInCourse, ct);
+            await ValidateJoinEligibilityAsync(course, userId, existingEnrollment, ct);
 
-            var enrollment = CourseEnrollment.Create(course.Id, userId, studentId);
+            CourseEnrollment enrollment;
 
-            if (course.AllowWaitlist)
+            if (existingEnrollment is not null && (existingEnrollment.IsDeleted || existingEnrollment.EnrollmentStatus == EnrollmentStatus.Rejected))
             {
-                await _enrollmentRepository.AddAsync(enrollment, ct);
+                var studentId = await ResolveStudentIdAsync(course, request.StudentIdInCourse, existingEnrollment, ct);
+                
+                existingEnrollment.Restore(studentId);
+                
+                enrollment = existingEnrollment;
             }
             else
             {
-                enrollment.Accept(userId);
-                course.IncrementEnrollmentCount();
+                var studentId = await ResolveStudentIdAsync(course, request.StudentIdInCourse, null, ct);
+                enrollment = CourseEnrollment.Create(course.Id, userId, studentId);
                 await _enrollmentRepository.AddAsync(enrollment, ct);
+            }
+
+            if (course.AllowWaitlist)
+            {
+                // Keep as Pending
+            }
+            else
+            {
+                if (!course.IsFull)
+                {
+                    enrollment.Accept(userId);
+                    course.IncrementEnrollmentCount();
+                }
+                else
+                {
+                    throw new BusinessRuleException("CourseFull", "This course has reached its maximum number of students.");
+                }
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
@@ -347,8 +368,9 @@ public class CourseService : ICourseService
 
         if (!string.IsNullOrWhiteSpace(request.GeneratedCode))
         {
-            course = await _unitOfWork.Repository<Course, Guid>()
-                .GetFirstOrDefaultAsync(c => c.GeneratedCode == request.GeneratedCode, cancellationToken);
+            course = _unitOfWork.Repository<Course, Guid>()
+                .GetQueryable(trackChanges: true)
+                .FirstOrDefault(c => c.GeneratedCode == request.GeneratedCode);
 
             if (course is null)
                 throw new BusinessRuleException("InvalidCourseCode", "The course code you entered is invalid.");
@@ -371,14 +393,12 @@ public class CourseService : ICourseService
         return course;
     }
 
-    private async Task ValidateJoinEligibilityAsync(Course course, Guid userId, CancellationToken cancellationToken)
+    private async Task ValidateJoinEligibilityAsync(Course course, Guid userId, CourseEnrollment? existingEnrollment, CancellationToken cancellationToken)
     {
         if (course.CreatorId == userId)
             throw new BusinessRuleException("CreatorCannotJoin", "You are the creator of this course and already enrolled as an instructor.");
 
-        var existingEnrollment = await _enrollmentRepository.GetEnrollmentAsync(course.Id, userId, cancellationToken);
-
-        if (existingEnrollment is not null)
+        if (existingEnrollment is not null && !existingEnrollment.IsDeleted)
         {
             if (existingEnrollment.EnrollmentStatus == EnrollmentStatus.Accepted)
                 throw new BusinessRuleException("AlreadyEnrolled", "You are already enrolled in this course.");
@@ -405,7 +425,7 @@ public class CourseService : ICourseService
         }
     }
 
-    private async Task<string?> ResolveStudentIdAsync(Course course, string? providedStudentId, CancellationToken cancellationToken)
+    private async Task<string?> ResolveStudentIdAsync(Course course, string? providedStudentId, CourseEnrollment? currentEnrollment, CancellationToken cancellationToken)
     {
         if (course.IdGenType == StudentIdGenerationType.Auto)
         {
@@ -419,8 +439,16 @@ public class CourseService : ICourseService
         var trimmedId = providedStudentId.Trim();
 
         var isTaken = await _enrollmentRepository.IsStudentIdInUseAsync(course.Id, trimmedId, cancellationToken);
+        
         if (isTaken)
+        {
+            if (currentEnrollment is not null && currentEnrollment.StudentIdInCourse == trimmedId)
+            {
+                return trimmedId;
+            }
+            
             throw new BusinessRuleException("StudentIdTaken", "The provided student ID is already in use by another student in this course.");
+        }
 
         return trimmedId;
     }
