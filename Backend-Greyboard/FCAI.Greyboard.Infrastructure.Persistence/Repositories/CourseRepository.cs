@@ -29,7 +29,7 @@ public class CourseRepository : ICourseRepository
                     from ce in enrollments.DefaultIfEmpty()
                     where c.Status == CourseStatus.Active
                           && (c.CreatorId == userId || ce != null)
-                    select new { c, CreatorName = u.FirstName + " " + u.LastName, EnrollmentRole = ce != null ? (CourseRole?)ce.Role : null };
+                    select new { c, CreatorName = u.FirstName + " " + u.LastName, EnrollmentRole = ce != null ? (CourseRole?)ce.Role : null, EnrollmentDate = ce != null ? (DateTime?)ce.CreatedOn : null };
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -40,7 +40,7 @@ public class CourseRepository : ICourseRepository
                 || x.CreatorName.ToLower().Contains(term));
         }
 
-        query = query.OrderBy(x => x.c.CourseName);
+        query = query.OrderByDescending(x => x.EnrollmentDate);
 
         var results = await query
             .AsNoTracking()
@@ -53,7 +53,8 @@ public class CourseRepository : ICourseRepository
                 x.c.NumberOfStudentsEnrolled,
                 x.c.CreatorId,
                 x.CreatorName,
-                x.EnrollmentRole))
+                x.EnrollmentRole,
+                x.EnrollmentDate))
             .ToListAsync(cancellationToken);
 
         return results;
@@ -104,6 +105,7 @@ public class CourseRepository : ICourseRepository
                 x.c.NumberOfStudentsEnrolled,
                 x.c.CreatorId,
                 x.CreatorName,
+                null,
                 null))
             .ToListAsync(cancellationToken);
 
@@ -123,7 +125,7 @@ public class CourseRepository : ICourseRepository
                     from ce in enrollments.DefaultIfEmpty()
                     where c.Status == CourseStatus.Archived
                           && (c.CreatorId == userId || ce != null)
-                    select new { c, CreatorName = u.FirstName + " " + u.LastName, EnrollmentRole = ce != null ? (CourseRole?)ce.Role : null };
+                    select new { c, CreatorName = u.FirstName + " " + u.LastName, EnrollmentRole = ce != null ? (CourseRole?)ce.Role : null, EnrollmentDate = ce != null ? (DateTime?)ce.CreatedOn : null };
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -147,7 +149,8 @@ public class CourseRepository : ICourseRepository
                 x.c.NumberOfStudentsEnrolled,
                 x.c.CreatorId,
                 x.CreatorName,
-                x.EnrollmentRole))
+                x.EnrollmentRole,
+                x.EnrollmentDate))
             .ToListAsync(cancellationToken);
 
         return results;
