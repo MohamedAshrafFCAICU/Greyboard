@@ -38,7 +38,7 @@
               <div class="member-info">
                 <div class="member-avatar">
                   @if (instructor.profilePicUrl) {
-                    <img [src]="instructor.profilePicUrl" [alt]="instructor.firstName" />
+                    <img [src]="getProfileImageUrl(instructor.profilePicUrl)" [alt]="instructor.firstName" />
                   } @else {
                     <div class="avatar-initials">{{ getInitials(instructor.firstName, instructor.lastName) }}</div>
                   }
@@ -109,7 +109,7 @@
                 <div class="member-info">
                   <div class="member-avatar">
                     @if (request.profilePicUrl) {
-                      <img [src]="request.profilePicUrl" [alt]="request.firstName" />
+                      <img [src]="getProfileImageUrl(request.profilePicUrl)" [alt]="request.firstName" />
                     } @else {
                       <div class="avatar-initials">{{ getInitials(request.firstName, request.lastName) }}</div>
                     }
@@ -158,7 +158,7 @@
               <div class="member-info">
                 <div class="member-avatar">
                   @if (student.profilePicUrl) {
-                    <img [src]="student.profilePicUrl" [alt]="student.firstName" />
+                    <img [src]="getProfileImageUrl(student.profilePicUrl)" [alt]="student.firstName" />
                   } @else {
                     <div class="avatar-initials">{{ getInitials(student.firstName, student.lastName) }}</div>
                   }
@@ -208,7 +208,7 @@
           <div class="member-info-box">
             <div class="member-avatar-small">
               @if (memberToRemove.profilePicUrl) {
-                <img [src]="memberToRemove.profilePicUrl" [alt]="memberToRemove.firstName" />
+                <img [src]="getProfileImageUrl(memberToRemove.profilePicUrl)" [alt]="memberToRemove.firstName" />
               } @else {
                 <div class="avatar-initials-small">{{ getInitials(memberToRemove.firstName, memberToRemove.lastName) }}</div>
               }
@@ -244,7 +244,7 @@
           <div class="member-info-box">
             <div class="member-avatar-small">
               @if (studentToPromote.profilePicUrl) {
-                <img [src]="studentToPromote.profilePicUrl" [alt]="studentToPromote.firstName" />
+                <img [src]="getProfileImageUrl(studentToPromote.profilePicUrl)" [alt]="studentToPromote.firstName" />
               } @else {
                 <div class="avatar-initials-small">{{ getInitials(studentToPromote.firstName, studentToPromote.lastName) }}</div>
               }
