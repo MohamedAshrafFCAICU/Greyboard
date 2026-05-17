@@ -78,6 +78,24 @@ public class CourseService : ICourseService
 
             await _unitOfWork.Repository<Course, Guid>().AddAsync(course, ct);
 
+            // Set random default cover image if none provided
+            if (string.IsNullOrWhiteSpace(course.CoverImageUrl))
+            {
+                var defaultCoverUrl = GetRandomDefaultCoverImage();
+                course.Update(
+                    course.CourseName,
+                    course.CourseCode,
+                    course.Description,
+                    defaultCoverUrl,
+                    course.Visibility,
+                    course.MaxStudents,
+                    course.AllowWaitlist,
+                    course.SpecifiedDomain,
+                    course.IdGenType,
+                    course.CoursePolicy,
+                    course.GradingPolicy);
+            }
+
             var enrollment = CourseEnrollment.CreateInstructorAssignment(course.Id, userId, userId);
             await _enrollmentRepository.AddAsync(enrollment, ct);
 
@@ -451,5 +469,12 @@ public class CourseService : ICourseService
         }
 
         return trimmedId;
+    }
+
+    private static string GetRandomDefaultCoverImage()
+    {
+        // Randomly select one of 4 default images
+        var imageIndex = Random.Shared.Next(1, 5); // 1 to 4
+        return $"/uploads/courses/Default Covers/Default Image{imageIndex}.png";
     }
 }
