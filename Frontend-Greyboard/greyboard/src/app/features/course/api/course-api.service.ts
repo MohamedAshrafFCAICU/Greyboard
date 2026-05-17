@@ -5,11 +5,23 @@ import { environment } from '../../../../environments/environment';
 import {
   ApiResponse, CourseInfo, UpdateCourseRequest, 
   CreateCourseRequest, CreateCourseData,
-  GetEnrolledCoursesParams, CourseListItemResponse, GetPublicCoursesParams, GetArchivedCoursesParams,
-  PaginatedResponse,
-  JoinCourseRequest, CreateModuleRequest, CreateModuleResponse,
-  GetAllModulesResponse, GetModuleByIdResponse, UpdateModuleRequest, UpdateModuleResponse,
-  DeleteModuleResponse, ReorderModulesRequest, ReorderModulesResponse
+  GetEnrolledCoursesParams, CourseListItemResponse,
+  GetPublicCoursesParams, GetArchivedCoursesParams,
+  PaginatedResponse, JoinCourseRequest, 
+  CreateModuleRequest, CreateModuleResponse,
+  GetAllModulesResponse, GetModuleByIdResponse,
+  UpdateModuleRequest, UpdateModuleResponse,
+  DeleteModuleResponse, ReorderModulesRequest,
+  ReorderModulesResponse, CourseEnrollmentsResponse,
+  WaitingListResponse, RespondToEnrollmentRequest,
+  RespondToEnrollmentsBulkRequest, RespondToEnrollmentsBulkResponse,
+  ManageEnrollmentRequest,
+  UploadModuleMaterialRequest, UploadModuleMaterialResponse,
+  GetModuleMaterialResponse, DeleteModuleMaterialResponse,
+  ReorderMaterialResponse, ReorderMaterialRequest,
+  ModuleMaterialData,
+  ModuleData,
+  GetAllModulesWithMaterialsResponse
 } from '../models/course.model';
 
 @Injectable({
@@ -135,6 +147,53 @@ export class CourseApiService {
 
   reorderModules(courseId: string, request: ReorderModulesRequest): Observable<ReorderModulesResponse> {
     return this.http.put<ReorderModulesResponse>(`${this.baseUrl}/${courseId}/modules/reorder`, request);
+  }
+
+  // Enrollment Management APIs
+  getCourseEnrollments(courseId: string): Observable<ApiResponse<CourseEnrollmentsResponse>> {
+    return this.http.get<ApiResponse<CourseEnrollmentsResponse>>(`${this.baseUrl}/${courseId}/enrollments`);
+  }
+
+  getWaitingList(courseId: string): Observable<ApiResponse<WaitingListResponse>> {
+    return this.http.get<ApiResponse<WaitingListResponse>>(`${this.baseUrl}/${courseId}/waiting-list`);
+  }
+
+  respondToEnrollment(courseId: string, body: RespondToEnrollmentRequest): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/${courseId}/enrollments/respond`, body);
+  }
+
+  respondToEnrollmentsBulk(courseId: string, body: RespondToEnrollmentsBulkRequest): Observable<ApiResponse<RespondToEnrollmentsBulkResponse>> {
+    return this.http.post<ApiResponse<RespondToEnrollmentsBulkResponse>>(`${this.baseUrl}/${courseId}/enrollments/respond-bulk`, body);
+  }
+
+  manageEnrollment(courseId: string, body: ManageEnrollmentRequest): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/${courseId}/enrollments/manage`, body);
+  }
+
+  uploadMaterialFile(courseId: string, moduleId: string, request: UploadModuleMaterialRequest): Observable<UploadModuleMaterialResponse> {
+    const formData = new FormData();
+    formData.append('file', request.file);
+    return this.http.post<UploadModuleMaterialResponse>(`${this.baseUrl}/${courseId}/modules/${moduleId}/content`, formData);
+  }
+
+  getModuleMaterial(courseId: string, moduleId: string): Observable<GetModuleMaterialResponse> {
+    return this.http.get<GetModuleMaterialResponse>(`${this.baseUrl}/${courseId}/modules/${moduleId}/content`);
+  }
+
+  downloadModuleMaterial(courseId: string, moduleId: string, materialId: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${courseId}/modules/${moduleId}/content/${materialId}/download`, { responseType: 'blob' });
+  }
+
+  deleteModuleMaterial(courseId: string, moduleId: string, materialId: string): Observable<DeleteModuleMaterialResponse> {
+    return this.http.delete<DeleteModuleMaterialResponse>(`${this.baseUrl}/${courseId}/modules/${moduleId}/content/${materialId}`);
+  }
+
+  reorderModuleMaterial(courseId: string, moduleId: string, request: ReorderMaterialRequest): Observable<ReorderMaterialResponse> {
+    return this.http.put<ReorderMaterialResponse>(`${this.baseUrl}/${courseId}/modules/${moduleId}/content/reorder`, request);
+  }
+
+  getAllModulesWithMaterials(courseId: string): Observable<GetAllModulesWithMaterialsResponse> {
+    return this.http.get<GetAllModulesWithMaterialsResponse>(`${this.baseUrl}/${courseId}/modules/with-content`);
   }
 
 }

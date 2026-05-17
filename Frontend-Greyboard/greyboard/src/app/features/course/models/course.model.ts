@@ -105,6 +105,57 @@ export interface JoinCourseRequest {
   courseId?: string;          
 }
 
+export interface CourseEnrollmentItemResponse {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  profilePicUrl: string | null;
+  studentIdInCourse: string | null;
+  role: 'Student' | 'Instructor';
+  enrollmentRequestedAt: string;
+}
+
+export interface WaitingListItemResponse {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  profilePicUrl: string | null;
+  studentIdInCourse: string | null;
+  requestedAt: string;
+}
+
+export interface CourseEnrollmentsResponse {
+  numberOfStudents: number;
+  enrollments: CourseEnrollmentItemResponse[];
+}
+
+export interface WaitingListResponse {
+  pendingRequests: WaitingListItemResponse[];
+}
+
+export interface RespondToEnrollmentRequest {
+  enrollmentUserId: string;
+  response: 0 | 1; // 0 = Reject, 1 = Accept
+}
+
+export interface RespondToEnrollmentsBulkRequest {
+  enrollmentUserIds: string[];
+  response: 0 | 1;
+}
+
+export interface RespondToEnrollmentsBulkResponse {
+  totalProcessed: number;
+  acceptedCount: number;
+  rejectedCount: number;
+  rejectedDueToCapacityCount: number;
+}
+
+export interface ManageEnrollmentRequest {
+  enrollmentUserId: string;
+  action: 0 | 1; // 0 = Remove, 1 = AssignInstructor
+}
 export interface CreateModuleRequest{
   name: string;
   description?: string;
@@ -128,6 +179,29 @@ export interface ModuleData {
   createdOn: string;
 }
 
+export interface UploadModuleMaterialRequest {
+  file: File;
+}
+
+export interface ModuleMaterialData {
+  id: string;
+  moduleId: string;
+  fileName: string;
+  filePath: string;
+  fileExtension: string;
+  fileSize: number;
+  orderIndex: number;
+  createdOn: string;
+}
+
+export interface GetModuleMaterial {
+  material: ModuleMaterialData[];
+}
+
+export interface ReorderMaterialRequest { 
+  materialIds: string[];
+}
+
 export type CreateModuleResponse = ApiResponse<ModuleData>;
 
 export type GetAllModulesResponse = ApiResponse<ModuleData[]>;
@@ -139,3 +213,15 @@ export type UpdateModuleResponse = ApiResponse<ModuleData>;
 export type DeleteModuleResponse = ApiResponse<null>;
 
 export type ReorderModulesResponse = ApiResponse<ModuleData[]>;
+
+export type UploadModuleMaterialResponse = ApiResponse<ModuleMaterialData>;
+
+export type GetModuleMaterialResponse = ApiResponse<ModuleMaterialData[]>;
+
+export type DownloadModuleMaterialErrorResponse = ApiResponse<null>;
+
+export type DeleteModuleMaterialResponse = ApiResponse<null>;
+
+export type ReorderMaterialResponse = ApiResponse<ModuleMaterialData[]>;
+
+export type GetAllModulesWithMaterialsResponse = ApiResponse<(ModuleData & { materials: ModuleMaterialData[] })[]>;

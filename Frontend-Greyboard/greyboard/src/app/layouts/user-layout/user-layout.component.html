@@ -7,9 +7,13 @@
     </div>
 
     <nav class="sidebar-nav">
-      <a routerLink="/courses" routerLinkActive="active-link" class="nav-item">
+      <a routerLink="/courses" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}" class="nav-item">
         <i class="fa-regular fa-rectangle-list"></i>
         <span>Courses</span>
+      </a>
+      <a routerLink="/courses/archived" routerLinkActive="active-link" class="nav-item">
+        <i class="fa-solid fa-box-archive"></i>
+        <span>Archived</span>
       </a>
       <a routerLink="/calendar" routerLinkActive="active-link" class="nav-item">
         <i class="fa-regular fa-calendar-days"></i>

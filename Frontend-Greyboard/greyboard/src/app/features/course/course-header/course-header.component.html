@@ -1,5 +1,5 @@
 @if (course$ | async; as course) {
-<div class="course-header-card" [class.has-cover-image]="course.coverImageUrl" [style.background-image]="course.coverImageUrl ? 'url(' + getFullImageUrl(course.coverImageUrl) + ')' : 'none'">
+<div class="course-header-card" [class.has-cover-image]="course.coverImageUrl" [style.background-image]="getBackgroundImageStyle(course.coverImageUrl)">
   
   <!-- Overlay for better text readability when cover image exists -->
   @if (course.coverImageUrl) {
@@ -19,12 +19,16 @@
             </button>
           }
         </h1>
-        <p class="course-code">{{ course.courseCode }}</p>
+        @if (course.courseCode) {
+          <p class="course-code">{{ course.courseCode }}</p>
+        }
       </div>
     </div>
 
     <!-- Course Description -->
-    <p class="course-description">{{ course.description }}</p>
+    @if (course.description) {
+      <p class="course-description">{{ course.description }}</p>
+    }
 
     <!-- Course Stats -->
     <div class="course-stats">
@@ -42,6 +46,9 @@
         <span class="stat-item">
           <i class="fa-solid fa-key"></i>
           Code: {{ course.generatedCode }}
+          <button class="btn-copy-code" (click)="copyCode(course.generatedCode)" title="Copy code">
+            <i class="fa-solid" [class.fa-copy]="!codeCopied" [class.fa-check]="codeCopied"></i>
+          </button>
         </span>
       }
       @if (course.userRole === 'Creator') {

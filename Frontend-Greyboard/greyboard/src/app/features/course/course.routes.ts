@@ -6,6 +6,10 @@ export const courseRoutes: Routes = [
     loadComponent: () => import('./course-dashboard/course-dashboard.component').then(m => m.CourseDashboardComponent)
   },
   {
+    path: 'archived',
+    loadComponent: () => import('./archived-course-dashboard/archived-course-dashboard.component').then(m => m.ArchivedCourseDashboardComponent)
+  },
+  {
     path: ':id',
     loadComponent: () => import('./course-page/course-page.component').then(m => m.CoursePageComponent),
     children: [
