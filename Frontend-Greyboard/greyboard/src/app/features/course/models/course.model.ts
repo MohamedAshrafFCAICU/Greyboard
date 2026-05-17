@@ -74,6 +74,7 @@ export interface CourseListItemResponse {
   numberOfStudentsEnrolled: number;
   creatorName: string;
   userRole: UserRole | null;
+  enrollmentDate: string;
   idGenType?: 0 | 1; 
 }
 

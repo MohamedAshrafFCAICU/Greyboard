@@ -513,7 +513,6 @@ export class ContentComponent implements OnInit, OnDestroy {
         const updated = new Set(this.downloadingIds());
         updated.delete(material.id);
         this.downloadingIds.set(updated);
-        this.showToast('Download failed. Please try again.');
       }
     });
   }
