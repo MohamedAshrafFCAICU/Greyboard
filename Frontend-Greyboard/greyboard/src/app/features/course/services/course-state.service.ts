@@ -91,7 +91,10 @@ export class CourseStateService {
     this.courseApi.getEnrolledCourses(params).subscribe({
       next: (response) => {
         if (response.success && response.data) {
-          this.enrolledCoursesSubject.next(response.data);
+          const sorted = [...response.data].sort(
+            (a, b) => new Date(b.enrollmentDate).getTime() - new Date(a.enrollmentDate).getTime()
+          );
+          this.enrolledCoursesSubject.next(sorted);
         }
       },
       error: (err) => {
