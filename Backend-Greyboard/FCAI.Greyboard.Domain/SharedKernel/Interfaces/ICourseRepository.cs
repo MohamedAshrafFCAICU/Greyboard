@@ -11,7 +11,8 @@ public record CourseListProjection(
     int NumberOfStudentsEnrolled,
     Guid CreatorId,
     string CreatorName,
-    CourseRole? EnrollmentRole);
+    CourseRole? EnrollmentRole,
+    DateTime? EnrollmentDate);
 
 public interface ICourseRepository
 {

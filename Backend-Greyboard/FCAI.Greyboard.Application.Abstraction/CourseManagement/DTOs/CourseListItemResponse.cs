@@ -13,6 +13,7 @@ public class CourseListItemResponse
     public int NumberOfStudentsEnrolled { get; set; }
     public string CreatorName { get; set; } = string.Empty;
     public string? UserRole { get; set; }
+    public DateTime? EnrollmentDate { get; set; }
 
     public static CourseListItemResponse FromProjection(CourseListProjection projection, CourseUserRole? userRole)
     {
@@ -25,7 +26,8 @@ public class CourseListItemResponse
             CoverImageUrl = projection.CoverImageUrl,
             NumberOfStudentsEnrolled = projection.NumberOfStudentsEnrolled,
             CreatorName = projection.CreatorName,
-            UserRole = userRole?.ToString()
+            UserRole = userRole?.ToString(),
+            EnrollmentDate = projection.EnrollmentDate
         };
     }
 }
