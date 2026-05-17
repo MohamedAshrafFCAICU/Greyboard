@@ -1,10 +1,12 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { DomSanitizer, SafeStyle } from '@angular/platform-browser';
 import { CourseStateService } from '../services/course-state.service';
 import { CourseApiService } from '../api/course-api.service';
 import { ApiResponse, CourseInfo, UpdateCourseRequest } from '../models/course.model';
 import { Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-course-header',
@@ -17,6 +19,7 @@ export class CourseHeaderComponent implements OnInit {
   private readonly courseState = inject(CourseStateService);
   private readonly courseApi = inject(CourseApiService);
   private readonly fb = inject(FormBuilder);
+  private readonly sanitizer = inject(DomSanitizer);
 
   course$: Observable<CourseInfo | null> = this.courseState.course$;
   course = signal<CourseInfo | null>(null);
@@ -36,19 +39,23 @@ export class CourseHeaderComponent implements OnInit {
   selectedCoverImage: File | null = null;
   coverImagePreview: string | null = null;
   coverInputMode: 'file' | 'url' = 'url';
+  coverImageRemoved = false; // Track if user explicitly removed the image
   
   // Collapsible sections in info dialog
   coursePolicyExpanded = false;
   gradingPolicyExpanded = false;
+  
+  // Copy button state
+  codeCopied = false;
 
   ngOnInit(): void {
     this.settingsForm = this.fb.group({
       courseName: ['', Validators.required],
-      courseCode: ['', Validators.required],
-      description: ['', [Validators.required, Validators.maxLength(100)]],
+      courseCode: [''],
+      description: ['', Validators.maxLength(100)],
       coverImageUrl: [''],
       visibility: [1, Validators.required],
-      maxStudents: ['', [Validators.required, Validators.min(1)]],
+      maxStudents: ['', Validators.min(1)],
       allowWaitlist: [false],
       specifiedDomain: [''],
       coursePolicy: [''],
@@ -77,8 +84,16 @@ export class CourseHeaderComponent implements OnInit {
     if (url.startsWith('http://') || url.startsWith('https://')) {
       return url;
     }
-    // Otherwise, prepend the backend URL
-    return `http://localhost:5112${url}`;
+    // Otherwise, prepend the backend URL (remove /api from environment.apiUrl)
+    // Remove leading slash from url if present to avoid double slashes
+    const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
+    return `${environment.apiUrl.replace('/api', '')}/${cleanUrl}`;
+  }
+
+  getBackgroundImageStyle(url: string | null): SafeStyle {
+    if (!url) return this.sanitizer.bypassSecurityTrustStyle('none');
+    const fullUrl = this.getFullImageUrl(url);
+    return this.sanitizer.bypassSecurityTrustStyle(`url('${fullUrl}')`);
   }
 
   openInfoDialog(): void {
@@ -97,20 +112,30 @@ export class CourseHeaderComponent implements OnInit {
       
       this.settingsForm.patchValue({
         courseName: c.courseName,
-        courseCode: c.courseCode,
-        description: c.description,
+        courseCode: c.courseCode || '',
+        description: c.description || '',
         coverImageUrl: isExternalUrl ? c.coverImageUrl : '',
         visibility: c.visibility,
-        maxStudents: c.maxStudents,
+        maxStudents: c.maxStudents || '',
         allowWaitlist: c.allowWaitlist,
-        specifiedDomain: c.specifiedDomain ?? '',
-        coursePolicy: c.coursePolicy ?? '',
-        gradingPolicy: c.gradingPolicy ?? ''
+        specifiedDomain: c.specifiedDomain || '',
+        coursePolicy: c.coursePolicy || '',
+        gradingPolicy: c.gradingPolicy || ''
       });
-      this.coverImagePreview = c.coverImageUrl ? this.getFullImageUrl(c.coverImageUrl) : null;
+      
+      // Set cover image preview if exists
+      if (c.coverImageUrl) {
+        this.coverImagePreview = this.getFullImageUrl(c.coverImageUrl);
+        // Set input mode based on whether it's an external URL
+        this.coverInputMode = isExternalUrl ? 'url' : 'file';
+      } else {
+        this.coverImagePreview = null;
+        this.coverInputMode = 'url';
+      }
     }
     this.showSettingsDialog = true;
     this.selectedCoverImage = null;
+    this.coverImageRemoved = false; // Reset removal flag
     this.fieldErrors = [];
     this.settingsError = '';
   }
@@ -120,6 +145,7 @@ export class CourseHeaderComponent implements OnInit {
     this.settingsForm.reset();
     this.selectedCoverImage = null;
     this.coverImagePreview = null;
+    this.coverImageRemoved = false;
     this.fieldErrors = [];
     this.settingsError = '';
   }
@@ -167,6 +193,7 @@ export class CourseHeaderComponent implements OnInit {
     this.settingsForm.patchValue({ coverImageUrl: '' });
     this.selectedCoverImage = null;
     this.coverImagePreview = null;
+    this.coverImageRemoved = true; // Mark as explicitly removed
   }
 
   submitSettings(): void {
@@ -185,16 +212,43 @@ export class CourseHeaderComponent implements OnInit {
     // Build FormData for multipart/form-data request
     const formData = new FormData();
     formData.append('CourseName', this.settingsForm.value.courseName as string);
-    formData.append('CourseCode', this.settingsForm.value.courseCode as string);
-    formData.append('Description', this.settingsForm.value.description as string);
+    
+    // Only append optional fields if they have values
+    const courseCode = this.settingsForm.value.courseCode as string;
+    if (courseCode) {
+      formData.append('CourseCode', courseCode);
+    }
+    
+    const description = this.settingsForm.value.description as string;
+    if (description) {
+      formData.append('Description', description);
+    }
+    
     formData.append('Visibility', this.settingsForm.value.visibility?.toString() || '1');
-    formData.append('MaxStudents', this.settingsForm.value.maxStudents?.toString() || '');
+    
+    const maxStudents = this.settingsForm.value.maxStudents;
+    if (maxStudents) {
+      formData.append('MaxStudents', maxStudents.toString());
+    }
+    
     formData.append('AllowWaitlist', this.settingsForm.value.allowWaitlist?.toString() || 'false');
     
-    // Add optional fields
+    // Handle cover image
     const coverImageUrl = this.settingsForm.value.coverImageUrl as string;
-    if (coverImageUrl) {
+    const currentCourse = this.course();
+    
+    if (this.selectedCoverImage) {
+      // New file selected - upload it
+      formData.append('coverImage', this.selectedCoverImage);
+    } else if (coverImageUrl) {
+      // External URL provided
       formData.append('CoverImageUrl', coverImageUrl);
+    } else if (this.coverImageRemoved) {
+      // User explicitly removed the image - send empty string to clear it
+      formData.append('CoverImageUrl', '');
+    } else if (currentCourse?.coverImageUrl && !currentCourse.coverImageUrl.startsWith('http')) {
+      // Keep existing uploaded file - send the current path
+      formData.append('CoverImageUrl', currentCourse.coverImageUrl);
     }
     
     const specifiedDomain = this.settingsForm.value.specifiedDomain as string;
@@ -246,6 +300,19 @@ export class CourseHeaderComponent implements OnInit {
 
   get f() {
     return this.settingsForm.controls;
+  }
+
+  copyCode(code: string): void {
+    navigator.clipboard.writeText(code).then(() => {
+      // Show check icon
+      this.codeCopied = true;
+      // Reset back to copy icon after 2 seconds
+      setTimeout(() => {
+        this.codeCopied = false;
+      }, 2000);
+    }).catch(err => {
+      console.error('Failed to copy code:', err);
+    });
   }
 
   confirmUnenroll(): void {

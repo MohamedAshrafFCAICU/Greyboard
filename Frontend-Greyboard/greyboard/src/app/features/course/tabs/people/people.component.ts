@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { CourseApiService } from '../../api/course-api.service';
 import { CourseStateService } from '../../services/course-state.service';
 import { CourseEnrollmentItemResponse, WaitingListItemResponse, CourseInfo } from '../../models/course.model';
+import { environment } from '../../../../../environments/environment';
 
 @Component({
   selector: 'app-people',
@@ -119,6 +120,18 @@ export class PeopleComponent implements OnInit {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
   }
 
+  getProfileImageUrl(url: string | null): string {
+    if (!url) return '';
+    // If URL already starts with http:// or https://, return as is
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    // Otherwise, prepend the backend URL (remove /api from environment.apiUrl)
+    // Remove leading slash from url if present to avoid double slashes
+    const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
+    return `${environment.apiUrl.replace('/api', '')}/${cleanUrl}`;
+  }
+
   // ── Selection Mode Methods ──────────────────────────────────────────────────
   
   toggleWaitlistSelectionMode(): void {
@@ -190,6 +203,8 @@ export class PeopleComponent implements OnInit {
         this.selectedWaitlist.clear();
         this.closeBulkActionDialog();
         this.waitlistSelectionMode = false;
+        // Refresh course info to update student count
+        this.courseState.loadCourse(this.courseId);
       },
       error: () => {
         this.closeBulkActionDialog();
@@ -216,6 +231,8 @@ export class PeopleComponent implements OnInit {
       next: () => {
         this.loadEnrollments();
         this.loadWaitlist();
+        // Refresh course info to update student count
+        this.courseState.loadCourse(this.courseId);
       },
       error: () => {
         // Handle error silently or show a toast notification
@@ -268,6 +285,8 @@ export class PeopleComponent implements OnInit {
       next: () => {
         this.loadEnrollments();
         this.closeAssignDialog();
+        // Refresh course info to update student count
+        this.courseState.loadCourse(this.courseId);
       },
       error: () => {
         this.closeAssignDialog();
@@ -304,6 +323,8 @@ export class PeopleComponent implements OnInit {
       next: () => {
         this.loadEnrollments();
         this.closeConfirmDialog();
+        // Refresh course info to update student count
+        this.courseState.loadCourse(this.courseId);
       },
       error: () => {
         this.closeConfirmDialog();
