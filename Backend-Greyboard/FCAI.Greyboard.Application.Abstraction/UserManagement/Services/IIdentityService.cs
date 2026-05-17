@@ -36,4 +36,6 @@ public interface IIdentityService
     Task<ForgotPasswordResponse> ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default);
 
     Task<ForgotPasswordResponse> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
+
+    Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default);
 }

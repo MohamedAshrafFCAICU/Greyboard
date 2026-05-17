@@ -1,0 +1,59 @@
+<div class="course-page-wrapper">
+  <div class="course-container">
+    
+    <!-- Top Navigation Bar -->
+    <div class="top-nav-bar mb-3">
+      <button class="btn-back" routerLink="/courses">
+        <i class="fa-solid fa-arrow-left me-2"></i>Back to Courses
+      </button>
+
+      <!-- Action Buttons -->
+      @if (course$ | async; as course) {
+        <div class="action-buttons-section">
+          @if (course.userRole === 'Creator') {
+            <button type="button" class="btn btn-outline-secondary" (click)="courseHeader.openSettingsDialog()">
+              <i class="fa-solid fa-gear me-1"></i>
+              Course Settings
+            </button>
+            <button type="button" class="btn btn-outline-danger" (click)="courseHeader.confirmRemoveCourse()">
+              Remove Course
+            </button>
+          } @else {
+            <button type="button" class="btn btn-outline-danger" (click)="courseHeader.confirmUnenroll()">
+              Unenroll
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Course Header -->
+    <app-course-header #courseHeader></app-course-header>
+
+    <!-- Tab Navigation -->
+    <div class="course-tabs">
+      <a routerLink="announcements" routerLinkActive="active" class="tab-link">Announcements</a>
+      <a routerLink="classwork" routerLinkActive="active" class="tab-link">Classwork</a>
+      <a routerLink="content" routerLinkActive="active" class="tab-link">Content</a>
+      @if (userRole$ | async; as role) {
+        @if (role === 'Creator' || role === 'Instructor') {
+          <a routerLink="people" routerLinkActive="active" class="tab-link">People</a>
+        }
+      }
+      <a routerLink="calendar" routerLinkActive="active" class="tab-link">Calendar</a>
+      <a routerLink="grades" routerLinkActive="active" class="tab-link">Grades</a>
+      <a routerLink="quizzes" routerLinkActive="active" class="tab-link">Quizzes</a>
+      @if (userRole$ | async; as role) {
+        @if (role === 'Creator' || role === 'Instructor') {
+          <a routerLink="attendance" routerLinkActive="active" class="tab-link">Attendance</a>
+        }
+      }
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content-wrapper">
+      <router-outlet></router-outlet>
+    </div>
+
+  </div>
+</div>

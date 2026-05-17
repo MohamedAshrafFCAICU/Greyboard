@@ -1,0 +1,441 @@
+<div class="p-3">
+
+  <!-- Header row -->
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <h5 class="fw-bold mb-0">Course Materials</h5>
+    @if (isCreatorOrInstructor) {
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-dark btn-sm" (click)="openAddModal()">
+          <i class="fa-solid fa-plus me-1"></i>Add Module
+        </button>
+        <button class="btn btn-sm btn-add-content" (click)="openUploadModal(null)">
+          <i class="fa-solid fa-plus me-1"></i>Add Content
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Loading -->
+  @if (loadingModules()) {
+    <div class="content-loading-state">
+      <i class="fa-solid fa-spinner fa-spin"></i>
+      Loading modules...
+    </div>
+  }
+
+  <!-- Error -->
+  @if (!loadingModules() && loadError()) {
+    <div class="alert alert-danger d-flex align-items-center gap-2">
+      <i class="fa-solid fa-circle-exclamation"></i>
+      {{ loadError() }}
+      <button class="btn btn-sm btn-outline-danger ms-auto" (click)="loadModules()">Retry</button>
+    </div>
+  }
+
+  <!-- Empty state -->
+  @if (!loadingModules() && !loadError() && modules().length === 0) {
+    <div class="text-center py-5 text-muted">
+      <i class="fa-solid fa-folder-open fa-2x mb-3 d-block"></i>
+      <p class="mb-0">No modules yet.</p>
+      @if (isCreatorOrInstructor) {
+        <p class="small">Click <strong>Add Module</strong> to get started.</p>
+      }
+    </div>
+  }
+
+  <!-- Module list -->
+  @if (!loadingModules() && !loadError() && modules().length > 0) {
+
+    @if (isCreatorOrInstructor) {
+      <div cdkDropList (cdkDropListDropped)="onDrop($event)" class="module-list">
+        @for (module of modules(); track module.moduleId) {
+          <div cdkDrag class="module-card mb-2" [cdkDragData]="module">
+
+            <div *cdkDragPlaceholder class="module-drag-placeholder mb-2"></div>
+
+            <!-- Module header -->
+            <div class="module-header d-flex align-items-center gap-2 px-3 py-2 border rounded bg-white"
+                 [class.rounded-bottom-0]="isExpanded(module.moduleId)">
+
+              <span cdkDragHandle class="drag-handle text-muted me-1" title="Drag to reorder">
+                <i class="fa-solid fa-grip-vertical"></i>
+              </span>
+
+              <button class="btn btn-link p-0 text-dark text-decoration-none d-flex align-items-center gap-2 flex-grow-1"
+                      (click)="toggleModule(module.moduleId)">
+                <i class="fa-solid"
+                   [class.fa-chevron-down]="isExpanded(module.moduleId)"
+                   [class.fa-chevron-right]="!isExpanded(module.moduleId)"></i>
+                <span class="fw-semibold">{{ module.name }}</span>
+              </button>
+
+              <div class="d-flex align-items-center gap-2 ms-auto">
+                <button class="btn btn-sm btn-link p-2 text-muted module-action-btn"
+                        title="Add Content to this module"
+                        (click)="openUploadModal(module.moduleId)">
+                  <i class="fa-solid fa-plus fa-lg"></i>
+                </button>
+                <button class="btn btn-sm btn-link p-2 text-dark module-action-btn"
+                        title="Edit module"
+                        (click)="openUpdateModal(module)">
+                  <i class="fa-regular fa-pen-to-square fa-lg"></i>
+                </button>
+                <button class="btn btn-sm btn-link p-2 text-danger module-action-btn"
+                        title="Delete module"
+                        (click)="openDeleteModal(module)">
+                  <i class="fa-regular fa-trash-can fa-lg"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Module body -->
+            @if (isExpanded(module.moduleId)) {
+              <div class="module-body border border-top-0 rounded-bottom bg-white">
+                @if (module.description) {
+                  <p class="text-muted small px-3 pt-3 mb-2">{{ module.description }}</p>
+                }
+
+                @if (getMaterials(module.moduleId).length > 0) {
+                  <div cdkDropList
+                       [cdkDropListData]="getMaterials(module.moduleId)"
+                       (cdkDropListDropped)="onMaterialDrop($event, module.moduleId)"
+                       class="material-list ps-5">
+                    @for (mat of getMaterials(module.moduleId); track mat.id) {
+                      <div cdkDrag class="material-row d-flex align-items-center gap-3 px-3 py-2 border-bottom"
+                           [cdkDragData]="mat">
+
+                        <div *cdkDragPlaceholder class="material-drag-placeholder"></div>
+
+                        <span cdkDragHandle class="drag-handle-material text-secondary" title="Drag to reorder">
+                          <i class="fa-solid fa-grip-vertical"></i>
+                        </span>
+
+                        <i class="{{ fileIconClass(mat.fileExtension) }} fa-lg flex-shrink-0"></i>
+
+                        <div class="flex-grow-1 min-w-0">
+                          <div class="fw-semibold text-truncate">{{ mat.fileName }}</div>
+                          <div class="text-muted small">{{ formatFileSize(mat.fileSize) }}</div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                          <button class="btn btn-sm btn-link p-2 text-dark module-action-btn"
+                                  title="Download"
+                                  [disabled]="isDownloading(mat.id)"
+                                  (click)="downloadMaterial(module.moduleId, mat)">
+                            @if (isDownloading(mat.id)) {
+                              <span class="spinner-border spinner-border-sm" role="status"></span>
+                            } @else {
+                              <i class="fa-regular fa-circle-down fa-lg"></i>
+                            }
+                          </button>
+                          <button class="btn btn-sm btn-link p-2 text-danger module-action-btn"
+                                  title="Delete file"
+                                  (click)="openDeleteMaterialModal(module.moduleId, mat)">
+                            <i class="fa-solid fa-file-circle-xmark fa-lg"></i>
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="text-muted small fst-italic px-3 py-3">
+                    <i class="fa-solid fa-file-circle-plus me-1"></i>
+                    No content yet. Click <strong>+</strong> to add materials.
+                  </div>
+                }
+              </div>
+            }
+
+          </div>
+        }
+      </div>
+
+    } @else {
+      <!-- Student view -->
+      <div class="module-list">
+        @for (module of modules(); track module.moduleId) {
+          <div class="module-card mb-2">
+            <div class="module-header d-flex align-items-center gap-2 px-3 py-2 border rounded bg-white"
+                 [class.rounded-bottom-0]="isExpanded(module.moduleId)">
+              <button class="btn btn-link p-0 text-dark text-decoration-none d-flex align-items-center gap-2 flex-grow-1"
+                      (click)="toggleModule(module.moduleId)">
+                <i class="fa-solid"
+                   [class.fa-chevron-down]="isExpanded(module.moduleId)"
+                   [class.fa-chevron-right]="!isExpanded(module.moduleId)"></i>
+                <span class="fw-semibold">{{ module.name }}</span>
+              </button>
+            </div>
+
+            @if (isExpanded(module.moduleId)) {
+              <div class="module-body border border-top-0 rounded-bottom bg-white">
+                @if (module.description) {
+                  <p class="text-muted small px-3 pt-3 mb-2">{{ module.description }}</p>
+                }
+
+                @if (getMaterials(module.moduleId).length > 0) {
+                  <div class="material-list ps-5">
+                    @for (mat of getMaterials(module.moduleId); track mat.id) {
+                      <div class="material-row d-flex align-items-center gap-3 px-3 py-2 border-bottom">
+                        <i class="{{ fileIconClass(mat.fileExtension) }} fa-lg flex-shrink-0"></i>
+                        <div class="flex-grow-1 min-w-0">
+                          <div class="fw-semibold text-truncate">{{ mat.fileName }}</div>
+                          <div class="text-muted small">{{ formatFileSize(mat.fileSize) }}</div>
+                        </div>
+                        <button class="btn btn-sm btn-link p-2 text-dark module-action-btn"
+                                title="Download"
+                                [disabled]="isDownloading(mat.id)"
+                                (click)="downloadMaterial(module.moduleId, mat)">
+                          @if (isDownloading(mat.id)) {
+                            <span class="spinner-border spinner-border-sm" role="status"></span>
+                          } @else {
+                            <i class="fa-regular fa-circle-down fa-lg"></i>
+                          }
+                        </button>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="text-muted small fst-italic px-3 py-3">
+                    <i class="fa-solid fa-folder-open me-1"></i>
+                    No content available yet.
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+
+</div>
+
+<!-- ── Add Module Modal ──────────────────────────────────────────────────── -->
+@if (showAddModal()) {
+  <div class="modal-backdrop-custom" (click)="closeAddModal()">
+    <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+      <div class="modal-header border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+        <h5 class="modal-title mb-0 fw-bold">Add Module</h5>
+        <button class="btn-close" (click)="closeAddModal()"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        @if (addError()) {
+          <div class="alert alert-danger py-2">{{ addError() }}</div>
+        }
+        <form [formGroup]="addForm" (ngSubmit)="submitAddModule()" novalidate>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Module Name</label>
+            <input type="text" class="form-control" formControlName="name"
+                   placeholder="e.g., Week 5: Database Normalization"
+                   [class.is-invalid]="af['name'].invalid && af['name'].touched"
+                   (blur)="af['name'].markAsTouched()">
+            @if (af['name'].touched && af['name'].errors?.['required']) {
+              <div class="invalid-feedback">Module name is required.</div>
+            }
+            @if (af['name'].touched && af['name'].errors?.['minlength']) {
+              <div class="invalid-feedback">Module name must be at least 5 characters.</div>
+            }
+            @if (af['name'].touched && af['name'].errors?.['maxlength']) {
+              <div class="invalid-feedback">Module name cannot exceed 100 characters.</div>
+            }
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Description <span class="text-muted fw-normal">(optional)</span></label>
+            <textarea class="form-control" rows="3" formControlName="description"
+                      placeholder="Enter module description..."
+                      [class.is-invalid]="af['description'].invalid && af['description'].touched"
+                      (blur)="af['description'].markAsTouched()"></textarea>
+            @if (af['description'].touched && af['description'].errors?.['maxlength']) {
+              <div class="invalid-feedback">Description cannot exceed 100 characters.</div>
+            }
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer px-4 py-3 border-top d-flex gap-2">
+        <button class="btn btn-dark px-4" (click)="submitAddModule()" [disabled]="addSubmitting()">
+          @if (addSubmitting()) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+          Create Module
+        </button>
+        <button class="btn btn-outline-secondary px-4" (click)="closeAddModal()" [disabled]="addSubmitting()">Cancel</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Update Module Modal ───────────────────────────────────────────────── -->
+@if (showUpdateModal()) {
+  <div class="modal-backdrop-custom" (click)="closeUpdateModal()">
+    <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+      <div class="modal-header border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+        <h5 class="modal-title mb-0 fw-bold">Update Module</h5>
+        <button class="btn-close" (click)="closeUpdateModal()"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        @if (updateError()) {
+          <div class="alert alert-danger py-2">{{ updateError() }}</div>
+        }
+        <form [formGroup]="updateForm" (ngSubmit)="submitUpdateModule()" novalidate>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Module Name</label>
+            <input type="text" class="form-control" formControlName="name"
+                   [class.is-invalid]="uf['name'].invalid && uf['name'].touched"
+                   (blur)="uf['name'].markAsTouched()">
+            @if (uf['name'].touched && uf['name'].errors?.['required']) {
+              <div class="invalid-feedback">Module name is required.</div>
+            }
+            @if (uf['name'].touched && uf['name'].errors?.['minlength']) {
+              <div class="invalid-feedback">Module name must be at least 5 characters.</div>
+            }
+            @if (uf['name'].touched && uf['name'].errors?.['maxlength']) {
+              <div class="invalid-feedback">Module name cannot exceed 100 characters.</div>
+            }
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Description <span class="text-muted fw-normal">(optional)</span></label>
+            <textarea class="form-control" rows="3" formControlName="description"
+                      placeholder="Enter module description..."
+                      [class.is-invalid]="uf['description'].invalid && uf['description'].touched"
+                      (blur)="uf['description'].markAsTouched()"></textarea>
+            @if (uf['description'].touched && uf['description'].errors?.['maxlength']) {
+              <div class="invalid-feedback">Description cannot exceed 100 characters.</div>
+            }
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer px-4 py-3 border-top d-flex gap-2">
+        <button class="btn btn-dark px-4" (click)="submitUpdateModule()" [disabled]="updateSubmitting()">
+          @if (updateSubmitting()) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+          Update Module
+        </button>
+        <button class="btn btn-outline-secondary px-4" (click)="closeUpdateModal()" [disabled]="updateSubmitting()">Cancel</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Delete Module Modal ───────────────────────────────────────────────── -->
+@if (showDeleteModal()) {
+  <div class="modal-backdrop-custom" (click)="closeDeleteModal()">
+    <div class="modal-dialog-custom modal-dialog-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+        <h5 class="modal-title mb-0 fw-bold">Delete Module</h5>
+        <button class="btn-close" (click)="closeDeleteModal()"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        @if (deleteError()) {
+          <div class="alert alert-danger py-2">{{ deleteError() }}</div>
+        }
+        <p class="mb-0">
+          Are you sure you want to delete <strong>{{ deletingModule()?.name }}</strong>?
+          This action cannot be undone.
+        </p>
+      </div>
+      <div class="modal-footer px-4 py-3 border-top d-flex gap-2">
+        <button class="btn btn-danger px-4" (click)="confirmDelete()" [disabled]="deleteSubmitting()">
+          @if (deleteSubmitting()) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+          Delete
+        </button>
+        <button class="btn btn-outline-secondary px-4" (click)="closeDeleteModal()" [disabled]="deleteSubmitting()">Cancel</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Upload Content Modal ──────────────────────────────────────────────── -->
+@if (showUploadModal()) {
+  <div class="modal-backdrop-custom" (click)="closeUploadModal()">
+    <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+      <div class="modal-header border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+        <h5 class="modal-title mb-0 fw-bold">Add Content</h5>
+        <button class="btn-close" (click)="closeUploadModal()"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        @if (uploadError()) {
+          <div class="alert alert-danger py-2">{{ uploadError() }}</div>
+        }
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Select Module</label>
+          <select class="form-select" [class.is-invalid]="uploadModuleError()"
+                  [(ngModel)]="uploadModuleIdValue"
+                  (ngModelChange)="uploadModuleError.set('')">
+            <option value="">Choose a module...</option>
+            @for (m of modules(); track m.moduleId) {
+              <option [value]="m.moduleId">{{ m.name }}</option>
+            }
+          </select>
+          @if (uploadModuleError()) {
+            <div class="invalid-feedback d-block">{{ uploadModuleError() }}</div>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Material</label>
+          <label class="content-file-input-label">
+            <span class="btn-choose-file">Choose a file to upload</span>
+            <span class="content-file-name">{{ uploadSelectedFile() ? uploadSelectedFile()!.name : 'No file chosen' }}</span>
+            <input type="file" class="d-none" [attr.accept]="acceptAttr" (change)="onFileSelected($event)">
+          </label>
+          <div class="text-muted small mt-1">Supports PDFs, videos, presentations, and other materials</div>
+          @if (uploadFileError()) {
+            <div class="text-danger small mt-1">
+              <i class="fa-solid fa-circle-exclamation me-1"></i>{{ uploadFileError() }}
+            </div>
+          }
+        </div>
+      </div>
+      <div class="modal-footer px-4 py-3 border-top d-flex gap-2">
+        <button class="btn btn-dark px-4" (click)="submitUpload()"
+                [disabled]="uploadSubmitting() || !!uploadFileError()">
+          @if (uploadSubmitting()) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+          Add Content
+        </button>
+        <button class="btn btn-outline-secondary px-4" (click)="closeUploadModal()" [disabled]="uploadSubmitting()">Cancel</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Delete Material Modal ─────────────────────────────────────────────── -->
+@if (showDeleteMaterialModal()) {
+  <div class="modal-backdrop-custom" (click)="closeDeleteMaterialModal()">
+    <div class="modal-dialog-custom modal-dialog-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+        <h5 class="modal-title mb-0 fw-bold">Delete File</h5>
+        <button class="btn-close" (click)="closeDeleteMaterialModal()"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        @if (deleteMaterialError()) {
+          <div class="alert alert-danger py-2">{{ deleteMaterialError() }}</div>
+        }
+        <p class="mb-0">
+          Are you sure you want to delete
+          <strong>{{ deletingMaterial()?.material?.fileName }}</strong>?
+          This action cannot be undone.
+        </p>
+      </div>
+      <div class="modal-footer px-4 py-3 border-top d-flex gap-2">
+        <button class="btn btn-danger px-4" (click)="confirmDeleteMaterial()" [disabled]="deleteMaterialSubmitting()">
+          @if (deleteMaterialSubmitting()) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+          Delete
+        </button>
+        <button class="btn btn-outline-secondary px-4" (click)="closeDeleteMaterialModal()" [disabled]="deleteMaterialSubmitting()">Cancel</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Toast ─────────────────────────────────────────────────────────────── -->
+@if (toastVisible()) {
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+    <div class="toast show align-items-center text-bg-dark border-0" role="alert">
+      <div class="d-flex">
+        <div class="toast-body">
+          <i class="fa-solid fa-circle-check me-2"></i>{{ toastMessage() }}
+        </div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto"
+                (click)="toastVisible.set(false)"></button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,8 +1,11 @@
+using Greyboard.Application.Abstractions.CourseManagement.Services;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Application.Abstractions.UserManagement.Services;
+using Greyboard.Application.CourseManagement.Services;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
 using Greyboard.Infrastructure.Persistence.Identity;
+using Greyboard.Infrastructure.Persistence.Repositories;
 using Greyboard.Infrastructure.Persistence.UnitOfWork;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -76,6 +79,13 @@ public static class PersistenceServiceExtensions
 
         // Register Identity Service
         services.AddScoped<IIdentityService, IdentityService>();
+
+        services.AddScoped<ICourseEnrollmentRepository, CourseEnrollmentRepository>();
+        services.AddScoped<ICourseRepository, CourseRepository>();
+        services.AddScoped<ICourseService, CourseService>();
+        services.AddScoped<IEnrollmentService, EnrollmentService>();
+        services.AddScoped<IMaterialModuleService, MaterialModuleService>();
+        services.AddScoped<ICourseMaterialService, CourseMaterialService>();
 
         return services;
     }

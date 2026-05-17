@@ -1,0 +1,34 @@
+<div class="course-card">
+  <div class="course-card-cover">
+    @if (course.coverImageUrl) {
+      <img [src]="getCoverImageUrl(course.coverImageUrl)" alt="Cover" class="cover-img" />
+    } @else {
+      <div class="cover-placeholder">
+        <i class="fa-solid fa-book-open"></i>
+      </div>
+    }
+  </div>
+  <div class="course-card-body">
+    <div class="course-card-top-row">
+      <h3 class="course-name">{{ course.courseName }}</h3>
+      @if (course.userRole) {
+        <span class="role-badge" [class]="'role-' + course.userRole.toLowerCase()">
+          {{ course.userRole }}
+        </span>
+      }
+    </div>
+    @if (course.courseCode) {
+      <p class="course-code">{{ course.courseCode }}</p>
+    }
+    @if (course.description) {
+      <p class="course-desc">{{ course.description }}</p>
+    }
+    <div class="course-meta">
+      <span><i class="fa-solid fa-user-group"></i> {{ course.numberOfStudentsEnrolled }} students</span>
+    </div>
+    <p class="course-instructor">Instructor: {{ course.creatorName }}</p>
+    <button class="btn-view-course" (click)="viewCourse.emit(course.courseId)">
+      View Course
+    </button>
+  </div>
+</div>

@@ -1,0 +1,80 @@
+<div class="dashboard-page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <h1 class="page-title">Archived Courses</h1>
+    <p class="page-subtitle">View your previously completed courses</p>
+  </div>
+
+  <!-- Search -->
+  <div class="search-bar">
+    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+    <input
+      type="text"
+      class="search-input"
+      placeholder="Search archived courses..."
+      (input)="onSearch($event)"
+    />
+  </div>
+
+  <!-- Loading -->
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner-border text-secondary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+  } @else if (hasError()) {
+    <!-- Error state -->
+    <div class="empty-state">
+      <i class="fa-solid fa-circle-exclamation empty-icon text-danger"></i>
+      <p class="empty-title">Something went wrong</p>
+      <p class="empty-subtitle">Failed to load archived courses. Please try again.</p>
+      <button class="btn-retry" (click)="loadCourses()">Retry</button>
+    </div>
+  } @else if (archivedCourses().length === 0) {
+    <!-- Empty state -->
+    <div class="empty-state">
+      <i class="fa-solid fa-box-archive empty-icon"></i>
+      <p class="empty-title">No archived courses</p>
+      <p class="empty-subtitle">You don't have any archived courses yet.</p>
+    </div>
+  } @else {
+    <!-- Course Grid -->
+    <div class="course-grid">
+      @for (course of archivedCourses(); track course.courseId) {
+        <div class="course-card">
+          <div class="course-card-cover">
+            @if (course.coverImageUrl) {
+              <img [src]="course.coverImageUrl" alt="Cover" class="cover-img" />
+            } @else {
+              <div class="cover-placeholder">
+                <i class="fa-solid fa-book-open"></i>
+              </div>
+            }
+            <span class="archived-badge">
+              <i class="fa-solid fa-box-archive"></i> Archived
+            </span>
+          </div>
+          <div class="course-card-body">
+            <h3 class="course-name">{{ course.courseName }}</h3>
+            @if (course.courseCode) {
+              <p class="course-code">{{ course.courseCode }}</p>
+            }
+            @if (course.description) {
+              <p class="course-desc">{{ course.description }}</p>
+            }
+            <div class="course-meta">
+              <span><i class="fa-solid fa-users"></i> {{ course.numberOfStudentsEnrolled }} students</span>
+            </div>
+            <p class="course-instructor">Instructor: {{ course.creatorName }}</p>
+            <button class="btn-view-archive" (click)="navigateToCourse(course.courseId)">
+              View Archive
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+</div>
