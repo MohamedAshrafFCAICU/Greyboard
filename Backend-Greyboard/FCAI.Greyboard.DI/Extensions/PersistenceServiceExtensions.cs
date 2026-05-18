@@ -82,10 +82,12 @@ public static class PersistenceServiceExtensions
 
         services.AddScoped<ICourseEnrollmentRepository, CourseEnrollmentRepository>();
         services.AddScoped<ICourseRepository, CourseRepository>();
+        services.AddScoped<IQuizRepository, QuizRepository>();
         services.AddScoped<ICourseService, CourseService>();
         services.AddScoped<IEnrollmentService, EnrollmentService>();
         services.AddScoped<IMaterialModuleService, MaterialModuleService>();
         services.AddScoped<ICourseMaterialService, CourseMaterialService>();
+        services.AddScoped<IQuizService, QuizService>();
 
         return services;
     }
