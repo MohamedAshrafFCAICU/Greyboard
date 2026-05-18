@@ -42,7 +42,6 @@
       }
       <a routerLink="calendar" routerLinkActive="active" class="tab-link">Calendar</a>
       <a routerLink="grades" routerLinkActive="active" class="tab-link">Grades</a>
-      <a routerLink="quizzes" routerLinkActive="active" class="tab-link">Quizzes</a>
       @if (userRole$ | async; as role) {
         @if (role === 'Creator' || role === 'Instructor') {
           <a routerLink="attendance" routerLinkActive="active" class="tab-link">Attendance</a>
