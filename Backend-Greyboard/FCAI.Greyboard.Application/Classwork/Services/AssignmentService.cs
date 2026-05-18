@@ -1,0 +1,386 @@
+using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using Greyboard.Application.Abstractions.Classwork.DTOs;
+using Greyboard.Application.Abstractions.Classwork.Services;
+using Greyboard.Application.CourseManagement.Helpers;
+using Greyboard.Application.SharedKernel.Exceptions;
+using Greyboard.Domain.Entities.Classwork;
+using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.SharedKernel.Interfaces;
+using Microsoft.Extensions.Logging;
+
+namespace Greyboard.Application.Classwork.Services;
+
+public class AssignmentService : IAssignmentService
+{
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICourseEnrollmentRepository _enrollmentRepository;
+    private readonly IFileStorageService _fileStorageService;
+    private readonly ILogger<AssignmentService> _logger;
+
+    public AssignmentService(
+        IUnitOfWork unitOfWork,
+        ICourseEnrollmentRepository enrollmentRepository,
+        IFileStorageService fileStorageService,
+        ILogger<AssignmentService> logger)
+    {
+        _unitOfWork = unitOfWork;
+        _enrollmentRepository = enrollmentRepository;
+        _fileStorageService = fileStorageService;
+        _logger = logger;
+    }
+
+    public async Task<AssignmentDetailResponse> CreateAssignmentAsync(
+        Guid courseId, Guid userId, CreateAssignmentRequest request,
+        List<(Stream Stream, string FileName, string? ContentType)> attachments,
+        CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        var assignment = Assignment.Create(
+            courseId,
+            userId,
+            request.Title,
+            request.MaxPoints,
+            request.DueDate,
+            request.Instructions,
+            request.AllowLateSubmission,
+            request.AllowLateSubmission ? request.LatePenaltyPercentagePerDay : null,
+            request.AllowLateSubmission ? request.LatePenaltyDurationDays : null,
+            request.IsAutoGraded,
+            request.CheckPlagiarism,
+            request.CheckPlagiarism ? request.PlagiarismRiskThreshold : null);
+
+        await _unitOfWork.Repository<Assignment, Guid>().AddAsync(assignment, cancellationToken);
+
+        await UploadAndCreateAttachmentsAsync(assignment.Id, courseId, attachments, cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return await GetAssignmentDetailAsync(assignment.Id, courseId, cancellationToken);
+    }
+
+    public async Task<AssignmentDetailResponse> UpdateAssignmentAsync(
+        Guid courseId, Guid assignmentId, Guid userId, UpdateAssignmentRequest request,
+        List<(Stream Stream, string FileName, string? ContentType)>? newAttachments,
+        CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        var assignment = await GetAssignmentForUpdateOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        assignment.UpdateDetails(
+            request.Title,
+            request.MaxPoints,
+            request.DueDate,
+            request.Instructions,
+            request.AllowLateSubmission,
+            request.AllowLateSubmission ? request.LatePenaltyPercentagePerDay : null,
+            request.AllowLateSubmission ? request.LatePenaltyDurationDays : null,
+            request.IsAutoGraded,
+            request.CheckPlagiarism,
+            request.CheckPlagiarism ? request.PlagiarismRiskThreshold : null);
+
+        if (request.RemoveAttachmentIds is { Count: > 0 })
+        {
+            await RemoveAttachmentsAsync(assignmentId, request.RemoveAttachmentIds, userId, cancellationToken);
+        }
+
+        if (newAttachments is { Count: > 0 })
+        {
+            await UploadAndCreateAttachmentsAsync(assignmentId, courseId, newAttachments, cancellationToken);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return await GetAssignmentDetailAsync(assignmentId, courseId, cancellationToken);
+    }
+
+    public async Task DeleteAssignmentAsync(Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        var assignment = await GetAssignmentForUpdateOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        assignment.MarkAsDeleted(userId.ToString());
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<List<AssignmentListItemResponse>> GetAllAssignmentsAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+
+        var assignments = await _unitOfWork.Repository<Assignment, Guid>()
+            .GetAsync(
+                a => a.CourseId == courseId,
+                cancellationToken,
+                a => a.Attachments,
+                a => a.Submissions);
+
+        return assignments
+            .Where(a => !a.IsDeleted)
+            .OrderByDescending(a => a.CreatedOn)
+            .Select(AssignmentListItemResponse.FromEntity)
+            .ToList();
+    }
+
+    public async Task<AssignmentDetailResponse> GetAssignmentByIdAsync(Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+
+        return await GetAssignmentDetailAsync(assignmentId, courseId, cancellationToken);
+    }
+
+    public async Task<FileDownloadResult> DownloadAttachmentAsync(Guid courseId, Guid assignmentId, Guid attachmentId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+
+        await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        var attachment = await _unitOfWork.Repository<AssignmentAttachment, Guid>().GetByIdAsync(attachmentId, cancellationToken);
+
+        if (attachment is null || attachment.AssignmentId != assignmentId || attachment.IsDeleted)
+            throw NotFoundException.ForEntity<AssignmentAttachment>(attachmentId);
+
+        var downloadResult = await _fileStorageService.DownloadFileAsync(attachment.File.FilePath, cancellationToken);
+
+        if (downloadResult is null)
+        {
+            _logger.LogError("File not found on storage for attachment {AttachmentId}, path: {FilePath}", attachmentId, attachment.File.FilePath);
+            throw new NotFoundException("The requested file could not be found on the server.");
+        }
+
+        downloadResult.FileName = attachment.File.FileName;
+
+        return downloadResult;
+    }
+
+    public async Task<SubmissionResponse> SubmitAssignmentAsync(
+        Guid courseId, Guid assignmentId, Guid userId,
+        List<(Stream Stream, string FileName, string? ContentType)> files,
+        CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+        EnsureStudentRole(course, userId, enrollment);
+
+        var assignment = await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        var existingSubmission = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetFirstOrDefaultAsync(s => s.AssignmentId == assignmentId && s.StudentUserId == userId && !s.IsDeleted, cancellationToken);
+
+        if (existingSubmission is not null)
+            throw new BusinessRuleException("DuplicateSubmission", "You have already submitted this assignment. Delete your existing submission first to re-submit.");
+
+        ValidateSubmissionTiming(assignment);
+
+        var submission = AssignmentSubmission.Create(assignmentId, userId);
+        submission.Submit(assignment.DueDate, assignment.AllowLateSubmission, assignment.LatePenaltyDurationDays);
+
+        await _unitOfWork.Repository<AssignmentSubmission, Guid>().AddAsync(submission, cancellationToken);
+
+        await UploadAndCreateSubmissionAttachmentsAsync(submission.Id, courseId, assignmentId, files, cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return await GetSubmissionDetailAsync(submission.Id, cancellationToken);
+    }
+
+    public async Task DeleteSubmissionAsync(Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+        EnsureStudentRole(course, userId, enrollment);
+
+        await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        var submission = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetFirstOrDefaultAsync(
+                s => s.AssignmentId == assignmentId && s.StudentUserId == userId && !s.IsDeleted,
+                cancellationToken);
+
+        if (submission is null)
+            throw new NotFoundException("You do not have a submission for this assignment.");
+
+        if (submission.Grade.HasValue)
+            throw new BusinessRuleException("SubmissionGraded", "Cannot delete a submission that has already been graded.");
+
+        var submissionForUpdate = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetByIdForUpdateAsync(submission.Id, cancellationToken);
+
+        submissionForUpdate!.MarkAsDeleted(userId.ToString());
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    #region Private Helpers
+
+    private async Task<Assignment> GetAssignmentOrThrowAsync(Guid assignmentId, Guid courseId, CancellationToken cancellationToken)
+    {
+        var assignment = await _unitOfWork.Repository<Assignment, Guid>().GetByIdAsync(assignmentId, cancellationToken);
+
+        if (assignment is null || assignment.CourseId != courseId)
+            throw NotFoundException.ForEntity<Assignment>(assignmentId);
+
+        if (assignment.IsDeleted)
+            throw new BusinessRuleException("AssignmentDeleted", "This assignment has been deleted.");
+
+        return assignment;
+    }
+
+    private async Task<Assignment> GetAssignmentForUpdateOrThrowAsync(Guid assignmentId, Guid courseId, CancellationToken cancellationToken)
+    {
+        var assignment = await _unitOfWork.Repository<Assignment, Guid>().GetByIdForUpdateAsync(assignmentId, cancellationToken);
+
+        if (assignment is null || assignment.CourseId != courseId)
+            throw NotFoundException.ForEntity<Assignment>(assignmentId);
+
+        if (assignment.IsDeleted)
+            throw new BusinessRuleException("AssignmentDeleted", "This assignment has been deleted.");
+
+        return assignment;
+    }
+
+    private async Task<AssignmentDetailResponse> GetAssignmentDetailAsync(Guid assignmentId, Guid courseId, CancellationToken cancellationToken)
+    {
+        var assignment = await _unitOfWork.Repository<Assignment, Guid>()
+            .GetByIdAsync(assignmentId, false, cancellationToken, a => a.Attachments, a => a.Submissions);
+
+        if (assignment is null || assignment.CourseId != courseId)
+            throw NotFoundException.ForEntity<Assignment>(assignmentId);
+
+        return AssignmentDetailResponse.FromEntity(assignment);
+    }
+
+    private async Task<SubmissionResponse> GetSubmissionDetailAsync(Guid submissionId, CancellationToken cancellationToken)
+    {
+        var submission = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetByIdAsync(submissionId, false, cancellationToken, s => s.Attachments);
+
+        if (submission is null)
+            throw NotFoundException.ForEntity<AssignmentSubmission>(submissionId);
+
+        return SubmissionResponse.FromEntity(submission);
+    }
+
+    private async Task UploadAndCreateAttachmentsAsync(
+        Guid assignmentId, Guid courseId,
+        List<(Stream Stream, string FileName, string? ContentType)> files,
+        CancellationToken cancellationToken)
+    {
+        foreach (var file in files)
+        {
+            var storageResult = await _fileStorageService.SaveFileAsync(
+                file.Stream,
+                file.FileName,
+                $"courses/{courseId}/assignments/{assignmentId}/attachments",
+                new FileStorageOptions { ContentType = file.ContentType, GenerateUniqueName = true },
+                cancellationToken);
+
+            if (!storageResult.Success)
+            {
+                _logger.LogError("Failed to upload attachment {FileName} for assignment {AssignmentId}: {Error}",
+                    file.FileName, assignmentId, storageResult.ErrorMessage);
+                throw new BusinessRuleException("FileUploadFailed", $"Failed to upload file '{file.FileName}'. Please try again.");
+            }
+
+            var attachment = AssignmentAttachment.Create(
+                assignmentId,
+                file.FileName,
+                Path.GetExtension(file.FileName),
+                storageResult.Size,
+                storageResult.FilePath ?? storageResult.Url ?? string.Empty);
+
+            await _unitOfWork.Repository<AssignmentAttachment, Guid>().AddAsync(attachment, cancellationToken);
+        }
+    }
+
+    private async Task UploadAndCreateSubmissionAttachmentsAsync(
+        Guid submissionId, Guid courseId, Guid assignmentId,
+        List<(Stream Stream, string FileName, string? ContentType)> files,
+        CancellationToken cancellationToken)
+    {
+        foreach (var file in files)
+        {
+            var storageResult = await _fileStorageService.SaveFileAsync(
+                file.Stream,
+                file.FileName,
+                $"courses/{courseId}/assignments/{assignmentId}/submissions/{submissionId}",
+                new FileStorageOptions { ContentType = file.ContentType, GenerateUniqueName = true },
+                cancellationToken);
+
+            if (!storageResult.Success)
+            {
+                _logger.LogError("Failed to upload submission file {FileName} for submission {SubmissionId}: {Error}",
+                    file.FileName, submissionId, storageResult.ErrorMessage);
+                throw new BusinessRuleException("FileUploadFailed", $"Failed to upload file '{file.FileName}'. Please try again.");
+            }
+
+            var attachment = AssignmentSubmissionAttachment.Create(
+                submissionId,
+                file.FileName,
+                Path.GetExtension(file.FileName),
+                storageResult.Size,
+                storageResult.FilePath ?? storageResult.Url ?? string.Empty);
+
+            await _unitOfWork.Repository<AssignmentSubmissionAttachment, Guid>().AddAsync(attachment, cancellationToken);
+        }
+    }
+
+    private async Task RemoveAttachmentsAsync(Guid assignmentId, List<Guid> attachmentIds, Guid userId, CancellationToken cancellationToken)
+    {
+        foreach (var attachmentId in attachmentIds)
+        {
+            var attachment = await _unitOfWork.Repository<AssignmentAttachment, Guid>()
+                .GetByIdForUpdateAsync(attachmentId, cancellationToken);
+
+            if (attachment is null || attachment.AssignmentId != assignmentId)
+                throw NotFoundException.ForEntity<AssignmentAttachment>(attachmentId);
+
+            if (attachment.IsDeleted)
+                continue;
+
+            attachment.MarkAsDeleted(userId.ToString());
+        }
+    }
+
+    private static void EnsureStudentRole(Domain.Entities.CourseManagement.Course course, Guid userId, Domain.Entities.CourseManagement.CourseEnrollment? enrollment)
+    {
+        if (course.CreatorId == userId)
+            throw new ForbiddenException("Course creators cannot submit assignments.");
+
+        if (enrollment is null || enrollment.EnrollmentStatus != EnrollmentStatus.Accepted)
+            throw new ForbiddenException("You must be enrolled in this course to submit assignments.");
+
+        if (enrollment.Role != CourseRole.Student)
+            throw new ForbiddenException("Only students can submit assignments.");
+    }
+
+    private static void ValidateSubmissionTiming(Assignment assignment)
+    {
+        if (!assignment.IsPastDue)
+            return;
+
+        if (!assignment.AllowLateSubmission)
+            throw new BusinessRuleException("SubmissionClosed", "The due date for this assignment has passed and late submissions are not allowed.");
+
+        if (!assignment.IsWithinLatePenaltyWindow)
+            throw new BusinessRuleException("LatePeriodExpired", "The late submission period for this assignment has expired.");
+    }
+
+    #endregion
+}

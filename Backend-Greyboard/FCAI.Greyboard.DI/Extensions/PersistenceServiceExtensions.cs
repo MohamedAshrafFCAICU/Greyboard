@@ -1,6 +1,8 @@
+using Greyboard.Application.Abstractions.Classwork.Services;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Application.Abstractions.UserManagement.Services;
+using Greyboard.Application.Classwork.Services;
 using Greyboard.Application.CourseManagement.Services;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
@@ -87,6 +89,7 @@ public static class PersistenceServiceExtensions
         services.AddScoped<IEnrollmentService, EnrollmentService>();
         services.AddScoped<IMaterialModuleService, MaterialModuleService>();
         services.AddScoped<ICourseMaterialService, CourseMaterialService>();
+        services.AddScoped<IAssignmentService, AssignmentService>();
         services.AddScoped<IQuizService, QuizService>();
 
         return services;
