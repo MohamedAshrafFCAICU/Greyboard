@@ -1,10 +1,7 @@
 {
   "ExpandedNodes": [
     "",
-    "\\Backend-Greyboard",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\CourseManagement",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\CourseManagement\\Services"
+    "\\Backend-Greyboard"
   ],
   "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.sln",
   "PreviewInSolutionExplorer": false

@@ -1,11 +1,17 @@
 // DI/Extensions/InfrastructureServiceExtensions.cs
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using FCAI.Greyboard.Application.Abstraction.UserManagement.Services;
+using Greyboard.Infrastructure.ExternalAuth;
+using Greyboard.Infrastructure.SharedIntegration.Abstractions;
+using Greyboard.Infrastructure.SharedIntegration.Consumers;
+using Greyboard.Infrastructure.SharedIntegration.Messages;
+using Greyboard.Infrastructure.SharedIntegration.Producers;
+using Greyboard.Infrastructure.SharedIntegration.RabbitMQ;
+using Greyboard.Infrastructure.SharedIntegration.Settings;
 using Greyboard.Infrastructure.SharedKernel.Attachments;
 using Greyboard.Infrastructure.SharedKernel.Email;
 using Greyboard.Infrastructure.SharedKernel.FileStorage;
 using Greyboard.Infrastructure.SharedKernel.Logging;
-using Greyboard.Infrastructure.ExternalAuth;
-using FCAI.Greyboard.Application.Abstraction.UserManagement.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -24,6 +30,9 @@ public static class InfrastructureServiceExtensions
         services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
         services.Configure<FileStorageSettings>(configuration.GetSection("FileStorageSettings"));
 
+        var messageBrokerSettings = configuration.GetSection("MessageBrokerSettings").Get<MessageBrokerSettings>() ?? new MessageBrokerSettings();
+        services.AddSingleton(messageBrokerSettings);
+
         // Register services
         services.AddScoped<ILoggingService, LoggingService>();
         services.AddScoped<IEmailService, EmailService>();
@@ -32,6 +41,12 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IFileUploadResolver, FileUploadResolver>();
         services.AddScoped<IExternalAuthValidator, MicrosoftAuthValidator>();
         services.AddScoped<IExternalAuthValidator, GoogleAuthValidator>();
+
+        services.AddSingleton<IMessageBroker, RabbitMQMessageBroker>();
+        services.AddSingleton<IProducer<PlagiarismCheckMessage>, PlagiarismCheckProducer>();
+        services.AddSingleton<IProducer<CheatingDetectionMessage>, CheatingDetectionProducer>();
+        services.AddSingleton<IConsumer, PlagiarismResultConsumer>();
+        services.AddSingleton<IConsumer, CheatingDetectionResultConsumer>();
 
         // Add HttpContextAccessor
         services.AddHttpContextAccessor();

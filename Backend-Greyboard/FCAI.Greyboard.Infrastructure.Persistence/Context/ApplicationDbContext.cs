@@ -1,6 +1,7 @@
 // Infrastructure.Persistence/Context/ApplicationDbContext.cs
 using System.Reflection;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
+using Greyboard.Domain.Entities.Classwork;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.UserManagement;
@@ -50,6 +51,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<CourseEnrollment> CourseEnrollments => Set<CourseEnrollment>();
     public DbSet<MaterialModule> MaterialModules => Set<MaterialModule>();
     public DbSet<CourseMaterial> CourseMaterials => Set<CourseMaterial>();
+
+    public DbSet<Assignment> Assignments => Set<Assignment>();
+    public DbSet<AssignmentAttachment> AssignmentAttachments => Set<AssignmentAttachment>();
+    public DbSet<AssignmentSubmission> AssignmentSubmissions => Set<AssignmentSubmission>();
+    public DbSet<AssignmentSubmissionAttachment> AssignmentSubmissionAttachments => Set<AssignmentSubmissionAttachment>();
+    public DbSet<PlagiarismReport> PlagiarismReports => Set<PlagiarismReport>();
+    public DbSet<Quiz> Quizzes => Set<Quiz>();
+    public DbSet<QuizQuestion> QuizQuestions => Set<QuizQuestion>();
+    public DbSet<QuestionOption> QuestionOptions => Set<QuestionOption>();
+    public DbSet<QuizSubmission> QuizSubmissions => Set<QuizSubmission>();
+    public DbSet<QuestionAnswer> QuestionAnswers => Set<QuestionAnswer>();
+    public DbSet<CheatingDetectionReport> CheatingDetectionReports => Set<CheatingDetectionReport>();
 
     #endregion
 
