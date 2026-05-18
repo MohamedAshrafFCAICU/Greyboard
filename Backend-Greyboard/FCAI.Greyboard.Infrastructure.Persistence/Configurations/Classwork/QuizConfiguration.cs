@@ -44,6 +44,11 @@ public class QuizConfiguration : BaseGuidEntityConfiguration<Quiz>
             .HasMaxLength(50)
             .IsRequired();
 
+        builder.Property(q => q.Status)
+            .HasConversion<string>()
+            .HasMaxLength(50)
+            .IsRequired();
+
         #endregion
 
         #region Relationships

@@ -36,7 +36,8 @@ public class Quiz : Entity<Guid>, IAggregateRoot
             RandomizeQuestions = randomizeQuestions,
             ShowCorrectAnswers = showCorrectAnswers,
             EnableAutoGradingForWrittenQuestions = enableAutoGradingForWrittenQuestions,
-            EnableCheatDetection = enableCheatDetection
+            EnableCheatDetection = enableCheatDetection,
+            Status = QuizStatus.Pending
         };
     }
 
@@ -65,6 +66,12 @@ public class Quiz : Entity<Guid>, IAggregateRoot
     public bool ShowCorrectAnswers { get; private set; }
     public bool EnableAutoGradingForWrittenQuestions { get; private set; }
     public bool EnableCheatDetection { get; private set; }
+
+    #endregion
+
+    #region Status
+
+    public QuizStatus Status { get; private set; } = QuizStatus.Pending;
 
     #endregion
 
@@ -122,6 +129,21 @@ public class Quiz : Entity<Guid>, IAggregateRoot
         ShowCorrectAnswers = showCorrectAnswers;
         EnableAutoGradingForWrittenQuestions = enableAutoGradingForWrittenQuestions;
         EnableCheatDetection = enableCheatDetection;
+    }
+
+    public void SetNumberOfQuestions(int count)
+    {
+        NumberOfQuestions = count;
+    }
+
+    public void Launch()
+    {
+        Status = QuizStatus.Launched;
+    }
+
+    public void ClearQuestions()
+    {
+        Questions.Clear();
     }
 
     #endregion
