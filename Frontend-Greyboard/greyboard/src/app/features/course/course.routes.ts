@@ -39,10 +39,6 @@ export const courseRoutes: Routes = [
         loadComponent: () => import('./tabs/grades/grades.component').then(m => m.GradesComponent)
       },
       {
-        path: 'quizzes',
-        loadComponent: () => import('./tabs/quizzes/quizzes.component').then(m => m.QuizzesComponent)
-      },
-      {
         path: 'attendance',
         loadComponent: () => import('./tabs/attendance/attendance.component').then(m => m.AttendanceComponent)
       }
