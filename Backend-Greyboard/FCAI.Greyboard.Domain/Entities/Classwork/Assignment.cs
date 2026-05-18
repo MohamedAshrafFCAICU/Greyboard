@@ -16,9 +16,10 @@ public class Assignment : Entity<Guid>, IAggregateRoot
         string? instructions = null,
         bool allowLateSubmission = false,
         decimal? latePenaltyPercentagePerDay = null,
-        TimeSpan? latePenaltyDuration = null,
+        int? latePenaltyDurationDays = null,
         bool isAutoGraded = false,
-        bool checkPlagiarism = false)
+        bool checkPlagiarism = false,
+        decimal? plagiarismRiskThreshold = null)
     {
         return new Assignment
         {
@@ -31,9 +32,10 @@ public class Assignment : Entity<Guid>, IAggregateRoot
             Instructions = instructions,
             AllowLateSubmission = allowLateSubmission,
             LatePenaltyPercentagePerDay = latePenaltyPercentagePerDay,
-            LatePenaltyDuration = latePenaltyDuration,
+            LatePenaltyDurationDays = latePenaltyDurationDays,
             IsAutoGraded = isAutoGraded,
             CheckPlagiarism = checkPlagiarism,
+            PlagiarismRiskThreshold = plagiarismRiskThreshold,
             Status = AssignmentStatus.Pending
         };
     }
@@ -58,7 +60,7 @@ public class Assignment : Entity<Guid>, IAggregateRoot
 
     public bool AllowLateSubmission { get; private set; }
     public decimal? LatePenaltyPercentagePerDay { get; private set; }
-    public TimeSpan? LatePenaltyDuration { get; private set; }
+    public int? LatePenaltyDurationDays { get; private set; }
 
     #endregion
 
@@ -66,6 +68,7 @@ public class Assignment : Entity<Guid>, IAggregateRoot
 
     public bool IsAutoGraded { get; private set; }
     public bool CheckPlagiarism { get; private set; }
+    public decimal? PlagiarismRiskThreshold { get; private set; }
 
     #endregion
 
@@ -88,9 +91,9 @@ public class Assignment : Entity<Guid>, IAggregateRoot
 
     public bool IsWithinLatePenaltyWindow =>
         AllowLateSubmission &&
-        LatePenaltyDuration.HasValue &&
+        LatePenaltyDurationDays.HasValue &&
         DateTime.UtcNow > DueDate &&
-        DateTime.UtcNow <= DueDate.Add(LatePenaltyDuration.Value);
+        DateTime.UtcNow <= DueDate.AddDays(LatePenaltyDurationDays.Value);
 
     public void Launch()
     {
@@ -104,9 +107,10 @@ public class Assignment : Entity<Guid>, IAggregateRoot
         string? instructions,
         bool allowLateSubmission,
         decimal? latePenaltyPercentagePerDay,
-        TimeSpan? latePenaltyDuration,
+        int? latePenaltyDurationDays,
         bool isAutoGraded,
-        bool checkPlagiarism)
+        bool checkPlagiarism,
+        decimal? plagiarismRiskThreshold)
     {
         Title = title;
         MaxPoints = maxPoints;
@@ -114,9 +118,10 @@ public class Assignment : Entity<Guid>, IAggregateRoot
         Instructions = instructions;
         AllowLateSubmission = allowLateSubmission;
         LatePenaltyPercentagePerDay = latePenaltyPercentagePerDay;
-        LatePenaltyDuration = latePenaltyDuration;
+        LatePenaltyDurationDays = latePenaltyDurationDays;
         IsAutoGraded = isAutoGraded;
         CheckPlagiarism = checkPlagiarism;
+        PlagiarismRiskThreshold = plagiarismRiskThreshold;
     }
 
     #endregion

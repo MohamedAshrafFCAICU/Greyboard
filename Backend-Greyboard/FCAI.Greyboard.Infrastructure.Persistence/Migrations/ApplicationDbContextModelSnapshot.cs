@@ -75,14 +75,18 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LastModifiedOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<TimeSpan?>("LatePenaltyDuration")
-                        .HasColumnType("time");
+                    b.Property<int?>("LatePenaltyDurationDays")
+                        .HasColumnType("int");
 
                     b.Property<decimal?>("LatePenaltyPercentagePerDay")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("MaxPoints")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("PlagiarismRiskThreshold")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -215,8 +219,8 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("LastModifiedOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<TimeSpan?>("LateDuration")
-                        .HasColumnType("time");
+                    b.Property<int?>("LateDurationMinutes")
+                        .HasColumnType("int");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()

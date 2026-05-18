@@ -32,7 +32,7 @@ public class AssignmentSubmission : Entity<Guid>
 
     public SubmissionStatus Status { get; private set; } = SubmissionStatus.Pending;
     public bool IsLate { get; private set; }
-    public TimeSpan? LateDuration { get; private set; }
+    public int? LateDurationMinutes { get; private set; }
 
     #endregion
 
@@ -53,14 +53,14 @@ public class AssignmentSubmission : Entity<Guid>
 
     #region Domain Behavior
 
-    public void Submit(DateTime dueDate, bool allowLate, TimeSpan? latePenaltyDuration)
+    public void Submit(DateTime dueDate, bool allowLate, int? latePenaltyDurationDays)
     {
         Status = SubmissionStatus.Submitted;
 
         if (DateTime.UtcNow > dueDate)
         {
             IsLate = true;
-            LateDuration = DateTime.UtcNow - dueDate;
+            LateDurationMinutes = (int)(DateTime.UtcNow - dueDate).TotalMinutes;
         }
     }
 

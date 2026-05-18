@@ -32,6 +32,9 @@ public class AssignmentConfiguration : BaseGuidEntityConfiguration<Assignment>
         builder.Property(a => a.LatePenaltyPercentagePerDay)
             .HasPrecision(5, 2);
 
+        builder.Property(a => a.PlagiarismRiskThreshold)
+            .HasPrecision(5, 2);
+
         #endregion
 
         #region Enum Conversions
