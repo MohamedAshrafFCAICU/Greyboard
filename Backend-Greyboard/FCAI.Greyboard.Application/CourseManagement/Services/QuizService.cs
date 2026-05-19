@@ -18,6 +18,8 @@ public class QuizService : IQuizService
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IQuizRepository _quizRepository;
     private readonly IFileStorageService _fileStorageService;
+    private readonly ICheatingDetectionPublisher _cheatingPublisher;
+    private readonly Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService _identityService;
     private readonly ILogger<QuizService> _logger;
 
     public QuizService(
@@ -25,12 +27,16 @@ public class QuizService : IQuizService
         ICourseEnrollmentRepository enrollmentRepository,
         IQuizRepository quizRepository,
         IFileStorageService fileStorageService,
+        ICheatingDetectionPublisher cheatingPublisher,
+        Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService identityService,
         ILogger<QuizService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _quizRepository = quizRepository;
         _fileStorageService = fileStorageService;
+        _cheatingPublisher = cheatingPublisher;
+        _identityService = identityService;
         _logger = logger;
     }
 
@@ -217,11 +223,209 @@ public class QuizService : IQuizService
         if (isStudent)
         {
             EnsureStudentCanAccessQuiz(enrollment!, quiz!);
-            return BuildQuizDetailResponse(quiz!);
+            return BuildQuizDetailResponse(quiz!, isStudent, userId);
         }
 
         CourseHelper.EnsureCreatorOrInstructorAccess(course, userId, enrollment);
-        return BuildQuizDetailResponse(quiz!);
+        return BuildQuizDetailResponse(quiz!, isStudent, userId);
+    }
+
+    public async Task SubmitQuizAsync(Guid courseId, Guid userId, Guid quizId, SubmitQuizRequest request, FileUploadRequest? video, CancellationToken cancellationToken = default)
+    {
+        await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, ct);
+            var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, ct);
+            
+            if (enrollment is null || enrollment.EnrollmentStatus != EnrollmentStatus.Accepted || enrollment.IsDeleted)
+                throw new ForbiddenException("You must be an accepted member of this course to submit this quiz.");
+            
+            var quiz = await _quizRepository.GetQuizWithQuestionsAndOptionsAsync(quizId, ct);
+            ValidateQuizExists(quiz, quizId);
+            ValidateQuizBelongsToCourse(quiz!, courseId);
+
+            if (quiz!.Status != QuizStatus.Launched && DateTime.UtcNow > quiz.DeadlineWithGrace)
+                throw new BusinessRuleException("QuizEnded", "You cannot submit this quiz because it has ended.");
+            if (quiz.Status == QuizStatus.Pending)
+                throw new BusinessRuleException("QuizNotLaunched", "You cannot submit this quiz yet.");
+
+            var hasSubmitted = await _quizRepository.HasStudentSubmittedAsync(quizId, userId, ct);
+            if (hasSubmitted)
+                throw new BusinessRuleException("AlreadySubmitted", "You have already submitted this quiz.");
+
+            var submission = QuizSubmission.Create(quizId, userId);
+            
+            if (video is not null)
+            {
+                var fileExtension = Path.GetExtension(video.FileName);
+                var newFileName = $"{Guid.NewGuid()}{fileExtension}";
+                var subFolder = $"courses/{courseId}/quizzes/{quiz.Id}/submissions/{submission.Id}";
+                var fileOptions = new FileStorageOptions { SubFolder = subFolder, ContentType = video.ContentType };
+                
+                var result = await _fileStorageService.SaveFileAsync(video.Content, newFileName, SystemConstants.FileStorage.SubmissionsContainer, fileOptions, ct);
+                if (result.Success)
+                    submission.AttachVideo(result.Url ?? result.FilePath!, result.Size, TimeSpan.Zero);
+            }
+
+            decimal totalScore = 0;
+            bool needsManualGrading = false;
+            var answersToAdd = new List<QuestionAnswer>();
+
+            foreach (var answerDto in request.Answers)
+            {
+                var question = quiz.Questions.FirstOrDefault(q => q.Id == answerDto.QuizQuestionId);
+                if (question is null) continue;
+
+                decimal? answerScore = null;
+                bool? isCorrect = null;
+
+                if (question.QuestionType == QuestionType.MCQ)
+                {
+                    isCorrect = answerDto.ChosenOptionIndex == question.CorrectOptionIndex;
+                    answerScore = isCorrect.Value ? question.Points : 0;
+                    totalScore += answerScore.Value;
+                }
+                else
+                {
+                    needsManualGrading = true;
+                }
+
+                var answer = QuestionAnswer.Create(submission.Id, question.Id, answerDto.ChosenOptionIndex, answerDto.TextAnswer);
+                if (answerScore.HasValue && isCorrect.HasValue)
+                {
+                    answer.GradeAnswer(answerScore.Value, isCorrect.Value);
+                }
+                answersToAdd.Add(answer);
+            }
+
+            if (!needsManualGrading)
+            {
+                submission.MarkAsGraded(totalScore);
+            }
+            else
+            {
+                submission.SetTotalScore(totalScore);
+                submission.MarkGradingPending();
+            }
+
+            submission.Submit();
+
+            await _unitOfWork.Repository<QuizSubmission, Guid>().AddAsync(submission, ct);
+            await _unitOfWork.Repository<QuestionAnswer, Guid>().AddRangeAsync(answersToAdd, ct);
+
+            if (quiz.EnableCheatDetection && submission.VideoPath is not null)
+            {
+                var userProfile = await _identityService.GetUserProfileAsync(userId, ct);
+                await _cheatingPublisher.PublishAsync(new CheatingDetectionPublishDto
+                {
+                    QuizSubmissionId = submission.Id,
+                    QuizId = quizId,
+                    StudentUserId = userId,
+                    UserFullName = userProfile.FirstName + " " + userProfile.LastName,
+                    StudentIdInCourse = enrollment.StudentIdInCourse,
+                    VideoPath = submission.VideoPath,
+                    VideoSize = submission.VideoSize ?? 0,
+                    VideoDuration = submission.VideoDuration ?? TimeSpan.Zero,
+                    SubmittedAt = submission.SubmissionDateTime
+                }, ct);
+            }
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }, cancellationToken);
+    }
+
+    public async Task<QuizSubmissionListResponse> GetSubmissionsAsync(Guid courseId, Guid userId, Guid quizId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureCreatorOrInstructorAccess(course, userId, enrollment);
+
+        var submissions = await _quizRepository.GetSubmissionsByQuizIdAsync(quizId, cancellationToken);
+
+        return new QuizSubmissionListResponse
+        {
+            Submissions = submissions.Select(s => new QuizSubmissionItemResponse
+            {
+                SubmissionId = s.SubmissionId,
+                StudentFullName = s.StudentFullName,
+                StudentIdInCourse = s.StudentIdInCourse,
+                SubmissionDateTime = s.SubmissionDateTime,
+                GradingStatus = s.GradingStatus
+            }).ToList(),
+            TotalCount = submissions.Count
+        };
+    }
+
+    public async Task<QuizSubmissionDetailResponse> GetSubmissionByIdAsync(Guid courseId, Guid userId, Guid quizId, Guid submissionId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureCreatorOrInstructorAccess(course, userId, enrollment);
+
+        var quiz = await _unitOfWork.Repository<Quiz, Guid>().GetByIdAsync(quizId, cancellationToken);
+        ValidateQuizExists(quiz, quizId);
+
+        var submission = await _quizRepository.GetSubmissionDetailAsync(submissionId, cancellationToken);
+        if (submission is null)
+            throw NotFoundException.ForEntity<QuizSubmission>(submissionId);
+
+        return new QuizSubmissionDetailResponse
+        {
+            SubmissionId = submission.SubmissionId,
+            StudentFullName = submission.StudentFullName,
+            StudentIdInCourse = submission.StudentIdInCourse,
+            SubmissionDateTime = submission.SubmissionDateTime,
+            TotalScore = submission.TotalScore,
+            QuizTotalPoints = quiz!.TotalPoints,
+            GradingStatus = submission.GradingStatus,
+            Questions = submission.Questions.Select(q => new SubmissionQuestionDetailResponse
+            {
+                QuestionId = q.QuestionId,
+                OrderIndex = q.OrderIndex,
+                QuestionType = q.QuestionType,
+                Points = q.Points,
+                QuestionText = q.QuestionText,
+                AttachmentPath = q.AttachmentPath,
+                CorrectOptionIndex = q.CorrectOptionIndex,
+                CorrectAnswer = q.CorrectAnswer,
+                Options = q.Options.Select(o => new SubmissionOptionDetailResponse
+                {
+                    OptionId = o.OptionId,
+                    OrderIndex = o.OrderIndex,
+                    OptionText = o.OptionText,
+                    IsCorrect = o.IsCorrect
+                }).ToList(),
+                StudentAnswer = q.StudentAnswer is not null ? new SubmissionAnswerDetailResponse
+                {
+                    ChosenOptionIndex = q.StudentAnswer.ChosenOptionIndex,
+                    TextAnswer = q.StudentAnswer.TextAnswer,
+                    IsCorrect = q.StudentAnswer.IsCorrect
+                } : null,
+                Score = q.StudentAnswer?.Score
+            }).ToList()
+        };
+    }
+
+    public async Task<CheatingDetectionReportResponse> GetReportBySubmissionIdAsync(Guid courseId, Guid userId, Guid quizId, Guid submissionId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureCreatorOrInstructorAccess(course, userId, enrollment);
+
+        var report = await _quizRepository.GetCheatingReportBySubmissionIdAsync(submissionId, cancellationToken);
+        if (report is null)
+            throw NotFoundException.ForEntity<CheatingDetectionReport>(submissionId);
+
+        return new CheatingDetectionReportResponse
+        {
+            SubmissionId = report.SubmissionId,
+            StudentFullName = report.StudentFullName,
+            StudentIdInCourse = report.StudentIdInCourse,
+            RiskScore = report.RiskScore,
+            SuspiciousBehavior = report.SuspiciousBehavior,
+            DetectedObjects = report.DetectedObjects,
+            ReportJson = report.ReportJson
+        };
     }
 
     #region Private Helpers
@@ -292,10 +496,10 @@ public class QuizService : IQuizService
         if (enrollment.EnrollmentStatus != EnrollmentStatus.Accepted || enrollment.IsDeleted)
             throw new ForbiddenException("You must be an accepted member of this course to view quiz details.");
 
-        if (quiz.Status != QuizStatus.Launched)
+        if (quiz.Status != QuizStatus.Launched && quiz.Status != QuizStatus.Ended)
             throw new ForbiddenException("This quiz is not available yet.");
 
-        if (DateTime.UtcNow < quiz.StartDateTime || DateTime.UtcNow > quiz.EndDateTime)
+        if (quiz.Status == QuizStatus.Launched && (DateTime.UtcNow < quiz.StartDateTime || DateTime.UtcNow > quiz.DeadlineWithGrace))
             throw new BusinessRuleException("QuizNotActive", "You can only access quiz details during the quiz active window.");
     }
 
@@ -314,7 +518,7 @@ public class QuizService : IQuizService
             EnableAutoGradingForWrittenQuestions = q.EnableAutoGradingForWrittenQuestions,
             EnableCheatDetection = q.EnableCheatDetection,
             Status = q.Status.ToString(),
-            DisplayStatus = q.Status == QuizStatus.Launched ? "Enabled" : "Disabled",
+            DisplayStatus = q.HasEnded ? "Disabled" : (q.IsActive ? "Enabled" : "Disabled"),
             SubmissionStatus = submissionMap.TryGetValue(q.Id, out var hasSub) && hasSub ? "Submitted" : "Pending",
             CreatedOn = q.CreatedOn
         }).ToList();
@@ -339,8 +543,23 @@ public class QuizService : IQuizService
         }).ToList();
     }
 
-    private static QuizDetailResponse BuildQuizDetailResponse(Quiz quiz)
+    private static QuizDetailResponse BuildQuizDetailResponse(Quiz quiz, bool isStudent, Guid userId)
     {
+        var questions = quiz.Questions.ToList();
+
+        if (isStudent && quiz.RandomizeQuestions)
+        {
+            var seed = quiz.Id.GetHashCode() ^ userId.GetHashCode();
+            var random = new Random(seed);
+            questions = questions.OrderBy(q => random.Next()).ToList();
+        }
+        else
+        {
+            questions = questions.OrderBy(q => q.OrderIndex).ToList();
+        }
+
+        bool hideCorrectAnswers = isStudent && (!quiz.ShowCorrectAnswers || !quiz.HasEnded);
+
         return new QuizDetailResponse
         {
             Id = quiz.Id,
@@ -357,23 +576,23 @@ public class QuizService : IQuizService
             EnableCheatDetection = quiz.EnableCheatDetection,
             Status = quiz.Status.ToString(),
             CreatedOn = quiz.CreatedOn,
-            Questions = quiz.Questions.OrderBy(q => q.OrderIndex).Select(q => new QuizQuestionResponse
+            Questions = questions.Select(q => new QuizQuestionResponse
             {
                 Id = q.Id,
-                OrderIndex = q.OrderIndex,
+                OrderIndex = q.OrderIndex, // We keep the original OrderIndex to map answers, even if shuffled visually
                 QuestionType = q.QuestionType.ToString(),
                 Points = q.Points,
                 QuestionText = q.QuestionText,
                 AttachmentPath = q.AttachmentPath,
-                CorrectOptionIndex = q.CorrectOptionIndex,
-                CorrectAnswer = q.CorrectAnswer,
+                CorrectOptionIndex = hideCorrectAnswers ? null : q.CorrectOptionIndex,
+                CorrectAnswer = hideCorrectAnswers ? null : q.CorrectAnswer,
                 Options = q.QuestionType == QuestionType.MCQ
                     ? q.Options.OrderBy(o => o.OrderIndex).Select(o => new QuizQuestionOptionResponse
                     {
                         Id = o.Id,
                         OrderIndex = o.OrderIndex,
                         OptionText = o.OptionText,
-                        IsCorrect = o.IsCorrect
+                        IsCorrect = hideCorrectAnswers ? false : o.IsCorrect
                     }).ToList()
                     : []
             }).ToList()

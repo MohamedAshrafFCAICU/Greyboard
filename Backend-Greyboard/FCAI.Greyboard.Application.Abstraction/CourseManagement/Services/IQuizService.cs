@@ -11,4 +11,8 @@ public interface IQuizService
     Task RemoveQuizAsync(Guid courseId, Guid userId, Guid quizId, CancellationToken cancellationToken = default);
     Task<List<QuizListItemResponse>> GetQuizzesAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
     Task<QuizDetailResponse> GetQuizByIdAsync(Guid courseId, Guid userId, Guid quizId, CancellationToken cancellationToken = default);
+    Task SubmitQuizAsync(Guid courseId, Guid userId, Guid quizId, SubmitQuizRequest request, FileUploadRequest? video, CancellationToken cancellationToken = default);
+    Task<QuizSubmissionListResponse> GetSubmissionsAsync(Guid courseId, Guid userId, Guid quizId, CancellationToken cancellationToken = default);
+    Task<QuizSubmissionDetailResponse> GetSubmissionByIdAsync(Guid courseId, Guid userId, Guid quizId, Guid submissionId, CancellationToken cancellationToken = default);
+    Task<CheatingDetectionReportResponse> GetReportBySubmissionIdAsync(Guid courseId, Guid userId, Guid quizId, Guid submissionId, CancellationToken cancellationToken = default);
 }

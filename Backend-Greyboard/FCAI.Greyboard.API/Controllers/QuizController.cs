@@ -88,6 +88,68 @@ public class QuizController : ControllerBase
         return Ok(ApiResponse<QuizDetailResponse>.SuccessResponse(result));
     }
 
+    [HttpPost("{quizId:guid}/submit")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SubmitQuiz(Guid courseId, Guid quizId, [FromForm] SubmitQuizRequest request, IFormFile? video, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        
+        FileUploadRequest? videoRequest = null;
+        if (video != null)
+        {
+            videoRequest = new FileUploadRequest
+            {
+                Content = video.OpenReadStream(),
+                FileName = video.FileName,
+                ContentType = video.ContentType,
+                Length = video.Length
+            };
+        }
+
+        await _quizService.SubmitQuizAsync(courseId, userId, quizId, request, videoRequest, cancellationToken);
+        return Ok(ApiResponse<object>.SuccessResponse(new { }, "Quiz submitted successfully."));
+    }
+
+    [HttpGet("{quizId:guid}/submissions")]
+    [ProducesResponseType(typeof(ApiResponse<QuizSubmissionListResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetSubmissions(Guid courseId, Guid quizId, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _quizService.GetSubmissionsAsync(courseId, userId, quizId, cancellationToken);
+        return Ok(ApiResponse<QuizSubmissionListResponse>.SuccessResponse(result));
+    }
+
+    [HttpGet("{quizId:guid}/submissions/{submissionId:guid}")]
+    [ProducesResponseType(typeof(ApiResponse<QuizSubmissionDetailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetSubmissionById(Guid courseId, Guid quizId, Guid submissionId, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _quizService.GetSubmissionByIdAsync(courseId, userId, quizId, submissionId, cancellationToken);
+        return Ok(ApiResponse<QuizSubmissionDetailResponse>.SuccessResponse(result));
+    }
+
+    [HttpGet("{quizId:guid}/submissions/{submissionId:guid}/report")]
+    [ProducesResponseType(typeof(ApiResponse<CheatingDetectionReportResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetReportBySubmissionId(Guid courseId, Guid quizId, Guid submissionId, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _quizService.GetReportBySubmissionIdAsync(courseId, userId, quizId, submissionId, cancellationToken);
+        return Ok(ApiResponse<CheatingDetectionReportResponse>.SuccessResponse(result));
+    }
+
     private Guid GetAuthenticatedUserId()
     {
         var userIdClaim = User.FindFirst(SystemConstants.ClaimTypes.UserId)?.Value

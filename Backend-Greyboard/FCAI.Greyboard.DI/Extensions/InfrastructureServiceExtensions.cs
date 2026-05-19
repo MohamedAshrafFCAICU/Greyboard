@@ -1,6 +1,7 @@
 // DI/Extensions/InfrastructureServiceExtensions.cs
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using FCAI.Greyboard.Application.Abstraction.UserManagement.Services;
+using Greyboard.Application.Abstractions.CourseManagement.Services;
 using Greyboard.Infrastructure.ExternalAuth;
 using Greyboard.Infrastructure.SharedIntegration.Abstractions;
 using Greyboard.Infrastructure.SharedIntegration.Consumers;
@@ -41,12 +42,16 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IFileUploadResolver, FileUploadResolver>();
         services.AddScoped<IExternalAuthValidator, MicrosoftAuthValidator>();
         services.AddScoped<IExternalAuthValidator, GoogleAuthValidator>();
+        services.AddScoped<ICheatingDetectionPublisher, Greyboard.Infrastructure.SharedIntegration.Services.CheatingDetectionPublisher>();
 
         services.AddSingleton<IMessageBroker, RabbitMQMessageBroker>();
         services.AddSingleton<IProducer<PlagiarismCheckMessage>, PlagiarismCheckProducer>();
         services.AddSingleton<IProducer<CheatingDetectionMessage>, CheatingDetectionProducer>();
         services.AddSingleton<IConsumer, PlagiarismResultConsumer>();
         services.AddSingleton<IConsumer, CheatingDetectionResultConsumer>();
+
+        // Background services
+        services.AddHostedService<Greyboard.Infrastructure.SharedIntegration.BackgroundServices.QuizLifecycleService>();
 
         // Add HttpContextAccessor
         services.AddHttpContextAccessor();

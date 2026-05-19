@@ -5,6 +5,8 @@ namespace Greyboard.Domain.Entities.Classwork;
 
 public class Quiz : Entity<Guid>, IAggregateRoot
 {
+    private const int GraceMinutes = 2;
+
     protected Quiz() { }
 
     public static Quiz Create(
@@ -91,8 +93,9 @@ public class Quiz : Entity<Guid>, IAggregateRoot
     #region Domain Behavior
 
     public DateTime EndDateTime => StartDateTime.AddMinutes(DurationMinutes);
-    public bool IsActive => DateTime.UtcNow >= StartDateTime && DateTime.UtcNow <= EndDateTime;
-    public bool HasEnded => DateTime.UtcNow > EndDateTime;
+    public DateTime DeadlineWithGrace => StartDateTime.AddMinutes(DurationMinutes + GraceMinutes);
+    public bool IsActive => Status == QuizStatus.Launched && DateTime.UtcNow >= StartDateTime && DateTime.UtcNow <= DeadlineWithGrace;
+    public bool HasEnded => DateTime.UtcNow > DeadlineWithGrace || Status == QuizStatus.Ended;
 
     public void IncrementQuestionCount() => NumberOfQuestions++;
 
@@ -139,6 +142,11 @@ public class Quiz : Entity<Guid>, IAggregateRoot
     public void Launch()
     {
         Status = QuizStatus.Launched;
+    }
+
+    public void End()
+    {
+        Status = QuizStatus.Ended;
     }
 
     public void ClearQuestions()
