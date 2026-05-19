@@ -1,1 +1,387 @@
-<p>quizzes works!</p>
+<!-- Loading -->
+@if (loading$ | async) {
+  <div class="state-msg">
+    <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading quizzes...
+  </div>
+}
+
+<!-- Error -->
+@if (error$ | async; as err) {
+  <div class="state-msg state-error">
+    <i class="fa-solid fa-circle-exclamation me-2"></i>{{ err }}
+  </div>
+}
+
+<!-- Quiz list -->
+@if (quizzes$ | async; as response) {
+  @if (!(loading$ | async)) {
+    @if (response.data && response.data.length > 0) {
+      <div class="quiz-list">
+        @for (quiz of response.data; track quiz.id) {
+          <div class="quiz-card" [class.expanded]="isExpanded(quiz.id)">
+
+            <!-- Card header — always visible -->
+            <div class="quiz-card-header" (click)="toggleQuiz(quiz.id)">
+              <i class="fa-solid chevron-icon"
+                 [class.fa-chevron-right]="!isExpanded(quiz.id)"
+                 [class.fa-chevron-down]="isExpanded(quiz.id)"></i>
+
+              <div class="quiz-main">
+                <div class="quiz-title-row">
+                  <span class="quiz-title">{{ quiz.title }}</span>
+                </div>
+
+                @if (quiz.description) {
+                  <div class="quiz-description">{{ quiz.description }}</div>
+                }
+
+                <div class="quiz-meta-row">
+                  <span class="meta-item">
+                    <i class="fa-regular fa-clock"></i>
+                    {{ formatDate(quiz.startDateTime) }}
+                  </span>
+                  <span class="meta-item">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    {{ quiz.totalPoints }} pts
+                  </span>
+                </div>
+              </div>
+
+              <!-- Action icons (instructor/creator only) -->
+              @if (isCreatorOrInstructor) {
+                <div class="quiz-actions" (click)="$event.stopPropagation()">
+                  <button class="icon-btn icon-edit" title="Edit quiz" (click)="openEditModal(quiz)">
+                    <i class="fa-regular fa-pen-to-square"></i>
+                  </button>
+                  <button class="icon-btn icon-delete" title="Delete quiz" (click)="openDeleteModal(quiz)">
+                    <i class="fa-regular fa-trash-can"></i>
+                  </button>
+                </div>
+              }
+            </div>
+
+            <!-- Expanded body -->
+            @if (isExpanded(quiz.id)) {
+              <div class="quiz-card-body">
+                <div class="quiz-meta-row">
+                  <span class="meta-item">
+                    <i class="fa-regular fa-clipboard"></i>
+                    {{ quiz.numberOfQuestions }} question{{ quiz.numberOfQuestions !== 1 ? 's' : '' }}
+                  </span>
+                  <span class="meta-item">
+                    <i class="fa-regular fa-hourglass-half"></i>
+                    {{ quiz.durationMinutes }} min
+                  </span>
+                </div>
+
+                <div class="badge-row">
+                  <span class="badge-chip" [ngClass]="quizTypeBadgeClass(quiz.quizType)">
+                    {{ quizTypeBadgeLabel(quiz.quizType) }}
+                  </span>
+                  @if (isCreatorOrInstructor && quiz.enableCheatDetection) {
+                    <span class="badge-chip badge-cheat">Cheat Detection</span>
+                  }
+                  @if (isCreatorOrInstructor && quiz.enableAutoGradingForWrittenQuestions) {
+                    <span class="badge-chip badge-autograding">Auto Grading</span>
+                  }
+                  @if (isCreatorOrInstructor) {
+                    <button class="btn-primary-dark" (click)="$event.stopPropagation()">Show Submissions</button>
+                  } @else {
+                    <button class="btn-primary-dark" (click)="$event.stopPropagation()">Start Quiz</button>
+                  }
+                </div>
+              </div>
+            }
+
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="state-msg">No quizzes yet.</div>
+    }
+  }
+}
+
+<!-- ── Create / Edit Modal ──────────────────────────────────────────────── -->
+@if (showFormModal()) {
+  <div class="modal-backdrop" (click)="closeFormModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h5 class="modal-title">{{ isEditMode() ? 'Edit Quiz' : 'Create Quiz' }}</h5>
+        <button class="btn-close" (click)="closeFormModal()"></button>
+      </div>
+
+      <div class="modal-body" [formGroup]="quizForm">
+
+        @if (formError()) {
+          <div class="alert alert-danger py-2 mb-3">{{ formError() }}</div>
+        }
+
+        <!-- Title -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Quiz Title <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" formControlName="title"
+                 placeholder="Enter quiz title"
+                 [class.is-invalid]="f['title'].invalid && f['title'].touched">
+          @if (f['title'].touched && f['title'].errors?.['required']) {
+            <div class="invalid-feedback">Title is required.</div>
+          }
+          @if (f['title'].touched && f['title'].errors?.['minlength']) {
+            <div class="invalid-feedback">Minimum 3 characters.</div>
+          }
+          @if (f['title'].touched && f['title'].errors?.['maxlength']) {
+            <div class="invalid-feedback">Maximum 100 characters.</div>
+          }
+        </div>
+
+        <!-- Description -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Description <span class="text-muted fw-normal">(optional)</span></label>
+          <textarea class="form-control" rows="2" formControlName="description"
+                    placeholder="Enter description..."
+                    [class.is-invalid]="f['description'].invalid && f['description'].touched"></textarea>
+          @if (f['description'].touched && f['description'].errors?.['maxlength']) {
+            <div class="invalid-feedback">Maximum 500 characters.</div>
+          }
+        </div>
+
+        <!-- Start Date & Time + Duration side by side -->
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label fw-semibold">Start Date & Time <span class="text-danger">*</span></label>
+            <input type="datetime-local" class="form-control" formControlName="startDateTime"
+                   [class.is-invalid]="f['startDateTime'].invalid && f['startDateTime'].touched">
+            @if (f['startDateTime'].touched && f['startDateTime'].errors?.['required']) {
+              <div class="invalid-feedback">Start date and time is required.</div>
+            }
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold">Duration (minutes) <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" formControlName="durationMinutes"
+                   placeholder="e.g. 60" min="1"
+                   [class.is-invalid]="f['durationMinutes'].invalid && f['durationMinutes'].touched">
+            @if (f['durationMinutes'].touched && f['durationMinutes'].errors?.['required']) {
+              <div class="invalid-feedback">Duration is required.</div>
+            }
+            @if (f['durationMinutes'].touched && f['durationMinutes'].errors?.['min']) {
+              <div class="invalid-feedback">Minimum 1 minute.</div>
+            }
+          </div>
+        </div>
+
+        <!-- Total Points -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Total Points <span class="text-danger">*</span></label>
+          <input type="number" class="form-control" formControlName="totalPoints"
+                 placeholder="e.g. 100" min="1"
+                 [class.is-invalid]="f['totalPoints'].invalid && f['totalPoints'].touched">
+          @if (f['totalPoints'].touched && f['totalPoints'].errors?.['required']) {
+            <div class="invalid-feedback">Total points is required.</div>
+          }
+          @if (f['totalPoints'].touched && f['totalPoints'].errors?.['min']) {
+            <div class="invalid-feedback">Minimum 1 point.</div>
+          }
+          @if (pointsMismatchError()) {
+            <div class="text-danger small mt-1">{{ pointsMismatchError() }}</div>
+          }
+        </div>
+
+        <!-- Quiz Settings (Randomize + Show Answers) -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Quiz Settings</label>
+          <div class="form-check mb-1">
+            <input class="form-check-input" type="checkbox" id="randomize" formControlName="randomizeQuestions">
+            <label class="form-check-label" for="randomize">Randomize questions</label>
+          </div>
+          <div class="form-check mb-1">
+            <input class="form-check-input" type="checkbox" id="showAnswers" formControlName="showCorrectAnswers">
+            <label class="form-check-label" for="showAnswers">Show correct answers</label>
+          </div>
+        </div>
+
+        <!-- Quiz Type -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Quiz Type</label>
+          <div class="quiz-type-group">
+            <button type="button" class="quiz-type-btn"
+                    [class.active]="selectedQuizType === QuizType.MCQ"
+                    (click)="setQuizType(QuizType.MCQ)">MCQ Only</button>
+            <button type="button" class="quiz-type-btn"
+                    [class.active]="selectedQuizType === QuizType.Written"
+                    (click)="setQuizType(QuizType.Written)">Written Only</button>
+            <button type="button" class="quiz-type-btn"
+                    [class.active]="selectedQuizType === QuizType.Mixed"
+                    (click)="setQuizType(QuizType.Mixed)">Both</button>
+          </div>
+        </div>
+
+        <!-- Questions -->
+        <div class="mb-3">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <label class="form-label fw-semibold mb-0">Questions</label>
+            <button type="button" class="btn-add-question" (click)="addQuestion()">
+              <i class="fa-solid fa-plus me-1"></i>Add Question
+            </button>
+          </div>
+
+          @for (q of formQuestions(); track $index; let qIdx = $index) {
+            <div class="question-card mb-3">
+              <div class="question-card-header">
+                <span class="q-label">Q{{ qIdx + 1 }}</span>
+
+                @if (selectedQuizType === QuizType.Mixed) {
+                  <select class="form-select form-select-sm q-type-select"
+                          (change)="setQuestionType(qIdx, +($any($event.target).value))">
+                    <option [value]="QuestionType.MCQ" [selected]="q.questionType === QuestionType.MCQ">MCQ</option>
+                    <option [value]="QuestionType.Written" [selected]="q.questionType === QuestionType.Written">Written</option>
+                  </select>
+                }
+
+                <input type="number" class="form-control form-control-sm q-points"
+                       placeholder="Pts" min="1"
+                       [value]="q.points"
+                       (input)="setQuestionField(qIdx, 'points', +($any($event.target).value))">
+
+                <button type="button" class="btn-remove-q" (click)="removeQuestion(qIdx)" title="Remove question">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+
+              <textarea class="form-control form-control-sm mt-2" rows="2"
+                        placeholder="Enter question text..."
+                        [value]="q.questionText"
+                        (input)="setQuestionField(qIdx, 'questionText', $any($event.target).value)"></textarea>
+
+              <!-- Image upload -->
+              <label class="img-upload-area mt-2">
+                <i class="fa-solid fa-arrow-up-from-bracket me-1"></i>
+                @if (q.imageFile) {
+                  {{ q.imageFile.name }}
+                } @else if (q.existingAttachmentPath) {
+                  <span class="text-success">
+                    <i class="fa-solid fa-paperclip me-1"></i>{{ q.existingAttachmentPath.split('/').pop() }}
+                    <span class="text-muted ms-1">(replace)</span>
+                  </span>
+                } @else {
+                  Attach image (optional)
+                }
+                <input type="file" accept="image/*" class="d-none"
+                       (change)="onImageSelected(qIdx, $event)">
+              </label>
+
+              <!-- MCQ options -->
+              @if (q.questionType === QuestionType.MCQ) {
+                <div class="options-list mt-2">
+                  @for (opt of q.options; track $index; let oIdx = $index) {
+                    <div class="option-row">
+                      <input type="radio"
+                             class="form-check-input"
+                             [checked]="q.correctOptionIndex === oIdx"
+                             (click)="selectOption(qIdx, oIdx)">
+                      <input type="text" class="form-control form-control-sm"
+                             [placeholder]="'Option ' + (oIdx + 1)"
+                             [value]="opt.optionText"
+                             (input)="setOption(qIdx, oIdx, $any($event.target).value)">
+                    </div>
+                  }
+                  <button type="button" class="btn-add-option" (click)="addOption(qIdx)">
+                    + Add Option
+                  </button>
+                </div>
+              }
+
+              <!-- Written answer -->
+              @if (q.questionType === QuestionType.Written) {
+                <div class="mt-2">
+                  <textarea class="form-control form-control-sm" rows="2"
+                            placeholder="Expected answer or grading rubric..."
+                            [value]="q.correctAnswer ?? ''"
+                            (input)="setQuestionField(qIdx, 'correctAnswer', $any($event.target).value)"></textarea>
+                  <div class="form-text">Optional: Provide expected answer or grading criteria</div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Enable auto grading -->
+        <div class="mb-2">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="autoGrade" formControlName="enableAutoGradingForWrittenQuestions">
+            <label class="form-check-label" for="autoGrade">Enable auto grading for written questions</label>
+          </div>
+        </div>
+
+        <!-- Enable cheat detection + Score Risk -->
+        <div class="mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="cheatDetect" formControlName="enableCheatDetection">
+            <label class="form-check-label" for="cheatDetect">Enable cheat detection</label>
+          </div>
+          @if (enableCheatDetectionValue) {
+            <div class="mt-2">
+              <label class="form-label fw-semibold mb-1">Score Risk (%) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" min="1" max="100"
+                     [value]="scoreRisk() ?? ''"
+                     (input)="scoreRisk.set(+($any($event.target).value))"
+                     placeholder="1 – 100"
+                     [class.is-invalid]="scoreRisk() !== null && (scoreRisk()! < 1 || scoreRisk()! > 100)">
+              @if (isEditMode()) {
+                <div class="form-text text-warning">
+                  <i class="fa-solid fa-circle-info me-1"></i>Score Risk is not stored by the server — please re-enter it.
+                </div>
+              }
+              @if (scoreRisk() !== null && scoreRisk() !== undefined && (scoreRisk()! < 1 || scoreRisk()! > 100)) {
+                <div class="invalid-feedback d-block">Score Risk must be between 1 and 100.</div>
+              }
+            </div>
+          }
+        </div>
+
+      </div><!-- /modal-body -->
+
+      <div class="modal-footer-row">
+        <button class="btn-submit" (click)="submitForm()" [disabled]="formSubmitting()">
+          @if (formSubmitting()) {
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+          }
+          {{ isEditMode() ? 'Update Quiz' : 'Create Quiz' }}
+        </button>
+        <button class="btn-cancel" (click)="closeFormModal()" [disabled]="formSubmitting()">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── Delete Confirm Modal ──────────────────────────────────────────────── -->
+@if (showDeleteModal() && deletingQuiz(); as quiz) {
+  <div class="modal-backdrop" (click)="closeDeleteModal()">
+    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Delete Quiz</h5>
+        <button class="btn-close" (click)="closeDeleteModal()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (deleteError()) {
+          <div class="alert alert-danger py-2 mb-3">{{ deleteError() }}</div>
+        }
+        <p class="mb-0">Are you sure you want to delete <strong>{{ quiz.title }}</strong>? This cannot be undone.</p>
+      </div>
+
+      <div class="modal-footer-row">
+        <button class="btn-danger" (click)="confirmDelete()" [disabled]="deleteSubmitting()">
+          @if (deleteSubmitting()) {
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+          }
+          Delete
+        </button>
+        <button class="btn-cancel" (click)="closeDeleteModal()" [disabled]="deleteSubmitting()">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+}

@@ -1,1 +1,29 @@
-<p>assignments works!</p>
+<ng-container *ngIf="loading$ | async">
+  <div class="state-message">Loading assignments...</div>
+</ng-container>
+
+<ng-container *ngIf="error$ | async as error">
+  <div class="state-message state-error">{{ error }}</div>
+</ng-container>
+
+<ng-container *ngIf="assignments$ | async as assignments">
+  <ng-container *ngIf="!(loading$ | async)">
+    <ng-container *ngIf="assignments.length > 0; else emptyAssignments">
+      <ul class="item-list">
+        <li class="item-row" *ngFor="let assignment of assignments">
+          <div class="item-info">
+            <span class="item-title">{{ assignment.title }}</span>
+            <span class="item-meta">Due: {{ assignment.dueDate }}</span>
+          </div>
+          <div class="item-details">
+            <span class="item-badge">{{ assignment.status }}</span>
+            <span class="item-points">{{ assignment.totalPoints }} pts</span>
+          </div>
+        </li>
+      </ul>
+    </ng-container>
+    <ng-template #emptyAssignments>
+      <div class="state-message">No assignments yet.</div>
+    </ng-template>
+  </ng-container>
+</ng-container>
