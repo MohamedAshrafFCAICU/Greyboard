@@ -33,6 +33,11 @@ public class QuizSubmissionConfiguration : BaseGuidEntityConfiguration<QuizSubmi
             .HasMaxLength(50)
             .IsRequired();
 
+        builder.Property(s => s.GradingStatus)
+            .HasConversion<string>()
+            .HasMaxLength(50)
+            .IsRequired();
+
         #endregion
 
         #region Relationships
