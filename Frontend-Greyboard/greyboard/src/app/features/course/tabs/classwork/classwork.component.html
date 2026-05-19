@@ -1,5 +1,37 @@
-<div class="tab-placeholder">
-  <h2 class="placeholder-title">Classwork</h2>
-  <p class="placeholder-text">This section will display assignments, projects, and classwork materials.</p>
-  <p class="placeholder-note">Full implementation coming soon.</p>
+<div class="classwork-container">
+
+  <!-- Assignments Section -->
+  <div class="section-card">
+    <div class="section-header" (click)="toggleAssignments()">
+      <i class="fa-solid"
+         [class.fa-chevron-right]="!assignmentsOpen"
+         [class.fa-chevron-down]="assignmentsOpen"></i>
+      <span class="section-title">Assignments</span>
+      <span class="count-badge" *ngIf="assignmentsCount !== null">({{ assignmentsCount }})</span>
+      <button class="btn-action" (click)="$event.stopPropagation()">
+        + New Assignment
+      </button>
+    </div>
+    <div class="section-body" *ngIf="assignmentsOpen">
+      <app-assignments [courseId]="courseId" (countChange)="assignmentsCount = $event"></app-assignments>
+    </div>
+  </div>
+
+  <!-- Quizzes Section -->
+  <div class="section-card">
+    <div class="section-header" (click)="toggleQuizzes()">
+      <i class="fa-solid"
+         [class.fa-chevron-right]="!quizzesOpen"
+         [class.fa-chevron-down]="quizzesOpen"></i>
+      <span class="section-title">Quizzes</span>
+      <span class="count-badge" *ngIf="quizzesCount !== null">({{ quizzesCount }})</span>
+      <button class="btn-action" (click)="$event.stopPropagation(); openNewQuizModal()">
+        + New Quiz
+      </button>
+    </div>
+    <div class="section-body" *ngIf="quizzesOpen">
+      <app-quizzes [courseId]="courseId" (countChange)="quizzesCount = $event"></app-quizzes>
+    </div>
+  </div>
+
 </div>
