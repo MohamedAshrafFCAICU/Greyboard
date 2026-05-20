@@ -85,8 +85,88 @@ export interface QuizDetailData extends QuizData {
     showCorrectAnswers: boolean;
 }
 
+export interface SubmitQuizAnswer {
+    QuizQuestionId: string;
+    ChosenOptionIndex?: number;
+    TextAnswer?: string;
+}
+
+export interface SubmitQuizRequest {
+    Answers: SubmitQuizAnswer[];
+    Video?: File;
+}
+
+export interface QuizSubmissionSummary {
+    submissionId: string;
+    studentFullName: string;
+    studentIdInCourse: string;
+    submissionDateTime: string;
+    gradingStatus: 'Pending' | 'Graded';
+}
+
+export interface QuizSubmissionsListData {
+    submissions: QuizSubmissionSummary[];
+    totalCount: number;
+}
+
+export interface SubmissionQuestionOption {
+    optionId: string;
+    orderIndex: number;
+    optionText: string;
+    isCorrect: boolean;
+}
+
+export interface SubmissionStudentAnswer {
+    chosenOptionIndex?: number;
+    textAnswer?: string;
+    isCorrect: boolean;
+}
+
+export interface SubmissionQuestionDetail {
+    questionId: string;
+    orderIndex: number;
+    questionType: string;
+    points: number;
+    questionText: string;
+    attachmentPath?: string;
+    correctOptionIndex?: number;
+    correctAnswer?: string;
+    options?: SubmissionQuestionOption[];
+    studentAnswer: SubmissionStudentAnswer;
+    score: number;
+}
+
+export interface QuizSubmissionDetail {
+    submissionId: string;
+    studentFullName: string;
+    studentIdInCourse: string;
+    submissionDateTime: string;
+    totalScore: number;
+    quizTotalPoints: number;
+    gradingStatus: 'Pending' | 'Graded';
+    questions: SubmissionQuestionDetail[];
+}
+
+export interface CheatingDetectionReport {
+    submissionId: string;
+    studentFullName: string;
+    studentIdInCourse: string;
+    riskScore: number;
+    suspiciousBehavior: string;
+    detectedObjects: string;
+    reportJson: string;
+}
+
 export type CreateUpdateOrDeleteQuizResponse = ApiResponse<string>;
 
 export type GetAllQuizzesResponse = ApiResponse<QuizData[]>;
 
 export type GetQuizByIdResponse = ApiResponse<QuizDetailData>;
+
+export type GetQuizSubmissionsResponse = ApiResponse<QuizSubmissionsListData>;
+
+export type GetQuizSubmissionDetailResponse = ApiResponse<QuizSubmissionDetail>;
+
+export type SubmitQuizResponse = ApiResponse<string>;
+
+export type GetCheatingReportResponse = ApiResponse<CheatingDetectionReport>;

@@ -1,0 +1,319 @@
+<!-- Page header -->
+<div class="ss-page-header">
+  <button class="ss-back-btn" (click)="goBack()">
+    <i class="fa-solid fa-arrow-left"></i>
+  </button>
+  <div>
+    <h1 class="ss-page-title">{{ quizTitle() }} - Submissions</h1>
+    <p class="ss-page-subtitle">View all student submissions for this quiz</p>
+  </div>
+</div>
+
+<!-- Loading -->
+@if (loading$ | async) {
+  <div class="ss-state-msg">
+    <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading submissions...
+  </div>
+}
+
+<!-- Error -->
+@if (error$ | async; as err) {
+  <div class="ss-state-msg ss-state-error">
+    <i class="fa-solid fa-circle-exclamation me-2"></i>{{ err }}
+  </div>
+}
+
+@if (submissions$ | async; as res) {
+  @if (res.data; as data) {
+    <!-- Overview card -->
+    <div class="ss-overview-card">
+      <div class="ss-overview-left">
+        <span class="ss-overview-title">Submissions Overview</span>
+        <span class="ss-overview-sub">{{ data.totalCount }} student{{ data.totalCount !== 1 ? 's' : '' }} submitted</span>
+      </div>
+      <div class="ss-overview-counters">
+        <div class="ss-counter">
+          <div class="ss-counter-top">
+            <i class="fa-solid fa-circle-check ss-icon-graded"></i>
+            <span class="ss-counter-num">{{ gradedCount(data.submissions) }}</span>
+          </div>
+          <span class="ss-counter-label">Graded</span>
+        </div>
+        <div class="ss-counter">
+          <div class="ss-counter-top">
+            <i class="fa-regular fa-clock ss-icon-pending"></i>
+            <span class="ss-counter-num">{{ pendingCount(data.submissions) }}</span>
+          </div>
+          <span class="ss-counter-label">Pending</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submission rows -->
+    <div class="ss-list">
+      @for (sub of data.submissions; track sub.submissionId) {
+        <div class="ss-row">
+          <!-- Avatar -->
+          <div class="ss-avatar" [style.background]="avatarColor(sub.studentFullName)">
+            {{ getInitials(sub.studentFullName) }}
+          </div>
+
+          <!-- Student info -->
+          <div class="ss-student-info">
+            <span class="ss-student-name">{{ sub.studentFullName }}</span>
+            <span class="ss-student-id">ID: {{ sub.studentIdInCourse }}</span>
+          </div>
+
+          <!-- Date -->
+          <div class="ss-date">
+            <i class="fa-regular fa-clock me-1"></i>{{ formatDateTime(sub.submissionDateTime) }}
+          </div>
+
+          <!-- Status badge -->
+          @if (sub.gradingStatus === 'Graded') {
+            <span class="ss-badge ss-badge-graded">Graded</span>
+          } @else {
+            <span class="ss-badge ss-badge-pending">Pending Review</span>
+          }
+
+          <!-- Actions -->
+          <div class="ss-actions">
+            <button class="ss-btn-view" (click)="openDetailModal(sub.submissionId)">
+              View Details
+            </button>
+            <button class="ss-btn-report" (click)="openReportModal(sub.submissionId)">
+              View Cheating Report
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}
+
+<!-- ── View Details Modal ──────────────────────────────────────────────── -->
+@if (showDetailModal()) {
+  <div class="ss-modal-backdrop" (click)="closeDetailModal()">
+    <div class="ss-modal-box" (click)="$event.stopPropagation()">
+
+      <div class="ss-modal-header">
+        <h5 class="ss-modal-title">Submission Details</h5>
+        <button class="ss-btn-close" (click)="closeDetailModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      @if (loading$ | async) {
+        <div class="ss-modal-body">
+          <div class="ss-state-msg"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading...</div>
+        </div>
+      }
+
+      @if (submissionDetail$ | async; as detailRes) {
+        @if (detailRes.data; as detail) {
+          <div class="ss-modal-body">
+
+            <!-- Student header -->
+            <div class="ss-detail-student-row">
+              <div class="ss-avatar ss-avatar-lg" [style.background]="avatarColor(detail.studentFullName)">
+                {{ getInitials(detail.studentFullName) }}
+              </div>
+              <div>
+                <div class="ss-student-name">{{ detail.studentFullName }}</div>
+                <div class="ss-student-id">ID: {{ detail.studentIdInCourse }}</div>
+                <div class="ss-date"><i class="fa-regular fa-clock me-1"></i>{{ formatDateTime(detail.submissionDateTime) }}</div>
+              </div>
+            </div>
+
+            <!-- Total score card -->
+            <div class="ss-score-card">
+              <div>
+                <div class="ss-score-label">Total Score</div>
+                <div class="ss-score-value" [ngClass]="scoreColorClass(scorePercent(detail))">
+                  {{ detail.totalScore }}/{{ detail.quizTotalPoints }}
+                </div>
+              </div>
+              <div class="ss-score-pct" [ngClass]="scoreColorClass(scorePercent(detail))">
+                {{ scorePercent(detail) }}%
+              </div>
+            </div>
+
+            <!-- MCQ section -->
+            @if (mcqQuestions(detail.questions).length > 0) {
+              <div class="ss-section-header">
+                <i class="fa-regular fa-clipboard me-2"></i>Multiple Choice Questions
+              </div>
+              @for (q of mcqQuestions(detail.questions); track q.questionId; let qi = $index) {
+                <div class="ss-question-block">
+                  <div class="ss-q-header">
+                    <span class="ss-q-text">Question {{ qi + 1 }}: {{ q.questionText }}</span>
+                    @if (q.studentAnswer.isCorrect) {
+                      <i class="fa-solid fa-circle-check ss-icon-graded"></i>
+                    } @else {
+                      <i class="fa-solid fa-circle-xmark ss-icon-wrong"></i>
+                    }
+                  </div>
+                  <div class="ss-q-pts">Points: {{ q.points }}</div>
+
+                  @if (q.attachmentPath) {
+                    <img [src]="mediaUrl(q.attachmentPath)" alt="Question image" class="ss-q-img" />
+                  }
+
+                  <div class="ss-options-list">
+                    @for (opt of q.options; track opt.optionId; let oi = $index) {
+                      <div class="ss-opt" [ngClass]="optionClass(q, oi)">
+                        <span class="ss-opt-text">{{ opt.optionText }}</span>
+                        <div class="ss-opt-labels">
+                          @if (isOptionSelected(q, oi)) {
+                            <span class="ss-opt-label ss-opt-label-student">Student's Answer</span>
+                          }
+                          @if (isOptionCorrect(q, oi)) {
+                            <span class="ss-opt-label ss-opt-label-correct">Correct Answer</span>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="ss-q-score">
+                    Score: <strong [ngClass]="q.score === q.points ? 'score-green' : 'score-red'">{{ q.score }}/{{ q.points }}</strong>
+                  </div>
+                </div>
+              }
+            }
+
+            <!-- Written section -->
+            @if (writtenQuestions(detail.questions).length > 0) {
+              <div class="ss-section-header">
+                <i class="fa-regular fa-clipboard me-2"></i>Written Questions
+              </div>
+              @for (q of writtenQuestions(detail.questions); track q.questionId; let wi = $index) {
+                <div class="ss-question-block">
+                  <div class="ss-q-header">
+                    <span class="ss-q-text">Question {{ wi + 1 }}: {{ q.questionText }}</span>
+                  </div>
+                  <div class="ss-q-pts">Points: {{ q.points }}</div>
+
+                  @if (q.attachmentPath) {
+                    <img [src]="mediaUrl(q.attachmentPath)" alt="Question image" class="ss-q-img" />
+                  }
+
+                  <div class="ss-written-answer">
+                    <div class="ss-written-label">Student's Answer</div>
+                    <div class="ss-written-text">{{ q.studentAnswer.textAnswer || '(No answer provided)' }}</div>
+                  </div>
+
+                  @if (q.correctAnswer) {
+                    <div class="ss-written-answer ss-written-expected">
+                      <div class="ss-written-label">Expected Answer / Rubric</div>
+                      <div class="ss-written-text">{{ q.correctAnswer }}</div>
+                    </div>
+                  }
+
+                  <div class="ss-q-score">
+                    Score: <strong [ngClass]="q.score === q.points ? 'score-green' : 'score-red'">{{ q.score }}/{{ q.points }}</strong>
+                  </div>
+                </div>
+              }
+            }
+
+          </div>
+        }
+      }
+
+    </div>
+  </div>
+}
+
+<!-- ── Cheating Report Modal ───────────────────────────────────────────── -->
+@if (showReportModal()) {
+  <div class="ss-modal-backdrop" (click)="closeReportModal()">
+    <div class="ss-modal-box" (click)="$event.stopPropagation()">
+
+      <div class="ss-modal-header">
+        <h5 class="ss-modal-title">Cheating Detection Report</h5>
+        <button class="ss-btn-close" (click)="closeReportModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      @if (loading$ | async) {
+        <div class="ss-modal-body">
+          <div class="ss-state-msg"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading...</div>
+        </div>
+      }
+
+      @if (cheatingReport$ | async; as reportRes) {
+        @if (reportRes.data; as report) {
+          <div class="ss-modal-body">
+
+            <!-- Student header -->
+            <div class="ss-detail-student-row">
+              <div class="ss-avatar ss-avatar-lg" [style.background]="avatarColor(report.studentFullName)">
+                {{ getInitials(report.studentFullName) }}
+              </div>
+              <div>
+                <div class="ss-student-name">{{ report.studentFullName }}</div>
+                <div class="ss-student-id">ID: {{ report.studentIdInCourse }}</div>
+              </div>
+            </div>
+
+            <!-- Risk score -->
+            <div class="ss-report-field">
+              <div class="ss-report-label">Risk Score</div>
+              <div class="ss-risk-bar-wrap">
+                <div class="ss-risk-bar">
+                  <div class="ss-risk-fill" [ngClass]="riskColorClass(report.riskScore)"
+                       [style.width.%]="report.riskScore"></div>
+                </div>
+                <span class="ss-risk-badge" [ngClass]="riskColorClass(report.riskScore)">
+                  {{ report.riskScore }}/100
+                </span>
+              </div>
+            </div>
+
+            <!-- Suspicious behavior -->
+            <div class="ss-report-field">
+              <div class="ss-report-label">Suspicious Behavior</div>
+              <div class="ss-report-value">{{ report.suspiciousBehavior || '—' }}</div>
+            </div>
+
+            <!-- Detected objects -->
+            <div class="ss-report-field">
+              <div class="ss-report-label">Detected Objects</div>
+              <div class="ss-report-value">{{ report.detectedObjects || '—' }}</div>
+            </div>
+
+            <!-- Raw JSON -->
+            <div class="ss-report-field">
+              <button class="ss-json-toggle" (click)="toggleReport()">
+                <i class="fa-solid me-1" [class.fa-chevron-right]="reportCollapsed()" [class.fa-chevron-down]="!reportCollapsed()"></i>
+                Raw Report JSON
+              </button>
+              @if (!reportCollapsed()) {
+                <pre class="ss-json-pre">{{ formatReportJson(report.reportJson) }}</pre>
+              }
+            </div>
+
+          </div>
+        } @else {
+          <div class="ss-modal-body">
+            <div class="ss-state-msg">
+              <i class="fa-solid fa-hourglass-half me-2"></i>
+              The cheating detection report has not been generated yet. Please try again after a few minutes.
+            </div>
+          </div>
+        }
+      }
+
+      @if (reportError()) {
+        <div class="ss-modal-body">
+          <div class="ss-state-msg">
+            <i class="fa-solid fa-hourglass-half me-2"></i>
+            The cheating detection report has not been generated yet. Please try again after a few minutes.
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}

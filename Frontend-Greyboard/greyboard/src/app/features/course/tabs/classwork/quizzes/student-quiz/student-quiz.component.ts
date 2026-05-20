@@ -1,0 +1,299 @@
+import {
+  Component, OnInit, OnDestroy, inject, signal
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
+import { Subject, takeUntil, filter } from 'rxjs';
+
+import { ClassworkStateService } from '../../../../services/classwork-state.service';
+import {
+  QuizDetailData, QuizQuestionDetail, QuestionType,
+  SubmitQuizRequest, SubmitQuizAnswer
+} from '../../../../models/classwork.model';
+import { environment } from '@env';
+
+@Component({
+  selector: 'app-student-quiz',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './student-quiz.component.html',
+  styleUrl: './student-quiz.component.css'
+})
+export class StudentQuizComponent implements OnInit, OnDestroy {
+  private readonly route          = inject(ActivatedRoute);
+  private readonly classworkState = inject(ClassworkStateService);
+  private readonly destroy$       = new Subject<void>();
+
+  readonly QuestionType = QuestionType;
+
+  courseId = '';
+  quizId   = '';
+
+  quiz         = signal<QuizDetailData | null>(null);
+  loading      = signal(true);
+  error        = signal('');
+  submitted    = signal(false);
+  submitting   = signal(false);
+  timeExpired  = signal(false);
+
+  // answers: questionId -> { chosenOptionIndex?, textAnswer? }
+  answers = signal<Map<string, { chosenOptionIndex?: number; textAnswer?: string }>>(new Map());
+
+  // Timer
+  timeLeft     = signal(0);
+  private timerInterval: ReturnType<typeof setInterval> | null = null;
+  private quizLoadTime = 0;
+
+  // Camera / recording
+  private mediaStream: MediaStream | null = null;
+  private mediaRecorder: MediaRecorder | null = null;
+  private recordedChunks: Blob[] = [];
+
+  // Tab-leave popup
+  showExitPopup = signal(false);
+  sessionEnded  = signal(false);
+
+  // Visibility listener ref
+  private visibilityHandler = () => this.onVisibilityChange();
+
+  ngOnInit(): void {
+    this.courseId = this.route.snapshot.paramMap.get('courseId') ?? '';
+    this.quizId   = this.route.snapshot.paramMap.get('quizId')   ?? '';
+
+    this.classworkState.selectedQuiz$
+      .pipe(
+        filter(res => !!res?.data),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(res => {
+        const q = res!.data!;
+        this.quiz.set(q);
+        this.loading.set(false);
+        this.quizLoadTime = Date.now();
+        this.startTimer(q.durationMinutes);
+        if (q.enableCheatDetection) {
+          this.initCamera();
+        }
+        document.addEventListener('visibilitychange', this.visibilityHandler);
+      });
+
+    this.classworkState.error$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(err => {
+        if (err) { this.error.set(err); this.loading.set(false); }
+      });
+
+    this.classworkState.loadQuizById(this.courseId, this.quizId);
+  }
+
+  ngOnDestroy(): void {
+    this.stopTimer();
+    this.stopCamera();
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  // ── Timer ─────────────────────────────────────────────────────────────
+
+  private startTimer(durationMinutes: number): void {
+    this.timeLeft.set(durationMinutes * 60);
+    this.timerInterval = setInterval(() => {
+      const current = this.timeLeft();
+      if (current <= 0) {
+        this.stopTimer();
+        this.onTimeExpired();
+        return;
+      }
+      this.timeLeft.set(current - 1);
+    }, 1000);
+  }
+
+  private stopTimer(): void {
+    if (this.timerInterval !== null) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+  }
+
+  private onTimeExpired(): void {
+    this.timeExpired.set(true);
+    this.stopCamera();
+    setTimeout(() => window.close(), 2000);
+  }
+
+  get quizEndTime(): string {
+    const quiz = this.quiz();
+    if (!quiz || !this.quizLoadTime) return '';
+    const endMs = this.quizLoadTime + quiz.durationMinutes * 60 * 1000;
+    return new Date(endMs).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  }
+
+  get isGracePeriodExpired(): boolean {
+    const quiz = this.quiz();
+    if (!quiz) return false;
+    const grace = quiz.durationMinutes * 60 + 120;
+    return (Date.now() - this.quizLoadTime) / 1000 > grace;
+  }
+
+  // ── Camera ────────────────────────────────────────────────────────────
+
+  private async initCamera(): Promise<void> {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      this.mediaStream = stream;
+      this.startRecording(stream);
+    } catch {
+      alert('Camera access is required for this quiz.');
+      this.stopCamera();
+      window.close();
+    }
+  }
+
+  private startRecording(stream: MediaStream): void {
+    this.recordedChunks = [];
+    try {
+      this.mediaRecorder = new MediaRecorder(stream);
+      this.mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) this.recordedChunks.push(e.data);
+      };
+      this.mediaRecorder.start(1000);
+    } catch {
+      // Recording not supported — continue without it
+    }
+  }
+
+  private stopCamera(): void {
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      this.mediaRecorder.stop();
+    }
+    this.mediaStream?.getTracks().forEach(t => t.stop());
+    this.mediaStream = null;
+  }
+
+  private getRecordedBlob(): Blob | null {
+    if (!this.recordedChunks.length) return null;
+    return new Blob(this.recordedChunks, { type: 'video/webm' });
+  }
+
+  // ── Visibility / cheat detection ──────────────────────────────────────
+
+  private onVisibilityChange(): void {
+    if (document.hidden) {
+      this.handleCheatExit();
+    }
+  }
+
+  private handleCheatExit(): void {
+    this.stopCamera();
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+    this.sessionEnded.set(true);
+    this.showExitPopup.set(true);
+    // Close the tab after showing the popup briefly
+    setTimeout(() => window.close(), 3000);
+  }
+
+  // ── Answer tracking ───────────────────────────────────────────────────
+
+  setMcqAnswer(questionId: string, optionIndex: number): void {
+    const map = new Map(this.answers());
+    map.set(questionId, { chosenOptionIndex: optionIndex });
+    this.answers.set(map);
+  }
+
+  setTextAnswer(questionId: string, text: string): void {
+    const map = new Map(this.answers());
+    map.set(questionId, { textAnswer: text });
+    this.answers.set(map);
+  }
+
+  getChosenOption(questionId: string): number | undefined {
+    return this.answers().get(questionId)?.chosenOptionIndex;
+  }
+
+  getTextAnswer(questionId: string): string {
+    return this.answers().get(questionId)?.textAnswer ?? '';
+  }
+
+  // ── Submit ────────────────────────────────────────────────────────────
+
+  submitQuiz(): void {
+    if (this.submitting() || this.submitted() || this.isGracePeriodExpired) return;
+
+    const quiz = this.quiz();
+    if (!quiz) return;
+
+    this.submitting.set(true);
+    this.error.set('');
+
+    const answersList: SubmitQuizAnswer[] = quiz.questions.map(q => {
+      const ans = this.answers().get(q.id);
+      const answer: SubmitQuizAnswer = { QuizQuestionId: q.id };
+      if (ans?.chosenOptionIndex !== undefined) answer.ChosenOptionIndex = ans.chosenOptionIndex;
+      if (ans?.textAnswer !== undefined) answer.TextAnswer = ans.textAnswer;
+      return answer;
+    });
+
+    const request: SubmitQuizRequest = { Answers: answersList };
+
+    if (quiz.enableCheatDetection && this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      this.mediaRecorder.onstop = () => {
+        const blob = this.getRecordedBlob();
+        if (blob) request.Video = new File([blob], 'recording.webm', { type: 'video/webm' });
+        this.sendSubmission(request);
+      };
+      this.mediaRecorder.stop();
+    } else {
+      this.sendSubmission(request);
+    }
+  }
+
+  private sendSubmission(request: SubmitQuizRequest): void {
+    this.classworkState.submitQuiz(this.courseId, this.quizId, request);
+
+    this.classworkState.submitSuccess$
+      .pipe(
+        filter(result => result !== null),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(success => {
+        if (success) {
+          this.submitted.set(true);
+          this.submitting.set(false);
+          this.stopTimer();
+          this.stopCamera();
+          document.removeEventListener('visibilitychange', this.visibilityHandler);
+          setTimeout(() => window.close(), 2000);
+        } else {
+          this.classworkState.error$
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(err => {
+              if (err) this.error.set(err);
+            });
+          this.submitting.set(false);
+        }
+      });
+  }
+
+  // ── Question type helpers ─────────────────────────────────────────────
+
+  isMcq(qt: any): boolean {
+    return qt === QuestionType.MCQ || qt === 0 || String(qt).toLowerCase() === 'mcq';
+  }
+
+  isWritten(qt: any): boolean {
+    return qt === QuestionType.Written || qt === 1 || String(qt).toLowerCase() === 'written';
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────
+
+  sortedQuestions(questions: QuizQuestionDetail[]): QuizQuestionDetail[] {
+    return [...questions].sort((a, b) => a.orderIndex - b.orderIndex);
+  }
+
+  mediaUrl(path: string | null | undefined): string {
+    if (!path) return '';
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    return `${environment.mediaUrl}${path.startsWith('/') ? '' : '/'}${path}`;
+  }
+}

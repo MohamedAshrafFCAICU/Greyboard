@@ -329,6 +329,12 @@
 .btn-remove-q:hover { color: #ef4444; background: #fee2e2; }
 
 /* ── Image upload area ──────────────────────────────────────────────────── */
+.img-upload-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
 .img-upload-area {
   display: flex;
   align-items: center;
@@ -346,6 +352,55 @@
   text-align: center;
 }
 .img-upload-area:hover { background: #f9fafb; }
+
+.img-preview-container {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.img-preview {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  display: block;
+}
+
+.img-remove-btn {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  background: rgba(0,0,0,0.55);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s;
+}
+.img-remove-btn:hover { background: rgba(220,38,38,0.85); }
+
+.img-replace-link {
+  font-size: 0.78rem;
+  color: #6b7280;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  text-decoration: underline;
+}
+.img-replace-link:hover { color: #374151; }
+
+.img-error {
+  font-size: 0.78rem;
+  color: #dc2626;
+}
 
 /* ── MCQ options ────────────────────────────────────────────────────────── */
 .options-list {
@@ -387,4 +442,30 @@
   color: #374151;
   min-width: 130px;
   flex-shrink: 0;
+}
+
+/* ── Quiz action row (below badges) ─────────────────────────────────────── */
+.quiz-action-row {
+  display: flex;
+  align-items: center;
+}
+
+/* ── Student quiz status labels ─────────────────────────────────────────── */
+.quiz-status-label {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+}
+
+.status-submitted {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-ended {
+  background: #f3f4f6;
+  color: #6b7280;
 }

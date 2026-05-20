@@ -84,10 +84,40 @@
                   @if (isCreatorOrInstructor && quiz.enableAutoGradingForWrittenQuestions) {
                     <span class="badge-chip badge-autograding">Auto Grading</span>
                   }
+                </div>
+
+                <!-- Action row -->
+                <div class="quiz-action-row mt-3">
                   @if (isCreatorOrInstructor) {
-                    <button class="btn-primary-dark" (click)="$event.stopPropagation()">Show Submissions</button>
+                    <button class="btn-primary-dark" (click)="$event.stopPropagation(); showSubmissions(quiz)">
+                      Show Submissions
+                    </button>
                   } @else {
-                    <button class="btn-primary-dark" (click)="$event.stopPropagation()">Start Quiz</button>
+                    @switch (getStudentQuizState(quiz)) {
+                      @case ('active') {
+                        <button class="btn-primary-dark" (click)="$event.stopPropagation(); startQuiz(quiz)">
+                          Start Quiz
+                        </button>
+                      }
+                      @case ('session_ended') {
+                        <span class="quiz-status-label status-ended">
+                          <i class="fa-solid fa-ban me-1"></i>Session Ended
+                        </span>
+                      }
+                      @case ('submitted') {
+                        <span class="quiz-status-label status-submitted">
+                          <i class="fa-solid fa-circle-check me-1"></i>Already Submitted
+                        </span>
+                      }
+                      @case ('ended') {
+                        <span class="quiz-status-label status-ended">
+                          <i class="fa-solid fa-clock-rotate-left me-1"></i>Quiz Ended
+                        </span>
+                      }
+                      @case ('upcoming') {
+                        <!-- Button hidden — quiz hasn't started yet -->
+                      }
+                    }
                   }
                 </div>
               </div>
@@ -206,10 +236,10 @@
           <div class="quiz-type-group">
             <button type="button" class="quiz-type-btn"
                     [class.active]="selectedQuizType === QuizType.MCQ"
-                    (click)="setQuizType(QuizType.MCQ)">MCQ Only</button>
+                    (click)="setQuizType(QuizType.MCQ)">MCQ</button>
             <button type="button" class="quiz-type-btn"
                     [class.active]="selectedQuizType === QuizType.Written"
-                    (click)="setQuizType(QuizType.Written)">Written Only</button>
+                    (click)="setQuizType(QuizType.Written)">Written</button>
             <button type="button" class="quiz-type-btn"
                     [class.active]="selectedQuizType === QuizType.Mixed"
                     (click)="setQuizType(QuizType.Mixed)">Both</button>
@@ -254,21 +284,39 @@
                         (input)="setQuestionField(qIdx, 'questionText', $any($event.target).value)"></textarea>
 
               <!-- Image upload -->
-              <label class="img-upload-area mt-2">
-                <i class="fa-solid fa-arrow-up-from-bracket me-1"></i>
-                @if (q.imageFile) {
-                  {{ q.imageFile.name }}
+              <div class="img-upload-wrapper mt-2">
+                @if (q.imagePreviewUrl) {
+                  <div class="img-preview-container">
+                    <img [src]="q.imagePreviewUrl" alt="Preview" class="img-preview" />
+                    <button type="button" class="img-remove-btn" (click)="removeImage(qIdx)" title="Remove image">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
                 } @else if (q.existingAttachmentPath) {
-                  <span class="text-success">
-                    <i class="fa-solid fa-paperclip me-1"></i>{{ q.existingAttachmentPath.split('/').pop() }}
-                    <span class="text-muted ms-1">(replace)</span>
-                  </span>
+                  <div class="img-preview-container">
+                    <img [src]="mediaUrl(q.existingAttachmentPath)" alt="Current image" class="img-preview" />
+                    <button type="button" class="img-remove-btn" (click)="removeImage(qIdx)" title="Remove image">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
                 } @else {
-                  Attach image (optional)
+                  <label class="img-upload-area">
+                    <i class="fa-solid fa-image me-1"></i>Attach image (optional, max 20 MB)
+                    <input type="file" accept="image/*" class="d-none"
+                           (change)="onImageSelected(qIdx, $event)">
+                  </label>
                 }
-                <input type="file" accept="image/*" class="d-none"
-                       (change)="onImageSelected(qIdx, $event)">
-              </label>
+                @if (q.imageError) {
+                  <div class="img-error">{{ q.imageError }}</div>
+                }
+                @if (q.imagePreviewUrl || q.existingAttachmentPath) {
+                  <label class="img-replace-link">
+                    <i class="fa-solid fa-arrow-up-from-bracket me-1"></i>Replace image
+                    <input type="file" accept="image/*" class="d-none"
+                           (change)="onImageSelected(qIdx, $event)">
+                  </label>
+                }
+              </div>
 
               <!-- MCQ options -->
               @if (q.questionType === QuestionType.MCQ) {
