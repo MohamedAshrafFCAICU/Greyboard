@@ -4,7 +4,10 @@ import { environment } from '../../../../environments/environment';
 import { inject } from '@angular/core';
 import {
   CreateOrUpdateQuizRequest, CreateUpdateOrDeleteQuizResponse,
-  GetAllQuizzesResponse, GetQuizByIdResponse
+  GetAllQuizzesResponse, GetQuizByIdResponse,
+  SubmitQuizRequest,SubmitQuizResponse,
+  GetQuizSubmissionsResponse, GetQuizSubmissionDetailResponse,
+  GetCheatingReportResponse
 } from '../models/classwork.model';
 import { Observable } from 'rxjs';
 
@@ -104,6 +107,36 @@ export class ClassworkApiService {
 
   getQuizById(courseId: string, quizId: string): Observable<GetQuizByIdResponse> {
     return this.http.get<GetQuizByIdResponse>(`${this.baseUrl}/${courseId}/quizzes/${quizId}`);
+  }
+
+  submitQuiz(courseId: string, quizId: string, request: SubmitQuizRequest): Observable<SubmitQuizResponse> {
+    const formData = new FormData();
+
+    request.Answers.forEach((a, i) => {
+      formData.append(`request.Answers[${i}].QuizQuestionId`, a.QuizQuestionId);
+      if (a.ChosenOptionIndex !== undefined)
+        formData.append(`request.Answers[${i}].ChosenOptionIndex`, String(a.ChosenOptionIndex));
+      if (a.TextAnswer)
+        formData.append(`request.Answers[${i}].TextAnswer`, a.TextAnswer);
+    });
+
+    if (request.Video) {
+      formData.append('video', request.Video);
+    }
+
+    return this.http.post<SubmitQuizResponse>(`${this.baseUrl}/${courseId}/quizzes/${quizId}/submit`, formData);
+  }
+
+  getQuizSubmissions(courseId: string, quizId: string): Observable<GetQuizSubmissionsResponse> {
+    return this.http.get<GetQuizSubmissionsResponse>(`${this.baseUrl}/${courseId}/quizzes/${quizId}/submissions`);
+  }
+
+  getQuizSubmissionDetail(courseId: string, quizId: string, submissionId: string): Observable<GetQuizSubmissionDetailResponse> {
+    return this.http.get<GetQuizSubmissionDetailResponse>(`${this.baseUrl}/${courseId}/quizzes/${quizId}/submissions/${submissionId}`);
+  }
+
+  getCheatingDetectionReport(courseId: string,quizId: string,submissionId: string): Observable<GetCheatingReportResponse> {
+    return this.http.get<GetCheatingReportResponse>(`${this.baseUrl}/${courseId}/quizzes/${quizId}/submissions/${submissionId}/report`);
   }
 
 }
