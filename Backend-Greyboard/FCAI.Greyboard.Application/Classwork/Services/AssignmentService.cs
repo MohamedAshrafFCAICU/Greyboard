@@ -4,6 +4,7 @@ using Greyboard.Application.Abstractions.Classwork.Services;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Classwork;
+using Greyboard.Domain.Entities.Classwork.Enums;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -179,10 +180,16 @@ public class AssignmentService : IAssignmentService
 
         var assignment = await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
 
-        var existingSubmission = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
-            .GetFirstOrDefaultAsync(s => s.AssignmentId == assignmentId && s.StudentUserId == userId && !s.IsDeleted, cancellationToken);
+        // Defensive: Get all submissions for this assignment and user
+        var existingSubmissions = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetAsync(
+                s => s.AssignmentId == assignmentId && s.StudentUserId == userId,
+                cancellationToken);
 
-        if (existingSubmission is not null)
+        // Check if there's any active (non-deleted) submission
+        var activeSubmission = existingSubmissions.FirstOrDefault(s => !s.IsDeleted);
+        
+        if (activeSubmission is not null)
             throw new BusinessRuleException("DuplicateSubmission", "You have already submitted this assignment. Delete your existing submission first to re-submit.");
 
         ValidateSubmissionTiming(assignment);
@@ -199,7 +206,7 @@ public class AssignmentService : IAssignmentService
         return await GetSubmissionDetailAsync(submission.Id, cancellationToken);
     }
 
-    public async Task DeleteSubmissionAsync(Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default)
+    public async Task<SubmissionResponse?> GetStudentSubmissionAsync(Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default)
     {
         var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
         var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
@@ -208,21 +215,231 @@ public class AssignmentService : IAssignmentService
 
         await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
 
-        var submission = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
-            .GetFirstOrDefaultAsync(
-                s => s.AssignmentId == assignmentId && s.StudentUserId == userId && !s.IsDeleted,
+        // Get all submissions and find the active one
+        var submissions = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetAsync(
+                s => s.AssignmentId == assignmentId && s.StudentUserId == userId,
+                cancellationToken,
+                s => s.Attachments);
+
+        var activeSubmission = submissions.FirstOrDefault(s => !s.IsDeleted);
+
+        if (activeSubmission is null)
+            return null;
+
+        return SubmissionResponse.FromEntity(activeSubmission);
+    }
+
+    public async Task DeleteSubmissionAsync(Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+        EnsureStudentRole(course, userId, enrollment);
+
+        var assignment = await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        // Defensive: Get all submissions and find the active one
+        var submissions = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetAsync(
+                s => s.AssignmentId == assignmentId && s.StudentUserId == userId,
                 cancellationToken);
 
-        if (submission is null)
+        var activeSubmission = submissions.FirstOrDefault(s => !s.IsDeleted);
+
+        if (activeSubmission is null)
             throw new NotFoundException("You do not have a submission for this assignment.");
 
-        if (submission.Grade.HasValue)
+        if (activeSubmission.Grade.HasValue)
             throw new BusinessRuleException("SubmissionGraded", "Cannot delete a submission that has already been graded.");
 
+        ValidateDeletionTiming(assignment);
+
         var submissionForUpdate = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
-            .GetByIdForUpdateAsync(submission.Id, cancellationToken);
+            .GetByIdForUpdateAsync(activeSubmission.Id, cancellationToken);
 
         submissionForUpdate!.MarkAsDeleted(userId.ToString());
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<List<AssignmentSubmissionListItemResponse>> GetAssignmentSubmissionsAsync(
+        Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        var enrollments = await _enrollmentRepository.GetAcceptedEnrollmentsAsync(courseId, cancellationToken);
+        var studentMap = enrollments
+            .Where(e => e.Role == CourseRole.Student)
+            .ToDictionary(e => e.UserId, e => e);
+
+        var submissions = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetAsync(
+                s => s.AssignmentId == assignmentId && !s.IsDeleted && s.Status == SubmissionStatus.Submitted,
+                cancellationToken,
+                s => s.PlagiarismReport!);
+
+        var result = new List<AssignmentSubmissionListItemResponse>();
+
+        foreach (var submission in submissions)
+        {
+            if (studentMap.TryGetValue(submission.StudentUserId, out var student))
+            {
+                result.Add(new AssignmentSubmissionListItemResponse
+                {
+                    SubmissionId = submission.Id,
+                    StudentUserId = submission.StudentUserId,
+                    StudentName = $"{student.FirstName} {student.LastName}",
+                    StudentIdInCourse = course.IdGenType == StudentIdGenerationType.Manual ? student.StudentIdInCourse : null,
+                    SubmissionDate = submission.CreatedOn,
+                    IsCheated = submission.PlagiarismReport?.IsCheated ?? false,
+                    Grade = submission.Grade
+                });
+            }
+        }
+
+        return result;
+    }
+
+    public async Task<InstructorSubmissionDetailResponse> GetSubmissionDetailsForInstructorAsync(
+        Guid courseId, Guid assignmentId, Guid submissionId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        var submission = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetByIdAsync(submissionId, false, cancellationToken, s => s.Attachments, s => s.PlagiarismReport!);
+
+        if (submission is null || submission.AssignmentId != assignmentId || submission.IsDeleted)
+            throw NotFoundException.ForEntity<AssignmentSubmission>(submissionId);
+
+        var enrollments = await _enrollmentRepository.GetAcceptedEnrollmentsAsync(courseId, cancellationToken);
+        var student = enrollments.FirstOrDefault(e => e.UserId == submission.StudentUserId);
+
+        return new InstructorSubmissionDetailResponse
+        {
+            SubmissionId = submission.Id,
+            StudentUserId = submission.StudentUserId,
+            StudentName = student != null ? $"{student.FirstName} {student.LastName}" : "Unknown Student",
+            StudentIdInCourse = (student != null && course.IdGenType == StudentIdGenerationType.Manual) ? student.StudentIdInCourse : null,
+            Status = submission.Status.ToString(),
+            IsLate = submission.IsLate,
+            LateDurationMinutes = submission.LateDurationMinutes,
+            Grade = submission.Grade,
+            GradedAt = submission.GradedAt,
+            SubmissionDate = submission.CreatedOn,
+            Attachments = submission.Attachments?
+                .Where(a => !a.IsDeleted)
+                .Select(SubmissionAttachmentResponse.FromEntity)
+                .ToList() ?? [],
+            IsCheated = submission.PlagiarismReport?.IsCheated ?? false
+        };
+    }
+
+    public async Task<FileDownloadResult> DownloadSubmissionAttachmentAsync(
+        Guid courseId, Guid assignmentId, Guid submissionId, Guid attachmentId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        var submission = await _unitOfWork.Repository<AssignmentSubmission, Guid>().GetByIdAsync(submissionId, cancellationToken);
+        if (submission is null || submission.AssignmentId != assignmentId || submission.IsDeleted)
+            throw NotFoundException.ForEntity<AssignmentSubmission>(submissionId);
+
+        var attachment = await _unitOfWork.Repository<AssignmentSubmissionAttachment, Guid>().GetByIdAsync(attachmentId, cancellationToken);
+
+        if (attachment is null || attachment.AssignmentSubmissionId != submissionId || attachment.IsDeleted)
+            throw NotFoundException.ForEntity<AssignmentSubmissionAttachment>(attachmentId);
+
+        var downloadResult = await _fileStorageService.DownloadFileAsync(attachment.File.FilePath, cancellationToken);
+
+        if (downloadResult is null)
+        {
+            _logger.LogError("File not found on storage for submission attachment {AttachmentId}, path: {FilePath}", attachmentId, attachment.File.FilePath);
+            throw new NotFoundException("The requested file could not be found on the server.");
+        }
+
+        downloadResult.FileName = attachment.File.FileName;
+
+        return downloadResult;
+    }
+
+    public async Task<PlagiarismReportResponse> GetPlagiarismReportAsync(
+        Guid courseId, Guid assignmentId, Guid submissionId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        var submission = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetByIdAsync(submissionId, false, cancellationToken, s => s.PlagiarismReport!);
+
+        if (submission is null || submission.AssignmentId != assignmentId || submission.IsDeleted)
+            throw NotFoundException.ForEntity<AssignmentSubmission>(submissionId);
+
+        var report = submission.PlagiarismReport;
+        if (report is null || report.IsDeleted)
+            throw new NotFoundException("Plagiarism report was not found for this submission.");
+
+        return new PlagiarismReportResponse
+        {
+            Id = report.Id,
+            AssignmentSubmissionId = report.AssignmentSubmissionId,
+            Confidence = report.Confidence,
+            Category = report.Category,
+            RiskScore = report.RiskScore,
+            ReportJson = report.ReportJson,
+            IsCheated = report.IsCheated
+        };
+    }
+
+    public async Task UpdatePlagiarismStatusAsync(
+        Guid courseId, Guid assignmentId, Guid submissionId, Guid userId, UpdatePlagiarismStatusRequest request, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        await GetAssignmentOrThrowAsync(assignmentId, courseId, cancellationToken);
+
+        var submission = await _unitOfWork.Repository<AssignmentSubmission, Guid>()
+            .GetByIdAsync(submissionId, cancellationToken);
+
+        if (submission is null || submission.AssignmentId != assignmentId || submission.IsDeleted)
+            throw NotFoundException.ForEntity<AssignmentSubmission>(submissionId);
+
+        var report = await _unitOfWork.Repository<PlagiarismReport, Guid>()
+            .GetFirstOrDefaultAsync(r => r.AssignmentSubmissionId == submissionId && !r.IsDeleted, cancellationToken);
+
+        if (report is null)
+            throw new NotFoundException("Plagiarism report was not found for this submission.");
+
+        var reportForUpdate = await _unitOfWork.Repository<PlagiarismReport, Guid>()
+            .GetByIdForUpdateAsync(report.Id, cancellationToken);
+
+        if (reportForUpdate is null)
+            throw new NotFoundException("Plagiarism report was not found for this submission.");
+
+        if (request.IsCheated)
+        {
+            reportForUpdate.MarkAsCheated();
+        }
+        else
+        {
+            reportForUpdate.MarkAsNotCheated();
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
@@ -380,6 +597,18 @@ public class AssignmentService : IAssignmentService
 
         if (!assignment.IsWithinLatePenaltyWindow)
             throw new BusinessRuleException("LatePeriodExpired", "The late submission period for this assignment has expired.");
+    }
+
+    private static void ValidateDeletionTiming(Assignment assignment)
+    {
+        if (!assignment.IsPastDue)
+            return;
+
+        if (!assignment.AllowLateSubmission)
+            throw new BusinessRuleException("DeletionNotAllowed", "Cannot delete submission after the due date.");
+
+        if (!assignment.IsWithinLatePenaltyWindow)
+            throw new BusinessRuleException("DeletionNotAllowed", "Cannot delete submission after the late submission period has expired.");
     }
 
     #endregion

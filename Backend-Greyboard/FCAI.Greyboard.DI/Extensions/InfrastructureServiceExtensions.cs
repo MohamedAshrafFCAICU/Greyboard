@@ -52,6 +52,8 @@ public static class InfrastructureServiceExtensions
 
         // Background services
         services.AddHostedService<Greyboard.Infrastructure.SharedIntegration.BackgroundServices.QuizLifecycleService>();
+        services.AddHostedService<Greyboard.Infrastructure.BackgroundJobs.AssignmentStatusBackgroundService>();
+        services.AddHostedService<Greyboard.Infrastructure.SharedIntegration.BackgroundServices.ConsumerHostedService>();
 
         // Add HttpContextAccessor
         services.AddHttpContextAccessor();

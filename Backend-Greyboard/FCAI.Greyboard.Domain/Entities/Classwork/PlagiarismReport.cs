@@ -11,7 +11,8 @@ public class PlagiarismReport : Entity<Guid>
         decimal confidence,
         string category,
         decimal riskScore,
-        string reportJson)
+        string reportJson,
+        bool isCheated = false)
     {
         return new PlagiarismReport
         {
@@ -20,7 +21,8 @@ public class PlagiarismReport : Entity<Guid>
             Confidence = confidence,
             Category = category,
             RiskScore = riskScore,
-            ReportJson = reportJson
+            ReportJson = reportJson,
+            IsCheated = isCheated
         };
     }
 
@@ -36,17 +38,29 @@ public class PlagiarismReport : Entity<Guid>
     public string Category { get; private set; } = string.Empty;
     public decimal RiskScore { get; private set; }
     public string ReportJson { get; private set; } = string.Empty;
+    public bool IsCheated { get; private set; }
 
     #endregion
 
     #region Domain Behavior
 
-    public void UpdateReport(decimal confidence, string category, decimal riskScore, string reportJson)
+    public void UpdateReport(decimal confidence, string category, decimal riskScore, string reportJson, bool isCheated)
     {
         Confidence = confidence;
         Category = category;
         RiskScore = riskScore;
         ReportJson = reportJson;
+        IsCheated = isCheated;
+    }
+
+    public void MarkAsCheated()
+    {
+        IsCheated = true;
+    }
+
+    public void MarkAsNotCheated()
+    {
+        IsCheated = false;
     }
 
     #endregion

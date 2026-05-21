@@ -86,6 +86,13 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("PlagiarismCheckStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("NotSent");
+
                     b.Property<decimal?>("PlagiarismRiskThreshold")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -246,7 +253,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.HasIndex("StudentUserId");
 
                     b.HasIndex("AssignmentId", "StudentUserId")
-                        .IsUnique()
                         .HasDatabaseName("IX_AssignmentSubmissions_AssignmentId_StudentUserId");
 
                     b.ToTable("AssignmentSubmissions", (string)null);
@@ -404,6 +410,11 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletedOn")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCheated")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
