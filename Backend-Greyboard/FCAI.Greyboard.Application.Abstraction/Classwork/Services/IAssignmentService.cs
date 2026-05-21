@@ -28,5 +28,22 @@ public interface IAssignmentService
         List<(Stream Stream, string FileName, string? ContentType)> files,
         CancellationToken cancellationToken = default);
 
+    Task<SubmissionResponse?> GetStudentSubmissionAsync(Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default);
+
     Task DeleteSubmissionAsync(Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default);
+
+    Task<List<AssignmentSubmissionListItemResponse>> GetAssignmentSubmissionsAsync(
+        Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default);
+
+    Task<InstructorSubmissionDetailResponse> GetSubmissionDetailsForInstructorAsync(
+        Guid courseId, Guid assignmentId, Guid submissionId, Guid userId, CancellationToken cancellationToken = default);
+
+    Task<FileDownloadResult> DownloadSubmissionAttachmentAsync(
+        Guid courseId, Guid assignmentId, Guid submissionId, Guid attachmentId, Guid userId, CancellationToken cancellationToken = default);
+
+    Task<PlagiarismReportResponse> GetPlagiarismReportAsync(
+        Guid courseId, Guid assignmentId, Guid submissionId, Guid userId, CancellationToken cancellationToken = default);
+
+    Task UpdatePlagiarismStatusAsync(
+        Guid courseId, Guid assignmentId, Guid submissionId, Guid userId, UpdatePlagiarismStatusRequest request, CancellationToken cancellationToken = default);
 }

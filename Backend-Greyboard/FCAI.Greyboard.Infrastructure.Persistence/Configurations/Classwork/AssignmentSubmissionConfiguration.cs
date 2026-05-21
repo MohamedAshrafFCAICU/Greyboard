@@ -56,7 +56,6 @@ public class AssignmentSubmissionConfiguration : BaseGuidEntityConfiguration<Ass
         #region Indexes
 
         builder.HasIndex(s => new { s.AssignmentId, s.StudentUserId })
-            .IsUnique()
             .HasDatabaseName("IX_AssignmentSubmissions_AssignmentId_StudentUserId");
 
         #endregion
