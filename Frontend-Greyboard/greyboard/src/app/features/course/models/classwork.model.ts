@@ -1,4 +1,4 @@
-import { UserRole, ApiResponse } from "./course.model";
+import { ApiResponse } from "./course.model";
 
 export interface CreateOrUpdateQuizRequest {
     QuizId?: string;                              
@@ -90,3 +90,63 @@ export type CreateUpdateOrDeleteQuizResponse = ApiResponse<string>;
 export type GetAllQuizzesResponse = ApiResponse<QuizData[]>;
 
 export type GetQuizByIdResponse = ApiResponse<QuizDetailData>;
+
+// ── Assignment models ────────────────────────────────────────────────────
+
+export interface AssignmentAttachment {
+  id: string;
+  fileName: string;
+  fileExtension: string;
+  fileSize: number;
+  createdOn: string;
+}
+
+export interface AssignmentListItem {
+  id: string;
+  title: string;
+  maxPoints: number;
+  dueDate: string;
+  status: string;
+  allowLateSubmission: boolean;
+  checkPlagiarism: boolean;
+  isAutoGraded: boolean;
+  attachmentCount: number;
+  submissionCount: number;
+  createdOn: string;
+}
+
+export interface AssignmentDetail extends AssignmentListItem {
+  instructions: string | null;
+  latePenaltyPercentagePerDay: number | null;
+  latePenaltyDurationDays: number | null;
+  plagiarismRiskThreshold: number | null;
+  attachments: AssignmentAttachment[];
+}
+
+export interface SubmissionAttachment {
+  id: string;
+  fileName: string;
+  fileExtension: string;
+  fileSize: number;
+  createdOn: string;
+}
+
+export interface SubmissionData {
+  id: string;
+  assignmentId: string;
+  studentUserId: string;
+  status: string;
+  isLate: boolean;
+  lateDuration: string | null;
+  grade: number | null;
+  gradedAt: string | null;
+  attachments: SubmissionAttachment[];
+  createdOn: string;
+}
+
+export type GetAllAssignmentsResponse = ApiResponse<AssignmentListItem[]>;
+export type GetAssignmentByIdResponse = ApiResponse<AssignmentDetail>;
+export type CreateOrUpdateAssignmentResponse = ApiResponse<AssignmentDetail>;
+export type DeleteAssignmentResponse = ApiResponse<null>;
+export type SubmitAssignmentResponse = ApiResponse<SubmissionData>;
+export type DeleteSubmissionResponse = ApiResponse<null>;

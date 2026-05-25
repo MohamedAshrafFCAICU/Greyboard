@@ -8,9 +8,11 @@
          [class.fa-chevron-down]="assignmentsOpen"></i>
       <span class="section-title">Assignments</span>
       <span class="count-badge" *ngIf="assignmentsCount !== null">({{ assignmentsCount }})</span>
-      <button class="btn-action" (click)="$event.stopPropagation()">
-        + New Assignment
-      </button>
+      @if (isCreatorOrInstructor) {
+        <button class="btn-action" (click)="$event.stopPropagation(); openNewAssignmentModal()">
+          + New Assignment
+        </button>
+      }
     </div>
     <div class="section-body" *ngIf="assignmentsOpen">
       <app-assignments [courseId]="courseId" (countChange)="assignmentsCount = $event"></app-assignments>
@@ -25,9 +27,11 @@
          [class.fa-chevron-down]="quizzesOpen"></i>
       <span class="section-title">Quizzes</span>
       <span class="count-badge" *ngIf="quizzesCount !== null">({{ quizzesCount }})</span>
-      <button class="btn-action" (click)="$event.stopPropagation(); openNewQuizModal()">
-        + New Quiz
-      </button>
+      @if (isCreatorOrInstructor) {
+        <button class="btn-action" (click)="$event.stopPropagation(); openNewQuizModal()">
+          + New Quiz
+        </button>
+      }
     </div>
     <div class="section-body" *ngIf="quizzesOpen">
       <app-quizzes [courseId]="courseId" (countChange)="quizzesCount = $event"></app-quizzes>
