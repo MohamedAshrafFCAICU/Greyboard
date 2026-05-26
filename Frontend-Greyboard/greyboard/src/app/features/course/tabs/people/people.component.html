@@ -1,5 +1,5 @@
 <div class="people-container">
-  
+
   <!-- Header -->
   <div class="people-header">
     <h2 class="people-title">Course Participants</h2>
@@ -30,7 +30,7 @@
           <i class="fa-solid fa-chevron-down chevron" [class.rotated]="instructorsExpanded"></i>
         }
       </div>
-      
+
       @if (instructorsExpanded && instructorsCount > 0) {
         <div class="section-content">
           @for (instructor of instructors; track instructor.userId) {
@@ -85,7 +85,7 @@
             }
           </div>
         </div>
-        
+
         <!-- Bulk Actions Toolbar for Waitlist -->
         @if (selectedWaitlist.size > 0) {
           <div class="bulk-actions-toolbar">
@@ -101,7 +101,7 @@
             </div>
           </div>
         }
-        
+
         @if (waitlistExpanded && waitlistCount > 0) {
           <div class="section-content">
             @for (request of waitlist; track request.userId) {
@@ -116,7 +116,7 @@
                   </div>
                   <div class="member-details">
                     <div class="member-name">{{ request.firstName }} {{ request.lastName }}</div>
-                    <div class="member-email">{{ request.email }}</div>
+                    <div class="member-email">ID: "{{ request.studentIdInCourse }}" - Email: "{{ request.email }}"</div>
                     <div class="member-meta">Requested: {{ request.requestedAt | date: 'MMM d, yyyy' }}</div>
                   </div>
                 </div>
@@ -150,7 +150,7 @@
           <i class="fa-solid fa-chevron-down chevron" [class.rotated]="studentsExpanded"></i>
         }
       </div>
-      
+
       @if (studentsExpanded && studentsCount > 0) {
         <div class="section-content">
           @for (student of students; track student.userId) {

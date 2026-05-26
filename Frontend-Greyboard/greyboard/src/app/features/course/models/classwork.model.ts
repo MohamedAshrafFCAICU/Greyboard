@@ -1,10 +1,10 @@
-import { UserRole, ApiResponse } from "./course.model";
+import { ApiResponse } from "./course.model";
 
 export interface CreateOrUpdateQuizRequest {
-    QuizId?: string;                              
+    QuizId?: string;
     Title: string;
     Description: string;
-    StartDateTime: string;                        
+    StartDateTime: string;
     DurationMinutes: number;
     TotalPoints: number;
     QuizType: QuizType;
@@ -21,9 +21,9 @@ export interface QuizQuestion {
     QuestionType: QuestionType;
     Points: number;
     QuestionText: string;
-    CorrectOptionIndex?: number;                  
-    CorrectAnswer?: string;                       
-    Options?: QuizQuestionOption[];               
+    CorrectOptionIndex?: number;
+    CorrectAnswer?: string;
+    Options?: QuizQuestionOption[];
 }
 
 export interface QuizQuestionOption {
@@ -162,6 +162,104 @@ export type CreateUpdateOrDeleteQuizResponse = ApiResponse<string>;
 export type GetAllQuizzesResponse = ApiResponse<QuizData[]>;
 
 export type GetQuizByIdResponse = ApiResponse<QuizDetailData>;
+
+// ── Assignment models ────────────────────────────────────────────────────
+
+export interface AssignmentAttachment {
+  id: string;
+  fileName: string;
+  fileExtension: string;
+  fileSize: number;
+  createdOn: string;
+}
+
+export interface AssignmentListItem {
+  id: string;
+  title: string;
+  maxPoints: number;
+  dueDate: string;
+  status: string;
+  allowLateSubmission: boolean;
+  checkPlagiarism: boolean;
+  isAutoGraded: boolean;
+  attachmentCount: number;
+  submissionCount: number;
+  createdOn: string;
+}
+
+export interface AssignmentDetail extends AssignmentListItem {
+  instructions: string | null;
+  latePenaltyPercentagePerDay: number | null;
+  latePenaltyDurationDays: number | null;
+  plagiarismRiskThreshold: number | null;
+  attachments: AssignmentAttachment[];
+}
+
+export interface SubmissionAttachment {
+  id: string;
+  fileName: string;
+  fileExtension: string;
+  fileSize: number;
+  createdOn: string;
+}
+
+export interface SubmissionData {
+  id: string;
+  assignmentId: string;
+  studentUserId: string;
+  status: string;
+  isLate: boolean;
+  lateDurationMinutes: number | null;
+  grade: number | null;
+  gradedAt: string | null;
+  attachments: SubmissionAttachment[];
+  createdOn: string;
+}
+
+export interface AssignmentSubmissionListItem {
+  submissionId: string;
+  studentUserId: string;
+  studentName: string;
+  studentIdInCourse: string;
+  submissionDate: string;
+  isCheated: boolean;
+  grade: number | null;
+}
+
+export interface InstructorSubmissionDetail {
+  submissionId: string;
+  studentUserId: string;
+  studentName: string;
+  studentIdInCourse: string;
+  status: string;
+  isLate: boolean;
+  lateDurationMinutes: number | null;
+  grade: number | null;
+  gradedAt: string | null;
+  submissionDate: string;
+  attachments: SubmissionAttachment[];
+  isCheated: boolean;
+}
+
+export interface PlagiarismReport {
+  id: string;
+  assignmentSubmissionId: string;
+  confidence: number;
+  category: string;
+  riskScore: number;
+  reportJson: string;
+  isCheated: boolean;
+}
+
+export type GetAllAssignmentsResponse = ApiResponse<AssignmentListItem[]>;
+export type GetAssignmentByIdResponse = ApiResponse<AssignmentDetail>;
+export type CreateOrUpdateAssignmentResponse = ApiResponse<AssignmentDetail>;
+export type DeleteAssignmentResponse = ApiResponse<null>;
+export type SubmitAssignmentResponse = ApiResponse<SubmissionData>;
+export type DeleteSubmissionResponse = ApiResponse<null>;
+export type GetAssignmentSubmissionsResponse = ApiResponse<AssignmentSubmissionListItem[]>;
+export type GetInstructorSubmissionDetailResponse = ApiResponse<InstructorSubmissionDetail>;
+export type GetPlagiarismReportResponse = ApiResponse<PlagiarismReport>;
 
 export type GetQuizSubmissionsResponse = ApiResponse<QuizSubmissionsListData>;
 

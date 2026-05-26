@@ -1,29 +1,520 @@
-<ng-container *ngIf="loading$ | async">
-  <div class="state-message">Loading assignments...</div>
-</ng-container>
+<!-- Loading -->
+@if (loading$ | async) {
+  <div class="state-msg">
+    <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading assignments...
+  </div>
+}
 
-<ng-container *ngIf="error$ | async as error">
-  <div class="state-message state-error">{{ error }}</div>
-</ng-container>
+<!-- Error -->
+@if (error$ | async; as err) {
+  <div class="state-msg state-error">
+    <i class="fa-solid fa-circle-exclamation me-2"></i>{{ err }}
+  </div>
+}
 
-<ng-container *ngIf="assignments$ | async as assignments">
-  <ng-container *ngIf="!(loading$ | async)">
-    <ng-container *ngIf="assignments.length > 0; else emptyAssignments">
-      <ul class="item-list">
-        <li class="item-row" *ngFor="let assignment of assignments">
-          <div class="item-info">
-            <span class="item-title">{{ assignment.title }}</span>
-            <span class="item-meta">Due: {{ assignment.dueDate }}</span>
+<!-- Assignment list -->
+@if (assignments$ | async; as response) {
+  @if (!(loading$ | async)) {
+    @if (response.data && response.data.length > 0) {
+      <div class="assignment-list">
+        @for (item of response.data; track item.id) {
+          <div class="assignment-card" [class.expanded]="isExpanded(item.id)">
+
+            <!-- Card header -->
+            <div class="assignment-card-header" (click)="toggleItem(item.id)">
+              <i class="fa-solid chevron-icon"
+                 [class.fa-chevron-right]="!isExpanded(item.id)"
+                 [class.fa-chevron-down]="isExpanded(item.id)"></i>
+
+              <div class="assignment-main">
+                <div class="assignment-title-row">
+                  <span class="assignment-title">{{ item.title }}</span>
+                </div>
+                <div class="assignment-meta-row">
+                  <span class="meta-item">
+                    <i class="fa-regular fa-clock"></i>
+                    {{ formatDate(item.dueDate) }}@if (isPastDue(item.dueDate)) { - Passed }
+                  </span>
+                  <span class="meta-item">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    {{ item.maxPoints }} pts
+                  </span>
+                  @if (isCreatorOrInstructor) {
+                    <span class="meta-item">
+                      <i class="fa-regular fa-file-lines"></i>
+                      {{ item.submissionCount }} submission{{ item.submissionCount !== 1 ? 's' : '' }}
+                    </span>
+                  }
+                </div>
+
+                <!-- Instructions — shown when expanded -->
+                @if (isExpanded(item.id) && detailCache().get(item.id)?.instructions) {
+                  <div class="assignment-instructions mt-2">
+                    {{ detailCache().get(item.id)!.instructions }}
+                  </div>
+                }
+
+                <!-- Attachments — loaded on first expand -->
+                @if (item.attachmentCount > 0 && isExpanded(item.id)) {
+                  <div class="card-attachments mt-2" (click)="$event.stopPropagation()">
+                    @if (detailLoading().has(item.id)) {
+                      <span class="att-loading">
+                        <i class="fa-solid fa-spinner fa-spin me-1"></i>Loading files...
+                      </span>
+                    } @else if (detailCache().get(item.id)?.attachments?.length) {
+                      @for (att of detailCache().get(item.id)!.attachments; track att.id) {
+                        <button class="att-download-row" (click)="downloadAttachment(item.id, att)" title="Download {{ att.fileName }}">
+                          <i class="fa-solid fa-paperclip att-icon"></i>
+                          <span class="att-name">{{ att.fileName }}</span>
+                          <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
+                          <i class="fa-solid fa-download att-dl-icon"></i>
+                        </button>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Action icons -->
+              @if (isCreatorOrInstructor) {
+                <div class="assignment-actions" (click)="$event.stopPropagation()">
+                  <button class="icon-btn icon-edit" title="Edit assignment" (click)="openEditModal(item)">
+                    <i class="fa-regular fa-pen-to-square"></i>
+                  </button>
+                  <button class="icon-btn icon-delete" title="Delete assignment" (click)="openDeleteModal(item)">
+                    <i class="fa-regular fa-trash-can"></i>
+                  </button>
+                </div>
+              }
+            </div>
+
+            <!-- Expanded body -->
+            @if (isExpanded(item.id)) {
+              <div class="assignment-card-body">
+                <div class="badge-row">
+                  @if (item.allowLateSubmission) {
+                    <span class="badge-chip badge-late">Late Allowed</span>
+                  }
+                  @if (item.checkPlagiarism) {
+                    <span class="badge-chip badge-plagiarism">Plagiarism Check</span>
+                  }
+                  @if (item.isAutoGraded) {
+                    <span class="badge-chip badge-autograded">Auto Graded</span>
+                  }
+                </div>
+
+                <div class="body-actions mt-2">
+                  @if (isCreatorOrInstructor) {
+                    <button class="btn-primary-dark" (click)="$event.stopPropagation(); showSubmissions(item)">
+                      Show Submissions
+                    </button>
+                  }
+                  @if (isStudent) {
+                    <!-- Show submission status if available -->
+                    @if (hasSubmitted(item.id)) {
+                      <div class="submission-status-card">
+                        <i class="fa-solid fa-circle-check me-2" style="color: #16a34a;"></i>
+                        <span class="status-text">Submitted</span>
+                        @if (getMySubmissionStatus(item.id)?.isLate) {
+                          <span class="badge-chip badge-late ms-2">Late</span>
+                        }
+                        @if (getMySubmissionStatus(item.id)?.grade !== null) {
+                          <span class="grade-display ms-2">Grade: {{ getMySubmissionStatus(item.id).grade }}</span>
+                        }
+                      </div>
+                    }
+
+                    <!-- Action buttons -->
+                    @if (hasSubmitted(item.id)) {
+                      <button class="btn-primary-dark" (click)="$event.stopPropagation(); openMySubmissionModal(item)">
+                        View My Submission
+                      </button>
+                    }
+                    @if (canSubmit(item)) {
+                      <button class="btn-primary-dark" (click)="$event.stopPropagation(); openSubmitModal(item)">
+                        {{ hasSubmitted(item.id) ? 'Resubmit Assignment' : 'Submit Assignment' }}
+                      </button>
+                    }
+                    @if (!canSubmit(item) && !hasSubmitted(item.id)) {
+                      <span class="submissions-closed-msg">
+                        <i class="fa-solid fa-lock me-1"></i>Submissions closed — deadline has passed
+                      </span>
+                    }
+                  }
+                </div>
+              </div>
+            }
+
           </div>
-          <div class="item-details">
-            <span class="item-badge">{{ assignment.status }}</span>
-            <span class="item-points">{{ assignment.totalPoints }} pts</span>
+        }
+      </div>
+    } @else {
+      <div class="state-msg">No assignments yet.</div>
+    }
+  }
+}
+
+<!-- ── Create / Edit Modal ──────────────────────────────────────────────── -->
+@if (showFormModal()) {
+  <div class="modal-backdrop" (click)="closeFormModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h5 class="modal-title">{{ isEditMode() ? 'Edit Assignment' : 'Create Assignment' }}</h5>
+        <button class="btn-close" (click)="closeFormModal()"></button>
+      </div>
+
+      <div class="modal-body" [formGroup]="assignmentForm">
+
+        @if (formError()) {
+          <div class="alert alert-danger py-2 mb-3">{{ formError() }}</div>
+        }
+
+        <!-- Title -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" formControlName="title"
+                 placeholder="Assignment title"
+                 [class.is-invalid]="f['title'].invalid && f['title'].touched">
+          @if (f['title'].touched && f['title'].errors?.['required']) {
+            <div class="invalid-feedback">Title is required.</div>
+          }
+          @if (f['title'].touched && f['title'].errors?.['minlength']) {
+            <div class="invalid-feedback">Minimum 3 characters.</div>
+          }
+        </div>
+
+        <!-- Instructions -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Instructions <span class="text-muted fw-normal">(optional)</span></label>
+          <textarea class="form-control" rows="3" formControlName="instructions"
+                    placeholder="Describe the assignment..."></textarea>
+        </div>
+
+        <!-- Due Date + Max Points -->
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label fw-semibold">Due Date <span class="text-danger">*</span></label>
+            <input type="datetime-local" class="form-control" formControlName="dueDate"
+                   [class.is-invalid]="f['dueDate'].invalid && f['dueDate'].touched">
+            @if (f['dueDate'].touched && f['dueDate'].errors?.['required']) {
+              <div class="invalid-feedback">Due date is required.</div>
+            }
           </div>
-        </li>
-      </ul>
-    </ng-container>
-    <ng-template #emptyAssignments>
-      <div class="state-message">No assignments yet.</div>
-    </ng-template>
-  </ng-container>
-</ng-container>
+          <div class="col-6">
+            <label class="form-label fw-semibold">Max Points <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" formControlName="maxPoints"
+                   placeholder="e.g. 100" min="1"
+                   [class.is-invalid]="f['maxPoints'].invalid && f['maxPoints'].touched">
+            @if (f['maxPoints'].touched && f['maxPoints'].errors?.['required']) {
+              <div class="invalid-feedback">Max points is required.</div>
+            }
+            @if (f['maxPoints'].touched && f['maxPoints'].errors?.['min']) {
+              <div class="invalid-feedback">Minimum 1 point.</div>
+            }
+          </div>
+        </div>
+
+        <!-- Allow Late Submission toggle -->
+        <div class="mb-2">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="allowLate" formControlName="allowLateSubmission">
+            <label class="form-check-label" for="allowLate">Allow late submission</label>
+          </div>
+        </div>
+
+        @if (allowLateValue) {
+          <div class="row g-3 mb-3 ms-1">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Penalty Duration (days) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" formControlName="latePenaltyDurationDays"
+                     placeholder="e.g. 3" min="1">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Penalty % per Day <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" formControlName="latePenaltyPercentagePerDay"
+                     placeholder="0 – 100" min="0" max="100">
+            </div>
+          </div>
+        }
+
+        <!-- Check Plagiarism toggle -->
+        <div class="mb-2">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="checkPlag" formControlName="checkPlagiarism">
+            <label class="form-check-label" for="checkPlag">Enable plagiarism detection</label>
+          </div>
+        </div>
+
+        @if (checkPlagiarismValue) {
+          <div class="mb-3 ms-1">
+            <label class="form-label fw-semibold">Plagiarism Risk Threshold (%) <span class="text-danger">*</span></label>
+            <input type="number" class="form-control" formControlName="plagiarismRiskThreshold"
+                   placeholder="0 – 100" min="0" max="100" style="max-width: 200px;">
+          </div>
+        }
+
+        <!-- Auto Graded -->
+        <div class="mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="autoGraded" formControlName="isAutoGraded">
+            <label class="form-check-label" for="autoGraded">Enable auto-grading</label>
+          </div>
+        </div>
+
+        <!-- Attachments -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Attachments <span class="text-muted fw-normal">(optional)</span></label>
+
+          <!-- Existing attachments (edit mode) -->
+          @if (existingAttachments().length > 0) {
+            <div class="attachment-list mb-2">
+              @for (att of existingAttachments(); track att.id) {
+                <div class="attachment-row">
+                  <i class="fa-solid fa-paperclip att-icon"></i>
+                  <span class="att-name">{{ att.fileName }}</span>
+                  <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
+                  <button type="button" class="btn-remove-att" (click)="removeExistingAttachment(att.id)" title="Remove">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- New files queued -->
+          @if (newAttachmentFiles().length > 0) {
+            <div class="attachment-list mb-2">
+              @for (file of newAttachmentFiles(); track $index; let i = $index) {
+                <div class="attachment-row attachment-new">
+                  <i class="fa-solid fa-file att-icon"></i>
+                  <span class="att-name">{{ file.name }}</span>
+                  <span class="att-size">{{ formatFileSize(file.size) }}</span>
+                  <button type="button" class="btn-remove-att" (click)="removeNewAttachment(i)" title="Remove">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          <label class="file-upload-area">
+            <i class="fa-solid fa-arrow-up-from-bracket me-1"></i>
+            Click to add files
+            <input type="file" multiple class="d-none" (change)="onNewAttachmentsSelected($event)">
+          </label>
+        </div>
+
+      </div><!-- /modal-body -->
+
+      <div class="modal-footer-row">
+        <button class="btn-submit" (click)="submitForm()" [disabled]="formSubmitting()">
+          @if (formSubmitting()) {
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+          }
+          {{ isEditMode() ? 'Update Assignment' : 'Create Assignment' }}
+        </button>
+        <button class="btn-cancel" (click)="closeFormModal()" [disabled]="formSubmitting()">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── Delete Assignment Modal ───────────────────────────────────────────── -->
+@if (showDeleteModal() && deletingItem(); as item) {
+  <div class="modal-backdrop" (click)="closeDeleteModal()">
+    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Delete Assignment</h5>
+        <button class="btn-close" (click)="closeDeleteModal()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (deleteError()) {
+          <div class="alert alert-danger py-2 mb-3">{{ deleteError() }}</div>
+        }
+        <p class="mb-0">Are you sure you want to delete <strong>{{ item.title }}</strong>? This cannot be undone.</p>
+      </div>
+
+      <div class="modal-footer-row">
+        <button class="btn-danger" (click)="confirmDelete()" [disabled]="deleteSubmitting()">
+          @if (deleteSubmitting()) {
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+          }
+          Delete
+        </button>
+        <button class="btn-cancel" (click)="closeDeleteModal()" [disabled]="deleteSubmitting()">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── Submit Assignment Modal (Student) ─────────────────────────────────── -->
+@if (showSubmitModal() && submittingItem(); as item) {
+  <div class="modal-backdrop" (click)="closeSubmitModal()">
+    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Submit Assignment</h5>
+        <button class="btn-close" (click)="closeSubmitModal()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (submitError()) {
+          <div class="alert alert-danger py-2 mb-3">{{ submitError() }}</div>
+        }
+
+        <p class="mb-2 text-muted" style="font-size:0.85rem;">
+          <i class="fa-regular fa-clock me-1"></i>Due: {{ formatDate(item.dueDate) }}
+          @if (isPastDue(item.dueDate)) {
+            @if (item.allowLateSubmission) {
+              <span class="badge-chip badge-late ms-2">Late submission</span>
+            } @else {
+              <span class="badge-chip badge-overdue ms-2">Past due — submissions closed</span>
+            }
+          }
+        </p>
+
+        <!-- Files queued -->
+        @if (submissionFiles().length > 0) {
+          <div class="attachment-list mb-2">
+            @for (file of submissionFiles(); track $index; let i = $index) {
+              <div class="attachment-row attachment-new">
+                <i class="fa-solid fa-file att-icon"></i>
+                <span class="att-name">{{ file.name }}</span>
+                <span class="att-size">{{ formatFileSize(file.size) }}</span>
+                <button type="button" class="btn-remove-att" (click)="removeSubmissionFile(i)">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        <label class="file-upload-area">
+          <i class="fa-solid fa-arrow-up-from-bracket me-1"></i>
+          Add files to submit
+          <input type="file" multiple class="d-none" (change)="onSubmissionFilesSelected($event)">
+        </label>
+      </div>
+
+      <div class="modal-footer-row">
+        <button class="btn-submit" (click)="confirmSubmit()" [disabled]="submitSubmitting()">
+          @if (submitSubmitting()) {
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+          }
+          Submit
+        </button>
+        <button class="btn-cancel" (click)="closeSubmitModal()" [disabled]="submitSubmitting()">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── View My Submission Modal (Student) ───────────────────────────────── -->
+@if (showMySubmissionModal() && viewingSubmission(); as submission) {
+  <div class="modal-backdrop" (click)="closeMySubmissionModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h5 class="modal-title">My Submission</h5>
+        <button class="btn-close" (click)="closeMySubmissionModal()"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Status info -->
+        <div class="submission-info-grid">
+          <div class="info-item">
+            <div class="info-label">Status</div>
+            <div class="info-value">
+              <span class="ss-badge" [class.ss-badge-graded]="submission.grade !== null" [class.ss-badge-pending]="submission.grade === null">
+                {{ submission.status }}
+              </span>
+              @if (submission.isLate) {
+                <span class="ss-badge ss-badge-late ms-2">
+                  Late ({{ submission.lateDurationMinutes }} min)
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="info-item">
+            <div class="info-label">Submitted On</div>
+            <div class="info-value">{{ formatDate(submission.createdOn) }}</div>
+          </div>
+
+          @if (submission.grade !== null) {
+            <div class="info-item">
+              <div class="info-label">Grade</div>
+              <div class="info-value submission-grade">{{ submission.grade }}</div>
+            </div>
+          }
+
+          @if (submission.gradedAt) {
+            <div class="info-item">
+              <div class="info-label">Graded At</div>
+              <div class="info-value">{{ formatDate(submission.gradedAt) }}</div>
+            </div>
+          }
+        </div>
+
+        <!-- Submitted files -->
+        @if (submission.attachments && submission.attachments.length > 0) {
+          <div class="section-header mt-3">
+            <i class="fa-solid fa-paperclip me-2"></i>Submitted Files
+          </div>
+          <div class="attachment-list">
+            @for (att of submission.attachments; track att.id) {
+              <button class="att-download-row" (click)="downloadMySubmissionAttachment(att.id, att.fileName)">
+                <i class="fa-solid fa-file att-icon"></i>
+                <span class="att-name">{{ att.fileName }}</span>
+                <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
+                <i class="fa-solid fa-download att-dl-icon"></i>
+              </button>
+            }
+          </div>
+        }
+
+      </div>
+
+      <div class="modal-footer-row">
+        @if (canDeleteSubmission() && !showDeleteConfirm()) {
+          <button class="btn-danger" (click)="showDeleteConfirmation()">
+            <i class="fa-solid fa-trash-can me-1"></i>Delete Submission
+          </button>
+        }
+        @if (showDeleteConfirm()) {
+          <div class="delete-confirm-card">
+            @if (deleteSubmissionError()) {
+              <div class="alert alert-danger py-2 mb-2" style="font-size: 0.85rem;">
+                {{ deleteSubmissionError() }}
+              </div>
+            }
+            <p class="confirm-text">
+              <i class="fa-solid fa-triangle-exclamation me-2"></i>
+              Are you sure you want to delete your submission? You can re-submit after deleting.
+            </p>
+            <div class="confirm-actions">
+              <button class="btn-danger-sm" (click)="confirmDeleteSubmission()" [disabled]="deletingSubmission()">
+                @if (deletingSubmission()) {
+                  <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Yes, Delete
+              </button>
+              <button class="btn-cancel-sm" (click)="cancelDelete()" [disabled]="deletingSubmission()">Cancel</button>
+            </div>
+          </div>
+        }
+        @if (!showDeleteConfirm()) {
+          <button class="btn-cancel" (click)="closeMySubmissionModal()">Close</button>
+        }
+      </div>
+
+    </div>
+  </div>
+}

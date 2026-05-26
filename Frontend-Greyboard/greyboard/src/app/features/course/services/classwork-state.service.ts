@@ -1,13 +1,20 @@
 import { Injectable, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, map,finalize } from 'rxjs';
+import { BehaviorSubject, Observable, finalize } from 'rxjs';
 import { ClassworkApiService } from '../api/classwork-api.service';
 import {
-  CreateOrUpdateQuizRequest, GetAllQuizzesResponse, GetQuizByIdResponse,
-  SubmitQuizRequest,
-  GetQuizSubmissionsResponse,
+  AssignmentDetail,
+  CreateOrUpdateQuizRequest,
+  DeleteAssignmentResponse,
+  GetAllAssignmentsResponse,
+  GetAllQuizzesResponse,
+  GetAssignmentByIdResponse,
+  GetCheatingReportResponse,
+  GetQuizByIdResponse,
   GetQuizSubmissionDetailResponse,
-  GetCheatingReportResponse
+  GetQuizSubmissionsResponse,
+  SubmitAssignmentResponse,
+  SubmitQuizRequest,
+  SubmitQuizResponse
 } from '../models/classwork.model';
 
 @Injectable({
@@ -16,17 +23,16 @@ import {
 export class ClassworkStateService {
 
   private readonly classworkApi = inject(ClassworkApiService);
-  private readonly router = inject(Router);
 
   private quizzesSubject = new BehaviorSubject<GetAllQuizzesResponse | null>(null);
   quizzes$ = this.quizzesSubject.asObservable();
-  
+
   private selectedQuizSubject = new BehaviorSubject<GetQuizByIdResponse | null>(null);
   selectedQuiz$ = this.selectedQuizSubject.asObservable();
-  
+
   private loadingSubject = new BehaviorSubject<boolean>(false);
   loading$ = this.loadingSubject.asObservable();
-  
+
   private errorSubject = new BehaviorSubject<string | null>(null);
   error$ = this.errorSubject.asObservable();
 
@@ -130,6 +136,225 @@ export class ClassworkStateService {
         next: (res) => this.submissionsSubject.next(res),
         error: (err) => this.errorSubject.next(err.message)
       });
+  }
+
+  // ── Assignment state ───────────────────────────────────────────────────
+
+  private assignmentsSubject = new BehaviorSubject<GetAllAssignmentsResponse | null>(null);
+  assignments$ = this.assignmentsSubject.asObservable();
+
+  private selectedAssignmentSubject = new BehaviorSubject<GetAssignmentByIdResponse | null>(null);
+  selectedAssignment$ = this.selectedAssignmentSubject.asObservable();
+
+  private assignmentLoadingSubject = new BehaviorSubject<boolean>(false);
+  assignmentLoading$ = this.assignmentLoadingSubject.asObservable();
+
+  private assignmentErrorSubject = new BehaviorSubject<string | null>(null);
+  assignmentError$ = this.assignmentErrorSubject.asObservable();
+
+  loadAssignments(courseId: string): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.getAllAssignments(courseId)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: (res) => this.assignmentsSubject.next(res),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  loadAssignmentById(courseId: string, assignmentId: string): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.getAssignmentById(courseId, assignmentId)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: (res) => this.selectedAssignmentSubject.next(res),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  createAssignment(courseId: string, data: Parameters<ClassworkApiService['createAssignment']>[1]): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.createAssignment(courseId, data)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: () => this.loadAssignments(courseId),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  updateAssignment(courseId: string, assignmentId: string, data: Parameters<ClassworkApiService['updateAssignment']>[2]): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.updateAssignment(courseId, assignmentId, data)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: () => this.loadAssignments(courseId),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  deleteAssignment(courseId: string, assignmentId: string): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.deleteAssignment(courseId, assignmentId)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: () => this.loadAssignments(courseId),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  submitAssignment(courseId: string, assignmentId: string, files: File[]): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.submitAssignment(courseId, assignmentId, files)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: () => this.loadAssignments(courseId),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  deleteSubmission(courseId: string, assignmentId: string): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.deleteSubmission(courseId, assignmentId)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: () => this.loadAssignments(courseId),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  downloadAssignmentAttachment(courseId: string, assignmentId: string, attachmentId: string, fileName: string): void {
+    this.classworkApi.downloadAssignmentAttachment(courseId, assignmentId, attachmentId)
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  clearSelectedAssignment(): void {
+    this.selectedAssignmentSubject.next(null);
+  }
+
+  clearAssignmentError(): void {
+    this.assignmentErrorSubject.next(null);
+  }
+
+  // ── Assignment submissions state ──────────────────────────────────────
+
+  private assignmentSubmissionsSubject = new BehaviorSubject<any>(null);
+  assignmentSubmissions$ = this.assignmentSubmissionsSubject.asObservable();
+
+  private assignmentSubmissionDetailSubject = new BehaviorSubject<any>(null);
+  assignmentSubmissionDetail$ = this.assignmentSubmissionDetailSubject.asObservable();
+
+  private plagiarismReportSubject = new BehaviorSubject<any>(null);
+  plagiarismReport$ = this.plagiarismReportSubject.asObservable();
+
+  loadAssignmentSubmissions(courseId: string, assignmentId: string): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.getAssignmentSubmissions(courseId, assignmentId)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: (res) => this.assignmentSubmissionsSubject.next(res),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  loadAssignmentSubmissionDetail(courseId: string, assignmentId: string, submissionId: string): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.getSubmissionDetail(courseId, assignmentId, submissionId)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: (res) => this.assignmentSubmissionDetailSubject.next(res),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  loadPlagiarismReport(courseId: string, assignmentId: string, submissionId: string): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.getPlagiarismReport(courseId, assignmentId, submissionId)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: (res) => this.plagiarismReportSubject.next(res),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  updatePlagiarismStatus(courseId: string, assignmentId: string, submissionId: string, isCheated: boolean): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.updatePlagiarismStatus(courseId, assignmentId, submissionId, isCheated)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: () => {
+          // Reload the plagiarism report to get updated status
+          this.loadPlagiarismReport(courseId, assignmentId, submissionId);
+        },
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  downloadSubmissionAttachment(courseId: string, assignmentId: string, submissionId: string, attachmentId: string, fileName: string): void {
+    this.classworkApi.downloadSubmissionAttachment(courseId, assignmentId, submissionId, attachmentId)
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  clearAssignmentSubmissions(): void {
+    this.assignmentSubmissionsSubject.next(null);
+  }
+
+  clearAssignmentSubmissionDetail(): void {
+    this.assignmentSubmissionDetailSubject.next(null);
+  }
+
+  clearPlagiarismReport(): void {
+    this.plagiarismReportSubject.next(null);
+  }
+
+  // ── Student submission status ─────────────────────────────────────────
+
+  private mySubmissionSubject = new BehaviorSubject<any>(null);
+  mySubmission$ = this.mySubmissionSubject.asObservable();
+
+  loadMySubmission(courseId: string, assignmentId: string): void {
+    this.assignmentLoadingSubject.next(true);
+    this.assignmentErrorSubject.next(null);
+    this.classworkApi.getMySubmission(courseId, assignmentId)
+      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .subscribe({
+        next: (res) => this.mySubmissionSubject.next(res),
+        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+      });
+  }
+
+  clearMySubmission(): void {
+    this.mySubmissionSubject.next(null);
   }
 
   loadSubmissionDetail(courseId: string, quizId: string, submissionId: string): void {

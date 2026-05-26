@@ -27,6 +27,10 @@ export const courseRoutes: Routes = [
         loadComponent: () => import('./tabs/classwork/quizzes/show-submissions/show-submissions.component').then(m => m.ShowSubmissionsComponent)
       },
       {
+        path: 'assignments/:assignmentId/submissions',
+        loadComponent: () => import('./tabs/classwork/assignments/show-submissions/show-submissions.component').then(m => m.AssignmentShowSubmissionsComponent)
+      },
+      {
         path: 'content',
         loadComponent: () => import('./tabs/content/content.component').then(m => m.ContentComponent)
       },

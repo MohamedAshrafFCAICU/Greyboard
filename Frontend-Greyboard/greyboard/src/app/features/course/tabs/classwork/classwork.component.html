@@ -8,7 +8,7 @@
          [class.fa-chevron-down]="assignmentsOpen"></i>
       <span class="section-title">Assignments</span>
       <span class="count-badge" *ngIf="assignmentsCount !== null">({{ assignmentsCount }})</span>
-      <button class="btn-action" *ngIf="isCreatorOrInstructor" (click)="$event.stopPropagation()">
+      <button class="btn-action" *ngIf="isCreatorOrInstructor" (click)="$event.stopPropagation(); openNewAssignmentModal()">
         + New Assignment
       </button>
     </div>

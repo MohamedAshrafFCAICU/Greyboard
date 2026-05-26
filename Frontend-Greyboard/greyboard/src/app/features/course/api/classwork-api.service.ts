@@ -1,15 +1,24 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
-import { inject } from '@angular/core';
-import {
-  CreateOrUpdateQuizRequest, CreateUpdateOrDeleteQuizResponse,
-  GetAllQuizzesResponse, GetQuizByIdResponse,
-  SubmitQuizRequest,SubmitQuizResponse,
-  GetQuizSubmissionsResponse, GetQuizSubmissionDetailResponse,
-  GetCheatingReportResponse
-} from '../models/classwork.model';
 import { Observable } from 'rxjs';
+import {
+  CreateOrUpdateAssignmentResponse,
+  CreateOrUpdateQuizRequest,
+  CreateUpdateOrDeleteQuizResponse,
+  DeleteAssignmentResponse,
+  DeleteSubmissionResponse,
+  GetAllAssignmentsResponse,
+  GetAllQuizzesResponse,
+  GetAssignmentByIdResponse,
+  GetCheatingReportResponse,
+  GetQuizByIdResponse,
+  GetQuizSubmissionDetailResponse,
+  GetQuizSubmissionsResponse,
+  SubmitAssignmentResponse,
+  SubmitQuizRequest,
+  SubmitQuizResponse
+} from '../models/classwork.model';
 
 @Injectable({
   providedIn: 'root'
@@ -17,7 +26,8 @@ import { Observable } from 'rxjs';
 export class ClassworkApiService {
 
   private baseUrl = `${environment.apiUrl}/courses`;
-  
+  private assignmentBaseUrl = `${environment.apiUrl}/course`;
+
   private readonly http = inject(HttpClient);
 
   createQuiz(courseId: string, request: CreateOrUpdateQuizRequest): Observable<CreateUpdateOrDeleteQuizResponse> {
@@ -107,6 +117,116 @@ export class ClassworkApiService {
 
   getQuizById(courseId: string, quizId: string): Observable<GetQuizByIdResponse> {
     return this.http.get<GetQuizByIdResponse>(`${this.baseUrl}/${courseId}/quizzes/${quizId}`);
+  }
+
+  // ── Assignment endpoints ───────────────────────────────────────────────
+
+  createAssignment(courseId: string, data: {
+    title: string; instructions?: string; dueDate: string; maxPoints: number;
+    allowLateSubmission: boolean; latePenaltyDurationDays?: number; latePenaltyPercentagePerDay?: number;
+    checkPlagiarism: boolean; plagiarismRiskThreshold?: number; isAutoGraded: boolean; attachments?: File[];
+  }): Observable<CreateOrUpdateAssignmentResponse> {
+    const fd = new FormData();
+    const boolVal = (b: boolean) => b ? 'true' : 'false';
+    fd.append('Title', data.title);
+    if (data.instructions) fd.append('Instructions', data.instructions);
+    fd.append('DueDate', data.dueDate);
+    fd.append('MaxPoints', String(data.maxPoints));
+    fd.append('AllowLateSubmission', boolVal(data.allowLateSubmission));
+    if (data.allowLateSubmission) {
+      fd.append('LatePenaltyDurationDays', String(data.latePenaltyDurationDays ?? 0));
+      fd.append('LatePenaltyPercentagePerDay', String(data.latePenaltyPercentagePerDay ?? 0));
+    }
+    fd.append('CheckPlagiarism', boolVal(data.checkPlagiarism));
+    if (data.checkPlagiarism) {
+      fd.append('PlagiarismRiskThreshold', String(data.plagiarismRiskThreshold ?? 0));
+    }
+    fd.append('IsAutoGraded', boolVal(data.isAutoGraded));
+    data.attachments?.forEach(f => fd.append('attachments', f));
+    return this.http.post<CreateOrUpdateAssignmentResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments`, fd);
+  }
+
+  updateAssignment(courseId: string, assignmentId: string, data: {
+    title: string; instructions?: string; dueDate: string; maxPoints: number;
+    allowLateSubmission: boolean; latePenaltyDurationDays?: number; latePenaltyPercentagePerDay?: number;
+    checkPlagiarism: boolean; plagiarismRiskThreshold?: number; isAutoGraded: boolean;
+    newAttachments?: File[]; removeAttachmentIds?: string[];
+  }): Observable<CreateOrUpdateAssignmentResponse> {
+    const fd = new FormData();
+    const boolVal = (b: boolean) => b ? 'true' : 'false';
+    fd.append('Title', data.title);
+    if (data.instructions) fd.append('Instructions', data.instructions);
+    fd.append('DueDate', data.dueDate);
+    fd.append('MaxPoints', String(data.maxPoints));
+    fd.append('AllowLateSubmission', boolVal(data.allowLateSubmission));
+    if (data.allowLateSubmission) {
+      fd.append('LatePenaltyDurationDays', String(data.latePenaltyDurationDays ?? 0));
+      fd.append('LatePenaltyPercentagePerDay', String(data.latePenaltyPercentagePerDay ?? 0));
+    }
+    fd.append('CheckPlagiarism', boolVal(data.checkPlagiarism));
+    if (data.checkPlagiarism) {
+      fd.append('PlagiarismRiskThreshold', String(data.plagiarismRiskThreshold ?? 0));
+    }
+    fd.append('IsAutoGraded', boolVal(data.isAutoGraded));
+    data.newAttachments?.forEach(f => fd.append('newAttachments', f));
+    data.removeAttachmentIds?.forEach(id => fd.append('RemoveAttachmentIds', id));
+    return this.http.put<CreateOrUpdateAssignmentResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}`, fd);
+  }
+
+  deleteAssignment(courseId: string, assignmentId: string): Observable<DeleteAssignmentResponse> {
+    return this.http.delete<DeleteAssignmentResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}`);
+  }
+
+  getAllAssignments(courseId: string): Observable<GetAllAssignmentsResponse> {
+    return this.http.get<GetAllAssignmentsResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments`);
+  }
+
+  getAssignmentById(courseId: string, assignmentId: string): Observable<GetAssignmentByIdResponse> {
+    return this.http.get<GetAssignmentByIdResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}`);
+  }
+
+  downloadAssignmentAttachment(courseId: string, assignmentId: string, attachmentId: string): Observable<Blob> {
+    return this.http.get(
+      `${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/attachments/${attachmentId}/download`,
+      { responseType: 'blob' }
+    );
+  }
+
+  submitAssignment(courseId: string, assignmentId: string, files: File[]): Observable<SubmitAssignmentResponse> {
+    const fd = new FormData();
+    files.forEach(f => fd.append('files', f));
+    return this.http.post<SubmitAssignmentResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions`, fd);
+  }
+
+  deleteSubmission(courseId: string, assignmentId: string): Observable<DeleteSubmissionResponse> {
+    return this.http.delete<DeleteSubmissionResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions`);
+  }
+
+  getAssignmentSubmissions(courseId: string, assignmentId: string): Observable<any> {
+    return this.http.get(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions`);
+  }
+
+  getMySubmission(courseId: string, assignmentId: string): Observable<any> {
+    return this.http.get(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/me`);
+  }
+
+  getSubmissionDetail(courseId: string, assignmentId: string, submissionId: string): Observable<any> {
+    return this.http.get(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/${submissionId}`);
+  }
+
+  downloadSubmissionAttachment(courseId: string, assignmentId: string, submissionId: string, attachmentId: string): Observable<Blob> {
+    return this.http.get(
+      `${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/${submissionId}/attachments/${attachmentId}/download`,
+      { responseType: 'blob' }
+    );
+  }
+
+  getPlagiarismReport(courseId: string, assignmentId: string, submissionId: string): Observable<any> {
+    return this.http.get(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/${submissionId}/plagiarism-report`);
+  }
+
+  updatePlagiarismStatus(courseId: string, assignmentId: string, submissionId: string, isCheated: boolean): Observable<any> {
+    return this.http.put(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/${submissionId}/plagiarism-status`, { isCheated });
   }
 
   submitQuiz(courseId: string, quizId: string, request: SubmitQuizRequest): Observable<SubmitQuizResponse> {

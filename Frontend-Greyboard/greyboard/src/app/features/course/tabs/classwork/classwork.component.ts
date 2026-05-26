@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ViewChild, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
@@ -19,25 +19,25 @@ export class ClassworkComponent implements OnInit, OnDestroy {
   private readonly courseState = inject(CourseStateService);
   private readonly destroy$    = new Subject<void>();
 
-  @ViewChild(QuizzesComponent) quizzesRef?: QuizzesComponent;
+  @ViewChild(QuizzesComponent)     quizzesRef?:     QuizzesComponent;
+  @ViewChild(AssignmentsComponent) assignmentsRef?: AssignmentsComponent;
 
   courseId = '';
-  assignmentsOpen = false;
-  quizzesOpen = false;
+  assignmentsOpen = true;
+  quizzesOpen = true;
   assignmentsCount: number | null = null;
   quizzesCount: number | null = null;
-  userRole: UserRole | null = null;
+  userRole = signal<UserRole | null>(null);
 
   get isCreatorOrInstructor(): boolean {
-    return this.userRole === 'Creator' || this.userRole === 'Instructor';
+    return this.userRole() === 'Creator' || this.userRole() === 'Instructor';
   }
 
   ngOnInit(): void {
     this.courseId = this.route.parent?.snapshot.paramMap.get('id') ?? '';
-
     this.courseState.userRole$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(role => this.userRole = role);
+      .subscribe(role => this.userRole.set(role));
   }
 
   ngOnDestroy(): void {
@@ -51,6 +51,15 @@ export class ClassworkComponent implements OnInit, OnDestroy {
 
   toggleQuizzes(): void {
     this.quizzesOpen = !this.quizzesOpen;
+  }
+
+  openNewAssignmentModal(): void {
+    if (!this.assignmentsOpen) {
+      this.assignmentsOpen = true;
+      setTimeout(() => this.assignmentsRef?.openCreateModal(), 0);
+    } else {
+      this.assignmentsRef?.openCreateModal();
+    }
   }
 
   openNewQuizModal(): void {
