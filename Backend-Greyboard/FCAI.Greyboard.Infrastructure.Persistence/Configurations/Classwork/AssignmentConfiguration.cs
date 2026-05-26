@@ -44,6 +44,12 @@ public class AssignmentConfiguration : BaseGuidEntityConfiguration<Assignment>
             .HasMaxLength(50)
             .IsRequired();
 
+        builder.Property(a => a.PlagiarismCheckStatus)
+            .HasConversion<string>()
+            .HasMaxLength(50)
+            .IsRequired()
+            .HasDefaultValue(PlagiarismCheckStatus.NotSent);
+
         #endregion
 
         #region Relationships

@@ -1,0 +1,297 @@
+<!-- Page header -->
+<div class="ss-page-header">
+  <button class="ss-back-btn" (click)="goBack()">
+    <i class="fa-solid fa-arrow-left"></i>
+  </button>
+  <div>
+    <h1 class="ss-page-title">{{ assignmentTitle() }} - Submissions</h1>
+    <p class="ss-page-subtitle">View all student submissions for this assignment</p>
+  </div>
+</div>
+
+<!-- Loading -->
+@if (loading$ | async) {
+  <div class="ss-state-msg">
+    <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading submissions...
+  </div>
+}
+
+<!-- Error -->
+@if (error$ | async; as err) {
+  <div class="ss-state-msg ss-state-error">
+    <i class="fa-solid fa-circle-exclamation me-2"></i>{{ err }}
+  </div>
+}
+
+@if (submissions$ | async; as res) {
+  @if (res.data; as submissions) {
+    <!-- Overview card -->
+    <div class="ss-overview-card">
+      <div class="ss-overview-left">
+        <span class="ss-overview-title">Submissions Overview</span>
+        <span class="ss-overview-sub">{{ submissions.length }} student{{ submissions.length !== 1 ? 's' : '' }} submitted</span>
+      </div>
+      <div class="ss-overview-counters">
+        <div class="ss-counter">
+          <div class="ss-counter-top">
+            <i class="fa-solid fa-circle-check ss-icon-graded"></i>
+            <span class="ss-counter-num">{{ gradedCount(submissions) }}</span>
+          </div>
+          <span class="ss-counter-label">Graded</span>
+        </div>
+        <div class="ss-counter">
+          <div class="ss-counter-top">
+            <i class="fa-regular fa-clock ss-icon-pending"></i>
+            <span class="ss-counter-num">{{ pendingCount(submissions) }}</span>
+          </div>
+          <span class="ss-counter-label">Pending</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submission rows -->
+    <div class="ss-list">
+      @for (sub of submissions; track sub.submissionId) {
+        <div class="ss-row">
+          <!-- Avatar -->
+          <div class="ss-avatar" [style.background]="avatarColor(sub.studentName)">
+            {{ getInitials(sub.studentName) }}
+          </div>
+
+          <!-- Student info -->
+          <div class="ss-student-info">
+            <span class="ss-student-name">{{ sub.studentName }}</span>
+            <span class="ss-student-id">ID: {{ sub.studentIdInCourse }}</span>
+          </div>
+
+          <!-- Date -->
+          <div class="ss-date">
+            <i class="fa-regular fa-clock me-1"></i>{{ formatDateTime(sub.submissionDate) }}
+          </div>
+
+          <!-- Status badge -->
+          @if (sub.grade !== null) {
+            <span class="ss-badge ss-badge-graded">Graded ({{ sub.grade }})</span>
+          } @else {
+            <span class="ss-badge ss-badge-pending">Pending Review</span>
+          }
+
+          <!-- Cheating indicator -->
+          @if (sub.isCheated) {
+            <span class="ss-badge ss-badge-cheated">
+              <i class="fa-solid fa-triangle-exclamation me-1"></i>Flagged
+            </span>
+          }
+
+          <!-- Actions -->
+          <div class="ss-actions">
+            <button class="ss-btn-view" (click)="openDetailModal(sub.submissionId)">
+              View Details
+            </button>
+            <button class="ss-btn-report" (click)="openReportModal(sub.submissionId)">
+              Plagiarism Report
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}
+
+<!-- ── View Details Modal ──────────────────────────────────────────────── -->
+@if (showDetailModal()) {
+  <div class="ss-modal-backdrop" (click)="closeDetailModal()">
+    <div class="ss-modal-box" (click)="$event.stopPropagation()">
+
+      <div class="ss-modal-header">
+        <h5 class="ss-modal-title">Submission Details</h5>
+        <button class="ss-btn-close" (click)="closeDetailModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      @if (loading$ | async) {
+        <div class="ss-modal-body">
+          <div class="ss-state-msg"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading...</div>
+        </div>
+      }
+
+      @if (submissionDetail$ | async; as detailRes) {
+        @if (detailRes.data; as detail) {
+          <div class="ss-modal-body">
+
+            <!-- Student header -->
+            <div class="ss-detail-student-row">
+              <div class="ss-avatar ss-avatar-lg" [style.background]="avatarColor(detail.studentName)">
+                {{ getInitials(detail.studentName) }}
+              </div>
+              <div>
+                <div class="ss-student-name">{{ detail.studentName }}</div>
+                <div class="ss-student-id">ID: {{ detail.studentIdInCourse }}</div>
+                <div class="ss-date"><i class="fa-regular fa-clock me-1"></i>{{ formatDateTime(detail.submissionDate) }}</div>
+              </div>
+            </div>
+
+            <!-- Status info -->
+            <div class="ss-info-grid">
+              <div class="ss-info-item">
+                <div class="ss-info-label">Status</div>
+                <div class="ss-info-value">
+                  <span class="ss-badge" [class.ss-badge-graded]="detail.grade !== null" [class.ss-badge-pending]="detail.grade === null">
+                    {{ detail.status }}
+                  </span>
+                  @if (detail.isLate) {
+                    <span class="ss-badge ss-badge-late ms-2">
+                      Late ({{ detail.lateDurationMinutes }} min)
+                    </span>
+                  }
+                </div>
+              </div>
+
+              @if (detail.grade !== null) {
+                <div class="ss-info-item">
+                  <div class="ss-info-label">Grade</div>
+                  <div class="ss-info-value ss-grade-value">{{ detail.grade }}</div>
+                </div>
+              }
+
+              @if (detail.gradedAt) {
+                <div class="ss-info-item">
+                  <div class="ss-info-label">Graded At</div>
+                  <div class="ss-info-value">{{ formatDateTime(detail.gradedAt) }}</div>
+                </div>
+              }
+
+              @if (detail.isCheated) {
+                <div class="ss-info-item">
+                  <div class="ss-info-label">Plagiarism Status</div>
+                  <div class="ss-info-value">
+                    <span class="ss-badge ss-badge-cheated">
+                      <i class="fa-solid fa-triangle-exclamation me-1"></i>Flagged as Cheated
+                    </span>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- Submitted files -->
+            @if (detail.attachments && detail.attachments.length > 0) {
+              <div class="ss-section-header">
+                <i class="fa-solid fa-paperclip me-2"></i>Submitted Files
+              </div>
+              <div class="ss-attachments-list">
+                @for (att of detail.attachments; track att.id) {
+                  <button class="ss-attachment-row" (click)="downloadAttachment(detail.submissionId, att.id, att.fileName)">
+                    <i class="fa-solid fa-file att-icon"></i>
+                    <span class="att-name">{{ att.fileName }}</span>
+                    <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
+                    <i class="fa-solid fa-download att-dl-icon"></i>
+                  </button>
+                }
+              </div>
+            }
+
+          </div>
+        }
+      }
+
+    </div>
+  </div>
+}
+
+<!-- ── Plagiarism Report Modal ─────────────────────────────────────────── -->
+@if (showReportModal()) {
+  <div class="ss-modal-backdrop" (click)="closeReportModal()">
+    <div class="ss-modal-box" (click)="$event.stopPropagation()">
+
+      <div class="ss-modal-header">
+        <h5 class="ss-modal-title">Plagiarism Detection Report</h5>
+        <button class="ss-btn-close" (click)="closeReportModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      @if (loading$ | async) {
+        <div class="ss-modal-body">
+          <div class="ss-state-msg"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading...</div>
+        </div>
+      }
+
+      @if (plagiarismReport$ | async; as reportRes) {
+        @if (reportRes.data; as report) {
+          <div class="ss-modal-body">
+
+            <!-- Risk score -->
+            <div class="ss-report-field">
+              <div class="ss-report-label">Risk Score</div>
+              <div class="ss-risk-bar-wrap">
+                <div class="ss-risk-bar">
+                  <div class="ss-risk-fill" [ngClass]="riskColorClass(report.riskScore)"
+                       [style.width.%]="report.riskScore"></div>
+                </div>
+                <span class="ss-risk-badge" [ngClass]="riskColorClass(report.riskScore)">
+                  {{ report.riskScore }}/100
+                </span>
+              </div>
+            </div>
+
+            <!-- Category -->
+            <div class="ss-report-field">
+              <div class="ss-report-label">Category</div>
+              <div class="ss-report-value">{{ report.category || '—' }}</div>
+            </div>
+
+            <!-- Confidence -->
+            <div class="ss-report-field">
+              <div class="ss-report-label">Confidence</div>
+              <div class="ss-report-value">{{ report.confidence }}%</div>
+            </div>
+
+            <!-- Cheated status toggle -->
+            <div class="ss-report-field">
+              <div class="ss-report-label">Instructor Override</div>
+              <div class="ss-cheated-toggle">
+                <button 
+                  class="ss-toggle-btn" 
+                  [class.ss-toggle-active]="report.isCheated"
+                  (click)="toggleCheatedStatus(report)"
+                  [disabled]="updatingStatus()">
+                  @if (updatingStatus()) {
+                    <span class="spinner-border spinner-border-sm me-1"></span>
+                  }
+                  @if (report.isCheated) {
+                    <i class="fa-solid fa-check me-1"></i>Marked as Cheated
+                  } @else {
+                    <i class="fa-solid fa-xmark me-1"></i>Not Cheated
+                  }
+                </button>
+                <span class="ss-toggle-hint">Click to toggle cheating status</span>
+              </div>
+            </div>
+
+            <!-- Raw JSON -->
+            <div class="ss-report-field">
+              <button class="ss-json-toggle" (click)="toggleReport()">
+                <i class="fa-solid me-1" [class.fa-chevron-right]="reportCollapsed()" [class.fa-chevron-down]="!reportCollapsed()"></i>
+                Raw Report JSON
+              </button>
+              @if (!reportCollapsed()) {
+                <pre class="ss-json-pre">{{ formatReportJson(report.reportJson) }}</pre>
+              }
+            </div>
+
+          </div>
+        }
+      }
+
+      @if (reportError()) {
+        <div class="ss-modal-body">
+          <div class="ss-state-msg">
+            <i class="fa-solid fa-hourglass-half me-2"></i>
+            The plagiarism detection report has not been generated yet. Please try again after a few minutes.
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}

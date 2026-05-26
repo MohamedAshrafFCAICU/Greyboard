@@ -64,6 +64,13 @@ public class AssignmentSubmission : Entity<Guid>
         }
     }
 
+    public void MarkAsMissing()
+    {
+        Status = SubmissionStatus.Missing;
+        IsLate = false;
+        LateDurationMinutes = null;
+    }
+
     public void AssignGrade(decimal grade, Guid gradedByUserId)
     {
         Grade = grade;

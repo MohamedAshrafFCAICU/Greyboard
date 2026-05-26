@@ -7,6 +7,7 @@ import { ConfirmEmail } from './features/auth/confirm-email/confirm-email';
 import { ForgotPasswordComponent } from './features/auth/forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './features/auth/reset-password/reset-password.component';
 import { UserLayoutComponent } from './layouts/user-layout/user-layout.component';
+import { quizLaunchGuard } from './core/guards/quiz-launch-guard';
 import { ProfileComponent } from './features/user/profile/profile.component';
 import { ChangeEmailComponent } from './features/user/change-email/change-email.component';
 import { ChangePasswordComponent } from './features/user/change-password/change-password.component';
@@ -22,6 +23,11 @@ export const routes: Routes = [
     { path: 'reset-password', component: ResetPasswordComponent,  canActivate: [noAuthGuard] },
     { path: 'confirm-email-change', component: ConfirmEmailChangeComponent },
     { path: 'complete-profile', component: CompleteProfileComponent, canActivate: [authGuard] },
+    {
+        path: 'courses/:courseId/quizzes/:quizId/take',
+        canActivate: [authGuard, quizLaunchGuard],
+        loadComponent: () => import('./features/course/tabs/classwork/quizzes/student-quiz/student-quiz.component').then(m => m.StudentQuizComponent)
+    },
     {
         path: '',
         component: UserLayoutComponent,

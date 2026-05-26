@@ -123,14 +123,22 @@ public class RabbitMQMessageBroker : IMessageBroker, IDisposable
 
     private byte[] Serialize<T>(T message)
     {
-        var json = JsonSerializer.Serialize(message);
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+        var json = JsonSerializer.Serialize(message, options);
         return Encoding.UTF8.GetBytes(json);
     }
 
     private T Deserialize<T>(byte[] data)
     {
         var json = Encoding.UTF8.GetString(data);
-        return JsonSerializer.Deserialize<T>(json)!;
+        var options = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        };
+        return JsonSerializer.Deserialize<T>(json, options)!;
     }
 
     public void Dispose()

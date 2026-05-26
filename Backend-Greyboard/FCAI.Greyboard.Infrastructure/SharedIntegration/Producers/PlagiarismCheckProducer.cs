@@ -24,8 +24,9 @@ public class PlagiarismCheckProducer : IProducer<PlagiarismCheckMessage>
     public void Send(PlagiarismCheckMessage message)
     {
         _logger.LogInformation(
-            "Sending plagiarism check request for submission {SubmissionId}",
-            message.AssignmentSubmissionId);
+            "Sending plagiarism check request for assignment {AssignmentId} with {Count} submissions",
+            message.AssignmentId,
+            message.SubmissionObjects.Count);
 
         _messageBroker.Publish(_settings.PlagiarismCheckQueueName, message);
     }

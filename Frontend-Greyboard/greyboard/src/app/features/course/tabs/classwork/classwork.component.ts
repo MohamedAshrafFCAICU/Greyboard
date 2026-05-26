@@ -23,8 +23,8 @@ export class ClassworkComponent implements OnInit, OnDestroy {
   @ViewChild(AssignmentsComponent) assignmentsRef?: AssignmentsComponent;
 
   courseId = '';
-  assignmentsOpen = false;
-  quizzesOpen = false;
+  assignmentsOpen = true;
+  quizzesOpen = true;
   assignmentsCount: number | null = null;
   quizzesCount: number | null = null;
   userRole = signal<UserRole | null>(null);

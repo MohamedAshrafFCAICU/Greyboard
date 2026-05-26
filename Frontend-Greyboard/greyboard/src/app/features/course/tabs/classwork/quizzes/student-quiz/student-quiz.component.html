@@ -1,0 +1,145 @@
+<!-- Top bar -->
+<div class="sq-topbar">
+  <div class="sq-topbar-title">
+    @if (quiz(); as q) { {{ q.title }} } @else { Loading quiz... }
+  </div>
+  <div class="sq-timer">
+    <i class="fa-regular fa-clock me-1"></i>Ends at {{ quizEndTime }}
+  </div>
+</div>
+
+<!-- Main content -->
+<div class="sq-content">
+
+  <!-- Loading -->
+  @if (loading()) {
+    <div class="sq-state-msg">
+      <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading quiz...
+    </div>
+  }
+
+  <!-- Time expired -->
+  @if (timeExpired()) {
+    <div class="sq-state-msg sq-state-error">
+      <i class="fa-solid fa-hourglass-end me-2"></i>
+      @if (sessionEnded()) {
+        Quiz Ended
+      } @else {
+        Time is up. Your quiz session has ended.
+      }
+    </div>
+  }
+
+  <!-- Session ended (tab left, timer still running) -->
+  @if (sessionEnded() && !timeExpired()) {
+    <div class="sq-state-msg sq-state-error">
+      <i class="fa-solid fa-ban me-2"></i>Session Ended
+    </div>
+  }
+
+  <!-- Submitted -->
+  @if (submitted()) {
+    <div class="sq-state-msg sq-state-success">
+      <i class="fa-solid fa-circle-check me-2"></i>Submitted Successfully
+    </div>
+  }
+
+  <!-- Quiz body -->
+  @if (quiz(); as q) {
+    @if (!submitted() && !timeExpired() && !sessionEnded()) {
+
+      <!-- Warning banner -->
+      <div class="sq-warning-banner">
+        <i class="fa-solid fa-triangle-exclamation me-2"></i>
+        Attention: Do not leave this tab. Switching tabs or windows will end your quiz and count as cheating.
+      </div>
+
+      <!-- Quiz info -->
+      <div class="sq-quiz-info">
+        <h2 class="sq-quiz-title">{{ q.title }}</h2>
+        @if (q.description) {
+          <p class="sq-quiz-desc">{{ q.description }}</p>
+        }
+        <div class="sq-quiz-meta">
+          <span><i class="fa-regular fa-clock me-1"></i>{{ q.durationMinutes }} minutes</span>
+          <span><i class="fa-solid fa-graduation-cap me-1"></i>{{ q.totalPoints }} points</span>
+          <span><i class="fa-regular fa-clipboard me-1"></i>{{ q.numberOfQuestions }} questions</span>
+        </div>
+      </div>
+
+      <!-- Questions -->
+      <div class="sq-questions">
+        @for (question of sortedQuestions(q.questions); track question.id; let i = $index) {
+          <div class="sq-question-card">
+            <div class="sq-question-header">
+              <span class="sq-q-num">Question {{ i + 1 }}</span>
+              <span class="sq-q-pts">{{ question.points }} pt{{ question.points !== 1 ? 's' : '' }}</span>
+            </div>
+
+            <p class="sq-question-text">{{ question.questionText }}</p>
+
+            @if (question.attachmentPath) {
+              <img [src]="mediaUrl(question.attachmentPath)" alt="Question image" class="sq-question-img" />
+            }
+
+            <!-- MCQ -->
+            @if (isMcq(question.questionType)) {
+              <div class="sq-options">
+                @for (opt of question.options; track opt.id; let oi = $index) {
+                  <label class="sq-option" [class.sq-option-selected]="getChosenOption(question.id) === oi">
+                    <input type="radio"
+                           [name]="'q_' + question.id"
+                           [value]="oi"
+                           [checked]="getChosenOption(question.id) === oi"
+                           (change)="setMcqAnswer(question.id, oi)" />
+                    <span class="sq-option-text">{{ opt.optionText }}</span>
+                  </label>
+                }
+              </div>
+            }
+
+            <!-- Written -->
+            @if (isWritten(question.questionType)) {
+              <textarea class="sq-textarea"
+                        rows="4"
+                        placeholder="Type your answer here..."
+                        [value]="getTextAnswer(question.id)"
+                        (input)="setTextAnswer(question.id, $any($event.target).value)"></textarea>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Submit -->
+      <div class="sq-submit-row">
+        @if (error()) {
+          <div class="sq-submit-error">{{ error() }}</div>
+        }
+        <button class="sq-btn-submit"
+                (click)="submitQuiz()"
+                [disabled]="submitting() || isGracePeriodExpired">
+          @if (submitting()) {
+            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+          }
+          Submit Quiz
+        </button>
+      </div>
+
+    }
+  }
+
+</div>
+
+<!-- ── Tab-leave popup ──────────────────────────────────────────────────── -->
+@if (showExitPopup()) {
+  <div class="sq-popup-backdrop">
+    <div class="sq-popup">
+      <div class="sq-popup-icon">
+        <i class="fa-solid fa-ban"></i>
+      </div>
+      <h2 class="sq-popup-title">Session Ended</h2>
+      <p class="sq-popup-msg">You left the quiz tab. Your session has been terminated.</p>
+      <p class="sq-popup-sub">This tab will close automatically.</p>
+    </div>
+  </div>
+}

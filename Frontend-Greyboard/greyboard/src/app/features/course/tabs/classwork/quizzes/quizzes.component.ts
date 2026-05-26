@@ -4,6 +4,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Subject, takeUntil, filter } from 'rxjs';
 
 import { ClassworkStateService } from '../../../services/classwork-state.service';
@@ -14,6 +15,7 @@ import {
   GetAllQuizzesResponse, QuizDetailData
 } from '../../../models/classwork.model';
 import { UserRole } from '../../../models/course.model';
+import { environment } from '@env';
 
 interface QuizFormOption {
   optionText: string;
@@ -27,6 +29,8 @@ interface QuizFormQuestion {
   correctAnswer?: string;
   options: QuizFormOption[];
   imageFile?: File | null;
+  imagePreviewUrl?: string | null;
+  imageError?: string;
   correctOptionIndex?: number;
   existingAttachmentPath?: string | null;
 }
@@ -45,6 +49,7 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   private readonly classworkState = inject(ClassworkStateService);
   private readonly courseState    = inject(CourseStateService);
   private readonly fb             = inject(FormBuilder);
+  private readonly router         = inject(Router);
   private readonly destroy$       = new Subject<void>();
 
   readonly quizzes$ = this.classworkState.quizzes$;
@@ -98,6 +103,50 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  // ── Quiz navigation ───────────────────────────────────────────────────
+
+  private isSubmitted(quiz: QuizData): boolean {
+    const s = (quiz.submissionStatus ?? '').toLowerCase().trim();
+    return s === 'submitted';
+  }
+
+  startQuiz(quiz: QuizData): void {
+    if (quiz.status !== 'Launched') return;
+    if (this.isSubmitted(quiz)) return;
+    if (sessionStorage.getItem(`quiz_used_${quiz.id}`) === 'true') return;
+
+    const routeUrl = this.router.serializeUrl(
+      this.router.createUrlTree(['/courses', this.courseId, 'quizzes', quiz.id, 'take'])
+    );
+    sessionStorage.setItem(`quiz_launch_${quiz.id}`, 'true');
+    sessionStorage.setItem(`quiz_used_${quiz.id}`, 'true');
+    window.open(routeUrl, '_blank');
+  }
+
+  showSubmissions(quiz: QuizData): void {
+    this.router.navigate(['/courses', this.courseId, 'classwork', 'quizzes', quiz.id, 'submissions'],
+      { state: { quizTitle: quiz.title } });
+  }
+
+  hasAlreadyAttempted(quiz: QuizData): boolean {
+    return this.isSubmitted(quiz) || sessionStorage.getItem(`quiz_used_${quiz.id}`) === 'true';
+  }
+
+  getStudentQuizState(quiz: QuizData): 'upcoming' | 'active' | 'ended' | 'submitted' | 'session_ended' {
+    const status = (quiz.status ?? '').toLowerCase().trim();
+    const submission = (quiz.submissionStatus ?? '').toLowerCase().trim();
+
+    if (submission === 'submitted') return 'submitted';
+    if (status === 'ended' || status === 'expired' || status === 'closed') return 'ended';
+    if (status === 'launched' || status === 'active' || status === 'inprogress') {
+      if (sessionStorage.getItem(`quiz_used_${quiz.id}`) === 'true') return 'session_ended';
+      return 'active';
+    }
+    // Not launched yet — check start time as fallback
+    if (quiz.startDateTime && new Date(quiz.startDateTime) > new Date()) return 'upcoming';
+    return 'upcoming';
+  }
+
   get isCreatorOrInstructor(): boolean {
     return this.userRole() === 'Creator' || this.userRole() === 'Instructor';
   }
@@ -118,17 +167,18 @@ export class QuizzesComponent implements OnInit, OnDestroy {
 
   quizTypeBadgeClass(quizType: string): string {
     const t = quizType?.toLowerCase().trim();
-    if (t === 'mcq' || t === '0')     return 'badge-mcq';
-    if (t === 'written' || t === '1') return 'badge-written';
+    if (t === 'mcqonly' || t === 'mcq' || t === '0') return 'badge-mcq';
+    if (t === 'writtenonly' || t === 'written' || t === '1') return 'badge-written';
+    if (t === 'mcqwritten' || t === 'mixed' || t === 'both' || t === 'mcq+written' || t === '2') return 'badge-mixed';
     return 'badge-mixed';
   }
 
   quizTypeBadgeLabel(quizType: string): string {
     const t = quizType?.toLowerCase().trim();
-    if (t === 'mcq' || t === '0')     return 'MCQ';
-    if (t === 'written' || t === '1') return 'Written';
-    if (t === 'mixed' || t === 'both' || t === 'mcq+written' || t === 'mcqwritten' || t === '2') return 'MCQ + Written';
-    return quizType; // fallback: show raw value for debugging
+    if (t === 'mcqonly' || t === 'mcq' || t === '0') return 'MCQ';
+    if (t === 'writtenonly' || t === 'written' || t === '1') return 'Written';
+    if (t === 'mcqwritten' || t === 'mixed' || t === 'both' || t === 'mcq+written' || t === '2') return 'MCQ + Written';
+    return quizType;
   }
 
   // ── Form builder ──────────────────────────────────────────────
@@ -191,6 +241,8 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   }
 
   removeQuestion(index: number): void {
+    const q = this.formQuestions()[index];
+    if (q?.imagePreviewUrl) URL.revokeObjectURL(q.imagePreviewUrl);
     this.formQuestions.update(qs => qs.filter((_, i) => i !== index));
   }
 
@@ -245,10 +297,47 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   }
 
   onImageSelected(qIndex: number, event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+
+    if (!file) return;
+
+    // Validate type
+    if (!file.type.startsWith('image/')) {
+      this.formQuestions.update(qs => {
+        const copy = [...qs];
+        copy[qIndex] = { ...copy[qIndex], imageFile: null, imagePreviewUrl: null, imageError: 'Only image files are allowed.' };
+        return copy;
+      });
+      input.value = '';
+      return;
+    }
+
+    // Validate size (20 MB)
+    if (file.size > 20 * 1024 * 1024) {
+      this.formQuestions.update(qs => {
+        const copy = [...qs];
+        copy[qIndex] = { ...copy[qIndex], imageFile: null, imagePreviewUrl: null, imageError: 'Image must be 20 MB or smaller.' };
+        return copy;
+      });
+      input.value = '';
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(file);
     this.formQuestions.update(qs => {
       const copy = [...qs];
-      copy[qIndex] = { ...copy[qIndex], imageFile: file, existingAttachmentPath: null };
+      copy[qIndex] = { ...copy[qIndex], imageFile: file, imagePreviewUrl: previewUrl, imageError: '', existingAttachmentPath: null };
+      return copy;
+    });
+  }
+
+  removeImage(qIndex: number): void {
+    this.formQuestions.update(qs => {
+      const copy = [...qs];
+      const prev = copy[qIndex].imagePreviewUrl;
+      if (prev) URL.revokeObjectURL(prev);
+      copy[qIndex] = { ...copy[qIndex], imageFile: null, imagePreviewUrl: null, imageError: '', existingAttachmentPath: null };
       return copy;
     });
   }
@@ -341,10 +430,14 @@ export class QuizzesComponent implements OnInit, OnDestroy {
       });
   }
 
-  private parseQuizTypeEnum(quizType: string): QuizType {
-    const t = quizType?.toLowerCase().trim();
-    if (t === 'written' || t === '1') return QuizType.Written;
-    if (t === 'mixed' || t === 'both' || t === 'mcq+written' || t === 'mcqwritten' || t === '2') return QuizType.Mixed;
+  private parseQuizTypeEnum(quizType: any): QuizType {
+    const t = String(quizType ?? '').toLowerCase().trim();
+    if (t === 'writtenonly' || t === 'written' || t === '1') return QuizType.Written;
+    if (t === 'mcqwritten' || t === 'mixed' || t === 'both' || t === 'mcq+written' || t === '2') return QuizType.Mixed;
+    // numeric fallback
+    const n = Number(quizType);
+    if (!isNaN(n) && n === 1) return QuizType.Written;
+    if (!isNaN(n) && n === 2) return QuizType.Mixed;
     return QuizType.MCQ;
   }
 
@@ -359,7 +452,8 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   private toDatetimeLocal(iso: string): string {
     if (!iso) return '';
     try {
-      const d = new Date(iso);
+      const normalized = /[Zz]$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : iso + 'Z';
+      const d = new Date(normalized);
       const pad = (n: number) => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     } catch { return ''; }
@@ -532,10 +626,17 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   formatDate(iso: string): string {
     if (!iso) return '—';
     try {
-      return new Date(iso).toLocaleString(undefined, {
+      const normalized = /[Zz]$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : iso + 'Z';
+      return new Date(normalized).toLocaleString(undefined, {
         year: 'numeric', month: 'short', day: 'numeric',
         hour: '2-digit', minute: '2-digit'
       });
     } catch { return iso; }
+  }
+
+  mediaUrl(path: string | null | undefined): string {
+    if (!path) return '';
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    return `${environment.mediaUrl}${path.startsWith('/') ? '' : '/'}${path}`;
   }
 }

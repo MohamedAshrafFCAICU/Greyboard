@@ -4,6 +4,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Subject, takeUntil, filter } from 'rxjs';
 
 import { ClassworkStateService } from '../../../services/classwork-state.service';
@@ -30,6 +31,7 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   private readonly classworkApi   = inject(ClassworkApiService);
   private readonly courseState    = inject(CourseStateService);
   private readonly fb             = inject(FormBuilder);
+  private readonly router         = inject(Router);
   private readonly destroy$       = new Subject<void>();
 
   readonly assignments$ = this.classworkState.assignments$;
@@ -42,6 +44,10 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   // Cache of loaded assignment details keyed by assignment id
   detailCache = signal<Map<string, AssignmentDetail>>(new Map());
   detailLoading = signal<Set<string>>(new Set());
+
+  // Student submissions keyed by assignment id
+  studentSubmissions = signal<Map<string, any>>(new Map());
+  submissionLoading = signal<Set<string>>(new Set());
 
   // ── Create / Edit modal ───────────────────────────────────────
   showFormModal  = signal(false);
@@ -71,11 +77,12 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   submitSubmitting   = signal(false);
   submitError        = signal('');
 
-  // ── Delete submission confirm ─────────────────────────────────
-  showDeleteSubModal  = signal(false);
-  deletingSubItem     = signal<AssignmentListItem | null>(null);
-  deleteSubSubmitting = signal(false);
-  deleteSubError      = signal('');
+  // ── View my submission modal (student) ────────────────────────
+  showMySubmissionModal = signal(false);
+  viewingSubmission     = signal<any>(null);
+  showDeleteConfirm     = signal(false);
+  deletingSubmission    = signal(false);
+  deleteSubmissionError = signal('');
 
   ngOnInit(): void {
     this.classworkState.loadAssignments(this.courseId);
@@ -129,8 +136,30 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
           }
         });
       }
+      // Load student submission status if student
+      if (this.isStudent) {
+        this.loadStudentSubmission(id);
+      }
     }
     this.expandedIds.set(s);
+  }
+
+  loadStudentSubmission(assignmentId: string): void {
+    this.submissionLoading.update(set => new Set(set).add(assignmentId));
+    this.classworkApi.getMySubmission(this.courseId, assignmentId).subscribe({
+      next: (res) => {
+        if (res && res.data) {
+          this.studentSubmissions.update(map => new Map(map).set(assignmentId, res.data));
+        } else {
+          // No submission yet
+          this.studentSubmissions.update(map => new Map(map).set(assignmentId, null));
+        }
+        this.submissionLoading.update(set => { const s2 = new Set(set); s2.delete(assignmentId); return s2; });
+      },
+      error: () => {
+        this.submissionLoading.update(set => { const s2 = new Set(set); s2.delete(assignmentId); return s2; });
+      }
+    });
   }
 
   isExpanded(id: string): boolean {
@@ -380,35 +409,14 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
       if (!loading) {
         this.submitSubmitting.set(false);
         this.error$.subscribe(err => {
-          if (err) { this.submitError.set(err); }
-          else { this.closeSubmitModal(); }
+          if (err) { 
+            this.submitError.set(err); 
+          } else { 
+            this.closeSubmitModal();
+            // Reload the submission status
+            this.loadStudentSubmission(item.id);
+          }
         }).unsubscribe();
-        sub.unsubscribe();
-      }
-    });
-  }
-
-  // ── Delete submission (student) ───────────────────────────────
-
-  openDeleteSubModal(item: AssignmentListItem): void {
-    this.deletingSubItem.set(item);
-    this.deleteSubError.set('');
-    this.showDeleteSubModal.set(true);
-  }
-
-  closeDeleteSubModal(): void { this.showDeleteSubModal.set(false); }
-
-  confirmDeleteSub(): void {
-    const item = this.deletingSubItem();
-    if (!item) return;
-    this.deleteSubSubmitting.set(true);
-    this.deleteSubError.set('');
-    this.classworkState.deleteSubmission(this.courseId, item.id);
-
-    const sub = this.loading$.subscribe(loading => {
-      if (!loading) {
-        this.deleteSubSubmitting.set(false);
-        this.closeDeleteSubModal();
         sub.unsubscribe();
       }
     });
@@ -443,5 +451,145 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
 
   isPastDue(dueDate: string): boolean {
     return new Date(dueDate) < new Date();
+  }
+
+  // ── Show submissions (instructor) ─────────────────────────────────────
+
+  showSubmissions(item: AssignmentListItem): void {
+    this.router.navigate(['/courses', this.courseId, 'assignments', item.id, 'submissions'], {
+      state: { assignmentTitle: item.title }
+    });
+  }
+
+  // ── Student submission helpers ────────────────────────────────────────
+
+  getMySubmissionStatus(assignmentId: string): any {
+    return this.studentSubmissions().get(assignmentId);
+  }
+
+  hasSubmitted(assignmentId: string): boolean {
+    const sub = this.getMySubmissionStatus(assignmentId);
+    return sub && sub.status === 'Submitted';
+  }
+
+  canSubmit(item: AssignmentListItem): boolean {
+    if (!this.isStudent) return false;
+    const sub = this.getMySubmissionStatus(item.id);
+    // Can submit if no submission yet, or if past due but late submission allowed
+    if (!sub || sub.status === 'Missing') {
+      return !this.isPastDue(item.dueDate) || item.allowLateSubmission;
+    }
+    return false;
+  }
+
+  // ── View my submission (student) ──────────────────────────────────
+
+  currentAssignmentItem = signal<AssignmentListItem | null>(null);
+
+  openMySubmissionModal(item: AssignmentListItem): void {
+    const sub = this.getMySubmissionStatus(item.id);
+    if (sub) {
+      this.currentAssignmentItem.set(item);
+      this.viewingSubmission.set(sub);
+      this.showMySubmissionModal.set(true);
+      this.showDeleteConfirm.set(false);
+      this.deleteSubmissionError.set('');
+      // Clear any general errors
+      this.classworkState.clearAssignmentError();
+    }
+  }
+
+  closeMySubmissionModal(): void {
+    this.showMySubmissionModal.set(false);
+    this.viewingSubmission.set(null);
+    this.currentAssignmentItem.set(null);
+    this.showDeleteConfirm.set(false);
+    this.deleteSubmissionError.set('');
+  }
+
+  canDeleteSubmission(): boolean {
+    const item = this.currentAssignmentItem();
+    const sub = this.viewingSubmission();
+    
+    if (!item || !sub || sub.grade !== null) {
+      return false;
+    }
+
+    const now = new Date();
+    const dueDate = new Date(item.dueDate);
+
+    // If before due date, can delete
+    if (now < dueDate) {
+      return true;
+    }
+
+    // If past due date and late submission is allowed
+    if (item.allowLateSubmission) {
+      // Try to get the detail from cache to check late penalty duration
+      const detail = this.detailCache().get(item.id);
+      if (detail && detail.latePenaltyDurationDays) {
+        const lateDeadline = new Date(dueDate);
+        lateDeadline.setDate(lateDeadline.getDate() + detail.latePenaltyDurationDays);
+        
+        // Can delete if within late submission period
+        return now < lateDeadline;
+      }
+      // If we don't have the detail, allow deletion (backend will validate)
+      return true;
+    }
+
+    // Past due date and no late submission allowed
+    return false;
+  }
+
+  downloadMySubmissionAttachment(attachmentId: string, fileName: string): void {
+    const sub = this.viewingSubmission();
+    if (!sub) return;
+    this.classworkState.downloadSubmissionAttachment(
+      this.courseId,
+      sub.assignmentId,
+      sub.id,
+      attachmentId,
+      fileName
+    );
+  }
+
+  showDeleteConfirmation(): void {
+    this.showDeleteConfirm.set(true);
+    this.deleteSubmissionError.set('');
+  }
+
+  cancelDelete(): void {
+    this.showDeleteConfirm.set(false);
+    this.deleteSubmissionError.set('');
+  }
+
+  confirmDeleteSubmission(): void {
+    const sub = this.viewingSubmission();
+    if (!sub) return;
+    
+    this.deletingSubmission.set(true);
+    this.deleteSubmissionError.set('');
+    this.classworkState.deleteSubmission(this.courseId, sub.assignmentId);
+    
+    const loadingSub = this.loading$.subscribe(loading => {
+      if (!loading) {
+        this.deletingSubmission.set(false);
+        
+        // Check for errors
+        this.error$.pipe(takeUntil(this.destroy$)).subscribe(err => {
+          if (err) {
+            this.deleteSubmissionError.set(err);
+          } else {
+            this.showDeleteConfirm.set(false);
+            this.closeMySubmissionModal();
+            // Reload the submission status
+            this.loadStudentSubmission(sub.assignmentId);
+          }
+        }).unsubscribe();
+        
+        loadingSub.unsubscribe();
+      }
+    });
   }
 }

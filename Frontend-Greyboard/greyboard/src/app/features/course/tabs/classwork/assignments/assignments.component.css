@@ -58,7 +58,6 @@
   gap: 0.3rem;
 }
 .meta-item i { font-size: 0.75rem; }
-.meta-overdue { color: #dc2626; }
 
 .overdue-tag {
   font-size: 0.68rem;
@@ -360,3 +359,157 @@
   display: flex;
   align-items: center;
 }
+
+/* ── Submission status card ─────────────────────────────────────────────── */
+.submission-status-card {
+  display: flex;
+  align-items: center;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.status-text {
+  font-weight: 600;
+  color: #15803d;
+}
+
+.grade-display {
+  font-weight: 600;
+  color: #111827;
+  background: #fff;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+
+/* ── View my submission modal ───────────────────────────────────────────── */
+.submission-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.info-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.info-value {
+  font-size: 0.9rem;
+  color: #111827;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.submission-grade {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #16a34a;
+}
+
+.section-header {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+}
+
+.ss-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ss-badge-graded  { background: #dcfce7; color: #15803d; }
+.ss-badge-pending { background: #ffedd5; color: #c2410c; }
+.ss-badge-late    { background: #fef3c7; color: #d97706; }
+
+/* ── Modal footer with delete button ────────────────────────────────────── */
+.modal-footer-row .btn-danger {
+  margin-right: auto;
+}
+
+
+/* ── Delete confirmation card ───────────────────────────────────────────── */
+.delete-confirm-card {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 1rem;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.confirm-text {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #991b1b;
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.5;
+}
+
+.confirm-text i {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.btn-danger-sm {
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.4rem 0.875rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.btn-danger-sm:hover:not(:disabled) { background: #b91c1c; }
+.btn-danger-sm:disabled { opacity: 0.65; cursor: not-allowed; }
+
+.btn-cancel-sm {
+  background: #fff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.4rem 0.875rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.btn-cancel-sm:hover:not(:disabled) { background: #f9fafb; }
+.btn-cancel-sm:disabled { opacity: 0.65; cursor: not-allowed; }

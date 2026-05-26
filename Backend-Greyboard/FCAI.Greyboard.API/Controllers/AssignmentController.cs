@@ -132,6 +132,18 @@ public class AssignmentController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, ApiResponse<SubmissionResponse>.CreatedResponse(result, "Assignment submitted successfully."));
     }
 
+    [HttpGet("{assignmentId:guid}/submissions/me")]
+    [ProducesResponseType(typeof(ApiResponse<SubmissionResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetMySubmission(Guid courseId, Guid assignmentId, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _assignmentService.GetStudentSubmissionAsync(courseId, assignmentId, userId, cancellationToken);
+        return Ok(ApiResponse<SubmissionResponse?>.SuccessResponse(result));
+    }
+
     [HttpDelete("{assignmentId:guid}/submissions")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
@@ -142,6 +154,84 @@ public class AssignmentController : ControllerBase
         var userId = GetAuthenticatedUserId();
         await _assignmentService.DeleteSubmissionAsync(courseId, assignmentId, userId, cancellationToken);
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Submission deleted successfully."));
+    }
+
+    [HttpGet("{assignmentId:guid}/submissions")]
+    [ProducesResponseType(typeof(ApiResponse<List<AssignmentSubmissionListItemResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAssignmentSubmissions(Guid courseId, Guid assignmentId, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _assignmentService.GetAssignmentSubmissionsAsync(courseId, assignmentId, userId, cancellationToken);
+        return Ok(ApiResponse<List<AssignmentSubmissionListItemResponse>>.SuccessResponse(result));
+    }
+
+    [HttpGet("{assignmentId:guid}/submissions/{submissionId:guid}")]
+    [ProducesResponseType(typeof(ApiResponse<InstructorSubmissionDetailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetSubmissionDetails(Guid courseId, Guid assignmentId, Guid submissionId, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _assignmentService.GetSubmissionDetailsForInstructorAsync(courseId, assignmentId, submissionId, userId, cancellationToken);
+        return Ok(ApiResponse<InstructorSubmissionDetailResponse>.SuccessResponse(result));
+    }
+
+    [HttpGet("{assignmentId:guid}/submissions/{submissionId:guid}/attachments/{attachmentId:guid}/download")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadSubmissionAttachment(
+        Guid courseId,
+        Guid assignmentId,
+        Guid submissionId,
+        Guid attachmentId,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var downloadResult = await _assignmentService.DownloadSubmissionAttachmentAsync(
+            courseId,
+            assignmentId,
+            submissionId,
+            attachmentId,
+            userId,
+            cancellationToken);
+
+        return File(downloadResult.Content, downloadResult.ContentType, downloadResult.FileName);
+    }
+
+    [HttpGet("{assignmentId:guid}/submissions/{submissionId:guid}/plagiarism-report")]
+    [ProducesResponseType(typeof(ApiResponse<PlagiarismReportResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetPlagiarismReport(Guid courseId, Guid assignmentId, Guid submissionId, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _assignmentService.GetPlagiarismReportAsync(courseId, assignmentId, submissionId, userId, cancellationToken);
+        return Ok(ApiResponse<PlagiarismReportResponse>.SuccessResponse(result));
+    }
+
+    [HttpPut("{assignmentId:guid}/submissions/{submissionId:guid}/plagiarism-status")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdatePlagiarismStatus(
+        Guid courseId,
+        Guid assignmentId,
+        Guid submissionId,
+        [FromBody] UpdatePlagiarismStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        await _assignmentService.UpdatePlagiarismStatusAsync(courseId, assignmentId, submissionId, userId, request, cancellationToken);
+        return Ok(ApiResponse<object>.SuccessResponse(new { }, "Plagiarism status updated successfully."));
     }
 
     private Guid GetAuthenticatedUserId()

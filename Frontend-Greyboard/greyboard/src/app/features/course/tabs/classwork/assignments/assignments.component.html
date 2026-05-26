@@ -31,10 +31,9 @@
                   <span class="assignment-title">{{ item.title }}</span>
                 </div>
                 <div class="assignment-meta-row">
-                  <span class="meta-item" [class.meta-overdue]="isPastDue(item.dueDate)">
+                  <span class="meta-item">
                     <i class="fa-regular fa-clock"></i>
-                    Due: {{ formatDate(item.dueDate) }}
-                    @if (isPastDue(item.dueDate)) { <span class="overdue-tag">Overdue</span> }
+                    {{ formatDate(item.dueDate) }}@if (isPastDue(item.dueDate)) { - Passed }
                   </span>
                   <span class="meta-item">
                     <i class="fa-solid fa-graduation-cap"></i>
@@ -93,7 +92,6 @@
             @if (isExpanded(item.id)) {
               <div class="assignment-card-body">
                 <div class="badge-row">
-                  <span class="badge-chip badge-status">{{ item.status }}</span>
                   @if (item.allowLateSubmission) {
                     <span class="badge-chip badge-late">Late Allowed</span>
                   }
@@ -107,21 +105,39 @@
 
                 <div class="body-actions mt-2">
                   @if (isCreatorOrInstructor) {
-                    <button class="btn-primary-dark" (click)="$event.stopPropagation()">
+                    <button class="btn-primary-dark" (click)="$event.stopPropagation(); showSubmissions(item)">
                       Show Submissions
                     </button>
                   }
                   @if (isStudent) {
-                    @if (!isPastDue(item.dueDate) || item.allowLateSubmission) {
+                    <!-- Show submission status if available -->
+                    @if (hasSubmitted(item.id)) {
+                      <div class="submission-status-card">
+                        <i class="fa-solid fa-circle-check me-2" style="color: #16a34a;"></i>
+                        <span class="status-text">Submitted</span>
+                        @if (getMySubmissionStatus(item.id)?.isLate) {
+                          <span class="badge-chip badge-late ms-2">Late</span>
+                        }
+                        @if (getMySubmissionStatus(item.id)?.grade !== null) {
+                          <span class="grade-display ms-2">Grade: {{ getMySubmissionStatus(item.id).grade }}</span>
+                        }
+                      </div>
+                    }
+
+                    <!-- Action buttons -->
+                    @if (hasSubmitted(item.id)) {
+                      <button class="btn-primary-dark" (click)="$event.stopPropagation(); openMySubmissionModal(item)">
+                        View My Submission
+                      </button>
+                    }
+                    @if (canSubmit(item)) {
                       <button class="btn-primary-dark" (click)="$event.stopPropagation(); openSubmitModal(item)">
-                        Submit Assignment
+                        {{ hasSubmitted(item.id) ? 'Resubmit Assignment' : 'Submit Assignment' }}
                       </button>
-                      <button class="btn-outline-danger" (click)="$event.stopPropagation(); openDeleteSubModal(item)">
-                        Delete My Submission
-                      </button>
-                    } @else {
+                    }
+                    @if (!canSubmit(item) && !hasSubmitted(item.id)) {
                       <span class="submissions-closed-msg">
-                        <i class="fa-solid fa-lock me-1"></i>Submissions closed — due date has passed
+                        <i class="fa-solid fa-lock me-1"></i>Submissions closed — deadline has passed
                       </span>
                     }
                   }
@@ -399,32 +415,104 @@
   </div>
 }
 
-<!-- ── Delete Submission Modal (Student) ─────────────────────────────────── -->
-@if (showDeleteSubModal() && deletingSubItem(); as item) {
-  <div class="modal-backdrop" (click)="closeDeleteSubModal()">
-    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+<!-- ── View My Submission Modal (Student) ───────────────────────────────── -->
+@if (showMySubmissionModal() && viewingSubmission(); as submission) {
+  <div class="modal-backdrop" (click)="closeMySubmissionModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
 
       <div class="modal-header">
-        <h5 class="modal-title">Delete Submission</h5>
-        <button class="btn-close" (click)="closeDeleteSubModal()"></button>
+        <h5 class="modal-title">My Submission</h5>
+        <button class="btn-close" (click)="closeMySubmissionModal()"></button>
       </div>
 
       <div class="modal-body">
-        @if (deleteSubError()) {
-          <div class="alert alert-danger py-2 mb-3">{{ deleteSubError() }}</div>
+
+        <!-- Status info -->
+        <div class="submission-info-grid">
+          <div class="info-item">
+            <div class="info-label">Status</div>
+            <div class="info-value">
+              <span class="ss-badge" [class.ss-badge-graded]="submission.grade !== null" [class.ss-badge-pending]="submission.grade === null">
+                {{ submission.status }}
+              </span>
+              @if (submission.isLate) {
+                <span class="ss-badge ss-badge-late ms-2">
+                  Late ({{ submission.lateDurationMinutes }} min)
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="info-item">
+            <div class="info-label">Submitted On</div>
+            <div class="info-value">{{ formatDate(submission.createdOn) }}</div>
+          </div>
+
+          @if (submission.grade !== null) {
+            <div class="info-item">
+              <div class="info-label">Grade</div>
+              <div class="info-value submission-grade">{{ submission.grade }}</div>
+            </div>
+          }
+
+          @if (submission.gradedAt) {
+            <div class="info-item">
+              <div class="info-label">Graded At</div>
+              <div class="info-value">{{ formatDate(submission.gradedAt) }}</div>
+            </div>
+          }
+        </div>
+
+        <!-- Submitted files -->
+        @if (submission.attachments && submission.attachments.length > 0) {
+          <div class="section-header mt-3">
+            <i class="fa-solid fa-paperclip me-2"></i>Submitted Files
+          </div>
+          <div class="attachment-list">
+            @for (att of submission.attachments; track att.id) {
+              <button class="att-download-row" (click)="downloadMySubmissionAttachment(att.id, att.fileName)">
+                <i class="fa-solid fa-file att-icon"></i>
+                <span class="att-name">{{ att.fileName }}</span>
+                <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
+                <i class="fa-solid fa-download att-dl-icon"></i>
+              </button>
+            }
+          </div>
         }
-        <p class="mb-0">Delete your submission for <strong>{{ item.title }}</strong>? You can re-submit after deleting.</p>
-        <p class="text-muted mt-1" style="font-size:0.8rem;">Note: graded submissions cannot be deleted.</p>
+
       </div>
 
       <div class="modal-footer-row">
-        <button class="btn-danger" (click)="confirmDeleteSub()" [disabled]="deleteSubSubmitting()">
-          @if (deleteSubSubmitting()) {
-            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-          }
-          Delete Submission
-        </button>
-        <button class="btn-cancel" (click)="closeDeleteSubModal()" [disabled]="deleteSubSubmitting()">Cancel</button>
+        @if (canDeleteSubmission() && !showDeleteConfirm()) {
+          <button class="btn-danger" (click)="showDeleteConfirmation()">
+            <i class="fa-solid fa-trash-can me-1"></i>Delete Submission
+          </button>
+        }
+        @if (showDeleteConfirm()) {
+          <div class="delete-confirm-card">
+            @if (deleteSubmissionError()) {
+              <div class="alert alert-danger py-2 mb-2" style="font-size: 0.85rem;">
+                {{ deleteSubmissionError() }}
+              </div>
+            }
+            <p class="confirm-text">
+              <i class="fa-solid fa-triangle-exclamation me-2"></i>
+              Are you sure you want to delete your submission? You can re-submit after deleting.
+            </p>
+            <div class="confirm-actions">
+              <button class="btn-danger-sm" (click)="confirmDeleteSubmission()" [disabled]="deletingSubmission()">
+                @if (deletingSubmission()) {
+                  <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Yes, Delete
+              </button>
+              <button class="btn-cancel-sm" (click)="cancelDelete()" [disabled]="deletingSubmission()">Cancel</button>
+            </div>
+          </div>
+        }
+        @if (!showDeleteConfirm()) {
+          <button class="btn-cancel" (click)="closeMySubmissionModal()">Close</button>
+        }
       </div>
 
     </div>

@@ -75,6 +75,7 @@ public class Assignment : Entity<Guid>, IAggregateRoot
     #region Status
 
     public AssignmentStatus Status { get; private set; } = AssignmentStatus.Pending;
+    public PlagiarismCheckStatus PlagiarismCheckStatus { get; private set; } = PlagiarismCheckStatus.NotSent;
 
     #endregion
 
@@ -98,6 +99,16 @@ public class Assignment : Entity<Guid>, IAggregateRoot
     public void Launch()
     {
         Status = AssignmentStatus.Launched;
+    }
+
+    public void MarkPlagiarismCheckAsPending()
+    {
+        PlagiarismCheckStatus = PlagiarismCheckStatus.Pending;
+    }
+
+    public void MarkPlagiarismCheckAsCompleted()
+    {
+        PlagiarismCheckStatus = PlagiarismCheckStatus.Completed;
     }
 
     public void UpdateDetails(

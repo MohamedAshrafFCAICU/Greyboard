@@ -29,6 +29,10 @@ public class PlagiarismReportConfiguration : BaseGuidEntityConfiguration<Plagiar
             .HasColumnType("nvarchar(max)")
             .IsRequired();
 
+        builder.Property(r => r.IsCheated)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         #endregion
     }
 }
