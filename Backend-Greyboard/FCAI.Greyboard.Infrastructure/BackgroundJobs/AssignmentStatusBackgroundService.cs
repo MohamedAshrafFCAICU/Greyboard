@@ -285,11 +285,20 @@ public class AssignmentStatusBackgroundService : BackgroundService
             // Build the path for the submission folder
             var submissionPath = $"/uploads/courses/{assignment.CourseId}/assignments/{assignment.Id}/submissions/{submission.Id}";
 
+            // Get the most common file extension from attachments
+            var fileExtension = submission.Attachments
+                .Where(a => !a.IsDeleted && !string.IsNullOrEmpty(a.File.FileExtension))
+                .GroupBy(a => a.File.FileExtension.ToLowerInvariant())
+                .OrderByDescending(g => g.Count())
+                .Select(g => g.Key)
+                .FirstOrDefault() ?? ".txt";
+
             submissionObjects.Add(new SubmissionObject
             {
                 SubmissionId = submission.Id,
                 Path = submissionPath,
-                StudentIdInCourse = studentIdInCourse
+                StudentIdInCourse = studentIdInCourse,
+                FileExtension = fileExtension
             });
         }
 
