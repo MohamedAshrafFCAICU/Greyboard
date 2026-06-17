@@ -226,11 +226,11 @@
               <div class="ss-report-label">Risk Score</div>
               <div class="ss-risk-bar-wrap">
                 <div class="ss-risk-bar">
-                  <div class="ss-risk-fill" [ngClass]="riskColorClass(report.riskScore)"
-                       [style.width.%]="report.riskScore"></div>
+                  <div class="ss-risk-fill" [ngClass]="riskColorClass(report.riskScore*100)"
+                       [style.width.%]="report.riskScore*100"></div>
                 </div>
-                <span class="ss-risk-badge" [ngClass]="riskColorClass(report.riskScore)">
-                  {{ report.riskScore }}/100
+                <span class="ss-risk-badge" [ngClass]="riskColorClass(report.riskScore*100)">
+                  {{ report.riskScore*100 }}/100
                 </span>
               </div>
             </div>
@@ -244,15 +244,15 @@
             <!-- Confidence -->
             <div class="ss-report-field">
               <div class="ss-report-label">Confidence</div>
-              <div class="ss-report-value">{{ report.confidence }}%</div>
+              <div class="ss-report-value">{{ report.confidence*100 }}%</div>
             </div>
 
             <!-- Cheated status toggle -->
             <div class="ss-report-field">
               <div class="ss-report-label">Instructor Override</div>
               <div class="ss-cheated-toggle">
-                <button 
-                  class="ss-toggle-btn" 
+                <button
+                  class="ss-toggle-btn"
                   [class.ss-toggle-active]="report.isCheated"
                   (click)="toggleCheatedStatus(report)"
                   [disabled]="updatingStatus()">
@@ -273,9 +273,170 @@
             <div class="ss-report-field">
               <button class="ss-json-toggle" (click)="toggleReport()">
                 <i class="fa-solid me-1" [class.fa-chevron-right]="reportCollapsed()" [class.fa-chevron-down]="!reportCollapsed()"></i>
-                Raw Report JSON
+                Detailed Analysis
               </button>
               @if (!reportCollapsed()) {
+                @if (parseReportJson(report.reportJson); as parsed) {
+                  <div class="ss-detailed-report">
+                    
+                    <!-- Overall Risk Level -->
+                    @if (parsed.overallRiskLevel) {
+                      <div class="ss-detail-item">
+                        <span class="ss-detail-label">Overall Risk Level:</span>
+                        <span class="ss-risk-badge" [ngClass]="getRiskLevelClass(parsed.overallRiskLevel)">
+                          {{ getRiskLevelLabel(parsed.overallRiskLevel) }}
+                        </span>
+                      </div>
+                    }
+
+                    <!-- Submission Type -->
+                    @if (parsed.submissionType) {
+                      <div class="ss-detail-item">
+                        <span class="ss-detail-label">Submission Type:</span>
+                        <span class="ss-detail-value">{{ getSubmissionTypeLabel(parsed.submissionType) }}</span>
+                      </div>
+                    }
+
+                    <!-- Archive Summary (for folders) -->
+                    @if (isArchiveReport(parsed) && parsed.summary) {
+                      <div class="ss-detail-item">
+                        <span class="ss-detail-label">Files Analyzed:</span>
+                        <span class="ss-detail-value">{{ parsed.summary.totalFilesAnalyzed }} total, {{ parsed.summary.totalFilesFlagged }} flagged</span>
+                      </div>
+                      @if (parsed.summary.flaggedFileNames && parsed.summary.flaggedFileNames.length > 0) {
+                        <div class="ss-detail-item">
+                          <span class="ss-detail-label">Flagged Files:</span>
+                          <div class="ss-flagged-files">
+                            @for (fileName of parsed.summary.flaggedFileNames; track fileName) {
+                              <span class="ss-flagged-file">{{ fileName }}</span>
+                            }
+                          </div>
+                        </div>
+                      }
+                    }
+
+                    <!-- Single File Report -->
+                    @if (!isArchiveReport(parsed)) {
+                      <!-- Number of Matches -->
+                      @if (parsed.matches && parsed.matches.length > 0) {
+                        <div class="ss-detail-item">
+                          <span class="ss-detail-label">Suspicious Matches Found:</span>
+                          <span class="ss-detail-value">{{ parsed.matches.length }}</span>
+                        </div>
+
+                        <!-- Each Match -->
+                        <div class="ss-matches-section">
+                          @for (match of parsed.matches; track $index; let i = $index) {
+                            <div class="ss-match-card">
+                              <div class="ss-match-header">
+                                <span class="ss-match-title">Match #{{ i + 1 }}</span>
+                                <span class="ss-risk-badge" [ngClass]="getRiskLevelClass(match.riskLevel)">
+                                  {{ getRiskLevelLabel(match.riskLevel) }}
+                                </span>
+                              </div>
+
+                              <div class="ss-match-body">
+                                <div class="ss-match-row">
+                                  <span class="ss-match-label">Similarity Score:</span>
+                                  <span class="ss-match-value">{{ formatPercentage(match.compositeScore) }}</span>
+                                </div>
+                                <div class="ss-match-row">
+                                  <span class="ss-match-label">Verdict:</span>
+                                  <span class="ss-match-value">{{ getVerdictLabel(match.verdict) }}</span>
+                                </div>
+                                
+                                <!-- Matched Submissions -->
+                                @if (match.matchedSubmissions && match.matchedSubmissions.length > 0) {
+                                  <div class="ss-match-row">
+                                    <span class="ss-match-label">Matched With:</span>
+                                    <div class="ss-matched-files">
+                                      @for (matched of match.matchedSubmissions; track matched.submissionId) {
+                                        <div class="ss-matched-file">{{ matched.fileName }}</div>
+                                      }
+                                    </div>
+                                  </div>
+                                }
+
+                                <!-- Detector Scores -->
+                                @if (match.detectorScores && match.detectorScores.length > 0) {
+                                  <div class="ss-detectors">
+                                    <div class="ss-detectors-label">Analysis Breakdown:</div>
+                                    @for (detector of match.detectorScores; track detector.detector) {
+                                      <div class="ss-detector-row">
+                                        <span class="ss-detector-name">{{ getDetectorLabel(detector.detector) }}</span>
+                                        <div class="ss-detector-bar-wrap">
+                                          <div class="ss-detector-bar">
+                                            <div class="ss-detector-fill" [style.width.%]="detector.score * 100"></div>
+                                          </div>
+                                          <span class="ss-detector-score">{{ formatPercentage(detector.score) }}</span>
+                                        </div>
+                                      </div>
+                                    }
+                                  </div>
+                                }
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      } @else {
+                        <div class="ss-detail-item">
+                          <span class="ss-detail-value">No suspicious matches detected.</span>
+                        </div>
+                      }
+                    }
+
+                    <!-- Archive File Results -->
+                    @if (isArchiveReport(parsed) && parsed.fileResults && parsed.fileResults.length > 0) {
+                      <div class="ss-file-results-section">
+                        <div class="ss-section-title">File Analysis Results</div>
+                        @for (fileResult of parsed.fileResults; track fileResult.filePath) {
+                          <div class="ss-file-card">
+                            <div class="ss-file-header">
+                              <span class="ss-file-name">{{ fileResult.filePath }}</span>
+                              <div class="ss-file-badges">
+                                @if (fileResult.isFlagged) {
+                                  <span class="ss-badge ss-badge-cheated">Flagged</span>
+                                }
+                                <span class="ss-risk-badge" [ngClass]="getRiskLevelClass(fileResult.riskLevel)">
+                                  {{ getRiskLevelLabel(fileResult.riskLevel) }}
+                                </span>
+                              </div>
+                            </div>
+
+                            @if (fileResult.matches && fileResult.matches.length > 0) {
+                              <div class="ss-file-body">
+                                <div class="ss-file-matches-title">{{ fileResult.matches.length }} suspicious match{{ fileResult.matches.length !== 1 ? 'es' : '' }}</div>
+                                @for (match of fileResult.matches; track $index; let i = $index) {
+                                  <div class="ss-file-match">
+                                    <div class="ss-match-summary">
+                                      <span class="ss-match-label">Match {{ i + 1 }}:</span>
+                                      <span class="ss-match-score">{{ formatPercentage(match.compositeScore) }} similarity</span>
+                                      <span class="ss-match-verdict">{{ getVerdictLabel(match.verdict) }}</span>
+                                      @if (match.matchedFilePath) {
+                                        <span class="ss-match-file">with {{ match.matchedFilePath }}</span>
+                                      }
+                                    </div>
+                                  </div>
+                                }
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+
+                  </div>
+                }
+              }
+            </div>
+
+            <!-- Raw JSON Report -->
+            <div class="ss-report-field">
+              <button class="ss-json-toggle" (click)="toggleRawJson()">
+                <i class="fa-solid me-1" [class.fa-chevron-right]="rawJsonCollapsed()" [class.fa-chevron-down]="!rawJsonCollapsed()"></i>
+                Raw Report JSON
+              </button>
+              @if (!rawJsonCollapsed()) {
                 <pre class="ss-json-pre">{{ formatReportJson(report.reportJson) }}</pre>
               }
             </div>

@@ -305,6 +305,8 @@ export class ClassworkStateService {
         next: () => {
           // Reload the plagiarism report to get updated status
           this.loadPlagiarismReport(courseId, assignmentId, submissionId);
+          // Reload the submissions list to update the flagged badge
+          this.loadAssignmentSubmissions(courseId, assignmentId);
         },
         error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
       });

@@ -41,6 +41,7 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
   selectedSubmissionId = signal<string | null>(null);
   reportError      = signal('');
   reportCollapsed  = signal(true);
+  rawJsonCollapsed = signal(true);
 
   // Plagiarism status update
   updatingStatus = signal(false);
@@ -156,6 +157,8 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     this.showReportModal.set(false);
     this.selectedSubmissionId.set(null);
     this.reportError.set('');
+    this.reportCollapsed.set(true);
+    this.rawJsonCollapsed.set(true);
     this.classworkState.clearPlagiarismReport();
   }
 
@@ -163,9 +166,76 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     this.reportCollapsed.update(v => !v);
   }
 
+  toggleRawJson(): void {
+    this.rawJsonCollapsed.update(v => !v);
+  }
+
   formatReportJson(json: string): string {
     try { return JSON.stringify(JSON.parse(json), null, 2); }
     catch { return json; }
+  }
+
+  parseReportJson(json: string): any {
+    try {
+      return JSON.parse(json);
+    } catch {
+      return null;
+    }
+  }
+
+  isArchiveReport(parsed: any): boolean {
+    return parsed?.submissionType === 'archive' && Array.isArray(parsed?.fileResults);
+  }
+
+  getSubmissionTypeLabel(type: string): string {
+    const labels: Record<string, string> = {
+      'archive': 'Multiple Files (Archive)',
+      'single': 'Single File'
+    };
+    return labels[type] || type;
+  }
+
+  getRiskLevelLabel(level: string): string {
+    const labels: Record<string, string> = {
+      'critical': 'Critical',
+      'high': 'High',
+      'medium': 'Medium',
+      'low': 'Low'
+    };
+    return labels[level?.toLowerCase()] || level;
+  }
+
+  getRiskLevelClass(level: string): string {
+    const classes: Record<string, string> = {
+      'critical': 'risk-critical',
+      'high': 'risk-red',
+      'medium': 'risk-orange',
+      'low': 'risk-green'
+    };
+    return classes[level?.toLowerCase()] || 'risk-orange';
+  }
+
+  getVerdictLabel(verdict: string): string {
+    const labels: Record<string, string> = {
+      'SUSPICIOUS': 'Suspicious',
+      'FLAGGED': 'Flagged',
+      'CLEAR': 'Clear'
+    };
+    return labels[verdict] || verdict;
+  }
+
+  getDetectorLabel(detector: string): string {
+    const labels: Record<string, string> = {
+      'syntax': 'Code Syntax',
+      'fingerprint': 'Code Pattern',
+      'semantic': 'Code Meaning',
+      'structural': 'Code Structure'
+    };
+    return labels[detector] || detector;
+  }
+
+  formatPercentage(score: number): string {
+    return `${Math.round(score * 100)}%`;
   }
 
   riskColorClass(score: number): string {

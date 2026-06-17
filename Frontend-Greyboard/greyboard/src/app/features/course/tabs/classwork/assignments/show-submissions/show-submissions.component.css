@@ -493,3 +493,266 @@
   white-space: pre;
   font-family: 'Courier New', monospace;
 }
+
+
+/* ── Detailed plagiarism report ─────────────────────────────────────────── */
+.ss-detailed-report {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-top: 0.75rem;
+}
+
+.ss-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.ss-detail-label {
+  font-weight: 600;
+  color: #374151;
+}
+
+.ss-detail-value {
+  color: #111827;
+}
+
+.risk-critical {
+  background: #7f1d1d;
+  color: #fff;
+}
+
+/* ── Matches section ────────────────────────────────────────────────────── */
+.ss-matches-section {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ss-match-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ss-match-header {
+  background: #f3f4f6;
+  padding: 0.625rem 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.ss-match-title {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #111827;
+}
+
+.ss-match-body {
+  padding: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.ss-match-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.ss-match-label {
+  font-weight: 600;
+  color: #6b7280;
+  min-width: 110px;
+  flex-shrink: 0;
+}
+
+.ss-match-value {
+  color: #111827;
+}
+
+.ss-matched-files {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.ss-matched-file {
+  background: #f3f4f6;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  color: #374151;
+  font-family: 'Courier New', monospace;
+}
+
+/* ── Detector scores ────────────────────────────────────────────────────── */
+.ss-detectors {
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.ss-detectors-label {
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+
+.ss-detector-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.ss-detector-name {
+  font-size: 0.75rem;
+  color: #6b7280;
+  min-width: 100px;
+  flex-shrink: 0;
+}
+
+.ss-detector-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.ss-detector-bar {
+  flex: 1;
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ss-detector-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981 0%, #f59e0b 50%, #ef4444 100%);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.ss-detector-score {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #111827;
+  min-width: 40px;
+  text-align: right;
+}
+
+/* ── Archive report styles ──────────────────────────────────────────────── */
+.ss-flagged-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+.ss-flagged-file {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-family: 'Courier New', monospace;
+}
+
+/* ── File results section ───────────────────────────────────────────────── */
+.ss-file-results-section {
+  margin-top: 1.5rem;
+}
+
+.ss-section-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #374151;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.ss-file-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+}
+
+.ss-file-header {
+  background: #f8fafc;
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.ss-file-name {
+  font-family: 'Courier New', monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.ss-file-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ss-file-body {
+  padding: 0.75rem 1rem;
+}
+
+.ss-file-matches-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+}
+
+.ss-file-match {
+  margin-bottom: 0.5rem;
+}
+
+.ss-match-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ss-match-score {
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.ss-match-verdict {
+  font-weight: 600;
+  color: #ea580c;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+}
+
+.ss-match-file {
+  color: #6b7280;
+  font-family: 'Courier New', monospace;
+}
