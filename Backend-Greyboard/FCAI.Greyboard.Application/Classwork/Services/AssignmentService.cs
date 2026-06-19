@@ -57,6 +57,16 @@ public class AssignmentService : IAssignmentService
 
         await UploadAndCreateAttachmentsAsync(assignment.Id, courseId, attachments, cancellationToken);
 
+        var gradeItem = GradeItem.Create(
+            courseId,
+            request.Title,
+            request.MaxPoints,
+            GradeItemType.Assignment,
+            false,
+            assignmentId: assignment.Id);
+        
+        await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, cancellationToken);
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return await GetAssignmentDetailAsync(assignment.Id, courseId, cancellationToken);
@@ -95,6 +105,15 @@ public class AssignmentService : IAssignmentService
             await UploadAndCreateAttachmentsAsync(assignmentId, courseId, newAttachments, cancellationToken);
         }
 
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(g => g.AssignmentId == assignmentId, cancellationToken);
+        if (gradeItem is not null)
+        {
+            var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
+                .GetByIdForUpdateAsync(gradeItem.Id, cancellationToken);
+            gradeItemForUpdate?.UpdateDetails(request.Title, request.MaxPoints);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return await GetAssignmentDetailAsync(assignmentId, courseId, cancellationToken);
@@ -109,6 +128,15 @@ public class AssignmentService : IAssignmentService
         var assignment = await GetAssignmentForUpdateOrThrowAsync(assignmentId, courseId, cancellationToken);
 
         assignment.MarkAsDeleted(userId.ToString());
+
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(g => g.AssignmentId == assignmentId, cancellationToken);
+        if (gradeItem is not null)
+        {
+            var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
+                .GetByIdForUpdateAsync(gradeItem.Id, cancellationToken);
+            gradeItemForUpdate?.MarkAsDeleted(userId.ToString());
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

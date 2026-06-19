@@ -101,6 +101,16 @@ public class QuizService : IQuizService
                 }
             }
 
+            var gradeItem = GradeItem.Create(
+                courseId,
+                request.Title,
+                request.TotalPoints,
+                GradeItemType.Quiz,
+                false,
+                quizId: quiz.Id);
+            
+            await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, ct);
+
             await _unitOfWork.SaveChangesAsync(ct);
         }, cancellationToken);
     }
@@ -171,6 +181,15 @@ public class QuizService : IQuizService
                 }
             }
 
+            var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+                .GetFirstOrDefaultAsync(g => g.QuizId == quiz.Id, ct);
+            if (gradeItem is not null)
+            {
+                var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
+                    .GetByIdForUpdateAsync(gradeItem.Id, ct);
+                gradeItemForUpdate?.UpdateDetails(request.Title, request.TotalPoints);
+            }
+
             await _unitOfWork.SaveChangesAsync(ct);
         }, cancellationToken);
     }
@@ -186,6 +205,16 @@ public class QuizService : IQuizService
         ValidateQuizBelongsToCourse(quiz!, courseId);
 
         quiz!.MarkAsDeleted(userId.ToString());
+        
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(g => g.QuizId == quizId, cancellationToken);
+        if (gradeItem is not null)
+        {
+            var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
+                .GetByIdForUpdateAsync(gradeItem.Id, cancellationToken);
+            gradeItemForUpdate?.MarkAsDeleted(userId.ToString());
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 

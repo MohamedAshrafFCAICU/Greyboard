@@ -12,6 +12,7 @@ public class GradeItem : Entity<Guid>, IAggregateRoot
         string name,
         decimal totalPoints,
         GradeItemType type,
+        bool isPublished = false,
         Guid? assignmentId = null,
         Guid? quizId = null,
         Guid? attendanceId = null)
@@ -23,6 +24,7 @@ public class GradeItem : Entity<Guid>, IAggregateRoot
             Name = name,
             TotalPoints = totalPoints,
             Type = type,
+            IsPublished = isPublished,
             AssignmentId = assignmentId,
             QuizId = quizId,
             AttendanceId = attendanceId
@@ -43,6 +45,7 @@ public class GradeItem : Entity<Guid>, IAggregateRoot
     public string Name { get; private set; } = string.Empty;
     public decimal TotalPoints { get; private set; }
     public GradeItemType Type { get; private set; }
+    public bool IsPublished { get; private set; }
 
     #endregion
 
@@ -58,6 +61,11 @@ public class GradeItem : Entity<Guid>, IAggregateRoot
     {
         Name = name;
         TotalPoints = totalPoints;
+    }
+
+    public void SetPublishedStatus(bool isPublished)
+    {
+        IsPublished = isPublished;
     }
 
     #endregion
