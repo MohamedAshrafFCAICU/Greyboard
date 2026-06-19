@@ -87,6 +87,7 @@ public class Quiz : Entity<Guid>, IAggregateRoot
 
     public ICollection<QuizQuestion> Questions { get; set; } = [];
     public ICollection<QuizSubmission> Submissions { get; set; } = [];
+    public GradeItem? GradeItem { get; set; }
 
     #endregion
 

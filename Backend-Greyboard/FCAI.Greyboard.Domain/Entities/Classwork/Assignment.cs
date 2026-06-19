@@ -83,6 +83,7 @@ public class Assignment : Entity<Guid>, IAggregateRoot
 
     public ICollection<AssignmentAttachment> Attachments { get; set; } = [];
     public ICollection<AssignmentSubmission> Submissions { get; set; } = [];
+    public GradeItem? GradeItem { get; set; }
 
     #endregion
 
