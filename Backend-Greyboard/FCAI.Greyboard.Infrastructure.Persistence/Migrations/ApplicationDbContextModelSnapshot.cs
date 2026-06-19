@@ -686,6 +686,9 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("CurrentNumberOfScannedStudents")
+                        .HasColumnType("int");
+
                     b.Property<string>("DeletedBy")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
