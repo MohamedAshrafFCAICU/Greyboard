@@ -20,7 +20,8 @@ public class QRCode : Entity<Guid>
             GeneratedByUserId = generatedByUserId,
             GeneratedCode = generatedCode,
             DurationBeforeExpiration = durationBeforeExpiration,
-            ExpectedNumberOfStudents = expectedNumberOfStudents
+            ExpectedNumberOfStudents = expectedNumberOfStudents,
+            CurrentNumberOfScannedStudents = 0
         };
     }
 
@@ -36,6 +37,7 @@ public class QRCode : Entity<Guid>
     public string GeneratedCode { get; private set; } = string.Empty;
     public int DurationBeforeExpiration { get; private set; }
     public int? ExpectedNumberOfStudents { get; private set; }
+    public int CurrentNumberOfScannedStudents { get; private set; }
 
     #endregion
 
@@ -49,6 +51,9 @@ public class QRCode : Entity<Guid>
 
     public DateTime ExpiresAt => CreatedOn.AddMinutes(DurationBeforeExpiration);
     public bool IsExpired => DateTime.UtcNow > ExpiresAt;
+    public bool HasCapacity => ExpectedNumberOfStudents is null || CurrentNumberOfScannedStudents < ExpectedNumberOfStudents;
+
+    public void IncrementScannedCount() => CurrentNumberOfScannedStudents++;
 
     #endregion
 }
