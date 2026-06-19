@@ -18,6 +18,10 @@
     "experimentalDecorators": true,
     "moduleResolution": "bundler",
     "importHelpers": true,
+    "baseUrl": "./src",
+    "paths": {
+      "@env": ["environments/environment.ts"]
+    },
     "target": "ES2022",
     "module": "ES2022",
     "lib": [

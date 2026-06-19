@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <Folder Include="Controllers\" />
+    <Folder Include="wwwroot\uploads\courses\1db16fcd-809a-43ce-a4f4-60a1dc4069c2\assignments\" />
     <Folder Include="wwwroot\uploads\profile-pictures\b0d5b7c6-5dbd-4846-9ffb-08de9f2cae3b\" />
   </ItemGroup>
 
