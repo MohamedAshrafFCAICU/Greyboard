@@ -349,23 +349,28 @@ public class AttendanceService : IAttendanceService
         if (gradeItem is null)
             return;
 
-        // Check for any existing grade (deleted or not) - unique constraint on (GradeItemId, StudentUserId)
-        var existingGrade = await _unitOfWork.Repository<Grade, Guid>()
-            .GetFirstOrDefaultAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == studentUserId, ct);
+        // First check if any grade exists (deleted or not) - unique constraint on (GradeItemId, StudentUserId)
+        var existingGradeId = await _unitOfWork.Repository<Grade, Guid>()
+            .GetAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == studentUserId, ct);
+        
+        var existingGrade = existingGradeId.FirstOrDefault();
 
-        if (existingGrade is not null && existingGrade.IsDeleted)
+        if (existingGrade is not null)
         {
-            // Restore the deleted grade
-            var gradeForUpdate = await _unitOfWork.Repository<Grade, Guid>().GetByIdForUpdateAsync(existingGrade.Id, ct);
-            gradeForUpdate?.Restore();
+            if (existingGrade.IsDeleted)
+            {
+                // Restore the deleted grade - load it for update with tracking
+                var gradeForUpdate = await _unitOfWork.Repository<Grade, Guid>().GetByIdForUpdateAsync(existingGrade.Id, ct);
+                gradeForUpdate?.Restore();
+            }
+            // If not deleted, do nothing (grade already exists and is active)
         }
-        else if (existingGrade is null)
+        else
         {
-            // Create new grade only if none exists at all
+            // No grade exists at all, create new one
             var grade = Grade.Create(gradeItem.Id, studentUserId, gradeItem.TotalPoints);
             await _unitOfWork.Repository<Grade, Guid>().AddAsync(grade, ct);
         }
-        // If existingGrade is not null and not deleted, do nothing (grade already exists)
     }
 
     private async Task IncrementAttendanceCountAsync(Guid attendanceId, CancellationToken ct)
