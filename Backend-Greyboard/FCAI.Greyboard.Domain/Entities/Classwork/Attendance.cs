@@ -46,6 +46,12 @@ public class Attendance : Entity<Guid>, IAggregateRoot
 
     public void IncrementAttendedCount() => NumberOfAttendedStudents++;
 
+    public void DecrementAttendedCount()
+    {
+        if (NumberOfAttendedStudents > 0)
+            NumberOfAttendedStudents--;
+    }
+
     public void SetAttendedCount(int count)
     {
         if (count >= 0)

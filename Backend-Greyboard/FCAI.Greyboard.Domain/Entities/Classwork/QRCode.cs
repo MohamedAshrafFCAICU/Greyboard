@@ -55,5 +55,11 @@ public class QRCode : Entity<Guid>
 
     public void IncrementScannedCount() => CurrentNumberOfScannedStudents++;
 
+    public void DecrementScannedCount()
+    {
+        if (CurrentNumberOfScannedStudents > 0)
+            CurrentNumberOfScannedStudents--;
+    }
+
     #endregion
 }
