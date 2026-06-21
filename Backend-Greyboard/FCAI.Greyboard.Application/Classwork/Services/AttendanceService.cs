@@ -163,11 +163,15 @@ public class AttendanceService : IAttendanceService
             throw NotFoundException.ForEntity<QRCodeScan>(scanId);
 
         var qrCode = await _unitOfWork.Repository<QRCode, Guid>()
-            .GetByIdAsync(scan.QRCodeId, cancellationToken);
+            .GetByIdForUpdateAsync(scan.QRCodeId, cancellationToken);
         if (qrCode is null || qrCode.AttendanceId != attendanceId)
             throw new BusinessRuleException("ScanNotRelated", "This scan does not belong to the specified attendance topic.");
 
         scan.MarkAsDeleted(userId.ToString());
+
+        qrCode.DecrementScannedCount();
+
+        await DecrementAttendanceCountAsync(attendanceId, cancellationToken);
 
         var grade = await _unitOfWork.Repository<Grade, Guid>()
             .GetFirstOrDefaultAsync(g => g.StudentUserId == scan.StudentUserId && !g.IsDeleted, cancellationToken);
@@ -299,6 +303,12 @@ public class AttendanceService : IAttendanceService
     {
         var attendance = await _unitOfWork.Repository<Attendance, Guid>().GetByIdForUpdateAsync(attendanceId, ct);
         attendance?.IncrementAttendedCount();
+    }
+
+    private async Task DecrementAttendanceCountAsync(Guid attendanceId, CancellationToken ct)
+    {
+        var attendance = await _unitOfWork.Repository<Attendance, Guid>().GetByIdForUpdateAsync(attendanceId, ct);
+        attendance?.DecrementAttendedCount();
     }
 
     private async Task<Attendance> GetAttendanceOrThrowAsync(Guid attendanceId, Guid courseId, CancellationToken ct)

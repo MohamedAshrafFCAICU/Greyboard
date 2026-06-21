@@ -2,7 +2,6 @@
   "ExpandedNodes": [
     "",
     "\\Backend-Greyboard",
-    "\\Backend-Greyboard\\FCAI.Greyboard.API",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration\\Abstractions",
@@ -10,6 +9,6 @@
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration\\Messages",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration\\Producers"
   ],
-  "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.API\\Program.cs",
+  "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration\\Messages\\CheatingDetectionMessage.cs",
   "PreviewInSolutionExplorer": false
 }
