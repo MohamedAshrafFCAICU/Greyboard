@@ -127,18 +127,17 @@ public class AttendanceRepository : IAttendanceRepository
             .ToList();
     }
 
-    public async Task<bool> HasStudentScannedAttendanceAsync(
+    public async Task<QRCodeScan?> GetStudentScanForAttendanceAsync(
         Guid attendanceId, Guid studentUserId, CancellationToken cancellationToken = default)
     {
         return await _context.QRCodeScans
-            .AsNoTracking()
-            .Where(s => s.StudentUserId == studentUserId && !s.IsDeleted)
+            .Where(s => s.StudentUserId == studentUserId)
             .Join(
                 _context.QRCodes.Where(q => q.AttendanceId == attendanceId && !q.IsDeleted),
                 s => s.QRCodeId,
                 q => q.Id,
                 (s, q) => s)
-            .AnyAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<QRCode?> GetQRCodeByCodeAsync(string code, CancellationToken cancellationToken = default)
