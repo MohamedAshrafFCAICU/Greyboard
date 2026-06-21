@@ -349,22 +349,23 @@ public class AttendanceService : IAttendanceService
         if (gradeItem is null)
             return;
 
-        // Check if there's a deleted grade
-        var deletedGrade = await _unitOfWork.Repository<Grade, Guid>()
-            .GetFirstOrDefaultAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == studentUserId && g.IsDeleted, ct);
+        // Check for any existing grade (deleted or not) - unique constraint on (GradeItemId, StudentUserId)
+        var existingGrade = await _unitOfWork.Repository<Grade, Guid>()
+            .GetFirstOrDefaultAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == studentUserId, ct);
 
-        if (deletedGrade is not null)
+        if (existingGrade is not null && existingGrade.IsDeleted)
         {
             // Restore the deleted grade
-            var gradeForUpdate = await _unitOfWork.Repository<Grade, Guid>().GetByIdForUpdateAsync(deletedGrade.Id, ct);
+            var gradeForUpdate = await _unitOfWork.Repository<Grade, Guid>().GetByIdForUpdateAsync(existingGrade.Id, ct);
             gradeForUpdate?.Restore();
         }
-        else
+        else if (existingGrade is null)
         {
-            // Create new grade if none exists
+            // Create new grade only if none exists at all
             var grade = Grade.Create(gradeItem.Id, studentUserId, gradeItem.TotalPoints);
             await _unitOfWork.Repository<Grade, Guid>().AddAsync(grade, ct);
         }
+        // If existingGrade is not null and not deleted, do nothing (grade already exists)
     }
 
     private async Task IncrementAttendanceCountAsync(Guid attendanceId, CancellationToken ct)
