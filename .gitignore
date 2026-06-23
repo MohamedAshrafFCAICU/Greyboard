@@ -13,3 +13,5 @@
 **/logs/
 *.log
 
+Backend-Greyboard/FCAI.Greyboard.API/appsettings.json
+Backend-Greyboard/FCAI.Greyboard.API/appsettings.Development.json
