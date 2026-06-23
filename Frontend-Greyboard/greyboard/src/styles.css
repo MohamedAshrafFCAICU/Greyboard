@@ -49,3 +49,16 @@ html, body {
   background-color: #fee2e2;
   color: #991b1b;
 }
+
+/* Visually hidden utility – content accessible to screen readers but not visible */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

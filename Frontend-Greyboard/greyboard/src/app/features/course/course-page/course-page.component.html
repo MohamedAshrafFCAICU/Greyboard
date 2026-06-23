@@ -1,6 +1,6 @@
 <div class="course-page-wrapper">
   <div class="course-container">
-    
+
     <!-- Top Navigation Bar -->
     <div class="top-nav-bar mb-3">
       <button class="btn-back" routerLink="/courses">
@@ -42,11 +42,7 @@
       }
       <a routerLink="calendar" routerLinkActive="active" class="tab-link">Calendar</a>
       <a routerLink="grades" routerLinkActive="active" class="tab-link">Grades</a>
-      @if (userRole$ | async; as role) {
-        @if (role === 'Creator' || role === 'Instructor') {
-          <a routerLink="attendance" routerLinkActive="active" class="tab-link">Attendance</a>
-        }
-      }
+      <a routerLink="attendance" routerLinkActive="active" class="tab-link">Attendance</a>
     </div>
 
     <!-- Tab Content -->

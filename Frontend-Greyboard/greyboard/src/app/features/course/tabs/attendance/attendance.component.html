@@ -1,5 +1,255 @@
-<div class="tab-placeholder">
-  <h2 class="placeholder-title">Attendance</h2>
-  <p class="placeholder-text">This section will display student attendance records and tracking.</p>
-  <p class="placeholder-note">Full implementation coming soon.</p>
+<div class="attendance-container">
+
+  <!-- Screen reader live region for page-level announcements -->
+  <div class="sr-only" aria-live="polite" aria-atomic="true">
+    <span *ngIf="loading$ | async">Loading attendance data, please wait.</span>
+    <span *ngIf="successMessage()">{{ successMessage() }}</span>
+  </div>
+
+  <!-- ══ Page Header ══════════════════════════════════════════════ -->
+  <div class="attendance-header">
+    <h2 class="attendance-title" id="attendance-page-heading">Attendance</h2>
+    <button
+      *ngIf="isInstructor"
+      class="btn-primary"
+      type="button"
+      aria-label="Generate attendance QR code"
+      (click)="openGenerateQRDialog()">
+      <i class="fa-solid fa-qrcode" aria-hidden="true"></i> Generate QR Code
+    </button>
+    <button
+      *ngIf="isStudent"
+      class="btn-primary"
+      type="button"
+      aria-label="Scan attendance QR code with camera"
+      (click)="openScannerDialog()">
+      <i class="fa-solid fa-camera" aria-hidden="true"></i> Scan QR Code
+    </button>
+  </div>
+
+  <!-- ══ Success Snackbar ════════════════════════════════════════ -->
+  <div
+    class="snackbar success"
+    *ngIf="successMessage()"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true">
+    <i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ successMessage() }}
+  </div>
+
+  <!-- ══ Loading Spinner ════════════════════════════════════════ -->
+  <div
+    class="spinner-wrapper"
+    *ngIf="loading$ | async"
+    role="status"
+    aria-live="polite"
+    aria-label="Loading attendance data">
+    <div class="spinner" aria-hidden="true"></div>
+    <span class="spinner-label">Loading attendance…</span>
+  </div>
+
+  <!-- ══ Error Banner ═══════════════════════════════════════════ -->
+  <div
+    class="error-banner"
+    *ngIf="displayError() as err"
+    role="alert"
+    aria-live="assertive"
+    aria-atomic="true">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <span>{{ err }}</span>
+  </div>
+
+  <!-- ══ Topic List (Instructor) ════════════════════════════════ -->
+  <ng-container *ngIf="isInstructor && !(loading$ | async)">
+    <ng-container *ngIf="(attendanceTopics$ | async) as topics">
+
+      <!-- Empty state -->
+      <div
+        class="empty-state"
+        *ngIf="topics.length === 0 && !(error$ | async)"
+        role="status"
+        aria-label="No attendance topics">
+        <i class="fa-solid fa-clipboard-list empty-icon" aria-hidden="true"></i>
+        <p class="empty-title">No attendance topics yet</p>
+        <p class="empty-sub">Click "Generate QR Code" to create your first attendance topic.</p>
+      </div>
+
+      <!-- Topic cards -->
+      <div
+        class="topic-list"
+        *ngIf="topics.length > 0"
+        role="list"
+        aria-labelledby="attendance-page-heading">
+        <div role="listitem" *ngFor="let topic of topics">
+          <app-attendance-topic-item
+            [topic]="topic"
+            [isExpanded]="isTopicExpanded(topic.id)"
+            [isInstructor]="isInstructor"
+            (toggleExpand)="toggleTopicExpansion(topic.id)"
+            (addStudent)="openAddStudentDialog(topic.id)"
+            (publishGrades)="confirmPublishGrades($event)"
+            (deleteTopic)="confirmDeleteTopic($event)"
+            (removeScan)="confirmRemoveScan($event.topicId, $event.scanId)">
+          </app-attendance-topic-item>
+        </div>
+      </div>
+    </ng-container>
+  </ng-container>
+
+  <!-- ══ Student View ═══════════════════════════════════════════ -->
+  <ng-container *ngIf="isStudent && !(loading$ | async)">
+    <ng-container *ngIf="(attendanceTopics$ | async) as topics">
+
+      <!-- Empty state -->
+      <div
+        class="empty-state"
+        *ngIf="topics.length === 0 && !(error$ | async)"
+        role="status"
+        aria-label="No attendance topics">
+        <i class="fa-solid fa-clipboard-list empty-icon" aria-hidden="true"></i>
+        <p class="empty-title">No attendance topics yet</p>
+        <p class="empty-sub">Attendance topics will appear here once your instructor creates them.</p>
+      </div>
+
+      <!-- Student topic list: one card per topic, no other students' data shown -->
+      <div
+        class="topic-list"
+        *ngIf="topics.length > 0"
+        role="list"
+        aria-labelledby="attendance-page-heading">
+        <div role="listitem" *ngFor="let topic of topics">
+          <app-student-topic-card [topic]="topic"></app-student-topic-card>
+        </div>
+      </div>
+    </ng-container>
+  </ng-container>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<!-- DIALOGS                                                        -->
+<!-- ══════════════════════════════════════════════════════════════ -->
+
+<!-- ── Generate QR Dialog ──────────────────────────────────────── -->
+<app-generate-qr-dialog
+  *ngIf="showGenerateQRDialog()"
+  [existingTopicNames]="existingTopicNames()"
+  [initialTopicName]="generateQRInitialTopic()"
+  [submittingState]="qrFormSubmitting()"
+  [errorMessage]="qrFormError()"
+  (submitRequest)="onGenerateQRSubmit($event)"
+  (closeDialog)="closeGenerateQRDialog()">
+</app-generate-qr-dialog>
+
+<!-- ── QR Code Display Dialog ───────────────────────────────────── -->
+<app-qr-code-display
+  *ngIf="showQRDisplay() && currentQRCode()"
+  [qrCodeData]="currentQRCode()!"
+  (regenerateQR)="regenerateQR()"
+  (closeDisplay)="closeQRDisplay()">
+</app-qr-code-display>
+
+<!-- ── QR Code Scanner Dialog (student) ─────────────────────────── -->
+<ng-container *ngIf="showScannerDialog()">
+  @defer (on immediate) {
+    <app-qr-code-scanner
+      [courseId]="courseId"
+      (closeScanner)="closeScannerDialog()">
+    </app-qr-code-scanner>
+  } @placeholder {
+    <ng-container></ng-container>
+  }
+</ng-container>
+
+<!-- ── Add Student Dialog ──────────────────────────────────────── -->
+<app-add-student-dialog
+  *ngIf="showAddStudentDialog()"
+  (submitRequest)="submitAddStudent($event)"
+  (closeDialog)="closeAddStudentDialog()">
+</app-add-student-dialog>
+
+<!-- ── Delete Topic Confirm Dialog ──────────────────────────────── -->
+<div class="dialog-backdrop" *ngIf="showDeleteTopicDialog()" (click)="closeDeleteTopicDialog()" role="presentation">
+  <div class="dialog dialog-confirm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="del-topic-title" aria-describedby="del-topic-desc">
+    <div class="dialog-header">
+      <h3 id="del-topic-title">Delete Attendance Topic</h3>
+      <button class="btn-icon" type="button" (click)="closeDeleteTopicDialog()" aria-label="Close delete confirmation dialog">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="error-banner" *ngIf="deleteTopicError()" role="alert" aria-live="assertive">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ deleteTopicError() }}
+      </div>
+      <p class="confirm-message" id="del-topic-desc">
+        Are you sure you want to delete <strong>"{{ deletingTopicName() }}"</strong>?
+        This will permanently remove all scans and associated grades.
+      </p>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" (click)="closeDeleteTopicDialog()">Cancel</button>
+        <button type="button" class="btn-danger" (click)="doDeleteTopic()" [disabled]="deleteTopicSubmitting()" [attr.aria-busy]="deleteTopicSubmitting()">
+          <span *ngIf="!deleteTopicSubmitting()"><i class="fa-solid fa-trash" aria-hidden="true"></i> Delete</span>
+          <span *ngIf="deleteTopicSubmitting()"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Deleting…</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Remove Scan Confirm Dialog ────────────────────────────────── -->
+<div class="dialog-backdrop" *ngIf="showRemoveScanDialog()" (click)="closeRemoveScanDialog()" role="presentation">
+  <div class="dialog dialog-confirm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="rem-scan-title" aria-describedby="rem-scan-desc">
+    <div class="dialog-header">
+      <h3 id="rem-scan-title">Remove Attendance Record</h3>
+      <button class="btn-icon" type="button" (click)="closeRemoveScanDialog()" aria-label="Close remove scan confirmation dialog">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="error-banner" *ngIf="removeScanError()" role="alert" aria-live="assertive">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ removeScanError() }}
+      </div>
+      <p class="confirm-message" id="rem-scan-desc">
+        Are you sure you want to remove this attendance record? This action cannot be undone.
+      </p>
+      <div class="dialog-footer">
+        <button type="button" class="btn-secondary" (click)="closeRemoveScanDialog()">Cancel</button>
+        <button type="button" class="btn-danger" (click)="doRemoveScan()" [disabled]="removeScanSubmitting()" [attr.aria-busy]="removeScanSubmitting()">
+          <span *ngIf="!removeScanSubmitting()"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Remove</span>
+          <span *ngIf="removeScanSubmitting()"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Removing…</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Publish Grades Confirm Dialog ─────────────────────────────── -->
+<div class="dialog-backdrop" *ngIf="showPublishGradesDialog()" (click)="closePublishGradesDialog()" role="presentation">
+  <div class="dialog dialog-confirm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="pub-grades-title" aria-describedby="pub-grades-desc">
+    <div class="dialog-header">
+      <h3 id="pub-grades-title">Publish Grades</h3>
+      <button class="btn-icon" type="button" (click)="closePublishGradesDialog()" aria-label="Close publish grades confirmation dialog">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="error-banner" *ngIf="publishGradesError()" role="alert" aria-live="assertive">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ publishGradesError() }}
+      </div>
+      <div class="success-banner" *ngIf="publishGradesSuccess()" role="status" aria-live="polite">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ publishGradesSuccess() }}
+      </div>
+      <p class="confirm-message" id="pub-grades-desc" *ngIf="!publishGradesSuccess()">
+        Publish attendance grades for <strong>"{{ publishingTopicName() }}"</strong>?
+        Students will be able to see their grades in the gradebook.
+      </p>
+      <div class="dialog-footer" *ngIf="!publishGradesSuccess()">
+        <button type="button" class="btn-secondary" (click)="closePublishGradesDialog()">Cancel</button>
+        <button type="button" class="btn-primary" (click)="doPublishGrades()" [disabled]="publishGradesSubmitting()" [attr.aria-busy]="publishGradesSubmitting()">
+          <span *ngIf="!publishGradesSubmitting()"><i class="fa-solid fa-upload" aria-hidden="true"></i> Publish</span>
+          <span *ngIf="publishGradesSubmitting()"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Publishing…</span>
+        </button>
+      </div>
+    </div>
+  </div>
 </div>

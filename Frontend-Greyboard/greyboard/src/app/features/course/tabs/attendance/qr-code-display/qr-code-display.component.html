@@ -1,0 +1,66 @@
+<div class="dialog-backdrop" (click)="onClose()">
+  <div class="dialog dialog-qr"
+       (click)="$event.stopPropagation()"
+       (keydown)="onKeyDown($event)"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="qr-display-title">
+
+    <!-- Header -->
+    <div class="dialog-header">
+      <h3 id="qr-display-title">{{ qrCodeData.topicName }}</h3>
+      <button class="btn-icon" type="button" (click)="onClose()" aria-label="Close QR code display">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="dialog-body">
+
+      <!-- QR Code Image -->
+      <div class="qr-code-wrapper">
+        <qrcode
+          [qrdata]="qrCodeData.generatedCode"
+          [width]="220"
+          [errorCorrectionLevel]="'M'"
+          [attr.aria-label]="'QR code for attendance topic: ' + qrCodeData.topicName + ', code: ' + qrCodeData.generatedCode">
+        </qrcode>
+      </div>
+
+      <!-- Metadata -->
+      <div class="qr-info" aria-label="QR code details">
+
+        <!-- Generated code -->
+        <div class="qr-info-row">
+          <span class="qr-label" id="qr-code-label">Code:</span>
+          <code class="qr-code-value" aria-labelledby="qr-code-label">{{ qrCodeData.generatedCode }}</code>
+        </div>
+
+        <!-- Absolute expiry -->
+        <div class="qr-info-row">
+          <span class="qr-label" id="qr-expires-label">Expires:</span>
+          <span aria-labelledby="qr-expires-label">{{ formatExpiry(qrCodeData.expiresAt) }}</span>
+        </div>
+
+        <!-- Countdown timer -->
+        <div class="qr-info-row qr-countdown" [class.expired]="isExpired()"
+             aria-live="polite" aria-atomic="true" aria-label="Time remaining">
+          <span class="qr-label">Remaining:</span>
+          <span class="countdown-value">{{ countdownText() }}</span>
+        </div>
+
+      </div>
+
+      <!-- Regenerate button – shown only after expiry (Req 9.4) -->
+      <button
+        *ngIf="isExpired()"
+        type="button"
+        class="btn-primary w-full"
+        aria-label="Generate a new QR code for this topic"
+        (click)="onRegenerateQR()">
+        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Generate New Code
+      </button>
+
+    </div>
+  </div>
+</div>
