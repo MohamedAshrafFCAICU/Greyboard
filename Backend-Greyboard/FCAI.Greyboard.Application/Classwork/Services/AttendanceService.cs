@@ -76,9 +76,9 @@ public class AttendanceService : IAttendanceService
             var qrCode = await _attendanceRepository.GetQRCodeByCodeAsync(request.Code, ct);
             ValidateQRCodeForScan(qrCode, courseId);
 
-            var existingScan = await _attendanceRepository.GetStudentScanForAttendanceAsync(qrCode!.AttendanceId, userId, ct);
+            var existingScan = await _unitOfWork.Repository<QRCodeScan, Guid>()
+                .GetFirstOrDefaultWithDeletedAsync(s => s.QRCodeId == qrCode.Id && s.StudentUserId == userId, ct);
             
-            // If scan exists and is deleted, restore it
             if (existingScan is not null)
             {
                 if (existingScan.IsDeleted)
@@ -99,7 +99,6 @@ public class AttendanceService : IAttendanceService
             }
             else
             {
-                // Create new scan
                 var qrCodeForUpdate = await _unitOfWork.Repository<QRCode, Guid>().GetByIdForUpdateAsync(qrCode.Id, ct);
                 qrCodeForUpdate!.IncrementScannedCount();
 
@@ -127,9 +126,13 @@ public class AttendanceService : IAttendanceService
 
             var studentEnrollment = await ResolveStudentByIdInCourseAsync(courseId, request.StudentIdInCourse, ct);
 
-            var existingScan = await _attendanceRepository.GetStudentScanForAttendanceAsync(attendanceId, studentEnrollment.UserId, ct);
+            var mostRecentQRCode = await _attendanceRepository.GetMostRecentQRCodeForAttendanceAsync(attendanceId, ct);
+            if (mostRecentQRCode is null)
+                throw new BusinessRuleException("NoQRCode", "No QR code exists for this attendance topic. Generate a QR code first.");
+
+            var existingScan = await _unitOfWork.Repository<QRCodeScan, Guid>()
+                .GetFirstOrDefaultWithDeletedAsync(s => s.QRCodeId == mostRecentQRCode.Id && s.StudentUserId == studentEnrollment.UserId, ct);
             
-            // If scan exists and is deleted, restore it
             if (existingScan is not null)
             {
                 if (existingScan.IsDeleted)
@@ -137,7 +140,6 @@ public class AttendanceService : IAttendanceService
                     var scanForUpdate = await _unitOfWork.Repository<QRCodeScan, Guid>().GetByIdForUpdateAsync(existingScan.Id, ct);
                     scanForUpdate!.Restore();
 
-                    // Increment the QR code scanned count
                     var qrCodeForUpdate = await _unitOfWork.Repository<QRCode, Guid>().GetByIdForUpdateAsync(existingScan.QRCodeId, ct);
                     qrCodeForUpdate!.IncrementScannedCount();
 
@@ -151,10 +153,6 @@ public class AttendanceService : IAttendanceService
             }
             else
             {
-                var mostRecentQRCode = await _attendanceRepository.GetMostRecentQRCodeForAttendanceAsync(attendanceId, ct);
-                if (mostRecentQRCode is null)
-                    throw new BusinessRuleException("NoQRCode", "No QR code exists for this attendance topic. Generate a QR code first.");
-
                 var scan = QRCodeScan.Create(mostRecentQRCode.Id, studentEnrollment.UserId);
                 await _unitOfWork.Repository<QRCodeScan, Guid>().AddAsync(scan, ct);
 
@@ -325,20 +323,7 @@ public class AttendanceService : IAttendanceService
 
     private async Task CreateGradeForStudentAsync(Guid attendanceId, Guid studentUserId, CancellationToken ct)
     {
-        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
-            .GetFirstOrDefaultAsync(gi => gi.AttendanceId == attendanceId && !gi.IsDeleted, ct);
-
-        if (gradeItem is null)
-            return;
-
-        var existingGrade = await _unitOfWork.Repository<Grade, Guid>()
-            .GetFirstOrDefaultAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == studentUserId && !g.IsDeleted, ct);
-
-        if (existingGrade is not null)
-            return;
-
-        var grade = Grade.Create(gradeItem.Id, studentUserId, gradeItem.TotalPoints);
-        await _unitOfWork.Repository<Grade, Guid>().AddAsync(grade, ct);
+        await RestoreGradeForStudentAsync(attendanceId, studentUserId, ct);
     }
 
     private async Task RestoreGradeForStudentAsync(Guid attendanceId, Guid studentUserId, CancellationToken ct)
@@ -349,25 +334,19 @@ public class AttendanceService : IAttendanceService
         if (gradeItem is null)
             return;
 
-        // First check if any grade exists (deleted or not) - unique constraint on (GradeItemId, StudentUserId)
-        var existingGradeId = await _unitOfWork.Repository<Grade, Guid>()
-            .GetAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == studentUserId, ct);
-        
-        var existingGrade = existingGradeId.FirstOrDefault();
+        var existingGrade = await _unitOfWork.Repository<Grade, Guid>()
+            .GetFirstOrDefaultWithDeletedAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == studentUserId, ct);
 
         if (existingGrade is not null)
         {
             if (existingGrade.IsDeleted)
             {
-                // Restore the deleted grade - load it for update with tracking
                 var gradeForUpdate = await _unitOfWork.Repository<Grade, Guid>().GetByIdForUpdateAsync(existingGrade.Id, ct);
                 gradeForUpdate?.Restore();
             }
-            // If not deleted, do nothing (grade already exists and is active)
         }
         else
         {
-            // No grade exists at all, create new one
             var grade = Grade.Create(gradeItem.Id, studentUserId, gradeItem.TotalPoints);
             await _unitOfWork.Repository<Grade, Guid>().AddAsync(grade, ct);
         }
