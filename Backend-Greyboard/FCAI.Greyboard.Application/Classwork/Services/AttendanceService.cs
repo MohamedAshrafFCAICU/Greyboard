@@ -83,8 +83,7 @@ public class AttendanceService : IAttendanceService
             {
                 if (existingScan.IsDeleted)
                 {
-                    var scanForUpdate = await _unitOfWork.Repository<QRCodeScan, Guid>().GetByIdForUpdateAsync(existingScan.Id, ct);
-                    scanForUpdate!.Restore();
+                    existingScan.Restore();
 
                     var qrCodeForUpdate = await _unitOfWork.Repository<QRCode, Guid>().GetByIdForUpdateAsync(qrCode.Id, ct);
                     qrCodeForUpdate!.IncrementScannedCount();
@@ -137,8 +136,7 @@ public class AttendanceService : IAttendanceService
             {
                 if (existingScan.IsDeleted)
                 {
-                    var scanForUpdate = await _unitOfWork.Repository<QRCodeScan, Guid>().GetByIdForUpdateAsync(existingScan.Id, ct);
-                    scanForUpdate!.Restore();
+                    existingScan.Restore();
 
                     var qrCodeForUpdate = await _unitOfWork.Repository<QRCode, Guid>().GetByIdForUpdateAsync(existingScan.QRCodeId, ct);
                     qrCodeForUpdate!.IncrementScannedCount();
@@ -341,8 +339,7 @@ public class AttendanceService : IAttendanceService
         {
             if (existingGrade.IsDeleted)
             {
-                var gradeForUpdate = await _unitOfWork.Repository<Grade, Guid>().GetByIdForUpdateAsync(existingGrade.Id, ct);
-                gradeForUpdate?.Restore();
+                existingGrade.Restore();
             }
         }
         else
