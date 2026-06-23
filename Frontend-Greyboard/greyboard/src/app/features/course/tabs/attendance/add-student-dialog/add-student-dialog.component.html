@@ -1,0 +1,69 @@
+<div class="dialog-backdrop" (click)="onClose()">
+  <div class="dialog"
+       (click)="$event.stopPropagation()"
+       (keydown)="onKeyDown($event)"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="add-student-title">
+
+    <!-- Header -->
+    <div class="dialog-header">
+      <h3 id="add-student-title">Add Student Manually</h3>
+      <button class="btn-icon" type="button" (click)="onClose()" aria-label="Close dialog">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="dialog-body">
+
+      <!-- API error banner -->
+      <div class="error-banner" *ngIf="error()" role="alert">
+        <i class="fa-solid fa-triangle-exclamation"></i> {{ error() }}
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+
+        <!-- Student ID in Course -->
+        <div class="form-group">
+          <label for="asd-studentId">Student ID in Course</label>
+          <input
+            id="asd-studentId"
+            type="text"
+            formControlName="studentIdInCourse"
+            class="form-control"
+            placeholder="e.g. S2021001"
+            [attr.aria-invalid]="f['studentIdInCourse'].touched && f['studentIdInCourse'].invalid"
+            [class.is-invalid]="f['studentIdInCourse'].touched && f['studentIdInCourse'].invalid"
+            autocomplete="off" />
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['studentIdInCourse'].touched && f['studentIdInCourse'].errors?.['required']">
+            Student ID is required.
+          </div>
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['studentIdInCourse'].touched && f['studentIdInCourse'].errors?.['pattern']">
+            Student ID must contain only letters, numbers, or hyphens.
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="dialog-footer">
+          <button type="button" class="btn-secondary" (click)="onClose()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+            <ng-container *ngIf="!submitting()">
+              <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add Student
+            </ng-container>
+            <ng-container *ngIf="submitting()">
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Adding…
+            </ng-container>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>

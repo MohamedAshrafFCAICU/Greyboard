@@ -1,0 +1,201 @@
+/* ── Backdrop ──────────────────────────────────────────────────── */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+  animation: fadeIn 0.15s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Dialog Shell ──────────────────────────────────────────────── */
+.dialog-qr {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  width: 100%;
+  max-width: 360px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: slideUp 0.18s ease;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Header ────────────────────────────────────────────────────── */
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.1rem 0.75rem;
+  border-bottom: 1px solid #e8eaed;
+}
+
+.dialog-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #212529;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Body ──────────────────────────────────────────────────────── */
+.dialog-body {
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* ── QR Code ───────────────────────────────────────────────────── */
+.qr-code-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Metadata ──────────────────────────────────────────────────── */
+.qr-info {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+  color: #495057;
+}
+
+.qr-info-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.qr-label {
+  font-weight: 600;
+  color: #212529;
+  white-space: nowrap;
+}
+
+/* Generated code – monospace pill */
+.qr-code-value {
+  font-family: monospace;
+  font-size: 1rem;
+  background-color: #f1f3f5;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  letter-spacing: 0.1em;
+  color: #212529;
+}
+
+/* ── Countdown ─────────────────────────────────────────────────── */
+.qr-countdown .countdown-value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-family: monospace;
+  color: #2b8a3e;
+}
+
+.qr-countdown.expired .countdown-value {
+  color: #c92a2a;
+}
+
+/* ── Regenerate Button ─────────────────────────────────────────── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: #0f1117;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  white-space: nowrap;
+}
+
+.btn-primary:hover {
+  background-color: #222;
+}
+
+.w-full {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ── Close Button ──────────────────────────────────────────────── */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0.3rem;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #6c757d;
+  transition: background-color 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+
+.btn-icon:hover {
+  background-color: #f1f3f5;
+  color: #212529;
+}
+
+/* ── Responsive ────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .dialog-qr {
+    max-width: 100%;
+    border-radius: 12px 12px 0 0;
+    max-height: 85vh;
+  }
+
+  .dialog-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .dialog-header {
+    padding: 0.85rem 0.9rem 0.6rem;
+  }
+
+  .dialog-body {
+    padding: 0.85rem 0.9rem;
+    gap: 0.85rem;
+  }
+
+  .qr-countdown .countdown-value {
+    font-size: 1rem;
+  }
+
+  .btn-primary {
+    font-size: 0.825rem;
+    padding: 0.4rem 0.75rem;
+  }
+}

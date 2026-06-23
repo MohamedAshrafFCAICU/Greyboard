@@ -1,0 +1,142 @@
+<div class="dialog-backdrop" (click)="onClose()">
+  <div class="dialog dialog-scanner"
+       (click)="$event.stopPropagation()"
+       (keydown)="onKeyDown($event)"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="scanner-title">
+
+    <div class="dialog-header">
+      <h3 id="scanner-title">{{ manualEntryMode() ? 'Enter Attendance Code' : 'Scan QR Code' }}</h3>
+      <button class="btn-icon" type="button" (click)="onClose()" aria-label="Close scanner">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="dialog-body">
+      <div class="sr-only" aria-live="assertive" aria-atomic="true">
+        <span *ngIf="success()">Attendance recorded successfully.</span>
+        <span *ngIf="error()">{{ error() }}</span>
+      </div>
+
+      <div class="state-box success-box" *ngIf="success()" role="status" aria-live="polite">
+        <i class="fa-solid fa-circle-check success-icon" aria-hidden="true"></i>
+        <p class="state-title">Attendance Recorded!</p>
+      </div>
+
+      <ng-container *ngIf="!success()">
+
+        <!-- ── Manual entry mode ── -->
+        <ng-container *ngIf="manualEntryMode()">
+          <form class="manual-entry-form" (ngSubmit)="submitManualCode()" novalidate>
+            <div class="form-group">
+              <label for="manual-code">Attendance Code</label>
+              <input
+                id="manual-code"
+                type="text"
+                class="form-control manual-code-input"
+                [class.is-invalid]="manualCodeError"
+                placeholder="XXXXXXXX"
+                maxlength="8"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                name="manualCode"
+                [ngModel]="manualCode()"
+                (ngModelChange)="onManualCodeInput($event)"
+                [attr.aria-invalid]="!!manualCodeError"
+                [disabled]="submitting()" />
+              <div class="invalid-feedback" role="alert" *ngIf="manualCodeError">
+                {{ manualCodeError }}
+              </div>
+              <small class="form-hint">Ask your instructor for the 8-character code shown on screen.</small>
+            </div>
+
+            <div class="error-banner" *ngIf="error()" role="alert" aria-live="polite">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>{{ error() }}</span>
+            </div>
+
+            <button type="submit" class="btn-primary w-full" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+              <ng-container *ngIf="!submitting()">
+                <i class="fa-solid fa-check" aria-hidden="true"></i> Submit Code
+              </ng-container>
+              <ng-container *ngIf="submitting()">
+                <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Recording…
+              </ng-container>
+            </button>
+          </form>
+
+          <button type="button" class="link-btn" (click)="toggleManualEntry()" [disabled]="submitting()">
+            <i class="fa-solid fa-camera" aria-hidden="true"></i> Use camera instead
+          </button>
+        </ng-container>
+
+        <!-- ── Camera mode ── -->
+        <ng-container *ngIf="!manualEntryMode()">
+
+          <div class="state-box error-box" *ngIf="cameraPermissionDenied()" role="alert">
+            <i class="fa-solid fa-lock error-icon"></i>
+            <p class="state-title">Camera Access Required</p>
+            <p class="state-sub">Please allow camera permissions in your browser settings.</p>
+            <div class="state-actions">
+              <button class="btn-secondary" type="button" (click)="onClose()">Close</button>
+              <button class="btn-primary" type="button" (click)="toggleManualEntry()">
+                <i class="fa-solid fa-keyboard" aria-hidden="true"></i> Enter Code Manually
+              </button>
+            </div>
+          </div>
+
+          <div class="state-box error-box" *ngIf="noCameraFound() && !cameraPermissionDenied()" role="alert">
+            <i class="fa-solid fa-camera-slash error-icon"></i>
+            <p class="state-title">No Camera Found</p>
+            <p class="state-sub">A camera is required to scan QR codes.</p>
+            <div class="state-actions">
+              <button class="btn-secondary" type="button" (click)="onClose()">Close</button>
+              <button class="btn-primary" type="button" (click)="toggleManualEntry()">
+                <i class="fa-solid fa-keyboard" aria-hidden="true"></i> Enter Code Manually
+              </button>
+            </div>
+          </div>
+
+          <ng-container *ngIf="!cameraPermissionDenied() && !noCameraFound()">
+            <div class="error-banner" *ngIf="error()" role="alert" aria-live="polite">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>{{ error() }}</span>
+            </div>
+
+            <div class="scanner-wrapper">
+              <video
+                #videoElement
+                autoplay
+                playsinline
+                style="width: 100%; height: 100%; display: block;"
+                aria-label="QR code camera scanner">
+              </video>
+
+              <div class="scan-overlay" *ngIf="scanning() && !submitting()" aria-hidden="true">
+                <div class="scan-frame">
+                  <span class="corner tl"></span>
+                  <span class="corner tr"></span>
+                  <span class="corner bl"></span>
+                  <span class="corner br"></span>
+                </div>
+                <p class="scan-hint">Point the camera at a QR code</p>
+              </div>
+
+              <div class="submitting-overlay" *ngIf="submitting()" aria-live="polite">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                <span>Recording attendance…</span>
+              </div>
+            </div>
+
+            <button type="button" class="link-btn" (click)="toggleManualEntry()">
+              <i class="fa-solid fa-keyboard" aria-hidden="true"></i> Can't scan? Enter code manually
+            </button>
+          </ng-container>
+
+        </ng-container>
+      </ng-container>
+    </div>
+  </div>
+</div>
