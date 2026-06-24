@@ -68,11 +68,17 @@ public class AttendanceRepository : IAttendanceRepository
                     s.StudentFullName))
                 .ToList());
 
+        var gradeItems = await _context.GradeItems
+            .AsNoTracking()
+            .Where(gi => gi.CourseId == courseId && gi.AttendanceId != null && !gi.IsDeleted)
+            .ToListAsync(cancellationToken);
+        var gradeItemMap = gradeItems.ToDictionary(gi => gi.AttendanceId!.Value, gi => gi);
+
         return attendances.Select(a => new AttendanceWithScansProjection(
             a.Id,
             a.TopicName,
             scansByAttendance.TryGetValue(a.Id, out var attendanceScans) ? attendanceScans.Count : 0,
-            a.Points,
+            gradeItemMap.TryGetValue(a.Id, out var gi) ? gi.TotalPoints : 0,
             scansByAttendance.TryGetValue(a.Id, out var scansForAttendance) ? scansForAttendance : []
         )).ToList();
     }

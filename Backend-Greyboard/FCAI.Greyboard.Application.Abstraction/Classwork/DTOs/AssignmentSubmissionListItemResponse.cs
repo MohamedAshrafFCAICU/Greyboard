@@ -9,4 +9,5 @@ public class AssignmentSubmissionListItemResponse
     public DateTime SubmissionDate { get; set; }
     public bool IsCheated { get; set; }
     public decimal? Grade { get; set; }
+    public string? GradingStatus { get; set; }
 }

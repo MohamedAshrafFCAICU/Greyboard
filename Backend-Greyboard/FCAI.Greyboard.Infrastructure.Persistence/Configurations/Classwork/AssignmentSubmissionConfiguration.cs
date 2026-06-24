@@ -13,13 +13,6 @@ public class AssignmentSubmissionConfiguration : BaseGuidEntityConfiguration<Ass
     {
         builder.ToTable("AssignmentSubmissions");
 
-        #region Properties
-
-        builder.Property(s => s.Grade)
-            .HasPrecision(8, 2);
-
-        #endregion
-
         #region Enum Conversions
 
         builder.Property(s => s.Status)
@@ -35,11 +28,6 @@ public class AssignmentSubmissionConfiguration : BaseGuidEntityConfiguration<Ass
             .WithMany()
             .HasForeignKey(s => s.StudentUserId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne<ApplicationUser>()
-            .WithMany()
-            .HasForeignKey(s => s.GradedByUserId)
-            .OnDelete(DeleteBehavior.NoAction);
 
         builder.HasMany(s => s.Attachments)
             .WithOne()

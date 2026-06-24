@@ -8,15 +8,13 @@ public class Attendance : Entity<Guid>, IAggregateRoot
 
     public static Attendance Create(
         Guid courseId,
-        string topicName,
-        decimal points)
+        string topicName)
     {
         return new Attendance
         {
             Id = Guid.NewGuid(),
             CourseId = courseId,
             TopicName = topicName,
-            Points = points,
             NumberOfAttendedStudents = 0
         };
     }
@@ -30,7 +28,6 @@ public class Attendance : Entity<Guid>, IAggregateRoot
     #region Attendance Info
 
     public string TopicName { get; private set; } = string.Empty;
-    public decimal Points { get; private set; }
     public int NumberOfAttendedStudents { get; private set; }
 
     #endregion
@@ -58,10 +55,9 @@ public class Attendance : Entity<Guid>, IAggregateRoot
             NumberOfAttendedStudents = count;
     }
 
-    public void UpdateDetails(string topicName, decimal points)
+    public void UpdateDetails(string topicName)
     {
         TopicName = topicName;
-        Points = points;
     }
 
     #endregion

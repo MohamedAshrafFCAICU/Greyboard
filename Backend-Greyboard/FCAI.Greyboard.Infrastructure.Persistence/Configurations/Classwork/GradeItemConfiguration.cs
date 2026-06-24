@@ -22,6 +22,9 @@ public class GradeItemConfiguration : BaseGuidEntityConfiguration<GradeItem>
             .IsRequired()
             .HasPrecision(8, 2);
 
+        builder.Property(g => g.OrderIndex)
+            .IsRequired();
+
         #endregion
 
         #region Enum Conversions

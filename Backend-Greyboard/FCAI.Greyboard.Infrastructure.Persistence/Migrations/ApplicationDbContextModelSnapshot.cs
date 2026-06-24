@@ -82,10 +82,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal>("MaxPoints")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<string>("PlagiarismCheckStatus")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -203,16 +199,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<decimal?>("Grade")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime?>("GradedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("GradedByUserId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -245,8 +231,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedOn");
-
-                    b.HasIndex("GradedByUserId");
 
                     b.HasIndex("IsDeleted");
 
@@ -344,10 +328,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("NumberOfAttendedStudents")
                         .HasColumnType("int");
-
-                    b.Property<decimal>("Points")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -469,6 +449,17 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("GradeItemId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("GradedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("GradedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("GradingStatus")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -494,6 +485,8 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedOn");
+
+                    b.HasIndex("GradedByUserId");
 
                     b.HasIndex("IsDeleted");
 
@@ -553,6 +546,9 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("int");
 
                     b.Property<Guid?>("QuizId")
                         .HasColumnType("uniqueidentifier");
@@ -1011,10 +1007,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
-                    b.Property<decimal>("TotalPoints")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.HasKey("Id");
 
                     b.HasIndex("CourseId")
@@ -1131,11 +1123,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("GradingStatus")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -1164,10 +1151,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("SubmissionDateTime")
                         .HasColumnType("datetime2");
-
-                    b.Property<decimal?>("TotalScore")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
 
                     b.Property<TimeSpan?>("VideoDuration")
                         .HasColumnType("time");
@@ -2111,11 +2094,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
                         .WithMany()
-                        .HasForeignKey("GradedByUserId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
-                        .WithMany()
                         .HasForeignKey("StudentUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -2184,6 +2162,11 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .HasForeignKey("GradeItemId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("GradedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
                         .WithMany()

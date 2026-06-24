@@ -1,3 +1,4 @@
+using Greyboard.Domain.Entities.Classwork.Enums;
 using Greyboard.Domain.SharedKernel.Base;
 
 namespace Greyboard.Domain.Entities.Classwork;
@@ -9,14 +10,19 @@ public class Grade : Entity<Guid>
     public static Grade Create(
         Guid gradeItemId,
         Guid studentUserId,
-        decimal score)
+        decimal score,
+        GradingStatus gradingStatus = GradingStatus.Pending,
+        Guid? gradedByUserId = null)
     {
         return new Grade
         {
             Id = Guid.NewGuid(),
             GradeItemId = gradeItemId,
             StudentUserId = studentUserId,
-            Score = score
+            Score = score,
+            GradingStatus = gradingStatus,
+            GradedByUserId = gradedByUserId,
+            GradedAt = gradedByUserId.HasValue ? DateTime.UtcNow : null
         };
     }
 
@@ -24,12 +30,15 @@ public class Grade : Entity<Guid>
 
     public Guid GradeItemId { get; private set; }
     public Guid StudentUserId { get; private set; }
+    public Guid? GradedByUserId { get; private set; }
 
     #endregion
 
     #region Grade Data
 
     public decimal Score { get; private set; }
+    public GradingStatus GradingStatus { get; private set; } = GradingStatus.Pending;
+    public DateTime? GradedAt { get; private set; }
 
     #endregion
 
@@ -38,6 +47,24 @@ public class Grade : Entity<Guid>
     public void UpdateScore(decimal score)
     {
         Score = score;
+    }
+
+    public void AssignGrade(decimal score, Guid gradedByUserId)
+    {
+        Score = score;
+        GradedByUserId = gradedByUserId;
+        GradedAt = DateTime.UtcNow;
+        GradingStatus = GradingStatus.Graded;
+    }
+
+    public void MarkAsGraded()
+    {
+        GradingStatus = GradingStatus.Graded;
+    }
+
+    public void MarkAsPending()
+    {
+        GradingStatus = GradingStatus.Pending;
     }
 
     #endregion

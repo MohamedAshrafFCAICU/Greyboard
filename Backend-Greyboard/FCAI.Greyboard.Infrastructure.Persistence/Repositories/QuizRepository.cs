@@ -22,6 +22,7 @@ public class QuizRepository : IQuizRepository
             .AsNoTracking()
             .Include(q => q.Questions)
                 .ThenInclude(q => q.Options)
+            .Include(q => q.GradeItem)
             .FirstOrDefaultAsync(q => q.Id == quizId, cancellationToken);
     }
 
@@ -37,6 +38,7 @@ public class QuizRepository : IQuizRepository
     {
         return await _context.Quizzes
             .AsNoTracking()
+            .Include(q => q.GradeItem)
             .Where(q => q.CourseId == courseId && !q.IsDeleted)
             .OrderByDescending(q => q.CreatedOn)
             .ToListAsync(cancellationToken);
@@ -94,6 +96,10 @@ public class QuizRepository : IQuizRepository
 
     public async Task<List<QuizSubmissionListProjection>> GetSubmissionsByQuizIdAsync(Guid quizId, CancellationToken cancellationToken = default)
     {
+        var gradeItem = await _context.GradeItems
+            .AsNoTracking()
+            .FirstOrDefaultAsync(gi => gi.QuizId == quizId && !gi.IsDeleted, cancellationToken);
+
         var results = await _context.QuizSubmissions
             .AsNoTracking()
             .Where(s => s.QuizId == quizId && !s.IsDeleted)
@@ -112,20 +118,33 @@ public class QuizRepository : IQuizRepository
                 (x, e) => new 
                 {
                     SubmissionId = x.Submission.Id,
+                    StudentUserId = x.User.Id,
                     StudentFullName = x.User.FirstName + " " + x.User.LastName,
                     StudentIdInCourse = e != null ? e.StudentIdInCourse : null,
-                    SubmissionDateTime = x.Submission.SubmissionDateTime,
-                    GradingStatus = x.Submission.GradingStatus
+                    SubmissionDateTime = x.Submission.SubmissionDateTime
                 })
             .OrderByDescending(s => s.SubmissionDateTime)
             .ToListAsync(cancellationToken);
 
-        return results.Select(x => new QuizSubmissionListProjection(
-            x.SubmissionId,
-            x.StudentFullName,
-            x.StudentIdInCourse,
-            x.SubmissionDateTime,
-            x.GradingStatus.ToString())).ToList();
+        var grades = new List<Grade>();
+        if (gradeItem is not null)
+        {
+            grades = await _context.Grades
+                .AsNoTracking()
+                .Where(g => g.GradeItemId == gradeItem.Id && !g.IsDeleted)
+                .ToListAsync(cancellationToken);
+        }
+
+        return results.Select(x => 
+        {
+            var grade = grades.FirstOrDefault(g => g.StudentUserId == x.StudentUserId);
+            return new QuizSubmissionListProjection(
+                x.SubmissionId,
+                x.StudentFullName,
+                x.StudentIdInCourse,
+                x.SubmissionDateTime,
+                grade?.GradingStatus.ToString() ?? GradingStatus.Pending.ToString());
+        }).ToList();
     }
 
     public async Task<QuizSubmissionDetailProjection?> GetSubmissionDetailAsync(Guid submissionId, CancellationToken cancellationToken = default)
@@ -196,13 +215,25 @@ public class QuizRepository : IQuizRepository
                     : null);
         }).ToList();
 
+        var gradeItem = await _context.GradeItems
+            .AsNoTracking()
+            .FirstOrDefaultAsync(gi => gi.QuizId == quiz.Id && !gi.IsDeleted, cancellationToken);
+
+        Grade? grade = null;
+        if (gradeItem is not null)
+        {
+            grade = await _context.Grades
+                .AsNoTracking()
+                .FirstOrDefaultAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == submission.User.Id && !g.IsDeleted, cancellationToken);
+        }
+
         return new QuizSubmissionDetailProjection(
             submission.Submission.Id,
             submission.User.FirstName + " " + submission.User.LastName,
             enrollment?.StudentIdInCourse,
             submission.Submission.SubmissionDateTime,
-            submission.Submission.TotalScore,
-            submission.Submission.GradingStatus.ToString(),
+            grade?.Score,
+            grade?.GradingStatus.ToString() ?? GradingStatus.Pending.ToString(),
             questionProjections);
     }
 

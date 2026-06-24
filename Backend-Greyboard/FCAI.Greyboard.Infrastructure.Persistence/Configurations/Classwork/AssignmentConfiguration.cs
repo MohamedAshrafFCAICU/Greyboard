@@ -19,10 +19,6 @@ public class AssignmentConfiguration : BaseGuidEntityConfiguration<Assignment>
             .IsRequired()
             .HasMaxLength(256);
 
-        builder.Property(a => a.MaxPoints)
-            .IsRequired()
-            .HasPrecision(8, 2);
-
         builder.Property(a => a.DueDate)
             .IsRequired();
 

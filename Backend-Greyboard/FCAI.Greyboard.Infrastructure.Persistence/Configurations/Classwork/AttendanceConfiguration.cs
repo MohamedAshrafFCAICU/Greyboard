@@ -17,10 +17,6 @@ public class AttendanceConfiguration : BaseGuidEntityConfiguration<Attendance>
             .IsRequired()
             .HasMaxLength(256);
 
-        builder.Property(a => a.Points)
-            .IsRequired()
-            .HasPrecision(8, 2);
-
         #endregion
 
         #region Relationships

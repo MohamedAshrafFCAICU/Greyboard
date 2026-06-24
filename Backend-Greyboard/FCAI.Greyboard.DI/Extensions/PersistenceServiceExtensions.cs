@@ -86,6 +86,7 @@ public static class PersistenceServiceExtensions
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<IQuizRepository, QuizRepository>();
         services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+        services.AddScoped<IGradeRepository, GradeRepository>();
         services.AddScoped<ICourseService, CourseService>();
         services.AddScoped<IEnrollmentService, EnrollmentService>();
         services.AddScoped<IMaterialModuleService, MaterialModuleService>();
@@ -93,6 +94,7 @@ public static class PersistenceServiceExtensions
         services.AddScoped<IAssignmentService, AssignmentService>();
         services.AddScoped<IQuizService, QuizService>();
         services.AddScoped<IAttendanceService, AttendanceService>();
+        services.AddScoped<IGradeService, GradeService>();
 
         return services;
     }
