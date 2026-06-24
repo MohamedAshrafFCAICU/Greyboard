@@ -17,17 +17,20 @@ public class AttendanceService : IAttendanceService
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IAttendanceRepository _attendanceRepository;
     private readonly ILogger<AttendanceService> _logger;
+    private readonly IGradeRepository _gradeRepository;
 
     public AttendanceService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
         IAttendanceRepository attendanceRepository,
-        ILogger<AttendanceService> logger)
+        ILogger<AttendanceService> logger,
+        IGradeRepository gradeRepository)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _attendanceRepository = attendanceRepository;
         _logger = logger;
+        _gradeRepository = gradeRepository;
     }
 
     public async Task<GenerateQRCodeResponse> GenerateQRCodeAsync(
@@ -295,13 +298,15 @@ public class AttendanceService : IAttendanceService
         var attendance = Attendance.Create(courseId, request.TopicName);
         await _unitOfWork.Repository<Attendance, Guid>().AddAsync(attendance, ct);
 
+        var maxOrderIndex = await _gradeRepository.GetMaxOrderIndexAsync(courseId, ct);
+
         var gradeItem = GradeItem.Create(
             courseId,
             request.TopicName,
             request.Points.Value,
             GradeItemType.Attendance,
             false,
-            0, // Default OrderIndex
+            maxOrderIndex + 1,
             attendanceId: attendance.Id);
         await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, ct);
 
