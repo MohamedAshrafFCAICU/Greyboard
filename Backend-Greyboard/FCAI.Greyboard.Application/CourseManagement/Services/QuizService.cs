@@ -21,6 +21,7 @@ public class QuizService : IQuizService
     private readonly ICheatingDetectionPublisher _cheatingPublisher;
     private readonly Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService _identityService;
     private readonly ILogger<QuizService> _logger;
+    private readonly IGradeRepository _gradeRepository;
 
     public QuizService(
         IUnitOfWork unitOfWork,
@@ -29,7 +30,8 @@ public class QuizService : IQuizService
         IFileStorageService fileStorageService,
         ICheatingDetectionPublisher cheatingPublisher,
         Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService identityService,
-        ILogger<QuizService> logger)
+        ILogger<QuizService> logger,
+        IGradeRepository gradeRepository)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
@@ -38,6 +40,7 @@ public class QuizService : IQuizService
         _cheatingPublisher = cheatingPublisher;
         _identityService = identityService;
         _logger = logger;
+        _gradeRepository = gradeRepository;
     }
 
     public async Task CreateQuizAsync(Guid courseId, Guid userId, CreateOrUpdateQuizRequest request, Dictionary<int, FileUploadRequest>? attachments, CancellationToken cancellationToken = default)
@@ -100,13 +103,15 @@ public class QuizService : IQuizService
                 }
             }
 
+            var maxOrderIndex = await _gradeRepository.GetMaxOrderIndexAsync(courseId, ct);
+
             var gradeItem = GradeItem.Create(
                 courseId,
                 request.Title,
                 request.TotalPoints,
                 GradeItemType.Quiz,
                 false,
-                0, // Default OrderIndex
+                maxOrderIndex + 1,
                 quizId: quiz.Id);
             
             await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, ct);

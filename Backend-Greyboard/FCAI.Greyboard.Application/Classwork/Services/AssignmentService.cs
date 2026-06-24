@@ -17,17 +17,20 @@ public class AssignmentService : IAssignmentService
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IFileStorageService _fileStorageService;
     private readonly ILogger<AssignmentService> _logger;
+    private readonly IGradeRepository _gradeRepository;
 
     public AssignmentService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
         IFileStorageService fileStorageService,
-        ILogger<AssignmentService> logger)
+        ILogger<AssignmentService> logger,
+        IGradeRepository gradeRepository)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _fileStorageService = fileStorageService;
         _logger = logger;
+        _gradeRepository = gradeRepository;
     }
 
     public async Task<AssignmentDetailResponse> CreateAssignmentAsync(
@@ -56,13 +59,15 @@ public class AssignmentService : IAssignmentService
 
         await UploadAndCreateAttachmentsAsync(assignment.Id, courseId, attachments, cancellationToken);
 
+        var maxOrderIndex = await _gradeRepository.GetMaxOrderIndexAsync(courseId, cancellationToken);
+
         var gradeItem = GradeItem.Create(
             courseId,
             request.Title,
             request.MaxPoints,
             GradeItemType.Assignment,
             false,
-            0, // Default OrderIndex, will be set properly later or by Reorder
+            maxOrderIndex + 1,
             assignmentId: assignment.Id);
         
         await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, cancellationToken);
