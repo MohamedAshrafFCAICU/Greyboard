@@ -2,7 +2,6 @@
   "ExpandedNodes": [
     "",
     "\\Backend-Greyboard",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration\\Abstractions",
     "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration\\Consumers",

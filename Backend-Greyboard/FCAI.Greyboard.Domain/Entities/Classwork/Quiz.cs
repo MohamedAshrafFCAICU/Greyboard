@@ -15,7 +15,6 @@ public class Quiz : Entity<Guid>, IAggregateRoot
         string title,
         DateTime startDateTime,
         int durationMinutes,
-        decimal totalPoints,
         QuizType quizType,
         string? description = null,
         bool randomizeQuestions = false,
@@ -32,7 +31,6 @@ public class Quiz : Entity<Guid>, IAggregateRoot
             Description = description,
             StartDateTime = startDateTime,
             DurationMinutes = durationMinutes,
-            TotalPoints = totalPoints,
             NumberOfQuestions = 0,
             QuizType = quizType,
             RandomizeQuestions = randomizeQuestions,
@@ -56,7 +54,6 @@ public class Quiz : Entity<Guid>, IAggregateRoot
     public string? Description { get; private set; }
     public DateTime StartDateTime { get; private set; }
     public int DurationMinutes { get; private set; }
-    public decimal TotalPoints { get; private set; }
     public int NumberOfQuestions { get; private set; }
 
     #endregion
@@ -116,7 +113,6 @@ public class Quiz : Entity<Guid>, IAggregateRoot
         string? description,
         DateTime startDateTime,
         int durationMinutes,
-        decimal totalPoints,
         QuizType quizType,
         bool randomizeQuestions,
         bool showCorrectAnswers,
@@ -127,7 +123,6 @@ public class Quiz : Entity<Guid>, IAggregateRoot
         Description = description;
         StartDateTime = startDateTime;
         DurationMinutes = durationMinutes;
-        TotalPoints = totalPoints;
         QuizType = quizType;
         RandomizeQuestions = randomizeQuestions;
         ShowCorrectAnswers = showCorrectAnswers;

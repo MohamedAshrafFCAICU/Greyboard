@@ -1,4 +1,5 @@
 using Greyboard.Domain.Entities.Classwork;
+using Greyboard.Domain.Entities.Classwork.Enums;
 using Greyboard.Infrastructure.Persistence.Configurations;
 using Greyboard.Infrastructure.Persistence.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,13 @@ public class GradeConfiguration : BaseGuidEntityConfiguration<Grade>
             .IsRequired()
             .HasPrecision(8, 2);
 
+        builder.Property(g => g.GradingStatus)
+            .HasConversion<string>()
+            .HasMaxLength(50)
+            .IsRequired();
+
+        builder.Property(g => g.GradedAt);
+
         #endregion
 
         #region Relationships
@@ -26,6 +34,11 @@ public class GradeConfiguration : BaseGuidEntityConfiguration<Grade>
             .WithMany()
             .HasForeignKey(g => g.StudentUserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(g => g.GradedByUserId)
+            .OnDelete(DeleteBehavior.NoAction);
 
         #endregion
 

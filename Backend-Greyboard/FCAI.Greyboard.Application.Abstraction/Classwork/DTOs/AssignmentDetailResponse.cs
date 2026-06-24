@@ -1,5 +1,3 @@
-using Greyboard.Domain.Entities.Classwork;
-
 namespace Greyboard.Application.Abstractions.Classwork.DTOs;
 
 public class AssignmentDetailResponse
@@ -19,29 +17,4 @@ public class AssignmentDetailResponse
     public int SubmissionCount { get; set; }
     public List<AssignmentAttachmentResponse> Attachments { get; set; } = [];
     public DateTime CreatedOn { get; set; }
-
-    public static AssignmentDetailResponse FromEntity(Assignment assignment)
-    {
-        return new AssignmentDetailResponse
-        {
-            Id = assignment.Id,
-            Title = assignment.Title,
-            Instructions = assignment.Instructions,
-            MaxPoints = assignment.MaxPoints,
-            DueDate = assignment.DueDate,
-            Status = assignment.Status.ToString(),
-            AllowLateSubmission = assignment.AllowLateSubmission,
-            LatePenaltyPercentagePerDay = assignment.LatePenaltyPercentagePerDay,
-            LatePenaltyDurationDays = assignment.LatePenaltyDurationDays,
-            CheckPlagiarism = assignment.CheckPlagiarism,
-            PlagiarismRiskThreshold = assignment.PlagiarismRiskThreshold,
-            IsAutoGraded = assignment.IsAutoGraded,
-            SubmissionCount = assignment.Submissions?.Count(s => !s.IsDeleted) ?? 0,
-            Attachments = assignment.Attachments?
-                .Where(a => !a.IsDeleted)
-                .Select(AssignmentAttachmentResponse.FromEntity)
-                .ToList() ?? [],
-            CreatedOn = assignment.CreatedOn
-        };
-    }
 }

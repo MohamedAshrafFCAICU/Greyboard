@@ -36,14 +36,6 @@ public class AssignmentSubmission : Entity<Guid>
 
     #endregion
 
-    #region Grading
-
-    public decimal? Grade { get; private set; }
-    public Guid? GradedByUserId { get; private set; }
-    public DateTime? GradedAt { get; private set; }
-
-    #endregion
-
     #region Navigation Properties
 
     public ICollection<AssignmentSubmissionAttachment> Attachments { get; set; } = [];
@@ -69,13 +61,6 @@ public class AssignmentSubmission : Entity<Guid>
         Status = SubmissionStatus.Missing;
         IsLate = false;
         LateDurationMinutes = null;
-    }
-
-    public void AssignGrade(decimal grade, Guid gradedByUserId)
-    {
-        Grade = grade;
-        GradedByUserId = gradedByUserId;
-        GradedAt = DateTime.UtcNow;
     }
 
     #endregion

@@ -292,7 +292,7 @@ public class AttendanceService : IAttendanceService
         if (!request.Points.HasValue || request.Points <= 0)
             throw new BusinessRuleException("PointsRequired", "Points are required when creating a new attendance topic.");
 
-        var attendance = Attendance.Create(courseId, request.TopicName, request.Points.Value);
+        var attendance = Attendance.Create(courseId, request.TopicName);
         await _unitOfWork.Repository<Attendance, Guid>().AddAsync(attendance, ct);
 
         var gradeItem = GradeItem.Create(
@@ -301,6 +301,7 @@ public class AttendanceService : IAttendanceService
             request.Points.Value,
             GradeItemType.Attendance,
             false,
+            0, // Default OrderIndex
             attendanceId: attendance.Id);
         await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, ct);
 
