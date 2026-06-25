@@ -436,7 +436,8 @@ public class QuizService : IQuizService
                 {
                     ChosenOptionIndex = q.StudentAnswer.ChosenOptionIndex,
                     TextAnswer = q.StudentAnswer.TextAnswer,
-                    IsCorrect = q.StudentAnswer.IsCorrect
+                    IsCorrect = q.StudentAnswer.IsCorrect,
+                    Score = q.StudentAnswer.Score
                 } : null,
                 Score = q.StudentAnswer?.Score
             }).ToList()

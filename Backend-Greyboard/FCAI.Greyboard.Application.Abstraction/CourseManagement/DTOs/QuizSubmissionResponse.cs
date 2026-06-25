@@ -55,4 +55,5 @@ public class SubmissionAnswerDetailResponse
     public int? ChosenOptionIndex { get; set; }
     public string? TextAnswer { get; set; }
     public bool? IsCorrect { get; set; }
+    public decimal? Score { get; set; }
 }

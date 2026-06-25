@@ -115,6 +115,9 @@ public class GradeService : IGradeService
             if (assignment is null || assignment.CourseId != courseId || assignment.IsDeleted)
                 throw NotFoundException.ForEntity<Assignment>(itemId);
 
+            if (DateTime.UtcNow < assignment.DueDate)
+                throw new BusinessRuleException("DeadlineNotPassed", "Cannot grade assignment submissions before the deadline has passed.");
+
             var submission = await _unitOfWork.Repository<AssignmentSubmission, Guid>().GetByIdAsync(submissionId, cancellationToken);
             if (submission is null || submission.AssignmentId != itemId || submission.IsDeleted)
                 throw NotFoundException.ForEntity<AssignmentSubmission>(submissionId);
@@ -181,8 +184,7 @@ public class GradeService : IGradeService
 
         GradeItem? gradeItem = type.ToLowerInvariant() switch
         {
-            "assignment" => await _unitOfWork.Repository<GradeItem, Guid>()
-                .GetFirstOrDefaultAsync(gi => gi.AssignmentId == itemId && gi.CourseId == courseId && !gi.IsDeleted, cancellationToken),
+            "assignment" => await GetGradeItemWithDeadlineCheckAsync(itemId, courseId, cancellationToken),
             "quiz" => await _unitOfWork.Repository<GradeItem, Guid>()
                 .GetFirstOrDefaultAsync(gi => gi.QuizId == itemId && gi.CourseId == courseId && !gi.IsDeleted, cancellationToken),
             "attendance" => await _unitOfWork.Repository<GradeItem, Guid>()
@@ -213,12 +215,9 @@ public class GradeService : IGradeService
         var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
         CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
 
-        bool isInstructor = course.CreatorId == userId ||
-            (enrollment is not null && enrollment.Role == CourseRole.Instructor);
-
-        // Instructors see all grade items; students see only published ones
+        // Both instructors and students see only published grade items
         var gradeItemProjections = await _gradeRepository.GetGradeItemsForCourseAsync(
-            courseId, publishedOnly: !isInstructor, cancellationToken);
+            courseId, publishedOnly: true, cancellationToken);
 
         var gradeItemIds = gradeItemProjections.Select(gi => gi.GradeItemId).ToList();
 
@@ -570,6 +569,24 @@ public class GradeService : IGradeService
         using var memoryStream = new MemoryStream();
         workbook.SaveAs(memoryStream);
         return memoryStream.ToArray();
+    }
+
+    #endregion
+
+    #region Private Helpers
+
+    private async Task<GradeItem?> GetGradeItemWithDeadlineCheckAsync(
+        Guid assignmentId, Guid courseId, CancellationToken cancellationToken)
+    {
+        var assignment = await _unitOfWork.Repository<Assignment, Guid>().GetByIdAsync(assignmentId, cancellationToken);
+        if (assignment is null || assignment.CourseId != courseId || assignment.IsDeleted)
+            return null;
+
+        if (DateTime.UtcNow < assignment.DueDate)
+            throw new BusinessRuleException("DeadlineNotPassed", "Cannot publish assignment grades before the deadline has passed.");
+
+        return await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId && gi.CourseId == courseId && !gi.IsDeleted, cancellationToken);
     }
 
     #endregion
