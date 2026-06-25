@@ -8,8 +8,10 @@ using Greyboard.Domain.Entities.Announcement;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
+using Greyboard.Domain.SharedKernel.Specifications;
 using Microsoft.Extensions.Logging;
 using AnnouncementEntity = Greyboard.Domain.Entities.Announcement.Announcement;
+
 
 namespace Greyboard.Application.Announcement.Services;
 
@@ -76,7 +78,7 @@ public class AnnouncementService : IAnnouncementService
         CourseHelper.EnsureCreatorOrInstructorAccess(course, userId, enrollment);
 
         var announcement = await GetAnnouncementForUpdateOrThrowAsync(announcementId, courseId, cancellationToken);
-        EnsureAnnouncementOwnerOrCourseCreator(course, announcement, userId, "edit");
+        EnsureAnnouncementOwnerOrCourseCreator(course, announcement, userId, enrollment, "edit");
 
         announcement.UpdateDetails(
             request.Title,
@@ -106,7 +108,7 @@ public class AnnouncementService : IAnnouncementService
         CourseHelper.EnsureCreatorOrInstructorAccess(course, userId, enrollment);
 
         var announcement = await GetAnnouncementForUpdateOrThrowAsync(announcementId, courseId, cancellationToken);
-        EnsureAnnouncementOwnerOrCourseCreator(course, announcement, userId, "delete");
+        EnsureAnnouncementOwnerOrCourseCreator(course, announcement, userId, enrollment, "delete");
 
         announcement.MarkAsDeleted(userId.ToString());
 
@@ -280,7 +282,20 @@ public class AnnouncementService : IAnnouncementService
         if (comment.UserId != userId && !isInstructorOrCreator)
             throw new ForbiddenException("You do not have permission to delete this comment.");
 
-        comment.MarkAsDeleted(userId.ToString());
+        // Fetch all comments for this announcement as tracked entities so MarkAsDeleted changes persist
+        var spec = new TrackedCommentsSpecification(announcementId);
+        var allComments = await _unitOfWork.Repository<AnnouncementComment, Guid>()
+            .GetAsync(spec, cancellationToken);
+
+        // Build a lookup of replies by parent ID
+        var repliesByParent = allComments
+            .Where(c => c.ParentCommentId.HasValue)
+            .GroupBy(c => c.ParentCommentId!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        // Recursively soft-delete the comment and all its descendants
+        SoftDeleteCommentAndReplies(comment, repliesByParent, userId.ToString());
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
@@ -491,12 +506,32 @@ public class AnnouncementService : IAnnouncementService
         }
     }
 
-    private static void EnsureAnnouncementOwnerOrCourseCreator(Course course, AnnouncementEntity announcement, Guid userId, string action)
+    private static void EnsureAnnouncementOwnerOrCourseCreator(Course course, AnnouncementEntity announcement, Guid userId, CourseEnrollment? enrollment, string action)
     {
+        // Allow course creator, announcement creator, or any accepted instructor
         if (course.CreatorId == userId || announcement.CreatedByUserId == userId)
             return;
 
-        throw new ForbiddenException($"You can only {action} announcements you created.");
+        if (enrollment is not null && enrollment.Role == CourseRole.Instructor && enrollment.EnrollmentStatus == EnrollmentStatus.Accepted)
+            return;
+
+        throw new ForbiddenException($"You do not have permission to {action} this announcement.");
+    }
+
+    private static void SoftDeleteCommentAndReplies(
+        AnnouncementComment comment,
+        Dictionary<Guid, List<AnnouncementComment>> repliesByParent,
+        string deletedBy)
+    {
+        comment.MarkAsDeleted(deletedBy);
+
+        if (repliesByParent.TryGetValue(comment.Id, out var replies))
+        {
+            foreach (var reply in replies)
+            {
+                SoftDeleteCommentAndReplies(reply, repliesByParent, deletedBy);
+            }
+        }
     }
 
     private AnnouncementCommentResponse MapComment(
@@ -527,4 +562,13 @@ public class AnnouncementService : IAnnouncementService
     }
 
     #endregion
+}
+
+public class TrackedCommentsSpecification : BaseSpecification<AnnouncementComment>
+{
+    public TrackedCommentsSpecification(Guid announcementId)
+        : base(c => c.AnnouncementId == announcementId)
+    {
+        ApplyNoTracking(false);
+    }
 }
