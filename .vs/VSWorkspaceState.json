@@ -1,12 +1,7 @@
 {
   "ExpandedNodes": [
     "",
-    "\\Backend-Greyboard",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration\\Abstractions",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration\\Consumers",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration\\Messages",
-    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure\\SharedIntegration\\Producers"
+    "\\Backend-Greyboard"
   ],
   "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.sln",
   "PreviewInSolutionExplorer": false

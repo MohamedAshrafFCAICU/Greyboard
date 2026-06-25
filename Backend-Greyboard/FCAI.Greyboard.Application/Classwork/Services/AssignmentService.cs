@@ -289,9 +289,9 @@ public class AssignmentService : IAssignmentService
         var response = MapSubmissionResponse(activeSubmission);
 
         var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
-            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId, cancellationToken);
+            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId && !gi.IsDeleted, cancellationToken);
 
-        if (gradeItem is not null)
+        if (gradeItem is not null && gradeItem.IsPublished)
         {
             var grade = await _unitOfWork.Repository<Grade, Guid>()
                 .GetFirstOrDefaultAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == userId && !g.IsDeleted, cancellationToken);
