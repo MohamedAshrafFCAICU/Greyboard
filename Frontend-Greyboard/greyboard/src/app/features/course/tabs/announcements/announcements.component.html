@@ -1,5 +1,486 @@
-<div class="tab-placeholder">
-  <h2 class="placeholder-title">Announcements</h2>
-  <p class="placeholder-text">This section will display course announcements and updates.</p>
-  <p class="placeholder-note">Full implementation coming soon.</p>
+<div class="announcements-container">
+
+  <!-- Header -->
+  <div class="announcements-header">
+    <h2 class="announcements-title">Announcements</h2>
+    @if (isInstructor) {
+      <button class="btn-action" (click)="openNewAnnouncementModal()">
+        <i class="fa-solid fa-plus me-1"></i> New Announcement
+      </button>
+    }
+  </div>
+
+  <!-- Loading -->
+  @if (loading && announcements.length === 0) {
+    <div class="state-msg">
+      <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading announcements...
+    </div>
+  }
+
+  <!-- Empty -->
+  @if (!loading && announcements.length === 0) {
+    <div class="state-msg">No announcements yet.</div>
+  }
+
+  <!-- List -->
+  <div class="announcements-list">
+    @for (announcement of announcements; track announcement.id) {
+      <div class="announcement-card" [class.pinned]="announcement.isPinned">
+
+        <!-- Card Header -->
+        <div class="announcement-card-header" (click)="toggleAnnouncement(announcement.id)">
+
+          <i class="fa-solid chevron-icon"
+             [class.fa-chevron-right]="!isAnnouncementExpanded(announcement.id)"
+             [class.fa-chevron-down]="isAnnouncementExpanded(announcement.id)"></i>
+
+          <div class="announcement-main">
+            <div class="announcement-title-row">
+              @if (announcement.isPinned) {
+                <i class="fa-solid fa-thumbtack pin-icon me-1"></i>
+              }
+              <span class="announcement-title">{{ announcement.title }}</span>
+              @if (!announcement.allowComments) {
+                <span class="badge-chip badge-no-comments ms-2">
+                  <i class="fa-solid fa-comment-slash me-1"></i>Comments off
+                </span>
+              }
+              @if (announcement.isEdited) {
+                <span class="edited-tag ms-2">(edited)</span>
+              }
+            </div>
+            <div class="announcement-meta-row">
+              <span class="meta-item">{{ announcement.createdByName }}</span>
+              <span class="meta-sep">·</span>
+              <span class="meta-item">{{ formatDate(announcement.createdOn) }}</span>
+              @if (announcement.commentCount > 0) {
+                <span class="meta-sep">·</span>
+                <span class="meta-item">
+                  <i class="fa-regular fa-comment me-1"></i>{{ announcement.commentCount }} comment{{ announcement.commentCount !== 1 ? 's' : '' }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="announcement-actions" (click)="$event.stopPropagation()">
+            @if (isInstructor) {
+              <button class="icon-btn icon-edit" title="Edit" (click)="openEditAnnouncementModal(announcement)">
+                <i class="fa-regular fa-pen-to-square"></i>
+              </button>
+              <button class="icon-btn icon-delete" title="Delete" (click)="openDeleteAnnouncementModal(announcement)">
+                <i class="fa-regular fa-trash-can"></i>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Expanded Body -->
+        @if (isAnnouncementExpanded(announcement.id)) {
+          <div class="announcement-card-body">
+
+            <p class="announcement-text">{{ announcement.content }}</p>
+
+            <!-- Attachments -->
+            @if (announcement.attachmentCount > 0) {
+              <div class="card-attachments">
+                @if (!announcementDetails[announcement.id]) {
+                  <span class="att-loading">
+                    <i class="fa-solid fa-spinner fa-spin me-1"></i>Loading files...
+                  </span>
+                } @else if (announcementDetails[announcement.id].attachments.length) {
+                  @for (att of announcementDetails[announcement.id].attachments; track att.id) {
+                    <button class="att-download-row" (click)="downloadAttachment(announcement.id, att.id, att.fileName)" title="Download {{ att.fileName }}">
+                      <i class="fa-solid fa-paperclip att-icon"></i>
+                      <span class="att-name">{{ att.fileName }}</span>
+                      <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
+                      <i class="fa-solid fa-download att-dl-icon"></i>
+                    </button>
+                  }
+                }
+              </div>
+            }
+
+            <!-- Comments Section — always show if there are comments or comments are enabled -->
+            @if (announcement.allowComments || announcement.commentCount > 0) {
+              <div class="comments-section">
+
+                <button class="btn-toggle-comments" (click)="toggleComments(announcement.id)">
+                  <i class="fa-regular fa-comment me-1"></i>
+                  {{ announcement.commentCount }} comment{{ announcement.commentCount !== 1 ? 's' : '' }}
+                  <i class="fa-solid ms-1"
+                     [class.fa-chevron-down]="!isCommentsExpanded(announcement.id)"
+                     [class.fa-chevron-up]="isCommentsExpanded(announcement.id)"></i>
+                </button>
+
+                @if (isCommentsExpanded(announcement.id)) {
+                  <div class="comments-body">
+
+                    <!-- Comments off notice -->
+                    @if (!announcement.allowComments) {
+                      <div class="comments-off-notice">
+                        <i class="fa-solid fa-comment-slash me-1"></i>New comments are disabled. Showing existing comments.
+                      </div>
+                    }
+
+                    <!-- Add comment — only when comments are enabled -->
+                    @if (announcement.allowComments && commentForms[announcement.id]) {
+                      <div class="add-comment-wrap">
+                        <form [formGroup]="commentForms[announcement.id]" (ngSubmit)="addComment(announcement.id)">
+                          <div class="comment-input-row">
+                            <input type="text" class="form-control"
+                                   placeholder="Add a comment..."
+                                   formControlName="content">
+                            <button type="submit" class="btn-send"
+                                    [disabled]="commentForms[announcement.id].invalid">
+                              <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                          </div>
+                          <small class="char-hint">{{ commentForms[announcement.id].get('content')?.value?.length || 0 }}/2000</small>
+                        </form>
+                      </div>
+                    }
+
+                    <!-- Comments loading spinner -->
+                    @if (commentsLoadingMap[announcement.id]) {
+                      <div class="comments-loading">
+                        <i class="fa-solid fa-spinner fa-spin me-1"></i>Loading comments...
+                      </div>
+                    }
+
+                    <!-- Comments list -->
+                    @if (!commentsLoadingMap[announcement.id]) {
+                      <div class="comments-list">
+                        @for (comment of announcementComments[announcement.id]; track comment.id) {
+                          <ng-container *ngTemplateOutlet="commentTpl; context: { $implicit: comment, announcementId: announcement.id, depth: 0, allowComments: announcement.allowComments }"></ng-container>
+                        }
+                      </div>
+                    }
+
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="comments-off-label">
+                <i class="fa-solid fa-comment-slash me-1"></i>Comments are disabled
+              </div>
+            }
+
+          </div>
+        }
+
+      </div>
+    }
+  </div>
+
 </div>
+
+<!-- ── Reusable comment template ─────────────────────────────────────────── -->
+<ng-template #commentTpl let-comment let-announcementId="announcementId" let-depth="depth" let-parentName="parentName" let-allowComments="allowComments">
+  <div class="comment-item" [class.comment-pinned]="comment.isPinned" [class.comment-reply]="depth === 1">
+
+    <!-- Thread line for level-1 replies -->
+    @if (depth === 1) {
+      <div class="thread-line"></div>
+    }
+
+    <div class="comment-row">
+
+      <!-- Avatar -->
+      <div class="comment-avatar">
+        {{ comment.createdByName.charAt(0).toUpperCase() }}
+      </div>
+
+      <div class="comment-body">
+
+        <!-- Meta -->
+        <div class="comment-meta">
+          <span class="comment-author-name">{{ comment.createdByName }}</span>
+          @if (comment.isPinned) {
+            <span class="pin-badge ms-1"><i class="fa-solid fa-thumbtack"></i> Pinned</span>
+          }
+          <span class="comment-date ms-2">{{ formatDate(comment.createdOn) }}</span>
+          @if (comment.isEdited) {
+            <span class="edited-tag ms-1">(edited)</span>
+          }
+        </div>
+
+        <!-- "Replying to" label for deep nesting (depth >= 2) -->
+        @if (depth >= 2 && parentName) {
+          <div class="replying-to-label">
+            <i class="fa-solid fa-reply fa-xs me-1"></i>Replying to <strong>{{ parentName }}</strong>
+          </div>
+        }
+
+        <!-- Content or edit form -->
+        @if (editingComment === comment.id) {
+          <div class="edit-form-wrap">
+            <form [formGroup]="editCommentForms[comment.id]"
+                  (ngSubmit)="saveEditComment(announcementId, comment.id)">
+              <input type="text" class="form-control form-control-sm"
+                     formControlName="content">
+              <div class="edit-form-footer">
+                <small class="char-hint">{{ editCommentForms[comment.id].get('content')?.value?.length || 0 }}/2000</small>
+                <div class="edit-form-btns">
+                  <button type="submit" class="btn-primary-dark btn-xs"
+                          [disabled]="editCommentForms[comment.id].invalid">Save</button>
+                  <button type="button" class="btn-cancel-xs" (click)="cancelEditComment()">Cancel</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        } @else {
+          <p class="comment-text">{{ comment.content }}</p>
+        }
+
+        <!-- Actions row -->
+        <div class="comment-actions-row">
+          @if (allowComments) {
+            <button class="btn-reply-link" (click)="toggleReply(comment.id)">
+              <i class="fa-solid fa-reply me-1"></i>Reply
+            </button>
+          }
+          @if (comment.replies && comment.replies.length > 0) {
+            <button class="btn-collapse-replies" (click)="toggleReplies(comment.id)">
+              @if (areRepliesCollapsed(comment.id)) {
+                <i class="fa-solid fa-chevron-down me-1"></i>Show {{ comment.replies.length }} {{ comment.replies.length === 1 ? 'reply' : 'replies' }}
+              } @else {
+                <i class="fa-solid fa-chevron-up me-1"></i>Hide replies
+              }
+            </button>
+          }
+          <div class="comment-icon-actions">
+            @if (canPinComment()) {
+              <button class="icon-btn icon-pin"
+                      [title]="comment.isPinned ? 'Unpin' : 'Pin'"
+                      (click)="togglePinComment(announcementId, comment)">
+                <i class="fa-solid fa-thumbtack" [class.pinned-active]="comment.isPinned"></i>
+              </button>
+            }
+            @if (canEditComment(comment)) {
+              <button class="icon-btn icon-edit" title="Edit" (click)="startEditComment(comment)">
+                <i class="fa-regular fa-pen-to-square"></i>
+              </button>
+            }
+            @if (canDeleteComment(comment)) {
+              <button class="icon-btn icon-delete" title="Delete"
+                      (click)="openDeleteCommentModal(announcementId, comment.id)">
+                <i class="fa-regular fa-trash-can"></i>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Reply form — only when comments enabled -->
+        @if (allowComments && activeReply === comment.id && replyForms[comment.id]) {
+          <div class="reply-form-wrap">
+            <form [formGroup]="replyForms[comment.id]"
+                  (ngSubmit)="submitReply(announcementId, comment.id)">
+              <div class="comment-input-row">
+                <input type="text" class="form-control form-control-sm"
+                       placeholder="Write a reply..."
+                       formControlName="content">
+                <button type="submit" class="btn-send btn-send-sm"
+                        [disabled]="replyForms[comment.id].invalid">
+                  <i class="fa-solid fa-paper-plane"></i>
+                </button>
+              </div>
+              <small class="char-hint">{{ replyForms[comment.id].get('content')?.value?.length || 0 }}/2000</small>
+            </form>
+          </div>
+        }
+
+      </div><!-- /comment-body -->
+    </div><!-- /comment-row -->
+
+    <!-- Nested replies — max visual indent = 2 levels; deeper ones use "Replying to" label -->
+    @if (comment.replies && comment.replies.length > 0 && !areRepliesCollapsed(comment.id)) {
+      <div class="replies-thread" [class.replies-indented]="depth < 1">
+        @for (reply of comment.replies; track reply.id) {
+          <ng-container *ngTemplateOutlet="commentTpl; context: {
+            $implicit: reply,
+            announcementId: announcementId,
+            depth: depth + 1,
+            parentName: depth >= 1 ? comment.createdByName : null,
+            allowComments: allowComments
+          }"></ng-container>
+        }
+      </div>
+    }
+
+  </div>
+</ng-template>
+
+<!-- ── Create / Edit Modal ───────────────────────────────────────────────── -->
+@if (showAnnouncementModal) {
+  <div class="modal-backdrop" (click)="closeAnnouncementModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h5 class="modal-title">{{ isEditMode ? 'Edit Announcement' : 'New Announcement' }}</h5>
+        <button class="btn-close" (click)="closeAnnouncementModal()"></button>
+      </div>
+
+      <div class="modal-body" [formGroup]="announcementForm">
+
+        <!-- Title -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" formControlName="title"
+                 placeholder="Enter title..."
+                 [class.is-invalid]="announcementForm.get('title')?.invalid && announcementForm.get('title')?.touched">
+          <div class="field-footer">
+            <div>
+              @if (announcementForm.get('title')?.touched && announcementForm.get('title')?.errors?.['required']) {
+                <div class="invalid-feedback d-block">Title is required.</div>
+              }
+              @if (announcementForm.get('title')?.touched && announcementForm.get('title')?.errors?.['minlength']) {
+                <div class="invalid-feedback d-block">Minimum 3 characters.</div>
+              }
+            </div>
+            <small class="char-hint">{{ announcementForm.get('title')?.value?.length || 0 }}/256</small>
+          </div>
+        </div>
+
+        <!-- Content -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Content <span class="text-danger">*</span></label>
+          <textarea class="form-control" formControlName="content" rows="5"
+                    placeholder="Enter announcement content..."
+                    [class.is-invalid]="announcementForm.get('content')?.invalid && announcementForm.get('content')?.touched"></textarea>
+          <div class="field-footer">
+            <div>
+              @if (announcementForm.get('content')?.touched && announcementForm.get('content')?.errors?.['required']) {
+                <div class="invalid-feedback d-block">Content is required.</div>
+              }
+            </div>
+            <small class="char-hint">{{ announcementForm.get('content')?.value?.length || 0 }}/10000</small>
+          </div>
+        </div>
+
+        <!-- Attachments -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Attachments <span class="text-muted fw-normal">(optional)</span></label>
+
+          @if (isEditMode && existingAttachments.length > 0) {
+            <div class="attachment-list mb-2">
+              @for (attachment of existingAttachments; track attachment.id) {
+                <div class="attachment-row">
+                  <i class="fa-solid fa-paperclip att-icon"></i>
+                  <span class="att-name">{{ attachment.fileName }}</span>
+                  <span class="att-size">{{ formatFileSize(attachment.fileSize) }}</span>
+                  <button type="button" class="btn-remove-att" (click)="removeExistingAttachment(attachment.id)" title="Remove">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          @if (selectedFiles.length > 0) {
+            <div class="attachment-list mb-2">
+              @for (file of selectedFiles; track $index; let i = $index) {
+                <div class="attachment-row attachment-new">
+                  <i class="fa-solid fa-file att-icon"></i>
+                  <span class="att-name">{{ file.name }}</span>
+                  <span class="att-size">{{ formatFileSize(file.size) }}</span>
+                  <button type="button" class="btn-remove-att" (click)="removeSelectedFile(i)" title="Remove">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          <label class="file-upload-area">
+            <i class="fa-solid fa-arrow-up-from-bracket me-1"></i>
+            Click to add files
+            <input type="file" multiple class="d-none" (change)="onFilesSelected($event)">
+          </label>
+        </div>
+
+        <!-- Options -->
+        <div class="mb-2">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="isPinned" formControlName="isPinned">
+            <label class="form-check-label" for="isPinned">Pin announcement</label>
+          </div>
+        </div>
+        <div class="mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="allowComments" formControlName="allowComments">
+            <label class="form-check-label" for="allowComments">Enable comments</label>
+          </div>
+        </div>
+
+      </div><!-- /modal-body -->
+
+      <div class="modal-footer-row">
+        <button class="btn-submit" (click)="submitAnnouncement()" [disabled]="announcementForm.invalid || loading">
+          @if (loading) {
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+          }
+          {{ isEditMode ? 'Update Announcement' : 'Post Announcement' }}
+        </button>
+        <button class="btn-cancel" (click)="closeAnnouncementModal()" [disabled]="loading">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── Delete Announcement Modal ─────────────────────────────────────────── -->
+@if (showDeleteAnnouncementModal && deletingAnnouncement) {
+  <div class="modal-backdrop" (click)="closeDeleteAnnouncementModal()">
+    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Delete Announcement</h5>
+        <button class="btn-close" (click)="closeDeleteAnnouncementModal()"></button>
+      </div>
+
+      <div class="modal-body">
+        <p class="mb-0">Are you sure you want to delete <strong>{{ deletingAnnouncement.title }}</strong>? This cannot be undone.</p>
+      </div>
+
+      <div class="modal-footer-row">
+        <button class="btn-danger" (click)="confirmDeleteAnnouncement()" [disabled]="loading">
+          @if (loading) {
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+          }
+          Delete
+        </button>
+        <button class="btn-cancel" (click)="closeDeleteAnnouncementModal()" [disabled]="loading">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── Delete Comment Modal ───────────────────────────────────────────────── -->
+@if (showDeleteCommentModal && deletingComment) {
+  <div class="modal-backdrop" (click)="closeDeleteCommentModal()">
+    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Delete Comment</h5>
+        <button class="btn-close" (click)="closeDeleteCommentModal()"></button>
+      </div>
+
+      <div class="modal-body">
+        <p class="mb-0">Are you sure you want to delete this comment? This cannot be undone.</p>
+      </div>
+
+      <div class="modal-footer-row">
+        <button class="btn-danger" (click)="confirmDeleteComment()" [disabled]="loading">
+          @if (loading) {
+            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+          }
+          Delete
+        </button>
+        <button class="btn-cancel" (click)="closeDeleteCommentModal()" [disabled]="loading">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+}
