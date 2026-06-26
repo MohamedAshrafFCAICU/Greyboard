@@ -1,6 +1,7 @@
 // Infrastructure.Persistence/Context/ApplicationDbContext.cs
 using System.Reflection;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
+using Greyboard.Domain.Entities.Calendar;
 using Greyboard.Domain.Entities.Classwork;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.Notifications;
@@ -63,6 +64,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<QuizSubmission> QuizSubmissions => Set<QuizSubmission>();
     public DbSet<QuestionAnswer> QuestionAnswers => Set<QuestionAnswer>();
     public DbSet<CheatingDetectionReport> CheatingDetectionReports => Set<CheatingDetectionReport>();
+
+    public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
+    public DbSet<UserCalendarEvent> UserCalendarEvents => Set<UserCalendarEvent>();
 
     #endregion
 

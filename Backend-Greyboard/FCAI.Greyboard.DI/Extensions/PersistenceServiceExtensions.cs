@@ -1,7 +1,9 @@
+using Greyboard.Application.Abstractions.Calendar.Services;
 using Greyboard.Application.Abstractions.Classwork.Services;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Application.Abstractions.UserManagement.Services;
+using Greyboard.Application.Calendar.Services;
 using Greyboard.Application.Classwork.Services;
 using Greyboard.Application.CourseManagement.Services;
 using Greyboard.Domain.SharedKernel.Interfaces;
@@ -91,6 +93,9 @@ public static class PersistenceServiceExtensions
         services.AddScoped<ICourseMaterialService, CourseMaterialService>();
         services.AddScoped<IAssignmentService, AssignmentService>();
         services.AddScoped<IQuizService, QuizService>();
+        services.AddScoped<ICourseCalendarService, CourseCalendarService>();
+        services.AddScoped<IUserCalendarService, UserCalendarService>();
+        services.AddScoped<IUserEnrolledCourseRepository, UserEnrolledCourseRepository>();
 
         return services;
     }
