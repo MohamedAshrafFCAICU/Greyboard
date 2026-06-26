@@ -7,8 +7,6 @@ public class AssignQuestionAnswerGradeRequestValidator : AbstractValidator<Assig
 {
     public AssignQuestionAnswerGradeRequestValidator()
     {
-        RuleFor(x => x.Score)
-            .GreaterThanOrEqualTo(0).WithMessage("Score must be greater than or equal to 0.");
     }
 }
 
@@ -16,8 +14,6 @@ public class AssignSubmissionGradeRequestValidator : AbstractValidator<AssignSub
 {
     public AssignSubmissionGradeRequestValidator()
     {
-        RuleFor(x => x.Score)
-            .GreaterThanOrEqualTo(0).WithMessage("Score must be greater than or equal to 0.");
     }
 }
 
@@ -25,8 +21,6 @@ public class AssignGradeByStudentRequestValidator : AbstractValidator<AssignGrad
 {
     public AssignGradeByStudentRequestValidator()
     {
-        RuleFor(x => x.Score)
-            .GreaterThanOrEqualTo(0).WithMessage("Score must be greater than or equal to 0.");
     }
 }
 
