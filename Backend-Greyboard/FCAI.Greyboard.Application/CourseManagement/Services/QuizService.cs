@@ -434,6 +434,7 @@ public class QuizService : IQuizService
                 }).ToList(),
                 StudentAnswer = q.StudentAnswer is not null ? new SubmissionAnswerDetailResponse
                 {
+                    AnswerId = q.StudentAnswer.AnswerId,
                     ChosenOptionIndex = q.StudentAnswer.ChosenOptionIndex,
                     TextAnswer = q.StudentAnswer.TextAnswer,
                     IsCorrect = q.StudentAnswer.IsCorrect,
