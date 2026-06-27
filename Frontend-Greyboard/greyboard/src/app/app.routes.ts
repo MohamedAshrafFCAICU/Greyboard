@@ -43,6 +43,10 @@ export const routes: Routes = [
                 path: 'courses',
                 loadChildren: () => import('./features/course/course.routes').then(m => m.courseRoutes)
             },
+            {
+                path: 'calendar',
+                loadComponent: () => import('./features/calendar/personal-calendar/personal-calendar.component').then(m => m.PersonalCalendarComponent)
+            },
         ]
     },
     { path: '**', redirectTo: '/login' }
