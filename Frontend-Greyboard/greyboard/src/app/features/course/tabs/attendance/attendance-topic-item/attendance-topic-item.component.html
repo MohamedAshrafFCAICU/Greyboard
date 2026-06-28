@@ -1,0 +1,98 @@
+<div class="topic-card">
+
+  <!-- ── Header row ───────────────────────────────────────────── -->
+  <div
+    class="topic-header"
+    (click)="onHeaderClick()"
+    [attr.aria-expanded]="isExpanded"
+    [attr.aria-controls]="'topic-body-' + topic.id"
+    [attr.aria-label]="(isExpanded ? 'Collapse ' : 'Expand ') + topic.topicName + ' topic'"
+    role="button"
+    tabindex="0"
+    (keydown.enter)="onHeaderClick()"
+    (keydown.space)="$event.preventDefault(); onHeaderClick()">
+
+    <!-- Expand/collapse chevron -->
+    <i class="fa-solid fa-chevron-right chevron" [class.expanded]="isExpanded" aria-hidden="true"></i>
+  
+    <!-- Topic name -->
+    <span class="topic-name">{{ topic.topicName }}</span>
+
+    <!-- Metadata badges -->
+    <span class="topic-meta">
+      <span class="badge badge-students">
+        {{ topic.totalNumberOfAttendedStudents }} attended
+      </span>
+      <span class="badge badge-points">
+        {{ topic.totalPoints }} pts
+      </span>
+    </span>
+
+    <!-- Instructor action buttons -->
+    <div class="topic-actions" *ngIf="isInstructor" (click)="$event.stopPropagation()">
+      <button
+        class="btn-publish"
+        title="Publish Grades"
+        type="button"
+        (click)="onPublishGrades($event)"
+        [attr.aria-label]="'Publish grades for ' + topic.topicName">
+        <i class="fa-solid fa-upload" aria-hidden="true"></i>
+        <span class="btn-label">Publish Grades</span>
+      </button>
+      <button
+        class="btn-icon btn-delete"
+        title="Delete topic"
+        type="button"
+        (click)="onDeleteTopic($event)"
+        [attr.aria-label]="'Delete topic ' + topic.topicName">
+        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Expanded body ─────────────────────────────────────────── -->
+  <div class="topic-body" *ngIf="isExpanded" [id]="'topic-body-' + topic.id" role="region" [attr.aria-label]="topic.topicName + ' attendance list'">
+
+    <!-- Student list -->
+    <ul class="student-list" *ngIf="topic.scans.length > 0; else noStudents" aria-label="Attended students">
+      <li class="student-row" *ngFor="let scan of topic.scans">
+        <!-- Avatar with initials -->
+        <div class="avatar" aria-hidden="true">{{ getInitials(scan.studentFullName) }}</div>
+
+        <!-- Student info -->
+        <div class="student-info">
+          <span class="student-name">{{ scan.studentFullName }}</span>
+          <span class="student-id">{{ scan.studentIdInCourse }}</span>
+        </div>
+
+        <!-- Remove scan button (instructor only) -->
+        <button
+          *ngIf="isInstructor"
+          class="btn-icon btn-remove"
+          title="Remove attendance record"
+          type="button"
+          (click)="onRemoveScan(scan, $event)"
+          [attr.aria-label]="'Remove attendance for ' + scan.studentFullName">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </li>
+    </ul>
+
+    <!-- No students placeholder -->
+    <ng-template #noStudents>
+      <p class="no-students-msg" role="status">No students have attended this topic yet.</p>
+    </ng-template>
+
+    <!-- Footer: Add Student (instructor only) -->
+    <div class="topic-body-footer" *ngIf="isInstructor">
+      <button
+        class="btn-secondary"
+        type="button"
+        (click)="onAddStudent($event)"
+        [attr.aria-label]="'Add student to ' + topic.topicName">
+        <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Add Student
+      </button>
+    </div>
+  </div>
+
+</div>

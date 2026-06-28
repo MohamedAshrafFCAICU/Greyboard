@@ -21,19 +21,11 @@ public class QuizSubmissionConfiguration : BaseGuidEntityConfiguration<QuizSubmi
         builder.Property(s => s.VideoPath)
             .HasMaxLength(1000);
 
-        builder.Property(s => s.TotalScore)
-            .HasPrecision(8, 2);
-
         #endregion
 
         #region Enum Conversions
 
         builder.Property(s => s.Status)
-            .HasConversion<string>()
-            .HasMaxLength(50)
-            .IsRequired();
-
-        builder.Property(s => s.GradingStatus)
             .HasConversion<string>()
             .HasMaxLength(50)
             .IsRequired();

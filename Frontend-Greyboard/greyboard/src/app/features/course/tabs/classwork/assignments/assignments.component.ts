@@ -179,7 +179,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
       latePenaltyPercentagePerDay: [null],
       checkPlagiarism:           [false],
       plagiarismRiskThreshold:   [null],
-      isAutoGraded:              [false],
     });
   }
 
@@ -201,7 +200,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     this.assignmentForm.reset({
       allowLateSubmission: false,
       checkPlagiarism: false,
-      isAutoGraded: false,
     });
     this.showFormModal.set(true);
   }
@@ -238,7 +236,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
           latePenaltyPercentagePerDay: a.latePenaltyPercentagePerDay ?? null,
           checkPlagiarism:           a.checkPlagiarism,
           plagiarismRiskThreshold:   a.plagiarismRiskThreshold ?? null,
-          isAutoGraded:              a.isAutoGraded,
         });
         setTimeout(() => {
           this.showFormModal.set(true);
@@ -307,14 +304,14 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     const payload = {
       title:                     v.title.trim(),
       instructions:              v.instructions?.trim() || undefined,
-      dueDate:                   v.dueDate.length === 16 ? `${v.dueDate}:00` : v.dueDate,
+      dueDate:                   new Date(v.dueDate).toISOString(),
       maxPoints:                 Number(v.maxPoints),
       allowLateSubmission:       v.allowLateSubmission,
       latePenaltyDurationDays:   v.allowLateSubmission ? Number(v.latePenaltyDurationDays) : undefined,
       latePenaltyPercentagePerDay: v.allowLateSubmission ? Number(v.latePenaltyPercentagePerDay) : undefined,
       checkPlagiarism:           v.checkPlagiarism,
       plagiarismRiskThreshold:   v.checkPlagiarism ? Number(v.plagiarismRiskThreshold) : undefined,
-      isAutoGraded:              v.isAutoGraded,
+      isAutoGraded:              false,
     };
 
     if (this.isEditMode() && this.editingId()) {
@@ -427,7 +424,8 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   private toDatetimeLocal(iso: string): string {
     if (!iso) return '';
     try {
-      const d = new Date(iso);
+      const normalized = /[Zz]$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : iso + 'Z';
+      const d = new Date(normalized);
       const pad = (n: number) => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     } catch { return ''; }
@@ -436,9 +434,10 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   formatDate(iso: string): string {
     if (!iso) return '—';
     try {
-      return new Date(iso).toLocaleString(undefined, {
+      const normalized = /[Zz]$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : iso + 'Z';
+      return new Date(normalized).toLocaleString(undefined, {
         year: 'numeric', month: 'short', day: 'numeric',
-        hour: '2-digit', minute: '2-digit'
+        hour: '2-digit', minute: '2-digit', hour12: true
       });
     } catch { return iso; }
   }
@@ -450,14 +449,19 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   }
 
   isPastDue(dueDate: string): boolean {
-    return new Date(dueDate) < new Date();
+    const norm = /[Zz]$|[+-]\d{2}:\d{2}$/.test(dueDate) ? dueDate : dueDate + 'Z';
+    return new Date(norm) < new Date();
   }
 
   // ── Show submissions (instructor) ─────────────────────────────────────
 
   showSubmissions(item: AssignmentListItem): void {
     this.router.navigate(['/courses', this.courseId, 'assignments', item.id, 'submissions'], {
-      state: { assignmentTitle: item.title }
+      state: {
+        assignmentTitle: item.title,
+        assignmentMaxPoints: item.maxPoints,
+        assignmentDueDate: item.dueDate
+      }
     });
   }
 
@@ -511,12 +515,15 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     const item = this.currentAssignmentItem();
     const sub = this.viewingSubmission();
     
-    if (!item || !sub || sub.grade !== null) {
+    const isGraded = sub?.gradingStatus === 'Graded' || 
+                     (sub?.grade !== null && sub?.grade !== undefined && sub?.grade !== '');
+    if (!item || !sub || isGraded) {
       return false;
     }
 
     const now = new Date();
-    const dueDate = new Date(item.dueDate);
+    const norm = /[Zz]$|[+-]\d{2}:\d{2}$/.test(item.dueDate) ? item.dueDate : item.dueDate + 'Z';
+    const dueDate = new Date(norm);
 
     // If before due date, can delete
     if (now < dueDate) {

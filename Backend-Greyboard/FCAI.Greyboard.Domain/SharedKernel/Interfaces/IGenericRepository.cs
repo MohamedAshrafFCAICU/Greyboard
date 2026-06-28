@@ -1,4 +1,4 @@
-﻿// Domain/SharedKernel/Interfaces/IGenericRepository.cs
+// Domain/SharedKernel/Interfaces/IGenericRepository.cs
 using System.Linq.Expressions;
 using Greyboard.Domain.SharedKernel.Base;
 using Greyboard.Domain.SharedKernel.Specifications;
@@ -75,6 +75,12 @@ public interface IGenericRepository<TEntity, TKey>
     Task<TEntity?> GetFirstOrDefaultAsync(Expression<Func<TEntity, bool>> predicate,
         CancellationToken cancellationToken = default,
         params Expression<Func<TEntity, object>>[] includes);
+
+    /// <summary>
+    /// Gets the first entity matching a predicate, including soft-deleted entities
+    /// </summary>
+    Task<TEntity?> GetFirstOrDefaultWithDeletedAsync(Expression<Func<TEntity, bool>> predicate,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets a single entity matching a predicate (throws if more than one)

@@ -49,6 +49,25 @@
       </div>
     </div>
 
+    @if (isBeforeDeadline()) {
+      <div class="ss-state-msg ss-state-warning mb-3">
+        <i class="fa-solid fa-clock me-2"></i>Grading and publishing are disabled until the assignment deadline ({{ formatDateTime(assignmentDueDate()!) }}) passes.
+      </div>
+    }
+
+    <!-- Publish button -->
+    <div class="ss-publish-row">
+      <button class="ss-btn-publish"
+              [disabled]="publishLoading() || isBeforeDeadline()"
+              (click)="publishGrades()">
+        @if (publishLoading()) {
+          <i class="fa-solid fa-spinner fa-spin me-2"></i>Publishing...
+        } @else {
+          <i class="fa-solid fa-bullhorn me-2"></i>Publish Grades
+        }
+      </button>
+    </div>
+
     <!-- Submission rows -->
     <div class="ss-list">
       @for (sub of submissions; track sub.submissionId) {
@@ -69,11 +88,44 @@
             <i class="fa-regular fa-clock me-1"></i>{{ formatDateTime(sub.submissionDate) }}
           </div>
 
-          <!-- Status badge -->
-          @if (sub.grade !== null) {
-            <span class="ss-badge ss-badge-graded">Graded ({{ sub.grade }})</span>
+          <!-- Grade display / editing -->
+          @if (editingGradeSubmissionId() === sub.submissionId) {
+            <div class="ss-grade-edit" (click)="$event.stopPropagation()">
+              <input type="number"
+                     class="ss-grade-input"
+                     [ngModel]="editingGradeScore()"
+                     (ngModelChange)="editingGradeScore.set($event)"
+                     (keydown)="onGradeKeydown($event)"
+                     [max]="assignmentMaxPoints() ?? 100"
+                     step="0.5"
+                     autofocus />
+              @if (assignmentMaxPoints()) {
+                <span class="ss-grade-max">/{{ assignmentMaxPoints() }}</span>
+              }
+              <button class="ss-grade-save" (click)="saveGrade()" [disabled]="gradingLoading()">
+                <i class="fa-solid fa-check"></i>
+              </button>
+              <button class="ss-grade-cancel" (click)="cancelGrading()">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          } @else if (sub.grade !== null) {
+            <div class="ss-grade-display">
+              <span class="ss-grade-score">{{ sub.grade }}<span class="ss-grade-total" *ngIf="assignmentMaxPoints()">/{{ assignmentMaxPoints() }}</span></span>
+              @if (!isBeforeDeadline()) {
+                <button class="ss-grade-edit-btn" (click)="startGrading(sub.submissionId, sub.grade); $event.stopPropagation()" title="Edit grade">
+                  <i class="fa-solid fa-pencil"></i>
+                </button>
+              }
+            </div>
           } @else {
-            <span class="ss-badge ss-badge-pending">Pending Review</span>
+            @if (!isBeforeDeadline()) {
+              <button class="ss-btn-assign-grade" (click)="startGrading(sub.submissionId, null); $event.stopPropagation()">
+                <i class="fa-solid fa-pencil me-1"></i>Assign Grade
+              </button>
+            } @else {
+              <span class="ss-badge ss-badge-pending" title="Grading disabled until deadline">Deadline Not Passed</span>
+            }
           }
 
           <!-- Cheating indicator -->

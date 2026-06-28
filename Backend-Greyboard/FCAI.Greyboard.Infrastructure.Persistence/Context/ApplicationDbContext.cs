@@ -68,6 +68,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<AnnouncementAttachment> AnnouncementAttachments => Set<AnnouncementAttachment>();
     public DbSet<AnnouncementComment> AnnouncementComments => Set<AnnouncementComment>();
 
+    public DbSet<Attendance> Attendances => Set<Attendance>();
+    public DbSet<QRCode> QRCodes => Set<QRCode>();
+    public DbSet<QRCodeScan> QRCodeScans => Set<QRCodeScan>();
+    public DbSet<GradeItem> GradeItems => Set<GradeItem>();
+    public DbSet<Grade> Grades => Set<Grade>();
+
     #endregion
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
