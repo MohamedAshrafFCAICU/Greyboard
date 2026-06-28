@@ -370,6 +370,37 @@ export class ClassworkStateService {
       });
   }
 
+  updateLocalQuestionScore(questionId: string, score: number): void {
+    const current = this.submissionDetailSubject.value;
+    if (current?.data) {
+      const updatedQuestions = current.data.questions.map(q => 
+        q.questionId === questionId ? { ...q, score } : q
+      );
+      const newTotal = updatedQuestions.reduce((sum, q) => sum + (q.score || 0), 0);
+      this.submissionDetailSubject.next({
+        ...current,
+        data: {
+          ...current.data,
+          questions: updatedQuestions,
+          totalScore: newTotal
+        }
+      });
+    }
+  }
+
+  updateLocalOverallScore(totalScore: number): void {
+    const current = this.submissionDetailSubject.value;
+    if (current?.data) {
+      this.submissionDetailSubject.next({
+        ...current,
+        data: {
+          ...current.data,
+          totalScore
+        }
+      });
+    }
+  }
+
   loadCheatingReport(courseId: string, quizId: string, submissionId: string): void {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);

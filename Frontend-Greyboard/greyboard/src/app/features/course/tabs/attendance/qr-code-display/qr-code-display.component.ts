@@ -120,7 +120,8 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
 
   /** Recalculates and sets the countdown signal based on expiresAt. */
   updateCountdown(): void {
-    const remaining = new Date(this.qrCodeData.expiresAt).getTime() - Date.now();
+    const norm = /[Zz]$|[+-]\d{2}:\d{2}$/.test(this.qrCodeData.expiresAt) ? this.qrCodeData.expiresAt : this.qrCodeData.expiresAt + 'Z';
+    const remaining = new Date(norm).getTime() - Date.now();
 
     if (remaining <= 0) {
       this.countdownText.set('Expired');
@@ -149,9 +150,10 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
   /** Formats an ISO 8601 string for display, e.g. "Jun 21, 2026, 10:45:00 AM". */
   formatExpiry(iso: string): string {
     try {
-      return new Date(iso).toLocaleString(undefined, {
+      const normalized = /[Zz]$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : iso + 'Z';
+      return new Date(normalized).toLocaleString(undefined, {
         year: 'numeric', month: 'short', day: 'numeric',
-        hour: '2-digit', minute: '2-digit', second: '2-digit'
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
       });
     } catch {
       return iso;
