@@ -196,7 +196,7 @@ public class CourseCalendarService : ICourseCalendarService
     #region Auto-sync methods
 
     public async Task SyncQuizEventAsync(
-        Guid courseId, Guid quizId, string title,
+        Guid courseId, Guid userId, Guid quizId, string title,
         DateTime startDateTime, int durationMinutes,
         CancellationToken cancellationToken = default)
     {
@@ -220,7 +220,7 @@ public class CourseCalendarService : ICourseCalendarService
             else
             {
                 var calendarEvent = CalendarEvent.CreateFromQuiz(
-                    courseId, Guid.Empty, quizId, title,
+                    courseId, userId, quizId, title,
                     startDateTime, durationMinutes);
 
                 await _unitOfWork.Repository<CalendarEvent, Guid>().AddAsync(calendarEvent, cancellationToken);
@@ -235,7 +235,7 @@ public class CourseCalendarService : ICourseCalendarService
     }
 
     public async Task SyncAssignmentEventAsync(
-        Guid courseId, Guid assignmentId, string title, DateTime dueDate,
+        Guid courseId, Guid userId, Guid assignmentId, string title, DateTime dueDate,
         CancellationToken cancellationToken = default)
     {
         try
@@ -255,7 +255,7 @@ public class CourseCalendarService : ICourseCalendarService
             else
             {
                 var calendarEvent = CalendarEvent.CreateFromAssignment(
-                    courseId, Guid.Empty, assignmentId, title, dueDate);
+                    courseId, userId, assignmentId, title, dueDate);
 
                 await _unitOfWork.Repository<CalendarEvent, Guid>().AddAsync(calendarEvent, cancellationToken);
             }

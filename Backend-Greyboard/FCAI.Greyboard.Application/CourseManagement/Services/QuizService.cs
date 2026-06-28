@@ -109,6 +109,7 @@ public class QuizService : IQuizService
 
             await _calendarService.SyncQuizEventAsync(
                 courseId,
+                userId,
                 quiz.Id,
                 quiz.Title,
                 quiz.StartDateTime,
@@ -187,6 +188,7 @@ public class QuizService : IQuizService
 
             await _calendarService.SyncQuizEventAsync(
                 courseId,
+                userId,
                 quiz!.Id,
                 quiz.Title,
                 quiz.StartDateTime,

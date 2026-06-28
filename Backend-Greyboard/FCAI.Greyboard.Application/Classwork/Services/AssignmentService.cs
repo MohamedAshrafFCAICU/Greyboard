@@ -63,7 +63,7 @@ public class AssignmentService : IAssignmentService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _calendarService.SyncAssignmentEventAsync(courseId, assignment.Id, assignment.Title, assignment.DueDate, cancellationToken);
+        await _calendarService.SyncAssignmentEventAsync(courseId, userId, assignment.Id, assignment.Title, assignment.DueDate, cancellationToken);
 
         return await GetAssignmentDetailAsync(assignment.Id, courseId, cancellationToken);
     }
@@ -103,7 +103,7 @@ public class AssignmentService : IAssignmentService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _calendarService.SyncAssignmentEventAsync(courseId, assignment.Id, assignment.Title, assignment.DueDate, cancellationToken);
+        await _calendarService.SyncAssignmentEventAsync(courseId, userId, assignment.Id, assignment.Title, assignment.DueDate, cancellationToken);
 
         return await GetAssignmentDetailAsync(assignmentId, courseId, cancellationToken);
     }

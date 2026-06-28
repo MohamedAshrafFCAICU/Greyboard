@@ -26,12 +26,12 @@ public interface ICourseCalendarService
 
     // Auto-sync methods called from Assignment/Quiz services
     Task SyncQuizEventAsync(
-        Guid courseId, Guid quizId, string title,
+        Guid courseId, Guid userId, Guid quizId, string title,
         DateTime startDateTime, int durationMinutes,
         CancellationToken cancellationToken = default);
 
     Task SyncAssignmentEventAsync(
-        Guid courseId, Guid assignmentId, string title, DateTime dueDate,
+        Guid courseId, Guid userId, Guid assignmentId, string title, DateTime dueDate,
         CancellationToken cancellationToken = default);
 
     Task RemoveLinkedEventAsync(
