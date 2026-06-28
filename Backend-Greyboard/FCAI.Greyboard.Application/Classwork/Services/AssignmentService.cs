@@ -26,7 +26,7 @@ public class AssignmentService : IAssignmentService
         ICourseEnrollmentRepository enrollmentRepository,
         IFileStorageService fileStorageService,
         ILogger<AssignmentService> logger,
-        IGradeRepository gradeRepository)
+        IGradeRepository gradeRepository,
         ICourseCalendarService calendarService)
     {
         _unitOfWork = unitOfWork;

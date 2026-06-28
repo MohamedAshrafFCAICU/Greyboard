@@ -33,7 +33,7 @@ public class QuizService : IQuizService
         ICheatingDetectionPublisher cheatingPublisher,
         Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService identityService,
         ILogger<QuizService> logger,
-        IGradeRepository gradeRepository)
+        IGradeRepository gradeRepository,
         ICourseCalendarService calendarService)
     {
         _unitOfWork = unitOfWork;
