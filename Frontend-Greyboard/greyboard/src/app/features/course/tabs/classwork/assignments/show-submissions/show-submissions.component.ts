@@ -1,11 +1,14 @@
 import {
-  Component, OnInit, OnDestroy, inject, signal
+  Component, OnInit, OnDestroy, inject, signal, computed
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, filter } from 'rxjs';
 
 import { ClassworkStateService } from '../../../../services/classwork-state.service';
+import { ClassworkApiService } from '../../../../api/classwork-api.service';
+import { GradesStateService } from '../../../../services/grades-state.service';
 import {
   AssignmentSubmissionListItem,
   InstructorSubmissionDetail,
@@ -15,7 +18,7 @@ import {
 @Component({
   selector: 'app-assignment-show-submissions',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './show-submissions.component.html',
   styleUrl: './show-submissions.component.css'
 })
@@ -23,11 +26,30 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
   private readonly route          = inject(ActivatedRoute);
   private readonly router         = inject(Router);
   private readonly classworkState = inject(ClassworkStateService);
+  private readonly classworkApi   = inject(ClassworkApiService);
+  private readonly gradesState    = inject(GradesStateService);
   private readonly destroy$       = new Subject<void>();
 
   courseId       = '';
   assignmentId   = '';
   assignmentTitle = signal('');
+  assignmentMaxPoints = signal<number | null>(null);
+  assignmentDueDate = signal<string | null>(null);
+
+  isBeforeDeadline = computed(() => {
+    const due = this.assignmentDueDate();
+    if (!due) return false;
+    const norm = /[Zz]$|[+-]\d{2}:\d{2}$/.test(due) ? due : due + 'Z';
+    return new Date() < new Date(norm);
+  });
+
+  // Grading state
+  editingGradeSubmissionId = signal<string | null>(null);
+  editingGradeScore = signal<number | null>(null);
+  gradingLoading = signal(false);
+  gradeSuccess = signal<string | null>(null);
+  gradeError = signal<string | null>(null);
+  publishLoading = signal(false);
 
   readonly submissions$     = this.classworkState.assignmentSubmissions$;
   readonly submissionDetail$ = this.classworkState.assignmentSubmissionDetail$;
@@ -53,6 +75,21 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     this.assignmentId  = this.route.snapshot.paramMap.get('assignmentId') ?? '';
     const state        = history.state;
     this.assignmentTitle.set(state?.assignmentTitle ?? this.route.snapshot.queryParamMap.get('assignmentTitle') ?? 'Assignment');
+    this.assignmentMaxPoints.set(state?.assignmentMaxPoints ?? null);
+    this.assignmentDueDate.set(state?.assignmentDueDate ?? null);
+
+    if (!this.assignmentDueDate()) {
+      this.classworkApi.getAssignmentById(this.courseId, this.assignmentId).subscribe({
+        next: (res) => {
+          if (res.data) {
+            this.assignmentDueDate.set(res.data.dueDate);
+            if (!this.assignmentMaxPoints()) {
+              this.assignmentMaxPoints.set(res.data.maxPoints);
+            }
+          }
+        }
+      });
+    }
 
     this.classworkState.loadAssignmentSubmissions(this.courseId, this.assignmentId);
   }
@@ -74,11 +111,11 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
   // ── Submission list helpers ───────────────────────────────────────────
 
   gradedCount(submissions: AssignmentSubmissionListItem[]): number {
-    return submissions.filter(s => s.grade !== null).length;
+    return submissions.filter(s => s.gradingStatus === 'Graded' || (s.grade !== null && s.grade !== undefined)).length;
   }
 
   pendingCount(submissions: AssignmentSubmissionListItem[]): number {
-    return submissions.filter(s => s.grade === null).length;
+    return submissions.filter(s => s.gradingStatus === 'Pending' || (s.grade === null || s.grade === undefined)).length;
   }
 
   getInitials(name: string): string {
@@ -98,9 +135,60 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
       const normalized = /[Zz]$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : iso + 'Z';
       return new Date(normalized).toLocaleString(undefined, {
         year: 'numeric', month: 'short', day: 'numeric',
-        hour: '2-digit', minute: '2-digit'
+        hour: '2-digit', minute: '2-digit', hour12: true
       });
     } catch { return iso; }
+  }
+
+  // ── Grading ──────────────────────────────────────────────────────────
+
+  startGrading(submissionId: string, currentGrade: number | null): void {
+    this.editingGradeSubmissionId.set(submissionId);
+    this.editingGradeScore.set(currentGrade ?? 0);
+    this.gradeError.set(null);
+  }
+
+  cancelGrading(): void {
+    this.editingGradeSubmissionId.set(null);
+    this.editingGradeScore.set(null);
+  }
+
+  saveGrade(): void {
+    const submissionId = this.editingGradeSubmissionId();
+    const score = this.editingGradeScore();
+    if (!submissionId || score === null || score === undefined) return;
+
+    this.gradingLoading.set(true);
+    this.gradesState.gradeSubmission(
+      this.courseId, 'assignment', this.assignmentId, submissionId, score
+    ).subscribe({
+      next: () => {
+        this.gradingLoading.set(false);
+        this.editingGradeSubmissionId.set(null);
+        this.editingGradeScore.set(null);
+        this.classworkState.loadAssignmentSubmissions(this.courseId, this.assignmentId);
+      },
+      error: () => {
+        this.gradingLoading.set(false);
+      }
+    });
+  }
+
+  publishGrades(): void {
+    this.publishLoading.set(true);
+    this.gradesState.publishGrades(this.courseId, 'assignment', this.assignmentId).subscribe({
+      next: () => this.publishLoading.set(false),
+      error: () => this.publishLoading.set(false)
+    });
+  }
+
+  onGradeKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.saveGrade();
+    } else if (event.key === 'Escape') {
+      this.cancelGrading();
+    }
   }
 
   formatFileSize(bytes: number): string {

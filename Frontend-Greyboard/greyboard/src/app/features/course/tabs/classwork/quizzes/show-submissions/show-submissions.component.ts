@@ -2,10 +2,12 @@ import {
   Component, OnInit, OnDestroy, inject, signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, filter } from 'rxjs';
 
 import { ClassworkStateService } from '../../../../services/classwork-state.service';
+import { GradesStateService } from '../../../../services/grades-state.service';
 import {
   QuizSubmissionSummary, QuizSubmissionDetail,
   CheatingDetectionReport, SubmissionQuestionDetail
@@ -15,7 +17,7 @@ import { environment } from '@env';
 @Component({
   selector: 'app-show-submissions',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './show-submissions.component.html',
   styleUrl: './show-submissions.component.css'
 })
@@ -23,6 +25,7 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
   private readonly route          = inject(ActivatedRoute);
   private readonly router         = inject(Router);
   private readonly classworkState = inject(ClassworkStateService);
+  private readonly gradesState    = inject(GradesStateService);
   private readonly destroy$       = new Subject<void>();
 
   courseId   = '';
@@ -40,6 +43,19 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
   showReportModal  = signal(false);
   selectedSubmissionId = signal<string | null>(null);
   reportError      = signal('');
+
+  // Question-level grading state
+  editingQuestionId = signal<string | null>(null);
+  editingQuestionScore = signal<number | null>(null);
+  questionGradingLoading = signal(false);
+
+  // Overall submission grading
+  editingOverallGrade = signal(false);
+  editingOverallScore = signal<number | null>(null);
+  overallGradingLoading = signal(false);
+
+  // Publish
+  publishLoading = signal(false);
 
   ngOnInit(): void {
     this.courseId  = this.route.snapshot.paramMap.get('courseId')
@@ -93,7 +109,7 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
       const normalized = /[Zz]$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : iso + 'Z';
       return new Date(normalized).toLocaleString(undefined, {
         year: 'numeric', month: 'short', day: 'numeric',
-        hour: '2-digit', minute: '2-digit'
+        hour: '2-digit', minute: '2-digit', hour12: true
       });
     } catch { return iso; }
   }
@@ -198,5 +214,113 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     if (!path) return '';
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
     return `${environment.mediaUrl}${path.startsWith('/') ? '' : '/'}${path}`;
+  }
+
+  // ── Question-level grading ────────────────────────────────────────────
+
+  editingAnswerId = signal<string | null>(null);
+
+  startEditQuestionScore(questionId: string, currentScore: number, q?: any): void {
+    this.editingQuestionId.set(questionId);
+    this.editingQuestionScore.set(currentScore);
+    const target = q?.studentAnswer?.answerId ?? q?.studentAnswer?.id ?? q?.answerId ?? q?.id ?? questionId;
+    this.editingAnswerId.set(target);
+  }
+
+  cancelEditQuestionScore(): void {
+    this.editingQuestionId.set(null);
+    this.editingQuestionScore.set(null);
+    this.editingAnswerId.set(null);
+  }
+
+  saveQuestionScore(): void {
+    const questionId = this.editingQuestionId();
+    const score = this.editingQuestionScore();
+    const submissionId = this.selectedSubmissionId();
+    if (!questionId || score === null || score === undefined || !submissionId) return;
+
+    const answerId = this.editingAnswerId() ?? questionId;
+
+    this.questionGradingLoading.set(true);
+    this.gradesState.gradeQuizQuestionAnswer(
+      this.courseId, this.quizId, submissionId, answerId, score
+    ).subscribe({
+      next: (res: any) => {
+        this.questionGradingLoading.set(false);
+        this.editingQuestionId.set(null);
+        this.editingQuestionScore.set(null);
+
+        const updatedScore = res?.data?.score ?? res?.score ?? score;
+        this.classworkState.updateLocalQuestionScore(questionId, updatedScore);
+      },
+      error: () => {
+        this.questionGradingLoading.set(false);
+      }
+    });
+  }
+
+  onQuestionScoreKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.saveQuestionScore();
+    } else if (event.key === 'Escape') {
+      this.cancelEditQuestionScore();
+    }
+  }
+
+  // ── Overall submission grading ───────────────────────────────────────
+
+  startEditOverallGrade(currentScore: number): void {
+    this.editingOverallGrade.set(true);
+    this.editingOverallScore.set(currentScore);
+  }
+
+  cancelEditOverallGrade(): void {
+    this.editingOverallGrade.set(false);
+    this.editingOverallScore.set(null);
+  }
+
+  saveOverallGrade(): void {
+    const score = this.editingOverallScore();
+    const submissionId = this.selectedSubmissionId();
+    if (score === null || score === undefined || !submissionId) return;
+
+    this.overallGradingLoading.set(true);
+    this.gradesState.gradeSubmission(
+      this.courseId, 'quiz', this.quizId, submissionId, score
+    ).subscribe({
+      next: (res: any) => {
+        this.overallGradingLoading.set(false);
+        this.editingOverallGrade.set(false);
+        this.editingOverallScore.set(null);
+
+        const updatedScore = res?.data?.totalScore ?? res?.totalScore ?? score;
+        this.classworkState.updateLocalOverallScore(updatedScore);
+
+        this.classworkState.loadSubmissions(this.courseId, this.quizId);
+      },
+      error: () => {
+        this.overallGradingLoading.set(false);
+      }
+    });
+  }
+
+  onOverallGradeKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.saveOverallGrade();
+    } else if (event.key === 'Escape') {
+      this.cancelEditOverallGrade();
+    }
+  }
+
+  // ── Publish ───────────────────────────────────────────────────────
+
+  publishGrades(): void {
+    this.publishLoading.set(true);
+    this.gradesState.publishGrades(this.courseId, 'quiz', this.quizId).subscribe({
+      next: () => this.publishLoading.set(false),
+      error: () => this.publishLoading.set(false)
+    });
   }
 }

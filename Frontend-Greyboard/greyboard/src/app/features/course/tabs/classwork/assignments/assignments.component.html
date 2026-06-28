@@ -98,9 +98,6 @@
                   @if (item.checkPlagiarism) {
                     <span class="badge-chip badge-plagiarism">Plagiarism Check</span>
                   }
-                  @if (item.isAutoGraded) {
-                    <span class="badge-chip badge-autograded">Auto Graded</span>
-                  }
                 </div>
 
                 <div class="body-actions mt-2">
@@ -254,13 +251,6 @@
           </div>
         }
 
-        <!-- Auto Graded -->
-        <div class="mb-3">
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="autoGraded" formControlName="isAutoGraded">
-            <label class="form-check-label" for="autoGraded">Enable auto-grading</label>
-          </div>
-        </div>
 
         <!-- Attachments -->
         <div class="mb-3">

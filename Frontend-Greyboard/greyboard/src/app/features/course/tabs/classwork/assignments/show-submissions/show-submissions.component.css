@@ -39,6 +39,14 @@
   padding: 0.5rem 0;
 }
 .ss-state-error { color: #dc3545; }
+.ss-state-warning {
+  color: #d97706;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-weight: 500;
+}
 
 /* ── Overview card ───────────────────────────────────────────────────────── */
 .ss-overview-card {
@@ -756,3 +764,119 @@
   color: #6b7280;
   font-family: 'Courier New', monospace;
 }
+
+/* ── Grading styles ────────────────────────────────────────────────────── */
+
+.ss-publish-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.ss-btn-publish {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1.1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  background: #059669;
+  color: #fff;
+  transition: background 0.2s;
+}
+.ss-btn-publish:hover:not(:disabled) { background: #047857; }
+.ss-btn-publish:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.ss-grade-display {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.ss-grade-score {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #059669;
+  font-variant-numeric: tabular-nums;
+}
+
+.ss-grade-total {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.ss-grade-edit-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: #9ca3af;
+  padding: 0.2rem;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+.ss-grade-edit-btn:hover { color: #2563eb; background: #eef2ff; }
+
+.ss-btn-assign-grade {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid #f97316;
+  background: #fff7ed;
+  color: #ea580c;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.ss-btn-assign-grade:hover { background: #ffedd5; }
+
+.ss-grade-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ss-grade-input {
+  width: 64px;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.85rem;
+  border: 1px solid #93c5fd;
+  border-radius: 6px;
+  outline: none;
+  text-align: center;
+  font-weight: 600;
+  transition: border-color 0.15s;
+}
+.ss-grade-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.ss-grade-max {
+  font-size: 0.85rem;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+.ss-grade-save,
+.ss-grade-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+  font-size: 0.8rem;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+.ss-grade-save { color: #059669; }
+.ss-grade-save:hover { background: #d1fae5; }
+.ss-grade-save:disabled { opacity: 0.5; cursor: not-allowed; }
+.ss-grade-cancel { color: #dc2626; }
+.ss-grade-cancel:hover { background: #fee2e2; }
+

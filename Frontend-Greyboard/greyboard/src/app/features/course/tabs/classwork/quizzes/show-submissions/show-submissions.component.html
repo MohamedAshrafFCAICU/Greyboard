@@ -49,6 +49,19 @@
       </div>
     </div>
 
+    <!-- Publish button -->
+    <div class="ss-publish-row">
+      <button class="ss-btn-publish"
+              [disabled]="publishLoading()"
+              (click)="publishGrades()">
+        @if (publishLoading()) {
+          <i class="fa-solid fa-spinner fa-spin me-2"></i>Publishing...
+        } @else {
+          <i class="fa-solid fa-bullhorn me-2"></i>Publish Grades
+        }
+      </button>
+    </div>
+
     <!-- Submission rows -->
     <div class="ss-list">
       @for (sub of data.submissions; track sub.submissionId) {
@@ -129,9 +142,34 @@
             <div class="ss-score-card">
               <div>
                 <div class="ss-score-label">Total Score</div>
-                <div class="ss-score-value" [ngClass]="scoreColorClass(scorePercent(detail))">
-                  {{ detail.totalScore }}/{{ detail.quizTotalPoints }}
-                </div>
+                @if (editingOverallGrade()) {
+                  <div class="ss-inline-grade-edit">
+                    <input type="number"
+                           class="ss-grade-input"
+                           [ngModel]="editingOverallScore()"
+                           (ngModelChange)="editingOverallScore.set($event)"
+                           (keydown)="onOverallGradeKeydown($event)"
+                           [max]="detail.quizTotalPoints"
+                           step="0.5"
+                           autofocus />
+                    <span class="ss-grade-max">/{{ detail.quizTotalPoints }}</span>
+                    <button class="ss-grade-save" (click)="saveOverallGrade()" [disabled]="overallGradingLoading()">
+                      <i class="fa-solid fa-check"></i>
+                    </button>
+                    <button class="ss-grade-cancel" (click)="cancelEditOverallGrade()">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                } @else {
+                  <div class="ss-score-value-row">
+                    <div class="ss-score-value" [ngClass]="scoreColorClass(scorePercent(detail))">
+                      {{ detail.totalScore }}/{{ detail.quizTotalPoints }}
+                    </div>
+                    <button class="ss-grade-edit-btn" (click)="startEditOverallGrade(detail.totalScore)" title="Edit total score">
+                      <i class="fa-solid fa-pencil"></i>
+                    </button>
+                  </div>
+                }
               </div>
               <div class="ss-score-pct" [ngClass]="scoreColorClass(scorePercent(detail))">
                 {{ scorePercent(detail) }}%
@@ -211,7 +249,31 @@
                   }
 
                   <div class="ss-q-score">
-                    Score: <strong [ngClass]="q.score === q.points ? 'score-green' : 'score-red'">{{ q.score }}/{{ q.points }}</strong>
+                    @if (editingQuestionId() === q.questionId) {
+                      <span>Score: </span>
+                      <div class="ss-inline-grade-edit">
+                        <input type="number"
+                               class="ss-grade-input"
+                               [ngModel]="editingQuestionScore()"
+                               (ngModelChange)="editingQuestionScore.set($event)"
+                               (keydown)="onQuestionScoreKeydown($event)"
+                               [max]="q.points"
+                               step="0.5"
+                               autofocus />
+                        <span class="ss-grade-max">/{{ q.points }}</span>
+                        <button class="ss-grade-save" (click)="saveQuestionScore()" [disabled]="questionGradingLoading()">
+                          <i class="fa-solid fa-check"></i>
+                        </button>
+                        <button class="ss-grade-cancel" (click)="cancelEditQuestionScore()">
+                          <i class="fa-solid fa-xmark"></i>
+                        </button>
+                      </div>
+                    } @else {
+                      Score: <strong [ngClass]="q.score === q.points ? 'score-green' : 'score-red'">{{ q.score }}/{{ q.points }}</strong>
+                      <button class="ss-q-edit-btn" (click)="startEditQuestionScore(q.questionId, q.score, q)" title="Edit score">
+                        <i class="fa-solid fa-pencil"></i> Edit
+                      </button>
+                    }
                   </div>
                 </div>
               }

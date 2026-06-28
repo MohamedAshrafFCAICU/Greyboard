@@ -155,7 +155,7 @@ export class AttendanceApiService {
     attendanceId: string
   ): Observable<AttendanceApiResponse> {
     return this.http.post<AttendanceApiResponse>(
-      `${this.baseUrl}/${courseId}/attendance/${attendanceId}/grades/publish`,
+      `${this.baseUrl}/${courseId}/grades/attendance/${attendanceId}/publish`,
       {}
     );
   }
