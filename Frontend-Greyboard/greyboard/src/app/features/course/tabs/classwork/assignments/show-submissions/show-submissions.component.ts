@@ -111,11 +111,11 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
   // ── Submission list helpers ───────────────────────────────────────────
 
   gradedCount(submissions: AssignmentSubmissionListItem[]): number {
-    return submissions.filter(s => s.gradingStatus === 'Graded' || (s.grade !== null && s.grade !== undefined)).length;
+    return submissions.filter(s => s.gradingStatus === 'Graded').length;
   }
 
   pendingCount(submissions: AssignmentSubmissionListItem[]): number {
-    return submissions.filter(s => s.gradingStatus === 'Pending' || (s.grade === null || s.grade === undefined)).length;
+    return submissions.filter(s => s.gradingStatus === 'Pending').length;
   }
 
   getInitials(name: string): string {

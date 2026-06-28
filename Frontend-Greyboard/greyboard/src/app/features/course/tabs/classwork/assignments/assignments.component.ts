@@ -515,8 +515,7 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     const item = this.currentAssignmentItem();
     const sub = this.viewingSubmission();
     
-    const isGraded = sub?.gradingStatus === 'Graded' || 
-                     (sub?.grade !== null && sub?.grade !== undefined && sub?.grade !== '');
+    const isGraded = sub?.gradingStatus === 'Graded';
     if (!item || !sub || isGraded) {
       return false;
     }

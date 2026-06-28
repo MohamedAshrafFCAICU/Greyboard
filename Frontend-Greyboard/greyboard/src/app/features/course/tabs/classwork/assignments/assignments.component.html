@@ -115,7 +115,7 @@
                         @if (getMySubmissionStatus(item.id)?.isLate) {
                           <span class="badge-chip badge-late ms-2">Late</span>
                         }
-                        @if (getMySubmissionStatus(item.id)?.grade !== null) {
+                        @if (getMySubmissionStatus(item.id)?.gradingStatus === 'Graded' && getMySubmissionStatus(item.id)?.grade !== null && getMySubmissionStatus(item.id)?.grade !== undefined) {
                           <span class="grade-display ms-2">Grade: {{ getMySubmissionStatus(item.id).grade }}</span>
                         }
                       </div>
@@ -422,7 +422,7 @@
           <div class="info-item">
             <div class="info-label">Status</div>
             <div class="info-value">
-              <span class="ss-badge" [class.ss-badge-graded]="submission.grade !== null" [class.ss-badge-pending]="submission.grade === null">
+              <span class="ss-badge" [class.ss-badge-graded]="submission.gradingStatus === 'Graded'" [class.ss-badge-pending]="submission.gradingStatus === 'Pending'">
                 {{ submission.status }}
               </span>
               @if (submission.isLate) {
@@ -438,7 +438,7 @@
             <div class="info-value">{{ formatDate(submission.createdOn) }}</div>
           </div>
 
-          @if (submission.grade !== null) {
+          @if (submission.gradingStatus === 'Graded' && submission.grade !== null && submission.grade !== undefined) {
             <div class="info-item">
               <div class="info-label">Grade</div>
               <div class="info-value submission-grade">{{ submission.grade }}</div>

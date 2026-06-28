@@ -109,7 +109,7 @@
                 <i class="fa-solid fa-xmark"></i>
               </button>
             </div>
-          } @else if (sub.grade !== null) {
+          } @else if (sub.gradingStatus === 'Graded' && sub.grade !== null && sub.grade !== undefined) {
             <div class="ss-grade-display">
               <span class="ss-grade-score">{{ sub.grade }}<span class="ss-grade-total" *ngIf="assignmentMaxPoints()">/{{ assignmentMaxPoints() }}</span></span>
               @if (!isBeforeDeadline()) {
@@ -189,7 +189,7 @@
               <div class="ss-info-item">
                 <div class="ss-info-label">Status</div>
                 <div class="ss-info-value">
-                  <span class="ss-badge" [class.ss-badge-graded]="detail.grade !== null" [class.ss-badge-pending]="detail.grade === null">
+                  <span class="ss-badge" [class.ss-badge-graded]="detail.gradingStatus === 'Graded'" [class.ss-badge-pending]="detail.gradingStatus === 'Pending'">
                     {{ detail.status }}
                   </span>
                   @if (detail.isLate) {
@@ -200,7 +200,7 @@
                 </div>
               </div>
 
-              @if (detail.grade !== null) {
+              @if (detail.gradingStatus === 'Graded' && detail.grade !== null && detail.grade !== undefined) {
                 <div class="ss-info-item">
                   <div class="ss-info-label">Grade</div>
                   <div class="ss-info-value ss-grade-value">{{ detail.grade }}</div>
