@@ -52,7 +52,9 @@ public class SubmissionOptionDetailResponse
 
 public class SubmissionAnswerDetailResponse
 {
+    public Guid AnswerId { get; set; }
     public int? ChosenOptionIndex { get; set; }
     public string? TextAnswer { get; set; }
     public bool? IsCorrect { get; set; }
+    public decimal? Score { get; set; }
 }

@@ -19,19 +19,22 @@ public class AssignmentService : IAssignmentService
     private readonly IFileStorageService _fileStorageService;
     private readonly ICourseCalendarService _calendarService;
     private readonly ILogger<AssignmentService> _logger;
+    private readonly IGradeRepository _gradeRepository;
 
     public AssignmentService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
         IFileStorageService fileStorageService,
-        ICourseCalendarService calendarService,
-        ILogger<AssignmentService> logger)
+        ILogger<AssignmentService> logger,
+        IGradeRepository gradeRepository)
+        ICourseCalendarService calendarService)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _fileStorageService = fileStorageService;
         _calendarService = calendarService;
         _logger = logger;
+        _gradeRepository = gradeRepository;
     }
 
     public async Task<AssignmentDetailResponse> CreateAssignmentAsync(
@@ -47,7 +50,6 @@ public class AssignmentService : IAssignmentService
             courseId,
             userId,
             request.Title,
-            request.MaxPoints,
             request.DueDate,
             request.Instructions,
             request.AllowLateSubmission,
@@ -60,6 +62,19 @@ public class AssignmentService : IAssignmentService
         await _unitOfWork.Repository<Assignment, Guid>().AddAsync(assignment, cancellationToken);
 
         await UploadAndCreateAttachmentsAsync(assignment.Id, courseId, attachments, cancellationToken);
+
+        var maxOrderIndex = await _gradeRepository.GetMaxOrderIndexAsync(courseId, cancellationToken);
+
+        var gradeItem = GradeItem.Create(
+            courseId,
+            request.Title,
+            request.MaxPoints,
+            GradeItemType.Assignment,
+            false,
+            maxOrderIndex + 1,
+            assignmentId: assignment.Id);
+        
+        await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -81,7 +96,6 @@ public class AssignmentService : IAssignmentService
 
         assignment.UpdateDetails(
             request.Title,
-            request.MaxPoints,
             request.DueDate,
             request.Instructions,
             request.AllowLateSubmission,
@@ -101,6 +115,15 @@ public class AssignmentService : IAssignmentService
             await UploadAndCreateAttachmentsAsync(assignmentId, courseId, newAttachments, cancellationToken);
         }
 
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(g => g.AssignmentId == assignmentId, cancellationToken);
+        if (gradeItem is not null)
+        {
+            var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
+                .GetByIdForUpdateAsync(gradeItem.Id, cancellationToken);
+            gradeItemForUpdate?.UpdateDetails(request.Title, request.MaxPoints);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _calendarService.SyncAssignmentEventAsync(courseId, userId, assignment.Id, assignment.Title, assignment.DueDate, cancellationToken);
@@ -117,6 +140,15 @@ public class AssignmentService : IAssignmentService
         var assignment = await GetAssignmentForUpdateOrThrowAsync(assignmentId, courseId, cancellationToken);
 
         assignment.MarkAsDeleted(userId.ToString());
+
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(g => g.AssignmentId == assignmentId, cancellationToken);
+        if (gradeItem is not null)
+        {
+            var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
+                .GetByIdForUpdateAsync(gradeItem.Id, cancellationToken);
+            gradeItemForUpdate?.MarkAsDeleted(userId.ToString());
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -136,10 +168,27 @@ public class AssignmentService : IAssignmentService
                 a => a.Attachments,
                 a => a.Submissions);
 
+        var gradeItems = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetAsync(gi => gi.CourseId == courseId && gi.AssignmentId != null && !gi.IsDeleted, cancellationToken);
+        var gradeItemMap = gradeItems.ToDictionary(gi => gi.AssignmentId!.Value, gi => gi);
+
         return assignments
             .Where(a => !a.IsDeleted)
             .OrderByDescending(a => a.CreatedOn)
-            .Select(AssignmentListItemResponse.FromEntity)
+            .Select(a => new AssignmentListItemResponse
+            {
+                Id = a.Id,
+                Title = a.Title,
+                MaxPoints = gradeItemMap.TryGetValue(a.Id, out var gi) ? gi.TotalPoints : 0,
+                DueDate = a.DueDate,
+                Status = a.Status.ToString(),
+                AllowLateSubmission = a.AllowLateSubmission,
+                CheckPlagiarism = a.CheckPlagiarism,
+                IsAutoGraded = a.IsAutoGraded,
+                AttachmentCount = a.Attachments?.Count(att => !att.IsDeleted) ?? 0,
+                SubmissionCount = a.Submissions?.Count(s => !s.IsDeleted) ?? 0,
+                CreatedOn = a.CreatedOn
+            })
             .ToList();
     }
 
@@ -211,6 +260,16 @@ public class AssignmentService : IAssignmentService
 
         await UploadAndCreateSubmissionAttachmentsAsync(submission.Id, courseId, assignmentId, files, cancellationToken);
 
+        // GradeItem should exist since it's created alongside the Assignment
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId, cancellationToken);
+
+        if (gradeItem is not null)
+        {
+            var grade = Grade.Create(gradeItem.Id, userId, 0, GradingStatus.Pending);
+            await _unitOfWork.Repository<Grade, Guid>().AddAsync(grade, cancellationToken);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return await GetSubmissionDetailAsync(submission.Id, cancellationToken);
@@ -237,7 +296,25 @@ public class AssignmentService : IAssignmentService
         if (activeSubmission is null)
             return null;
 
-        return SubmissionResponse.FromEntity(activeSubmission);
+        var response = MapSubmissionResponse(activeSubmission);
+
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId && !gi.IsDeleted, cancellationToken);
+
+        if (gradeItem is not null && gradeItem.IsPublished)
+        {
+            var grade = await _unitOfWork.Repository<Grade, Guid>()
+                .GetFirstOrDefaultAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == userId && !g.IsDeleted, cancellationToken);
+
+            if (grade is not null)
+            {
+                response.Grade = grade.Score;
+                response.GradingStatus = grade.GradingStatus.ToString();
+                response.GradedAt = grade.GradedAt;
+            }
+        }
+
+        return response;
     }
 
     public async Task DeleteSubmissionAsync(Guid courseId, Guid assignmentId, Guid userId, CancellationToken cancellationToken = default)
@@ -260,8 +337,24 @@ public class AssignmentService : IAssignmentService
         if (activeSubmission is null)
             throw new NotFoundException("You do not have a submission for this assignment.");
 
-        if (activeSubmission.Grade.HasValue)
-            throw new BusinessRuleException("SubmissionGraded", "Cannot delete a submission that has already been graded.");
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId, cancellationToken);
+
+        if (gradeItem is not null)
+        {
+            var grade = await _unitOfWork.Repository<Grade, Guid>()
+                .GetFirstOrDefaultAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == userId && !g.IsDeleted, cancellationToken);
+
+            if (grade is not null && grade.GradingStatus == GradingStatus.Graded)
+                throw new BusinessRuleException("SubmissionGraded", "Cannot delete a submission that has already been graded.");
+
+            if (grade is not null)
+            {
+                var gradeForUpdate = await _unitOfWork.Repository<Grade, Guid>()
+                    .GetByIdForUpdateAsync(grade.Id, cancellationToken);
+                gradeForUpdate?.MarkAsDeleted(userId.ToString());
+            }
+        }
 
         ValidateDeletionTiming(assignment);
 
@@ -293,12 +386,24 @@ public class AssignmentService : IAssignmentService
                 cancellationToken,
                 s => s.PlagiarismReport!);
 
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId, cancellationToken);
+
+        List<Grade> grades = [];
+        if (gradeItem is not null)
+        {
+            grades = [.. await _unitOfWork.Repository<Grade, Guid>()
+                .GetAsync(g => g.GradeItemId == gradeItem.Id && !g.IsDeleted, cancellationToken)];
+        }
+
         var result = new List<AssignmentSubmissionListItemResponse>();
 
         foreach (var submission in submissions)
         {
             if (studentMap.TryGetValue(submission.StudentUserId, out var student))
             {
+                var studentGrade = grades.FirstOrDefault(g => g.StudentUserId == submission.StudentUserId);
+
                 result.Add(new AssignmentSubmissionListItemResponse
                 {
                     SubmissionId = submission.Id,
@@ -307,7 +412,8 @@ public class AssignmentService : IAssignmentService
                     StudentIdInCourse = course.IdGenType == StudentIdGenerationType.Manual ? student.StudentIdInCourse : null,
                     SubmissionDate = submission.CreatedOn,
                     IsCheated = submission.PlagiarismReport?.IsCheated ?? false,
-                    Grade = submission.Grade
+                    Grade = studentGrade?.Score,
+                    GradingStatus = studentGrade?.GradingStatus.ToString()
                 });
             }
         }
@@ -333,6 +439,16 @@ public class AssignmentService : IAssignmentService
         var enrollments = await _enrollmentRepository.GetAcceptedEnrollmentsAsync(courseId, cancellationToken);
         var student = enrollments.FirstOrDefault(e => e.UserId == submission.StudentUserId);
 
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId, cancellationToken);
+
+        Grade? grade = null;
+        if (gradeItem is not null)
+        {
+            grade = await _unitOfWork.Repository<Grade, Guid>()
+                .GetFirstOrDefaultAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == submission.StudentUserId && !g.IsDeleted, cancellationToken);
+        }
+
         return new InstructorSubmissionDetailResponse
         {
             SubmissionId = submission.Id,
@@ -342,8 +458,9 @@ public class AssignmentService : IAssignmentService
             Status = submission.Status.ToString(),
             IsLate = submission.IsLate,
             LateDurationMinutes = submission.LateDurationMinutes,
-            Grade = submission.Grade,
-            GradedAt = submission.GradedAt,
+            Grade = grade?.Score,
+            GradingStatus = grade?.GradingStatus.ToString(),
+            GradedAt = grade?.GradedAt,
             SubmissionDate = submission.CreatedOn,
             Attachments = submission.Attachments?
                 .Where(a => !a.IsDeleted)
@@ -490,7 +607,50 @@ public class AssignmentService : IAssignmentService
         if (assignment is null || assignment.CourseId != courseId)
             throw NotFoundException.ForEntity<Assignment>(assignmentId);
 
-        return AssignmentDetailResponse.FromEntity(assignment);
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId, cancellationToken);
+
+        var response = new AssignmentDetailResponse
+        {
+            Id = assignment.Id,
+            Title = assignment.Title,
+            Instructions = assignment.Instructions,
+            MaxPoints = gradeItem?.TotalPoints ?? 0,
+            DueDate = assignment.DueDate,
+            Status = assignment.Status.ToString(),
+            AllowLateSubmission = assignment.AllowLateSubmission,
+            LatePenaltyPercentagePerDay = assignment.LatePenaltyPercentagePerDay,
+            LatePenaltyDurationDays = assignment.LatePenaltyDurationDays,
+            CheckPlagiarism = assignment.CheckPlagiarism,
+            PlagiarismRiskThreshold = assignment.PlagiarismRiskThreshold,
+            IsAutoGraded = assignment.IsAutoGraded,
+            SubmissionCount = assignment.Submissions?.Count(s => !s.IsDeleted) ?? 0,
+            Attachments = assignment.Attachments?
+                .Where(a => !a.IsDeleted)
+                .Select(AssignmentAttachmentResponse.FromEntity)
+                .ToList() ?? [],
+            CreatedOn = assignment.CreatedOn
+        };
+        
+        return response;
+    }
+
+    private static SubmissionResponse MapSubmissionResponse(AssignmentSubmission submission)
+    {
+        return new SubmissionResponse
+        {
+            Id = submission.Id,
+            AssignmentId = submission.AssignmentId,
+            StudentUserId = submission.StudentUserId,
+            Status = submission.Status.ToString(),
+            IsLate = submission.IsLate,
+            LateDurationMinutes = submission.LateDurationMinutes,
+            Attachments = submission.Attachments?
+                .Where(a => !a.IsDeleted)
+                .Select(SubmissionAttachmentResponse.FromEntity)
+                .ToList() ?? [],
+            CreatedOn = submission.CreatedOn
+        };
     }
 
     private async Task<SubmissionResponse> GetSubmissionDetailAsync(Guid submissionId, CancellationToken cancellationToken)
@@ -501,7 +661,25 @@ public class AssignmentService : IAssignmentService
         if (submission is null)
             throw NotFoundException.ForEntity<AssignmentSubmission>(submissionId);
 
-        return SubmissionResponse.FromEntity(submission);
+        var response = MapSubmissionResponse(submission);
+
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == submission.AssignmentId, cancellationToken);
+
+        if (gradeItem is not null)
+        {
+            var grade = await _unitOfWork.Repository<Grade, Guid>()
+                .GetFirstOrDefaultAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == submission.StudentUserId && !g.IsDeleted, cancellationToken);
+
+            if (grade is not null)
+            {
+                response.Grade = grade.Score;
+                response.GradingStatus = grade.GradingStatus.ToString();
+                response.GradedAt = grade.GradedAt;
+            }
+        }
+
+        return response;
     }
 
     private async Task UploadAndCreateAttachmentsAsync(

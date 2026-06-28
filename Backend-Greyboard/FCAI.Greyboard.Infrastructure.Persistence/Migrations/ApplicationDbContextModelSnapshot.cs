@@ -22,6 +22,207 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Greyboard.Domain.Entities.Announcement.Announcement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AllowComments")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsEdited")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("IX_Announcements_CourseId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.HasIndex("CourseId", "IsPinned")
+                        .HasDatabaseName("IX_Announcements_CourseId_IsPinned");
+
+                    b.ToTable("Announcements", (string)null);
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Announcement.AnnouncementAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AnnouncementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnnouncementId");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.ToTable("AnnouncementAttachments", (string)null);
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Announcement.AnnouncementComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AnnouncementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsEdited")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ParentCommentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnnouncementId")
+                        .HasDatabaseName("IX_AnnouncementComments_AnnouncementId");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.HasIndex("ParentCommentId")
+                        .HasDatabaseName("IX_AnnouncementComments_ParentCommentId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AnnouncementComments", (string)null);
+                });
+
             modelBuilder.Entity("Greyboard.Domain.Entities.Calendar.CalendarEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -274,10 +475,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal>("MaxPoints")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<string>("PlagiarismCheckStatus")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -395,16 +592,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<decimal?>("Grade")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime?>("GradedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("GradedByUserId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -437,8 +624,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedOn");
-
-                    b.HasIndex("GradedByUserId");
 
                     b.HasIndex("IsDeleted");
 
@@ -498,6 +683,69 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.HasIndex("IsDeleted");
 
                     b.ToTable("AssignmentSubmissionAttachments", (string)null);
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.Attendance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("NumberOfAttendedStudents")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("TopicName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("IX_Attendances_CourseId");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.HasIndex("CourseId", "TopicName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Attendances_CourseId_TopicName");
+
+                    b.ToTable("Attendances", (string)null);
                 });
 
             modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.CheatingDetectionReport", b =>
@@ -568,6 +816,172 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("CheatingDetectionReports", (string)null);
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.Grade", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("GradeItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("GradedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("GradedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("GradingStatus")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<decimal>("Score")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("GradedByUserId");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("GradeItemId", "StudentUserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Grades_GradeItemId_StudentUserId");
+
+                    b.ToTable("Grades", (string)null);
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.GradeItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AttendanceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("QuizId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<decimal>("TotalPoints")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignmentId")
+                        .IsUnique()
+                        .HasFilter("[AssignmentId] IS NOT NULL");
+
+                    b.HasIndex("AttendanceId")
+                        .IsUnique()
+                        .HasFilter("[AttendanceId] IS NOT NULL");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("IX_GradeItems_CourseId");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.HasIndex("QuizId")
+                        .IsUnique()
+                        .HasFilter("[QuizId] IS NOT NULL");
+
+                    b.ToTable("GradeItems", (string)null);
                 });
 
             modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.PlagiarismReport", b =>
@@ -642,6 +1056,132 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.HasIndex("IsDeleted");
 
                     b.ToTable("PlagiarismReports", (string)null);
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.QRCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AttendanceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurrentNumberOfScannedStudents")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DurationBeforeExpiration")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ExpectedNumberOfStudents")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("GeneratedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("GeneratedCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttendanceId");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("GeneratedByUserId");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.ToTable("QRCodes", (string)null);
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.QRCodeScan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("LastModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("QRCodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedOn");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("QRCodeId", "StudentUserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_QRCodeScans_QRCodeId_StudentUserId");
+
+                    b.ToTable("QRCodeScans", (string)null);
                 });
 
             modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.QuestionAnswer", b =>
@@ -860,10 +1400,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
-                    b.Property<decimal>("TotalPoints")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.HasKey("Id");
 
                     b.HasIndex("CourseId")
@@ -980,11 +1516,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletedOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("GradingStatus")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -1013,10 +1544,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("SubmissionDateTime")
                         .HasColumnType("datetime2");
-
-                    b.Property<decimal?>("TotalScore")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
 
                     b.Property<TimeSpan?>("VideoDuration")
                         .HasColumnType("time");
@@ -1894,6 +2421,86 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Greyboard.Domain.Entities.Announcement.Announcement", b =>
+                {
+                    b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Announcement.AnnouncementAttachment", b =>
+                {
+                    b.HasOne("Greyboard.Domain.Entities.Announcement.Announcement", null)
+                        .WithMany("Attachments")
+                        .HasForeignKey("AnnouncementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Greyboard.Domain.Entities.Classwork.ValueObjects.FileMetadata", "File", b1 =>
+                        {
+                            b1.Property<Guid>("AnnouncementAttachmentId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("FileExtension")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)")
+                                .HasColumnName("FileExtension");
+
+                            b1.Property<string>("FileName")
+                                .IsRequired()
+                                .HasMaxLength(256)
+                                .HasColumnType("nvarchar(256)")
+                                .HasColumnName("FileName");
+
+                            b1.Property<string>("FilePath")
+                                .IsRequired()
+                                .HasMaxLength(1000)
+                                .HasColumnType("nvarchar(1000)")
+                                .HasColumnName("FilePath");
+
+                            b1.Property<long>("FileSize")
+                                .HasColumnType("bigint")
+                                .HasColumnName("FileSize");
+
+                            b1.HasKey("AnnouncementAttachmentId");
+
+                            b1.ToTable("AnnouncementAttachments");
+
+                            b1.WithOwner()
+                                .HasForeignKey("AnnouncementAttachmentId");
+                        });
+
+                    b.Navigation("File")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Announcement.AnnouncementComment", b =>
+                {
+                    b.HasOne("Greyboard.Domain.Entities.Announcement.Announcement", "Announcement")
+                        .WithMany("Comments")
+                        .HasForeignKey("AnnouncementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Greyboard.Domain.Entities.Announcement.AnnouncementComment", "ParentComment")
+                        .WithMany("Replies")
+                        .HasForeignKey("ParentCommentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Announcement");
+
+                    b.Navigation("ParentComment");
+                });
+
             modelBuilder.Entity("Greyboard.Domain.Entities.Calendar.CalendarEvent", b =>
                 {
                     b.HasOne("Greyboard.Domain.Entities.CourseManagement.Course", null)
@@ -1984,11 +2591,6 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
                         .WithMany()
-                        .HasForeignKey("GradedByUserId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
-                        .WithMany()
                         .HasForeignKey("StudentUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -2050,12 +2652,80 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.Grade", b =>
+                {
+                    b.HasOne("Greyboard.Domain.Entities.Classwork.GradeItem", null)
+                        .WithMany("Grades")
+                        .HasForeignKey("GradeItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("GradedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.GradeItem", b =>
+                {
+                    b.HasOne("Greyboard.Domain.Entities.Classwork.Assignment", null)
+                        .WithOne("GradeItem")
+                        .HasForeignKey("Greyboard.Domain.Entities.Classwork.GradeItem", "AssignmentId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Greyboard.Domain.Entities.Classwork.Attendance", null)
+                        .WithOne("GradeItem")
+                        .HasForeignKey("Greyboard.Domain.Entities.Classwork.GradeItem", "AttendanceId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Greyboard.Domain.Entities.Classwork.Quiz", null)
+                        .WithOne("GradeItem")
+                        .HasForeignKey("Greyboard.Domain.Entities.Classwork.GradeItem", "QuizId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
             modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.PlagiarismReport", b =>
                 {
                     b.HasOne("Greyboard.Domain.Entities.Classwork.AssignmentSubmission", null)
                         .WithOne("PlagiarismReport")
                         .HasForeignKey("Greyboard.Domain.Entities.Classwork.PlagiarismReport", "AssignmentSubmissionId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.QRCode", b =>
+                {
+                    b.HasOne("Greyboard.Domain.Entities.Classwork.Attendance", null)
+                        .WithMany("QRCodes")
+                        .HasForeignKey("AttendanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("GeneratedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.QRCodeScan", b =>
+                {
+                    b.HasOne("Greyboard.Domain.Entities.Classwork.QRCode", null)
+                        .WithMany("Scans")
+                        .HasForeignKey("QRCodeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Greyboard.Infrastructure.Persistence.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -2223,9 +2893,23 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Greyboard.Domain.Entities.Announcement.Announcement", b =>
+                {
+                    b.Navigation("Attachments");
+
+                    b.Navigation("Comments");
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Announcement.AnnouncementComment", b =>
+                {
+                    b.Navigation("Replies");
+                });
+
             modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.Assignment", b =>
                 {
                     b.Navigation("Attachments");
+
+                    b.Navigation("GradeItem");
 
                     b.Navigation("Submissions");
                 });
@@ -2237,8 +2921,27 @@ namespace FCAI.Greyboard.Infrastructure.Persistence.Migrations
                     b.Navigation("PlagiarismReport");
                 });
 
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.Attendance", b =>
+                {
+                    b.Navigation("GradeItem");
+
+                    b.Navigation("QRCodes");
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.GradeItem", b =>
+                {
+                    b.Navigation("Grades");
+                });
+
+            modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.QRCode", b =>
+                {
+                    b.Navigation("Scans");
+                });
+
             modelBuilder.Entity("Greyboard.Domain.Entities.Classwork.Quiz", b =>
                 {
+                    b.Navigation("GradeItem");
+
                     b.Navigation("Questions");
 
                     b.Navigation("Submissions");

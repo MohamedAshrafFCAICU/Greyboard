@@ -1,0 +1,156 @@
+<div class="dialog-backdrop" (click)="onClose()">
+  <div class="dialog"
+       (click)="$event.stopPropagation()"
+       (keydown)="onKeyDown($event)"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="gen-qr-title">
+
+    <!-- Header -->
+    <div class="dialog-header">
+      <h3 id="gen-qr-title">Generate QR Code</h3>
+      <button class="btn-icon" type="button" (click)="onClose()" aria-label="Close dialog">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="dialog-body">
+
+      <!-- API error banner -->
+      <div class="error-banner" *ngIf="error()" role="alert">
+        <i class="fa-solid fa-triangle-exclamation"></i> {{ error() }}
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+
+        <!-- Topic Name -->
+        <div class="form-group">
+          <label for="gqr-topicName">Topic Name</label>
+          <input
+            id="gqr-topicName"
+            type="text"
+            formControlName="topicName"
+            list="gqr-existing-topics"
+            class="form-control"
+            placeholder="e.g. Lab 1, Lecture 3"
+            [attr.aria-invalid]="f['topicName'].touched && f['topicName'].invalid"
+            [class.is-invalid]="f['topicName'].touched && f['topicName'].invalid"
+            autocomplete="off" />
+          <datalist id="gqr-existing-topics">
+            <option *ngFor="let name of existingTopicNames" [value]="name"></option>
+          </datalist>
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['topicName'].touched && f['topicName'].errors?.['required']">
+            Topic name is required.
+          </div>
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['topicName'].touched && f['topicName'].errors?.['maxlength']">
+            Topic name cannot exceed 100 characters.
+          </div>
+        </div>
+
+        <!-- Duration -->
+        <div class="form-group">
+          <label for="gqr-duration">Duration (minutes)</label>
+          <input
+            id="gqr-duration"
+            type="number"
+            formControlName="durationInMinutes"
+            class="form-control"
+            placeholder="e.g. 30"
+            min="1"
+            max="1440"
+            [attr.aria-invalid]="f['durationInMinutes'].touched && f['durationInMinutes'].invalid"
+            [class.is-invalid]="f['durationInMinutes'].touched && f['durationInMinutes'].invalid" />
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['durationInMinutes'].touched && f['durationInMinutes'].errors?.['required']">
+            Duration is required.
+          </div>
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['durationInMinutes'].touched &&
+                      (f['durationInMinutes'].errors?.['min'] || f['durationInMinutes'].errors?.['max'])">
+            Duration must be between 1 and 1440 minutes.
+          </div>
+        </div>
+
+        <!-- Expected Students -->
+        <div class="form-group">
+          <label for="gqr-expectedStudents">Expected Number of Students</label>
+          <input
+            id="gqr-expectedStudents"
+            type="number"
+            formControlName="expectedNumberOfStudents"
+            class="form-control"
+            placeholder="e.g. 30"
+            min="1"
+            [attr.aria-invalid]="f['expectedNumberOfStudents'].touched && f['expectedNumberOfStudents'].invalid"
+            [class.is-invalid]="f['expectedNumberOfStudents'].touched && f['expectedNumberOfStudents'].invalid" />
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['expectedNumberOfStudents'].touched && f['expectedNumberOfStudents'].errors?.['required']">
+            Expected number of students is required.
+          </div>
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['expectedNumberOfStudents'].touched && f['expectedNumberOfStudents'].errors?.['min']">
+            Must be at least 1 student.
+          </div>
+        </div>
+
+        <!-- Points – required only for new topics -->
+        <div class="form-group" *ngIf="isNewTopic()">
+          <label for="gqr-points">
+            Points <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="gqr-points"
+            type="number"
+            step="0.01"
+            formControlName="points"
+            class="form-control"
+            placeholder="e.g. 5.0"
+            min="0.01"
+            max="100"
+            aria-describedby="gqr-points-hint"
+            [attr.aria-invalid]="f['points'].touched && f['points'].invalid"
+            [class.is-invalid]="f['points'].touched && f['points'].invalid" />
+          <small id="gqr-points-hint" class="form-hint">
+            Required for new topics. Enter a positive decimal value (max 100).
+          </small>
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['points'].touched && f['points'].errors?.['required']">
+            Points are required for new topics.
+          </div>
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['points'].touched &&
+                      (f['points'].errors?.['min'] || f['points'].errors?.['max'])">
+            Points must be between 0.01 and 100.
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="dialog-footer">
+          <button type="button" class="btn-secondary" (click)="onClose()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-primary" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+            <ng-container *ngIf="!submitting()">
+              <i class="fa-solid fa-qrcode" aria-hidden="true"></i> Generate
+            </ng-container>
+            <ng-container *ngIf="submitting()">
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Generating…
+            </ng-container>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>

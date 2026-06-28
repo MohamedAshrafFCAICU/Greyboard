@@ -28,10 +28,6 @@ public class QuizConfiguration : BaseGuidEntityConfiguration<Quiz>
         builder.Property(q => q.DurationMinutes)
             .IsRequired();
 
-        builder.Property(q => q.TotalPoints)
-            .HasPrecision(8, 2)
-            .IsRequired();
-
         builder.Property(q => q.RiskScore)
             .HasPrecision(5, 2);
 

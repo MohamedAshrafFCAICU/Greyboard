@@ -17,7 +17,6 @@ public class QuizSubmission : Entity<Guid>
             QuizId = quizId,
             StudentUserId = studentUserId,
             Status = SubmissionStatus.Pending,
-            GradingStatus = GradingStatus.Pending,
             SubmissionDateTime = DateTime.UtcNow
         };
     }
@@ -33,7 +32,6 @@ public class QuizSubmission : Entity<Guid>
 
     public DateTime SubmissionDateTime { get; private set; }
     public SubmissionStatus Status { get; private set; } = SubmissionStatus.Pending;
-    public GradingStatus GradingStatus { get; private set; } = GradingStatus.Pending;
 
     #endregion
 
@@ -42,12 +40,6 @@ public class QuizSubmission : Entity<Guid>
     public string? VideoPath { get; private set; }
     public long? VideoSize { get; private set; }
     public TimeSpan? VideoDuration { get; private set; }
-
-    #endregion
-
-    #region Scoring
-
-    public decimal? TotalScore { get; private set; }
 
     #endregion
 
@@ -71,22 +63,6 @@ public class QuizSubmission : Entity<Guid>
         VideoPath = videoPath;
         VideoSize = videoSize;
         VideoDuration = videoDuration;
-    }
-
-    public void SetTotalScore(decimal totalScore)
-    {
-        TotalScore = totalScore;
-    }
-
-    public void MarkAsGraded(decimal totalScore)
-    {
-        TotalScore = totalScore;
-        GradingStatus = GradingStatus.Graded;
-    }
-
-    public void MarkGradingPending()
-    {
-        GradingStatus = GradingStatus.Pending;
     }
 
     #endregion

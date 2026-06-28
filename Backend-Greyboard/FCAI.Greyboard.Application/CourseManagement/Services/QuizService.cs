@@ -23,6 +23,7 @@ public class QuizService : IQuizService
     private readonly Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService _identityService;
     private readonly ICourseCalendarService _calendarService;
     private readonly ILogger<QuizService> _logger;
+    private readonly IGradeRepository _gradeRepository;
 
     public QuizService(
         IUnitOfWork unitOfWork,
@@ -31,8 +32,9 @@ public class QuizService : IQuizService
         IFileStorageService fileStorageService,
         ICheatingDetectionPublisher cheatingPublisher,
         Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService identityService,
-        ICourseCalendarService calendarService,
-        ILogger<QuizService> logger)
+        ILogger<QuizService> logger,
+        IGradeRepository gradeRepository)
+        ICourseCalendarService calendarService)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
@@ -42,6 +44,7 @@ public class QuizService : IQuizService
         _identityService = identityService;
         _calendarService = calendarService;
         _logger = logger;
+        _gradeRepository = gradeRepository;
     }
 
     public async Task CreateQuizAsync(Guid courseId, Guid userId, CreateOrUpdateQuizRequest request, Dictionary<int, FileUploadRequest>? attachments, CancellationToken cancellationToken = default)
@@ -58,7 +61,6 @@ public class QuizService : IQuizService
                 request.Title,
                 request.StartDateTime,
                 request.DurationMinutes,
-                request.TotalPoints,
                 request.QuizType,
                 request.Description,
                 request.RandomizeQuestions,
@@ -105,6 +107,19 @@ public class QuizService : IQuizService
                 }
             }
 
+            var maxOrderIndex = await _gradeRepository.GetMaxOrderIndexAsync(courseId, ct);
+
+            var gradeItem = GradeItem.Create(
+                courseId,
+                request.Title,
+                request.TotalPoints,
+                GradeItemType.Quiz,
+                false,
+                maxOrderIndex + 1,
+                quizId: quiz.Id);
+            
+            await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, ct);
+
             await _unitOfWork.SaveChangesAsync(ct);
 
             await _calendarService.SyncQuizEventAsync(
@@ -142,7 +157,6 @@ public class QuizService : IQuizService
                 request.Description,
                 request.StartDateTime,
                 request.DurationMinutes,
-                request.TotalPoints,
                 request.QuizType,
                 request.RandomizeQuestions,
                 request.ShowCorrectAnswers,
@@ -184,6 +198,15 @@ public class QuizService : IQuizService
                 }
             }
 
+            var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+                .GetFirstOrDefaultAsync(g => g.QuizId == quiz.Id, ct);
+            if (gradeItem is not null)
+            {
+                var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
+                    .GetByIdForUpdateAsync(gradeItem.Id, ct);
+                gradeItemForUpdate?.UpdateDetails(request.Title, request.TotalPoints);
+            }
+
             await _unitOfWork.SaveChangesAsync(ct);
 
             await _calendarService.SyncQuizEventAsync(
@@ -208,6 +231,16 @@ public class QuizService : IQuizService
         ValidateQuizBelongsToCourse(quiz!, courseId);
 
         quiz!.MarkAsDeleted(userId.ToString());
+        
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(g => g.QuizId == quizId, cancellationToken);
+        if (gradeItem is not null)
+        {
+            var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
+                .GetByIdForUpdateAsync(gradeItem.Id, cancellationToken);
+            gradeItemForUpdate?.MarkAsDeleted(userId.ToString());
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _calendarService.RemoveLinkedEventAsync(
@@ -325,20 +358,21 @@ public class QuizService : IQuizService
                 answersToAdd.Add(answer);
             }
 
-            if (!needsManualGrading)
-            {
-                submission.MarkAsGraded(totalScore);
-            }
-            else
-            {
-                submission.SetTotalScore(totalScore);
-                submission.MarkGradingPending();
-            }
+            var gradingStatus = needsManualGrading ? GradingStatus.Pending : GradingStatus.Graded;
 
             submission.Submit();
 
             await _unitOfWork.Repository<QuizSubmission, Guid>().AddAsync(submission, ct);
             await _unitOfWork.Repository<QuestionAnswer, Guid>().AddRangeAsync(answersToAdd, ct);
+
+            var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+                .GetFirstOrDefaultAsync(gi => gi.QuizId == quizId, ct);
+
+            if (gradeItem is not null)
+            {
+                var grade = Grade.Create(gradeItem.Id, userId, totalScore, gradingStatus);
+                await _unitOfWork.Repository<Grade, Guid>().AddAsync(grade, ct);
+            }
 
             if (quiz.EnableCheatDetection && submission.VideoPath is not null)
             {
@@ -396,6 +430,9 @@ public class QuizService : IQuizService
         if (submission is null)
             throw NotFoundException.ForEntity<QuizSubmission>(submissionId);
 
+        var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+            .GetFirstOrDefaultAsync(gi => gi.QuizId == quizId && !gi.IsDeleted, cancellationToken);
+
         return new QuizSubmissionDetailResponse
         {
             SubmissionId = submission.SubmissionId,
@@ -403,7 +440,7 @@ public class QuizService : IQuizService
             StudentIdInCourse = submission.StudentIdInCourse,
             SubmissionDateTime = submission.SubmissionDateTime,
             TotalScore = submission.TotalScore,
-            QuizTotalPoints = quiz!.TotalPoints,
+            QuizTotalPoints = gradeItem?.TotalPoints ?? 0,
             GradingStatus = submission.GradingStatus,
             Questions = submission.Questions.Select(q => new SubmissionQuestionDetailResponse
             {
@@ -424,9 +461,11 @@ public class QuizService : IQuizService
                 }).ToList(),
                 StudentAnswer = q.StudentAnswer is not null ? new SubmissionAnswerDetailResponse
                 {
+                    AnswerId = q.StudentAnswer.AnswerId,
                     ChosenOptionIndex = q.StudentAnswer.ChosenOptionIndex,
                     TextAnswer = q.StudentAnswer.TextAnswer,
-                    IsCorrect = q.StudentAnswer.IsCorrect
+                    IsCorrect = q.StudentAnswer.IsCorrect,
+                    Score = q.StudentAnswer.Score
                 } : null,
                 Score = q.StudentAnswer?.Score
             }).ToList()
@@ -539,7 +578,7 @@ public class QuizService : IQuizService
             Description = q.Description,
             StartDateTime = q.StartDateTime,
             DurationMinutes = q.DurationMinutes,
-            TotalPoints = q.TotalPoints,
+            TotalPoints = q.GradeItem?.TotalPoints ?? 0,
             NumberOfQuestions = q.NumberOfQuestions,
             QuizType = q.QuizType.ToString(),
             EnableAutoGradingForWrittenQuestions = q.EnableAutoGradingForWrittenQuestions,
@@ -560,7 +599,7 @@ public class QuizService : IQuizService
             Description = q.Description,
             StartDateTime = q.StartDateTime,
             DurationMinutes = q.DurationMinutes,
-            TotalPoints = q.TotalPoints,
+            TotalPoints = q.GradeItem?.TotalPoints ?? 0,
             NumberOfQuestions = q.NumberOfQuestions,
             QuizType = q.QuizType.ToString(),
             EnableAutoGradingForWrittenQuestions = q.EnableAutoGradingForWrittenQuestions,
@@ -594,7 +633,7 @@ public class QuizService : IQuizService
             Description = quiz.Description,
             StartDateTime = quiz.StartDateTime,
             DurationMinutes = quiz.DurationMinutes,
-            TotalPoints = quiz.TotalPoints,
+            TotalPoints = quiz.GradeItem?.TotalPoints ?? 0,
             NumberOfQuestions = quiz.NumberOfQuestions,
             QuizType = quiz.QuizType.ToString(),
             RandomizeQuestions = quiz.RandomizeQuestions,

@@ -13,7 +13,5 @@
 **/logs/
 *.log
 
-/.vs/VSWorkspaceState.json
-/.vs/VSWorkspaceState.json
-/.gitignore
-/.gitignore
+Backend-Greyboard/FCAI.Greyboard.API/appsettings.json
+Backend-Greyboard/FCAI.Greyboard.API/appsettings.Development.json

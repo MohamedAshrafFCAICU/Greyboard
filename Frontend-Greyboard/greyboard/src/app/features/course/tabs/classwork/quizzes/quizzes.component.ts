@@ -143,7 +143,10 @@ export class QuizzesComponent implements OnInit, OnDestroy {
       return 'active';
     }
     // Not launched yet — check start time as fallback
-    if (quiz.startDateTime && new Date(quiz.startDateTime) > new Date()) return 'upcoming';
+    if (quiz.startDateTime) {
+      const norm = /[Zz]$|[+-]\d{2}:\d{2}$/.test(quiz.startDateTime) ? quiz.startDateTime : quiz.startDateTime + 'Z';
+      if (new Date(norm) > new Date()) return 'upcoming';
+    }
     return 'upcoming';
   }
 
@@ -629,7 +632,7 @@ export class QuizzesComponent implements OnInit, OnDestroy {
       const normalized = /[Zz]$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : iso + 'Z';
       return new Date(normalized).toLocaleString(undefined, {
         year: 'numeric', month: 'short', day: 'numeric',
-        hour: '2-digit', minute: '2-digit'
+        hour: '2-digit', minute: '2-digit', hour12: true
       });
     } catch { return iso; }
   }

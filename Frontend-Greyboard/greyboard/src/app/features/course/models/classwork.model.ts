@@ -211,6 +211,7 @@ export interface SubmissionData {
   isLate: boolean;
   lateDurationMinutes: number | null;
   grade: number | null;
+  gradingStatus: 'Pending' | 'Graded';
   gradedAt: string | null;
   attachments: SubmissionAttachment[];
   createdOn: string;
@@ -224,6 +225,7 @@ export interface AssignmentSubmissionListItem {
   submissionDate: string;
   isCheated: boolean;
   grade: number | null;
+  gradingStatus: 'Pending' | 'Graded';
 }
 
 export interface InstructorSubmissionDetail {
@@ -235,6 +237,7 @@ export interface InstructorSubmissionDetail {
   isLate: boolean;
   lateDurationMinutes: number | null;
   grade: number | null;
+  gradingStatus: 'Pending' | 'Graded';
   gradedAt: string | null;
   submissionDate: string;
   attachments: SubmissionAttachment[];
