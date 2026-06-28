@@ -38,7 +38,7 @@ public class AnnouncementController : ControllerBase
 
         var result = await _announcementService.CreateAnnouncementAsync(courseId, userId, request, files, cancellationToken);
 
-        return StatusCode(StatusCodes.Status201Created, ApiResponse<AnnouncementDetailResponse>.CreatedResponse(result, "Announcement created successfully."));
+        return  StatusCode(StatusCodes.Status201Created, ApiResponse<AnnouncementDetailResponse>.CreatedResponse(result, "Announcement created successfully."));
     }
 
     [HttpPut("{announcementId:guid}")]
