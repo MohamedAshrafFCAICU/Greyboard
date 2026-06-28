@@ -14,7 +14,7 @@ namespace Greyboard.API.Controllers;
 [Authorize]
 public class AnnouncementController : ControllerBase
 {
-    private readonly IAnnouncementService _announcementService;
+    private readonly  IAnnouncementService _announcementService;
 
     public AnnouncementController(IAnnouncementService announcementService)
     {
