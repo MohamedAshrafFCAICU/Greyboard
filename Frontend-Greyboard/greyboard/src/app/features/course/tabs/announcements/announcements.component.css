@@ -1,23 +1,701 @@
-.tab-placeholder {
-  text-align: center;
-  padding: 3rem 1rem;
+/* ── Container / Header ─────────────────────────────────────────────────── */
+.announcements-container {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
 }
 
-.placeholder-title {
+.announcements-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding: 0 0.5rem;
+}
+
+.announcements-title {
   font-size: 1.5rem;
   font-weight: 700;
   color: #0f1117;
+  margin: 0;
+}
+
+.btn-action {
+  background-color: #0f1117;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.btn-action:hover { background-color: #222; }
+
+/* ── State messages ─────────────────────────────────────────────────────── */
+.state-msg {
+  font-size: 0.875rem;
+  color: #6c757d;
+  padding: 0.5rem 0;
+  text-align: center;
+}
+
+/* ── List ───────────────────────────────────────────────────────────────── */
+.announcements-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+/* ── Card ───────────────────────────────────────────────────────────────── */
+.announcement-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+  transition: box-shadow 0.15s;
+}
+.announcement-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.announcement-card.pinned { border-left: 3px solid #dc3545; background: #fffbfb; }
+
+/* ── Card Header ────────────────────────────────────────────────────────── */
+.announcement-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.chevron-icon {
+  font-size: 0.8rem;
+  color: #212529;
+  margin-top: 0.25rem;
+  flex-shrink: 0;
+}
+
+.announcement-main { flex: 1; min-width: 0; }
+
+.announcement-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.3rem;
+}
+
+.pin-icon { color: #dc3545; font-size: 0.75rem; }
+
+.announcement-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.edited-tag {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.badge-no-comments {
+  font-size: 0.68rem;
+  font-weight: 500;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.announcement-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.meta-sep { color: #d1d5db; }
+.meta-item { display: flex; align-items: center; }
+
+.announcement-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+/* ── Icon buttons ───────────────────────────────────────────────────────── */
+.icon-btn {
+  background: none;
+  border: none;
+  padding: 0.35rem 0.4rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background-color 0.15s;
+  line-height: 1;
+}
+.icon-btn:hover { background-color: #f3f4f6; }
+.icon-edit  { color: #6b7280; }
+.icon-pin   { color: #6b7280; }
+.icon-delete { color: #ef4444; }
+
+/* ── Card Body ──────────────────────────────────────────────────────────── */
+.announcement-card-body {
+  border-top: 1px solid #e5e7eb;
+  padding: 0.875rem 1rem;
+}
+
+.announcement-text {
+  font-size: 0.875rem;
+  color: #374151;
+  line-height: 1.6;
+  white-space: pre-wrap;
   margin-bottom: 0.75rem;
 }
 
-.placeholder-text {
-  font-size: 1rem;
-  color: #6c757d;
-  margin-bottom: 0.5rem;
+/* ── Attachments (card view) ────────────────────────────────────────────── */
+.card-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
 }
 
-.placeholder-note {
+.att-loading { font-size: 0.8rem; color: #6b7280; }
+
+.att-download-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: background-color 0.15s;
+  color: #111827;
+}
+.att-download-row:hover { background: #eff6ff; border-color: #bfdbfe; }
+
+.att-icon  { color: #6b7280; font-size: 0.75rem; flex-shrink: 0; }
+.att-name  { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-size  { color: #9ca3af; font-size: 0.75rem; white-space: nowrap; }
+.att-dl-icon { margin-left: auto; color: #3b82f6; font-size: 0.75rem; flex-shrink: 0; }
+
+/* ── Comments section ───────────────────────────────────────────────────── */
+.comments-section { margin-top: 0.75rem; border-top: 1px solid #f3f4f6; padding-top: 0.75rem; }
+
+.btn-toggle-comments {
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.25rem 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: color 0.15s;
+}
+.btn-toggle-comments:hover { color: #111827; }
+
+.comments-off-label {
+  font-size: 0.8rem;
+  color: #9ca3af;
+  margin-top: 0.5rem;
+}
+
+/* Notice banner when comments are disabled but existing ones are shown */
+.comments-off-notice {
+  font-size: 0.78rem;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 6px;
+  padding: 0.35rem 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Comments loading spinner */
+.comments-loading {
+  font-size: 0.8rem;
+  color: #6b7280;
+  padding: 0.5rem 0;
+}
+
+.comments-body { margin-top: 0.875rem; }
+
+/* ── Add comment ────────────────────────────────────────────────────────── */
+.add-comment-wrap { margin-bottom: 1rem; }
+
+.comment-input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.comment-input-row .form-control {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
   font-size: 0.875rem;
-  color: #adb5bd;
-  font-style: italic;
+}
+.comment-input-row .form-control:focus {
+  outline: none;
+  border-color: #111827;
+}
+
+.btn-send {
+  background: #111827;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  flex-shrink: 0;
+}
+.btn-send:hover:not(:disabled) { background: #1f2937; }
+.btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-send-sm { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
+
+.char-hint { font-size: 0.75rem; color: #9ca3af; display: block; text-align: right; margin-top: 0.2rem; }
+
+/* ── Comments list ──────────────────────────────────────────────────────── */
+.comments-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+/* ── Single comment ─────────────────────────────────────────────────────── */
+.comment-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Pinned comment highlight */
+.comment-item.comment-pinned > .comment-row {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+/* Level-1 reply: shift right and show thread line */
+.comment-item.comment-reply {
+  padding-left: 2.25rem;
+}
+
+/* Vertical thread line connecting replies to parent */
+.thread-line {
+  position: absolute;
+  left: 0.9rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #e5e7eb;
+  border-radius: 2px;
+}
+
+.comment-row {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  padding: 0.625rem 0.75rem;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+/* Avatar with colored background based on first letter */
+.comment-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #374151;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+.comment-body { flex: 1; min-width: 0; }
+
+.comment-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.8rem;
+}
+
+.comment-author-name { font-weight: 700; color: #111827; font-size: 0.825rem; }
+.comment-date { color: #9ca3af; font-size: 0.775rem; }
+
+/* Pinned badge next to author name */
+.pin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #d97706;
+  background: #fef3c7;
+  border-radius: 999px;
+  padding: 0.1rem 0.4rem;
+}
+
+/* "Replying to X" label for deep threads */
+.replying-to-label {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-bottom: 0.3rem;
+}
+.replying-to-label strong { color: #374151; }
+
+.comment-text { font-size: 0.85rem; color: #374151; margin: 0 0 0.375rem 0; line-height: 1.55; }
+
+/* ── Comment action row ─────────────────────────────────────────────────── */
+.comment-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.btn-reply-link {
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  font-size: 0.775rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.15s;
+}
+.btn-reply-link:hover { color: #111827; }
+
+/* Collapse/expand replies button */
+.btn-collapse-replies {
+  background: transparent;
+  border: none;
+  color: #3b82f6;
+  font-size: 0.775rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.15s;
+}
+.btn-collapse-replies:hover { color: #1d4ed8; }
+
+.comment-icon-actions { display: flex; gap: 0.25rem; margin-left: auto; }
+
+/* Active (pinned) state for thumbtack */
+.pinned-active { color: #d97706 !important; }
+
+/* ── Edit form ──────────────────────────────────────────────────────────── */
+.edit-form-wrap { margin-bottom: 0.5rem; }
+
+.edit-form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.3rem;
+}
+
+.edit-form-btns { display: flex; gap: 0.375rem; }
+
+.btn-primary-dark {
+  background: #111827;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.btn-primary-dark:hover:not(:disabled) { background: #1f2937; }
+.btn-primary-dark:disabled { opacity: 0.65; cursor: not-allowed; }
+
+.btn-xs {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  border-radius: 5px;
+}
+
+.btn-cancel-xs {
+  background: #fff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 5px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.btn-cancel-xs:hover { background: #f9fafb; }
+
+/* ── Reply form ─────────────────────────────────────────────────────────── */
+.reply-form-wrap { margin-top: 0.5rem; }
+
+/* ── Replies thread container ───────────────────────────────────────────── */
+.replies-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+/* Only indent one level visually */
+.replies-indented {
+  margin-left: 1rem;
+}
+
+/* ── Modal ──────────────────────────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.modal-box {
+  background: #fff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  overflow: hidden;
+}
+.modal-box-sm { max-width: 420px; }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.modal-title { font-size: 1rem; font-weight: 700; color: #111827; margin: 0; }
+
+.btn-close {
+  background: transparent;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #6c757d;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background-color 0.15s;
+}
+.btn-close::before { content: "×"; }
+.btn-close:hover { background: #f3f4f6; }
+
+.modal-body { padding: 1.25rem; overflow-y: auto; flex: 1; }
+
+.modal-footer-row {
+  display: flex;
+  gap: 0.625rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+/* ── Form elements ──────────────────────────────────────────────────────── */
+.form-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+}
+.fw-semibold { font-weight: 600; }
+.fw-normal   { font-weight: 400; }
+
+.form-control {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  box-sizing: border-box;
+}
+.form-control:focus { outline: none; border-color: #111827; }
+.form-control.is-invalid { border-color: #dc2626; }
+.form-control-sm { padding: 0.35rem 0.6rem; font-size: 0.85rem; }
+
+textarea.form-control { resize: vertical; min-height: 120px; }
+
+.invalid-feedback { font-size: 0.8rem; color: #dc2626; margin-top: 0.2rem; }
+.d-block { display: block; }
+
+.field-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-top: 0.25rem;
+}
+
+.form-check { display: flex; align-items: center; gap: 0.5rem; }
+.form-check-input { width: 16px; height: 16px; cursor: pointer; }
+.form-check-label { font-size: 0.875rem; color: #374151; cursor: pointer; }
+
+/* ── File upload ────────────────────────────────────────────────────────── */
+.file-upload-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1.5px dashed #d1d5db;
+  border-radius: 8px;
+  padding: 0.6rem;
+  font-size: 0.8rem;
+  color: #6b7280;
+  cursor: pointer;
+  background: #fff;
+  transition: background-color 0.15s;
+  width: 100%;
+  text-align: center;
+}
+.file-upload-area:hover { background: #f9fafb; }
+
+.d-none { display: none; }
+
+/* ── Attachment list (modal) ────────────────────────────────────────────── */
+.attachment-list { display: flex; flex-direction: column; gap: 0.35rem; }
+
+.attachment-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+}
+.attachment-new { background: #f0fdf4; border-color: #bbf7d0; }
+
+.btn-remove-att {
+  background: none;
+  border: none;
+  color: #9ca3af;
+  cursor: pointer;
+  padding: 0.1rem 0.25rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  margin-left: auto;
+  transition: color 0.15s, background-color 0.15s;
+  flex-shrink: 0;
+}
+.btn-remove-att:hover { color: #ef4444; background: #fee2e2; }
+
+/* ── Modal form buttons ─────────────────────────────────────────────────── */
+.btn-submit {
+  flex: 1;
+  background: #111827;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.btn-submit:hover:not(:disabled) { background: #1f2937; }
+.btn-submit:disabled { opacity: 0.65; cursor: not-allowed; }
+
+.btn-cancel {
+  flex: 1;
+  background: #fff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.btn-cancel:hover:not(:disabled) { background: #f9fafb; }
+.btn-cancel:disabled { opacity: 0.65; cursor: not-allowed; }
+
+.btn-danger {
+  flex: 1;
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.btn-danger:hover:not(:disabled) { background: #b91c1c; }
+.btn-danger:disabled { opacity: 0.65; cursor: not-allowed; }
+
+/* ── Spinner ────────────────────────────────────────────────────────────── */
+.spinner-border {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0.2em solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  vertical-align: middle;
+}
+.spinner-border-sm { width: 1rem; height: 1rem; border-width: 0.15em; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Utilities ──────────────────────────────────────────────────────────── */
+.mb-0  { margin-bottom: 0; }
+.mb-2  { margin-bottom: 0.5rem; }
+.mb-3  { margin-bottom: 1rem; }
+.ms-1  { margin-left: 0.25rem; }
+.ms-2  { margin-left: 0.5rem; }
+.me-1  { margin-right: 0.25rem; }
+.text-danger  { color: #dc3545; font-size: 0.8rem; }
+.text-muted   { color: #6c757d; }
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .announcements-header { flex-direction: column; gap: 1rem; align-items: stretch; }
+  .modal-box { max-height: 95vh; }
+  .comment-item.comment-reply { padding-left: 1.25rem; }
+  .replies-indented { margin-left: 0.5rem; }
 }
