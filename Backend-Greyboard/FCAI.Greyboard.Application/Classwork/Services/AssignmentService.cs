@@ -1,4 +1,5 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using Greyboard.Application.Abstractions.Calendar.Services;
 using Greyboard.Application.Abstractions.Classwork.DTOs;
 using Greyboard.Application.Abstractions.Classwork.Services;
 using Greyboard.Application.CourseManagement.Helpers;
@@ -16,6 +17,7 @@ public class AssignmentService : IAssignmentService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IFileStorageService _fileStorageService;
+    private readonly ICourseCalendarService _calendarService;
     private readonly ILogger<AssignmentService> _logger;
     private readonly IGradeRepository _gradeRepository;
 
@@ -24,11 +26,13 @@ public class AssignmentService : IAssignmentService
         ICourseEnrollmentRepository enrollmentRepository,
         IFileStorageService fileStorageService,
         ILogger<AssignmentService> logger,
-        IGradeRepository gradeRepository)
+        IGradeRepository gradeRepository,
+        ICourseCalendarService calendarService)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _fileStorageService = fileStorageService;
+        _calendarService = calendarService;
         _logger = logger;
         _gradeRepository = gradeRepository;
     }
@@ -73,6 +77,8 @@ public class AssignmentService : IAssignmentService
         await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await _calendarService.SyncAssignmentEventAsync(courseId, userId, assignment.Id, assignment.Title, assignment.DueDate, cancellationToken);
 
         return await GetAssignmentDetailAsync(assignment.Id, courseId, cancellationToken);
     }
@@ -120,6 +126,8 @@ public class AssignmentService : IAssignmentService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        await _calendarService.SyncAssignmentEventAsync(courseId, userId, assignment.Id, assignment.Title, assignment.DueDate, cancellationToken);
+
         return await GetAssignmentDetailAsync(assignmentId, courseId, cancellationToken);
     }
 
@@ -143,6 +151,8 @@ public class AssignmentService : IAssignmentService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await _calendarService.RemoveLinkedEventAsync(courseId, assignmentId, cancellationToken);
     }
 
     public async Task<List<AssignmentListItemResponse>> GetAllAssignmentsAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)

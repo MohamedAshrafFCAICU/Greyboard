@@ -1,4 +1,5 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using Greyboard.Application.Abstractions.Calendar.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
@@ -20,6 +21,7 @@ public class QuizService : IQuizService
     private readonly IFileStorageService _fileStorageService;
     private readonly ICheatingDetectionPublisher _cheatingPublisher;
     private readonly Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService _identityService;
+    private readonly ICourseCalendarService _calendarService;
     private readonly ILogger<QuizService> _logger;
     private readonly IGradeRepository _gradeRepository;
 
@@ -31,7 +33,8 @@ public class QuizService : IQuizService
         ICheatingDetectionPublisher cheatingPublisher,
         Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService identityService,
         ILogger<QuizService> logger,
-        IGradeRepository gradeRepository)
+        IGradeRepository gradeRepository,
+        ICourseCalendarService calendarService)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
@@ -39,6 +42,7 @@ public class QuizService : IQuizService
         _fileStorageService = fileStorageService;
         _cheatingPublisher = cheatingPublisher;
         _identityService = identityService;
+        _calendarService = calendarService;
         _logger = logger;
         _gradeRepository = gradeRepository;
     }
@@ -117,6 +121,15 @@ public class QuizService : IQuizService
             await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            await _calendarService.SyncQuizEventAsync(
+                courseId,
+                userId,
+                quiz.Id,
+                quiz.Title,
+                quiz.StartDateTime,
+                quiz.DurationMinutes,
+                ct);
         }, cancellationToken);
     }
 
@@ -195,6 +208,15 @@ public class QuizService : IQuizService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            await _calendarService.SyncQuizEventAsync(
+                courseId,
+                userId,
+                quiz!.Id,
+                quiz.Title,
+                quiz.StartDateTime,
+                quiz.DurationMinutes,
+                ct);
         }, cancellationToken);
     }
 
@@ -220,6 +242,11 @@ public class QuizService : IQuizService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await _calendarService.RemoveLinkedEventAsync(
+            courseId,
+            quizId,
+            cancellationToken);
     }
 
     public async Task<List<QuizListItemResponse>> GetQuizzesAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
