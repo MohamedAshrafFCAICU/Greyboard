@@ -126,7 +126,7 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     const quiz = this.quiz();
     if (!quiz || !this.quizLoadTime) return '';
     const endMs = this.quizLoadTime + quiz.durationMinutes * 60 * 1000;
-    return new Date(endMs).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    return new Date(endMs).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: true });
   }
 
   get isGracePeriodExpired(): boolean {

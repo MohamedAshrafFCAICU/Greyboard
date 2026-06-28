@@ -1,4 +1,4 @@
-﻿// Infrastructure.Persistence/Repositories/GenericRepository.cs
+// Infrastructure.Persistence/Repositories/GenericRepository.cs
 using System.Linq.Expressions;
 using Greyboard.Domain.SharedKernel.Base;
 using Greyboard.Domain.SharedKernel.Interfaces;
@@ -127,6 +127,14 @@ public class GenericRepository<TEntity, TKey> : IGenericRepository<TEntity, TKey
         }
 
         return await query.FirstOrDefaultAsync(predicate, cancellationToken);
+    }
+
+    public virtual async Task<TEntity?> GetFirstOrDefaultWithDeletedAsync(Expression<Func<TEntity, bool>> predicate,
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbSet
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(predicate, cancellationToken);
     }
 
     public virtual async Task<TEntity?> GetSingleOrDefaultAsync(Expression<Func<TEntity, bool>> predicate,

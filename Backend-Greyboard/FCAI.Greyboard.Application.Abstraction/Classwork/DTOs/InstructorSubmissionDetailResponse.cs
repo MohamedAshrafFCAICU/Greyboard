@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace Greyboard.Application.Abstractions.Classwork.DTOs;
 
 public class InstructorSubmissionDetailResponse
@@ -13,6 +10,7 @@ public class InstructorSubmissionDetailResponse
     public bool IsLate { get; set; }
     public int? LateDurationMinutes { get; set; }
     public decimal? Grade { get; set; }
+    public string? GradingStatus { get; set; }
     public DateTime? GradedAt { get; set; }
     public DateTime SubmissionDate { get; set; }
     public List<SubmissionAttachmentResponse> Attachments { get; set; } = [];

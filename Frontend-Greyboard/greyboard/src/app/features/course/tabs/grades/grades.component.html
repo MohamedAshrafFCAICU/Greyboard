@@ -1,5 +1,241 @@
-<div class="tab-placeholder">
-  <h2 class="placeholder-title">Grades</h2>
-  <p class="placeholder-text">This section will display student grades, assessments, and performance metrics.</p>
-  <p class="placeholder-note">Full implementation coming soon.</p>
-</div>
+<!-- ── Toast notification ─────────────────────────────────────────────── -->
+@if (toastMessage()) {
+  <div class="gb-toast" [class.gb-toast-error]="toastType() === 'error'" [class.gb-toast-success]="toastType() === 'success'">
+    <div class="gb-toast-content">
+      @if (toastType() === 'success') {
+        <i class="fa-solid fa-circle-check gb-toast-icon"></i>
+      } @else {
+        <i class="fa-solid fa-circle-exclamation gb-toast-icon"></i>
+      }
+      <span>{{ toastMessage() }}</span>
+    </div>
+    <button class="gb-toast-close" (click)="dismissToast()">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+}
+
+<!-- ── Loading ────────────────────────────────────────────────────────── -->
+@if (loading$ | async) {
+  <div class="gb-state-msg">
+    <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading gradebook...
+  </div>
+}
+
+<!-- ── Error ──────────────────────────────────────────────────────────── -->
+@if (error$ | async; as err) {
+  <div class="gb-state-msg gb-state-error">
+    <i class="fa-solid fa-circle-exclamation me-2"></i>{{ err }}
+  </div>
+}
+
+@if (gradebook$ | async; as res) {
+  @if (res.data; as data) {
+
+    <!-- ── Toolbar ──────────────────────────────────────────────────────── -->
+    <div class="gb-toolbar">
+      <h2 class="gb-title">Gradebook</h2>
+      <div class="gb-toolbar-actions">
+        @if (isInstructor) {
+          <button class="gb-btn gb-btn-outline" (click)="downloadGradebook()">
+            <i class="fa-solid fa-download me-2"></i>Download Grades
+          </button>
+          <button class="gb-btn gb-btn-primary" (click)="openImportModal()">
+            <i class="fa-solid fa-plus me-2"></i>Add External Grade
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- ── Empty state ─────────────────────────────────────────────────── -->
+    @if (data.gradeItems.length === 0) {
+      <div class="gb-empty">
+        <i class="fa-solid fa-graduation-cap gb-empty-icon"></i>
+        <p class="gb-empty-title">No grade items yet</p>
+        <p class="gb-empty-text">Grade items will appear here when assignments, quizzes, or attendance records are created.</p>
+      </div>
+    } @else {
+
+      <!-- ── Gradebook table ─────────────────────────────────────────── -->
+      <div class="gb-table-wrapper">
+        <table class="gb-table">
+          <thead cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="onColumnDrop($event, data.gradeItems)">
+            <tr>
+              <th class="gb-th gb-th-student">Student</th>
+              @for (item of sortedGradeItems(data.gradeItems); track item.gradeItemId; let colIdx = $index) {
+                <th class="gb-th gb-th-grade" cdkDrag>
+                  <div class="gb-col-header">
+                    @if (isInstructor) {
+                      <div class="gb-col-move" cdkDragHandle title="Drag to reorder">
+                        <i class="fa-solid fa-grip-vertical"></i>
+                      </div>
+                    }
+                    <div class="gb-col-name">
+                      <i [class]="getTypeIcon(item.type)" class="gb-col-icon me-1"></i>
+                      {{ item.name }}
+                    </div>
+                    <div class="gb-col-points">
+                      @if (editingTotalPoints() === item.gradeItemId) {
+                        <div class="gb-inline-edit">
+                          <input type="number"
+                                 class="gb-inline-input gb-inline-input-sm"
+                                 [ngModel]="editingTotalPointsValue()"
+                                 (ngModelChange)="editingTotalPointsValue.set($event)"
+                                 (keydown)="onTotalPointsKeydown($event)"
+                                 min="1"
+                                 step="1" />
+                          <button class="gb-inline-save" (click)="saveEditTotalPoints()">
+                            <i class="fa-solid fa-check"></i>
+                          </button>
+                          <button class="gb-inline-cancel" (click)="cancelEditTotalPoints()">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                        </div>
+                      } @else {
+                        <span class="gb-col-pts-text">{{ item.totalPoints }} pts</span>
+                        @if (isInstructor) {
+                          <button class="gb-edit-icon" (click)="startEditTotalPoints(item.gradeItemId, item.totalPoints)" title="Edit total points">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                          </button>
+                        }
+                      }
+                    </div>
+                  </div>
+                </th>
+              }
+              <th class="gb-th gb-th-total">
+                <div class="gb-col-header gb-col-header-total">
+                  <div class="gb-col-name">Total</div>
+                  <div class="gb-col-points">
+                    <span class="gb-col-pts-text">{{ data.totalMaxPoints }} pts</span>
+                  </div>
+                </div>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (student of data.students; track student.studentUserId) {
+              <tr class="gb-row">
+                <!-- Student cell -->
+                <td class="gb-td gb-td-student">
+                  <div class="gb-student-cell">
+                    <div class="gb-avatar" [style.background]="avatarColor(student.fullName)">
+                      {{ getInitials(student.fullName) }}
+                    </div>
+                    <div class="gb-student-info">
+                      <span class="gb-student-name">{{ student.fullName }}</span>
+                      <span class="gb-student-id">{{ student.studentIdInCourse }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Grade cells -->
+                @for (item of sortedGradeItems(data.gradeItems); track item.gradeItemId) {
+                  <td class="gb-td gb-td-grade"
+                      [class.gb-td-editable]="isInstructor"
+                      (click)="!isEditingCell(item.gradeItemId, student.studentUserId) && startEditCell(item.gradeItemId, student.studentUserId, getStudentScore(student, item.gradeItemId))">
+
+                    @if (isEditingCell(item.gradeItemId, student.studentUserId)) {
+                      <div class="gb-inline-edit" (click)="$event.stopPropagation()">
+                        <input type="number"
+                               class="gb-inline-input"
+                               [ngModel]="editingScore()"
+                               (ngModelChange)="editingScore.set($event)"
+                               (keydown)="onCellKeydown($event)"
+                               [max]="item.totalPoints"
+                               step="0.5"
+                               autofocus />
+                        <button class="gb-inline-save" (click)="saveEditCell()">
+                          <i class="fa-solid fa-check"></i>
+                        </button>
+                        <button class="gb-inline-cancel" (click)="cancelEditCell()">
+                          <i class="fa-solid fa-xmark"></i>
+                        </button>
+                      </div>
+                    } @else {
+                      <span class="gb-score" [ngClass]="getScoreColorClass(getStudentScore(student, item.gradeItemId), item.totalPoints)">
+                        {{ getScoreDisplay(student, item.gradeItemId) }}
+                      </span>
+                    }
+                  </td>
+                }
+
+                <!-- Total cell -->
+                <td class="gb-td gb-td-total">
+                  <span class="gb-pct" [ngClass]="getPercentageColorClass(student.totalPercentage)">
+                    {{ student.totalPercentage | number:'1.1-1' }}%
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty students -->
+      @if (data.students.length === 0) {
+        <div class="gb-empty-students">
+          <p>No students enrolled in this course yet.</p>
+        </div>
+      }
+    }
+
+  }
+}
+
+<!-- ── Import Modal ──────────────────────────────────────────────────── -->
+@if (showImportModal()) {
+  <div class="gb-modal-backdrop" (click)="closeImportModal()">
+    <div class="gb-modal-box" (click)="$event.stopPropagation()">
+      <div class="gb-modal-header">
+        <h5 class="gb-modal-title">
+          <i class="fa-solid fa-file-import me-2"></i>Import External Grades
+        </h5>
+        <button class="gb-btn-close" (click)="closeImportModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="gb-modal-body">
+        <div class="gb-import-info">
+          <p><strong>Excel file format requirements:</strong></p>
+          <ul>
+            <li><strong>Column 1:</strong> Student ID in Course (must match enrolled students)</li>
+            <li><strong>Columns 2+:</strong> Grade columns (header = grade item name, cells = scores)</li>
+            <li>Total points are auto-detected as the max score in each column</li>
+          </ul>
+        </div>
+
+        <div class="gb-file-upload">
+          <label class="gb-file-label" for="import-file">
+            @if (importFile()) {
+              <i class="fa-solid fa-file-excel gb-file-icon gb-file-icon-selected"></i>
+              <span class="gb-file-name">{{ importFile()!.name }}</span>
+              <span class="gb-file-hint">Click to change file</span>
+            } @else {
+              <i class="fa-solid fa-cloud-arrow-up gb-file-icon"></i>
+              <span class="gb-file-prompt">Click to select an Excel file (.xlsx)</span>
+            }
+          </label>
+          <input type="file" id="import-file" class="gb-file-input"
+                 accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                 (change)="onImportFileSelected($event)" />
+        </div>
+      </div>
+
+      <div class="gb-modal-footer">
+        <button class="gb-btn gb-btn-outline" (click)="closeImportModal()">Cancel</button>
+        <button class="gb-btn gb-btn-primary"
+                [disabled]="!importFile() || importing()"
+                (click)="submitImport()">
+          @if (importing()) {
+            <i class="fa-solid fa-spinner fa-spin me-2"></i>Importing...
+          } @else {
+            <i class="fa-solid fa-upload me-2"></i>Import
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

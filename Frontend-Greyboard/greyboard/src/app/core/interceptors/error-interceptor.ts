@@ -1,43 +1,61 @@
-import { Injectable } from '@angular/core';
-import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor, HttpErrorResponse } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
-import { Router } from '@angular/router';
+import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { throwError } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
-@Injectable()
-export class ErrorInterceptor implements HttpInterceptor {
+/**
+ * Functional HTTP error interceptor.
+ *
+ * Handles:
+ *  - 401 Unauthorized: the authInterceptor already handles token refresh and
+ *    redirects to /login on failure, so here we only log it.
+ *  - 403 Forbidden: log the access denial (components display user-facing message).
+ *  - 404 Not Found: log the missing resource.
+ *  - 500 Internal Server Error: log without exposing details to the user.
+ *  - 0 / network error: log the connectivity issue.
+ *
+ * Requirements: 10.2, 10.3, 10.4
+ */
+export const errorInterceptor: HttpInterceptorFn = (request, next) => {
+  const router = inject(Router);
 
-  private readonly router = inject(Router);
+  return next(request).pipe(
+    catchError((error: unknown) => {
+      if (error instanceof HttpErrorResponse) {
+        switch (error.status) {
+          case 401:
+            // authInterceptor handles redirect; nothing more to do here.
+            console.warn('[ErrorInterceptor] 401 Unauthorized:', request.url);
+            break;
 
-  intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
-    return next.handle(request).pipe(
-      catchError((error: HttpErrorResponse) => {
+          case 403:
+            // Components display "You do not have permission" via extractAttendanceError.
+            console.warn('[ErrorInterceptor] 403 Forbidden:', request.url);
+            break;
 
-        if (error.error instanceof ErrorEvent) {
-          // Client-side error
-          console.error('Client-side error:', error.error.message);
-        } else {
-          // Server-side error
-          // Handle specific status codes
-          switch (error.status) {
-            case 403:
-              console.error('Access forbidden');
-              break;
-            case 404:
-              console.error('Resource not found');
-              break;
-            case 500:
-              console.error('Internal server error');
-              break;
-            case 0:
-              console.error('Network error - server might be down');
-              break;
-          }
+          case 404:
+            console.warn('[ErrorInterceptor] 404 Not Found:', request.url);
+            break;
+
+          case 500:
+            // Never propagate server internals – only log.
+            console.error('[ErrorInterceptor] 500 Server Error:', request.url);
+            break;
+
+          case 0:
+            console.error('[ErrorInterceptor] Network error – server unreachable');
+            break;
+
+          default:
+            console.error(`[ErrorInterceptor] HTTP ${error.status}:`, request.url);
         }
+      } else if (error instanceof ErrorEvent) {
+        console.error('[ErrorInterceptor] Client-side error:', error.message);
+      }
 
-        return throwError(() => error);
-      })
-    );
-  }
-}
+      // Re-throw so components / services can still handle the error.
+      return throwError(() => error);
+    })
+  );
+};

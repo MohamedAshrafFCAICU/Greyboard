@@ -11,7 +11,6 @@ public class Assignment : Entity<Guid>, IAggregateRoot
         Guid courseId,
         Guid createdByUserId,
         string title,
-        decimal maxPoints,
         DateTime dueDate,
         string? instructions = null,
         bool allowLateSubmission = false,
@@ -27,7 +26,6 @@ public class Assignment : Entity<Guid>, IAggregateRoot
             CourseId = courseId,
             CreatedByUserId = createdByUserId,
             Title = title,
-            MaxPoints = maxPoints,
             DueDate = dueDate,
             Instructions = instructions,
             AllowLateSubmission = allowLateSubmission,
@@ -50,7 +48,6 @@ public class Assignment : Entity<Guid>, IAggregateRoot
     #region Assignment Info
 
     public string Title { get; private set; } = string.Empty;
-    public decimal MaxPoints { get; private set; }
     public DateTime DueDate { get; private set; }
     public string? Instructions { get; private set; }
 
@@ -83,6 +80,7 @@ public class Assignment : Entity<Guid>, IAggregateRoot
 
     public ICollection<AssignmentAttachment> Attachments { get; set; } = [];
     public ICollection<AssignmentSubmission> Submissions { get; set; } = [];
+    public GradeItem? GradeItem { get; set; }
 
     #endregion
 
@@ -113,7 +111,6 @@ public class Assignment : Entity<Guid>, IAggregateRoot
 
     public void UpdateDetails(
         string title,
-        decimal maxPoints,
         DateTime dueDate,
         string? instructions,
         bool allowLateSubmission,
@@ -124,7 +121,6 @@ public class Assignment : Entity<Guid>, IAggregateRoot
         decimal? plagiarismRiskThreshold)
     {
         Title = title;
-        MaxPoints = maxPoints;
         DueDate = dueDate;
         Instructions = instructions;
         AllowLateSubmission = allowLateSubmission;
