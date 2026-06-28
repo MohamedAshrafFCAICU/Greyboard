@@ -14,7 +14,7 @@ namespace Greyboard.API.Controllers;
 [Authorize]
 public class CourseCalendarController : ControllerBase
 {
-    private readonly ICourseCalendarService _courseCalendarService;
+    private readonly  ICourseCalendarService _courseCalendarService;
 
     public CourseCalendarController(ICourseCalendarService courseCalendarService)
     {
