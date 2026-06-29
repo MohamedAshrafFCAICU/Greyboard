@@ -1,0 +1,65 @@
+<div class="notification-popup" (click)="$event.stopPropagation()">
+
+  <!-- Header -->
+  <div class="popup-header">
+    <span class="popup-title">Notifications</span>
+  </div>
+
+  <!-- Notification list -->
+  <div class="popup-body" #scrollContainer (scroll)="onScroll()">
+
+    @if (notifications.length === 0 && !loading) {
+      <div class="empty-state">
+        <i class="fa-regular fa-bell-slash empty-icon"></i>
+        <p>No notifications yet</p>
+      </div>
+    }
+
+    @for (n of notifications; track n.id) {
+      <button
+        class="notification-item"
+        [class.unread]="!n.isRead"
+        (click)="onNotificationClick(n)"
+      >
+        <!-- Type icon -->
+        <div
+          class="notif-icon-wrapper"
+          [style.background]="getIconBg(n.type)"
+          [style.color]="getIconColor(n.type)"
+        >
+          <i [class]="getIcon(n.type)"></i>
+        </div>
+
+        <!-- Text -->
+        <div class="notif-text">
+          <span class="notif-title">{{ n.title }}</span>
+          <span class="notif-message">{{ n.message }}</span>
+          <span class="notif-course">{{ n.courseName }}</span>
+        </div>
+
+        <!-- Meta -->
+        <div class="notif-meta">
+          <span class="notif-time">{{ relativeTime(n.createdOn) }}</span>
+          @if (!n.isRead) {
+            <span class="unread-dot"></span>
+          }
+        </div>
+      </button>
+    }
+
+    <!-- Loading spinner -->
+    @if (loading) {
+      <div class="loading-indicator">
+        <div class="spinner"></div>
+      </div>
+    }
+
+    <!-- All loaded -->
+    @if (allLoaded && notifications.length > 0) {
+      <div class="all-loaded">
+        <span>No more notifications</span>
+      </div>
+    }
+
+  </div>
+</div>
