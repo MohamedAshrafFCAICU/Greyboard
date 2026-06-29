@@ -78,6 +78,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<UserCalendarEvent> UserCalendarEvents => Set<UserCalendarEvent>();
 
+    public DbSet<Greyboard.Domain.Entities.Admin.AuditLog> AuditLogs => Set<Greyboard.Domain.Entities.Admin.AuditLog>();
+    public DbSet<Greyboard.Domain.Entities.Admin.SystemAnnouncement> SystemAnnouncements => Set<Greyboard.Domain.Entities.Admin.SystemAnnouncement>();
+
     #endregion
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
