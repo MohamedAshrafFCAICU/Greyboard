@@ -157,15 +157,13 @@ export class LoginComponent implements OnInit {
   }
 
   private navigateByRole(role: string): void {
-    // If there's a returnUrl (e.g. from confirm-email-change), use it
-    if (this.returnUrl && this.returnUrl !== '/profile') {
-      this.router.navigateByUrl(this.returnUrl);
-      return;
-    }
+    // If there's a returnUrl (e.g. from confirm-email-change), use it — but not if it would
+    // land an admin on the user layout or a non-admin on the admin area.
+    const hasReturnUrl = this.returnUrl && this.returnUrl !== '/profile';
     if (role === 'Admin') {
-      this.router.navigate(['/adminDashboard']);
+      this.router.navigate(hasReturnUrl && this.returnUrl.startsWith('/admin') ? [this.returnUrl] : ['/admin']);
     } else {
-      this.router.navigate(['/profile']);
+      this.router.navigate(hasReturnUrl && !this.returnUrl.startsWith('/admin') ? [this.returnUrl] : ['/profile']);
     }
   }
 }

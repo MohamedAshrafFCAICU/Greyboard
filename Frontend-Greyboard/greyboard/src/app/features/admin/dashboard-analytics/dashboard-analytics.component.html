@@ -1,0 +1,197 @@
+<!-- ── Loading state ─────────────────────────────────────────────────────── -->
+@if (loading && !dashboard) {
+<div class="dash-loading">
+  <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading dashboard...
+</div>
+}
+
+@if (dashboard) {
+<!-- ── Row 1: Primary stat cards ────────────────────────────────────────── -->
+<div class="stat-row stat-row-primary">
+
+  <!-- Total Users -->
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Total Users</span>
+      <i class="fa-solid fa-user-group stat-icon icon-blue"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.totalUsers | number }}</div>
+    <div class="stat-sub">+{{ dashboard.newUsersThisMonth }} this month</div>
+  </div>
+
+  <!-- Active Sessions -->
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Active Sessions</span>
+      <i class="fa-solid fa-wave-square stat-icon icon-green"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.activeSessionsCount | number }}</div>
+    <div class="stat-sub">{{ activeSessionsPct }}% of total</div>
+  </div>
+
+  <!-- Total Courses -->
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Total Courses</span>
+      <i class="fa-regular fa-bookmark stat-icon icon-purple"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.totalCourses | number }}</div>
+    <div class="stat-sub">+{{ dashboard.activeCourses }} this month</div>
+  </div>
+
+  <!-- Storage Usage -->
+  <div class="stat-card stat-card-storage" [class.expanded]="storageExpanded()">
+    <div class="stat-card-header">
+      <span class="stat-label">Storage Usage</span>
+      <div class="storage-header-right">
+        <i class="fa-solid fa-hard-drive stat-icon icon-orange"></i>
+        <button class="btn-toggle-storage" (click)="toggleStorage()"
+          [title]="storageExpanded() ? 'Collapse' : 'Expand'">
+          <i class="fa-solid" [class.fa-chevron-up]="storageExpanded()"
+            [class.fa-chevron-down]="!storageExpanded()"></i>
+        </button>
+      </div>
+    </div>
+    <div class="stat-value">
+      {{ dashboard.storageUsage.totalFormatted }}
+    </div>
+
+    @if (storageExpanded() && storage) {
+    <div class="storage-breakdown">
+      <div class="storage-row">
+        <span class="storage-key">Profile Pictures</span>
+        <span class="storage-val">{{ formatBytes(storage.profilePicturesBytes) }}</span>
+      </div>
+      <div class="storage-row">
+        <span class="storage-key">Course Materials</span>
+        <span class="storage-val">{{ formatBytes(storage.courseMaterialsBytes) }}</span>
+      </div>
+      <div class="storage-row">
+        <span class="storage-key">Assignments</span>
+        <span class="storage-val">{{ formatBytes(storage.assignmentsBytes) }}</span>
+      </div>
+      <div class="storage-row">
+        <span class="storage-key">Submissions</span>
+        <span class="storage-val">{{ formatBytes(storage.submissionsBytes) }}</span>
+      </div>
+      <div class="storage-row">
+        <span class="storage-key">Attachments</span>
+        <span class="storage-val">{{ formatBytes(storage.attachmentsBytes) }}</span>
+      </div>
+      <div class="storage-row">
+        <span class="storage-key">Temp</span>
+        <span class="storage-val">{{ formatBytes(storage.tempBytes) }}</span>
+      </div>
+    </div>
+    }
+  </div>
+
+  <!-- Plagiarism Reports -->
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Plagiarism Reports</span>
+      <i class="fa-regular fa-file-lines stat-icon icon-red"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.plagiarismReportsCount | number }}</div>
+  </div>
+
+  <!-- Cheating Reports -->
+  <div class="stat-card">
+    <div class="stat-card-header">
+      <span class="stat-label">Cheating Reports</span>
+      <i class="fa-solid fa-triangle-exclamation stat-icon icon-orange"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.cheatingReportsCount | number }}</div>
+  </div>
+
+</div>
+
+<!-- ── Row 2: Secondary stat cards ──────────────────────────────────────── -->
+<div class="stat-row stat-row-secondary">
+
+  <div class="stat-card stat-card-sm">
+    <div class="stat-card-header">
+      <span class="stat-label">Active Courses</span>
+      <i class="fa-solid fa-book-open stat-icon icon-green"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.activeCourses | number }}</div>
+  </div>
+
+  <div class="stat-card stat-card-sm">
+    <div class="stat-card-header">
+      <span class="stat-label">Archived Courses</span>
+      <i class="fa-solid fa-box-archive stat-icon icon-gray"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.archivedCourses | number }}</div>
+  </div>
+
+  <div class="stat-card stat-card-sm">
+    <div class="stat-card-header">
+      <span class="stat-label">Total Enrollments</span>
+      <i class="fa-solid fa-users stat-icon icon-blue"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.totalEnrollments | number }}</div>
+  </div>
+
+  <div class="stat-card stat-card-sm">
+    <div class="stat-card-header">
+      <span class="stat-label">Pending Enrollments</span>
+      <i class="fa-solid fa-arrows-rotate stat-icon icon-orange"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.pendingEnrollments | number }}</div>
+  </div>
+
+  <div class="stat-card stat-card-sm">
+    <div class="stat-card-header">
+      <span class="stat-label">Total Assignments</span>
+      <i class="fa-solid fa-file-lines stat-icon icon-blue"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.totalAssignments | number }}</div>
+  </div>
+
+  <div class="stat-card stat-card-sm">
+    <div class="stat-card-header">
+      <span class="stat-label">Total Quizzes</span>
+      <i class="fa-regular fa-circle-check stat-icon icon-blue"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.totalQuizzes | number }}</div>
+  </div>
+
+  <div class="stat-card stat-card-sm">
+    <div class="stat-card-header">
+      <span class="stat-label">Unverified Emails</span>
+      <i class="fa-regular fa-envelope stat-icon icon-red"></i>
+    </div>
+    <div class="stat-value">{{ dashboard.unverifiedEmailUsers | number }}</div>
+  </div>
+
+</div>
+
+<!-- ── Row 3: Charts ─────────────────────────────────────────────────────── -->
+<div class="charts-row">
+
+  <!-- User Registration Trend -->
+  <div class="chart-card">
+    <h3 class="chart-title">User Registration Trend</h3>
+    <!-- canvas always in DOM so ViewChild resolves; hidden via CSS when no data -->
+    <div class="chart-wrap" [class.chart-hidden]="!hasTrendData">
+      <canvas #trendCanvas></canvas>
+    </div>
+    @if (!hasTrendData && dashboard) {
+    <div class="chart-empty">Not enough data yet.</div>
+    }
+  </div>
+
+  <!-- Top Enrolled Courses -->
+  <div class="chart-card">
+    <h3 class="chart-title">Top Enrolled Courses</h3>
+    <div class="chart-wrap" [class.chart-hidden]="!hasBarData">
+      <canvas #barCanvas></canvas>
+    </div>
+    @if (!hasBarData && dashboard) {
+    <div class="chart-empty">Not enough data yet.</div>
+    }
+  </div>
+
+</div>
+}

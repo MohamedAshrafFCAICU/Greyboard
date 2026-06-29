@@ -1,0 +1,324 @@
+/* ── Logs Tab Container ────────────────────────────────────────────────── */
+.logs-tab-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.logs-header {
+  margin-bottom: 1.25rem;
+}
+
+.logs-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f1117;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.logs-subtitle {
+  font-size: 0.825rem;
+  color: #718096;
+  margin: 0.15rem 0 0 0;
+}
+
+/* ── Filters Grid ────────────────────────────────────────────────────────── */
+.logs-filters-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.filter-row-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.filter-row-bottom {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.user-id-input-wrap {
+  width: 300px;
+}
+
+.date-range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.date-input {
+  width: 140px;
+}
+
+.date-separator {
+  color: #718096;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0 0.1rem;
+}
+
+/* Form Controls Custom Styling */
+.form-control, .form-select {
+  background-color: #f1f3f6; /* Soft grey filter color in screenshots */
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.825rem;
+  color: #1a202c;
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: #cbd5e1;
+  background-color: #ffffff;
+  outline: none;
+}
+
+.search-input-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #718096;
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+
+.search-input-wrap .form-control {
+  padding-left: 2rem;
+}
+
+/* ── States ──────────────────────────────────────────────────────────────── */
+.logs-loading, .logs-empty {
+  text-align: center;
+  padding: 4rem 1rem;
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+.icon-empty {
+  font-size: 2rem;
+  color: #cbd5e1;
+  margin-bottom: 0.5rem;
+}
+
+.logs-empty p {
+  margin: 0;
+  font-weight: 500;
+}
+
+/* ── Logs List Cards ─────────────────────────────────────────────────────── */
+.logs-list-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.log-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  transition: border-color 0.15s ease;
+}
+
+.log-card:hover {
+  border-color: #cbd5e1;
+}
+
+.log-card-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.log-icon-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.875rem;
+}
+
+.log-card-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  line-height: 1.35;
+}
+
+.log-action-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f1117;
+  margin: 0;
+}
+
+.log-actor {
+  font-size: 0.75rem;
+  color: #718096;
+}
+
+.log-desc {
+  font-size: 0.75rem;
+  color: #4a5568;
+  margin: 0.15rem 0 0 0;
+}
+
+.log-card-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.log-time {
+  font-size: 0.75rem;
+  color: #718096;
+  white-space: nowrap;
+}
+
+/* Category Pills Colors matching screenshot */
+.log-tag {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  display: inline-block;
+}
+
+.tag-user {
+  background-color: #ebf8ff;
+  color: #2b6cb0;
+}
+
+.tag-course {
+  background-color: #faf5ff;
+  color: #6b46c1;
+}
+
+.tag-system {
+  background-color: #f0fdf4;
+  color: #16a34a;
+}
+
+.tag-attendance {
+  background-color: #f0fdf4;
+  color: #15803d;
+}
+
+.tag-security {
+  background-color: #fff5f5;
+  color: #c53030;
+}
+
+.tag-enrollment {
+  background-color: #ebf8ff;
+  color: #2b6cb0;
+}
+
+/* Icon Colors and Dim Backgrounds */
+.icon-blue { color: #3182ce; }
+.icon-purple { color: #805ad5; }
+.icon-green { color: #38a169; }
+.icon-red { color: #e53e3e; }
+
+.bg-blue-dim { background-color: #ebf8ff; }
+.bg-purple-dim { background-color: #faf5ff; }
+.bg-green-dim { background-color: #f0fdf4; }
+.bg-red-dim { background-color: #fff5f5; }
+
+/* ── Pagination ──────────────────────────────────────────────────────────── */
+.logs-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+  margin-top: 1.25rem;
+  font-size: 0.78rem;
+  color: #718096;
+}
+
+.pagination-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-page {
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-page:hover:not(:disabled) {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.btn-page:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page-ratio {
+  color: #0f1117;
+  font-weight: 600;
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .filter-row-top {
+    grid-template-columns: 1fr;
+  }
+  
+  .filter-row-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .user-id-input-wrap {
+    width: 100%;
+  }
+
+  .date-range-wrap {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .date-input {
+    flex: 1;
+  }
+}
