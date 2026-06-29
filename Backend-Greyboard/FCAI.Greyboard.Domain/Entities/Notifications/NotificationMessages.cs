@@ -31,4 +31,7 @@ public static class NotificationMessages
     
     public static (string Title, string Message) ExternalGradeAdded(string itemTitle, string courseName)
         => ("External Grade Added", $"An external grade for '{itemTitle}' has been added in '{courseName}'.");
+
+    public static (string Title, string Message) AssignedAsInstructor(string courseName)
+        => ("Role Update", $"You have been assigned as an instructor in '{courseName}'.");
 }

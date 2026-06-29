@@ -446,6 +446,7 @@ public class GradeService : IGradeService
             .ToDictionary(e => e.StudentIdInCourse!, e => e.UserId);
 
         var maxOrderIndex = await _gradeRepository.GetMaxOrderIndexAsync(courseId, cancellationToken);
+        var createdGradeItems = new List<GradeItem>();
 
         // Process each grade column (columns 2+)
         for (int col = 2; col <= lastCol; col++)
@@ -493,6 +494,7 @@ public class GradeService : IGradeService
                 maxOrderIndex);
 
             await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, cancellationToken);
+            createdGradeItems.Add(gradeItem);
 
             foreach (var (studentUserId, score) in scores)
             {
@@ -502,6 +504,18 @@ public class GradeService : IGradeService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        foreach (var gradeItem in createdGradeItems)
+        {
+            var (notifTitle, notifMessage) = NotificationMessages.ExternalGradeAdded(gradeItem.Name, course.CourseName);
+            await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+                courseId,
+                NotificationType.ExternalGradeAdded,
+                notifTitle,
+                notifMessage,
+                gradeItem.Id,
+                cancellationToken);
+        }
     }
 
     #endregion

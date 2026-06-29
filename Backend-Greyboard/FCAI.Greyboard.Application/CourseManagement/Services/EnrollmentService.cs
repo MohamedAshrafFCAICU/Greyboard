@@ -184,6 +184,19 @@ public class EnrollmentService : IEnrollmentService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            if (request.Action != EnrollmentAction.Remove)
+            {
+                var (notifTitle, notifMessage) = NotificationMessages.AssignedAsInstructor(course.CourseName);
+                await _notificationService.CreateNotificationForUserAsync(
+                    request.EnrollmentUserId,
+                    courseId,
+                    NotificationType.AssignedAsInstructor,
+                    notifTitle,
+                    notifMessage,
+                    null,
+                    ct);
+            }
         }, cancellationToken);
     }
 
