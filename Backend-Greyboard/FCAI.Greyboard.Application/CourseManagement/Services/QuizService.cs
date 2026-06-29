@@ -2,12 +2,17 @@ using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Greyboard.Application.Abstractions.Calendar.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Classwork;
 using Greyboard.Domain.Entities.Classwork.Enums;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -22,6 +27,7 @@ public class QuizService : IQuizService
     private readonly ICheatingDetectionPublisher _cheatingPublisher;
     private readonly Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService _identityService;
     private readonly ICourseCalendarService _calendarService;
+    private readonly INotificationService _notificationService;
     private readonly ILogger<QuizService> _logger;
     private readonly IGradeRepository _gradeRepository;
 
@@ -34,7 +40,8 @@ public class QuizService : IQuizService
         Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService identityService,
         ILogger<QuizService> logger,
         IGradeRepository gradeRepository,
-        ICourseCalendarService calendarService)
+        ICourseCalendarService calendarService,
+        INotificationService notificationService)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
@@ -43,6 +50,7 @@ public class QuizService : IQuizService
         _cheatingPublisher = cheatingPublisher;
         _identityService = identityService;
         _calendarService = calendarService;
+        _notificationService = notificationService;
         _logger = logger;
         _gradeRepository = gradeRepository;
     }
@@ -129,6 +137,15 @@ public class QuizService : IQuizService
                 quiz.Title,
                 quiz.StartDateTime,
                 quiz.DurationMinutes,
+                ct);
+
+            var (notifTitle, notifMessage) = NotificationMessages.NewQuiz(quiz.Title, course.CourseName);
+            await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+                courseId,
+                NotificationType.NewQuiz,
+                notifTitle,
+                notifMessage,
+                quiz.Id,
                 ct);
         }, cancellationToken);
     }

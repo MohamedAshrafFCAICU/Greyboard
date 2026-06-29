@@ -1,11 +1,16 @@
 using ClosedXML.Excel;
 using Greyboard.Application.Abstractions.Classwork.DTOs;
 using Greyboard.Application.Abstractions.Classwork.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Classwork;
 using Greyboard.Domain.Entities.Classwork.Enums;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 
 namespace Greyboard.Application.Classwork.Services;
@@ -15,15 +20,18 @@ public class GradeService : IGradeService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IGradeRepository _gradeRepository;
+    private readonly INotificationService _notificationService;
 
     public GradeService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
-        IGradeRepository gradeRepository)
+        IGradeRepository gradeRepository,
+        INotificationService notificationService)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _gradeRepository = gradeRepository;
+        _notificationService = notificationService;
     }
 
     #region Feature 1: AssignQuestionAnswerGrade
@@ -201,6 +209,17 @@ public class GradeService : IGradeService
         gradeItemForUpdate?.SetPublishedStatus(true);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (gradeItemForUpdate is null) return;
+        
+        var (notifTitle, notifMessage) = NotificationMessages.GradePublished(gradeItemForUpdate.Name, course.CourseName);
+        await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+            courseId,
+            NotificationType.GradePublished,
+            notifTitle,
+            notifMessage,
+            gradeItemForUpdate.Id,
+            cancellationToken);
     }
 
     #endregion

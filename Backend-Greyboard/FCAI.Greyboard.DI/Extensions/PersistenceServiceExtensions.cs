@@ -8,6 +8,8 @@ using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.Calendar.Services;
 using Greyboard.Application.Classwork.Services;
 using Greyboard.Application.CourseManagement.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using Greyboard.Application.Notifications.Services;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
 using Greyboard.Infrastructure.Persistence.Identity;
@@ -103,6 +105,9 @@ public static class PersistenceServiceExtensions
         services.AddScoped<ICourseCalendarService, CourseCalendarService>();
         services.AddScoped<IUserCalendarService, UserCalendarService>();
         services.AddScoped<IUserEnrolledCourseRepository, UserEnrolledCourseRepository>();
+        
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationService, NotificationService>();
 
         return services;
     }

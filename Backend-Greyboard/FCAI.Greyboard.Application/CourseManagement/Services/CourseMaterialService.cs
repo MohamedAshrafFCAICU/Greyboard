@@ -1,9 +1,14 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
+using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -14,17 +19,20 @@ public class CourseMaterialService : ICourseMaterialService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IFileStorageService _fileStorageService;
+    private readonly INotificationService _notificationService;
     private readonly ILogger<CourseMaterialService> _logger;
 
     public CourseMaterialService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
         IFileStorageService fileStorageService,
+        INotificationService notificationService,
         ILogger<CourseMaterialService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _fileStorageService = fileStorageService;
+        _notificationService = notificationService;
         _logger = logger;
     }
 
@@ -65,6 +73,15 @@ public class CourseMaterialService : ICourseMaterialService
 
         await _unitOfWork.Repository<CourseMaterial, Guid>().AddAsync(material, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        
+        var (notifTitle, notifMessage) = NotificationMessages.NewContent(material.FileName, course.CourseName);
+        await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+            courseId,
+            NotificationType.NewContent,
+            notifTitle,
+            notifMessage,
+            material.Id,
+            cancellationToken);
 
         return CourseMaterialResponse.FromEntity(material);
     }

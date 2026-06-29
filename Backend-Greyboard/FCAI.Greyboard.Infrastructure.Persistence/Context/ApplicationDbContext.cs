@@ -78,6 +78,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<UserCalendarEvent> UserCalendarEvents => Set<UserCalendarEvent>();
 
+    public DbSet<Notification> Notifications => Set<Notification>();
+
     #endregion
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

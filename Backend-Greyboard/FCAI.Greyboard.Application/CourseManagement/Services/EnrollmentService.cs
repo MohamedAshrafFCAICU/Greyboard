@@ -1,9 +1,12 @@
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -13,15 +16,18 @@ public class EnrollmentService : IEnrollmentService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
+    private readonly INotificationService _notificationService;
     private readonly ILogger<EnrollmentService> _logger;
 
     public EnrollmentService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
+        INotificationService notificationService,
         ILogger<EnrollmentService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
+        _notificationService = notificationService;
         _logger = logger;
     }
 
@@ -84,6 +90,19 @@ public class EnrollmentService : IEnrollmentService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+            
+            if (request.Response == EnrollmentResponse.Accept)
+            {
+                var (notifTitle, notifMessage) = NotificationMessages.AcceptedInCourse(course.CourseName);
+                await _notificationService.CreateNotificationForUserAsync(
+                    request.EnrollmentUserId,
+                    courseId,
+                    NotificationType.AcceptedInCourse,
+                    notifTitle,
+                    notifMessage,
+                    null,
+                    ct);
+            }
         }, cancellationToken);
     }
 
@@ -116,6 +135,23 @@ public class EnrollmentService : IEnrollmentService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+            
+            if (request.Response == EnrollmentResponse.Accept)
+            {
+                var acceptedUserIds = pendingEnrollments.Select(e => e.UserId).ToList();
+                var (notifTitle, notifMessage) = NotificationMessages.AcceptedInCourse(course.CourseName);
+                foreach (var uid in acceptedUserIds)
+                {
+                    await _notificationService.CreateNotificationForUserAsync(
+                        uid,
+                        courseId,
+                        NotificationType.AcceptedInCourse,
+                        notifTitle,
+                        notifMessage,
+                        null,
+                        ct);
+                }
+            }
 
             return new RespondToEnrollmentsBulkResponse
             {

@@ -2,12 +2,17 @@ using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Enums;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Application.Abstractions.SharedKernel.DTOs;
 using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +25,7 @@ public class CourseService : ICourseService
     private readonly ICourseRepository _courseRepository;
     private readonly IFileStorageService _fileStorageService;
     private readonly IIdentityService _identityService;
+    private readonly INotificationService _notificationService;
     private readonly ILogger<CourseService> _logger;
 
     public CourseService(
@@ -28,6 +34,7 @@ public class CourseService : ICourseService
         ICourseRepository courseRepository,
         IFileStorageService fileStorageService,
         IIdentityService identityService,
+        INotificationService notificationService,
         ILogger<CourseService> logger)
     {
         _unitOfWork = unitOfWork;
@@ -35,6 +42,7 @@ public class CourseService : ICourseService
         _courseRepository = courseRepository;
         _fileStorageService = fileStorageService;
         _identityService = identityService;
+        _notificationService = notificationService;
         _logger = logger;
     }
 
@@ -284,6 +292,21 @@ public class CourseService : ICourseService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+            
+            if (course.AllowWaitlist && enrollment.EnrollmentStatus == EnrollmentStatus.Pending)
+            {
+                var userProfile = await _identityService.GetUserProfileAsync(userId, ct);
+                var fullName = $"{userProfile.FirstName} {userProfile.LastName}";
+                var (notifTitle, notifMessage) = NotificationMessages.StudentJoinedWaitList(fullName, course.CourseName);
+                
+                await _notificationService.CreateNotificationsForInstructorsAsync(
+                    course.Id,
+                    NotificationType.StudentJoinedWaitList,
+                    notifTitle,
+                    notifMessage,
+                    null,
+                    ct);
+            }
 
             return JoinCourseResponse.FromEnrollment(course, enrollment);
         }, cancellationToken);

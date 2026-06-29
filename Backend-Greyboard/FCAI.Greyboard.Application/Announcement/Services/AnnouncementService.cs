@@ -1,10 +1,14 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Greyboard.Application.Abstractions.Announcement.DTOs;
 using Greyboard.Application.Abstractions.Announcement.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
 using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Announcement;
+using Greyboard.Domain.Entities.Notifications;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
@@ -21,6 +25,7 @@ public class AnnouncementService : IAnnouncementService
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IFileStorageService _fileStorageService;
     private readonly IIdentityService _identityService;
+    private readonly INotificationService _notificationService;
     private readonly ILogger<AnnouncementService> _logger;
 
     public AnnouncementService(
@@ -28,12 +33,14 @@ public class AnnouncementService : IAnnouncementService
         ICourseEnrollmentRepository enrollmentRepository,
         IFileStorageService fileStorageService,
         IIdentityService identityService,
+        INotificationService notificationService,
         ILogger<AnnouncementService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _fileStorageService = fileStorageService;
         _identityService = identityService;
+        _notificationService = notificationService;
         _logger = logger;
     }
 
@@ -64,6 +71,15 @@ public class AnnouncementService : IAnnouncementService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var (notifTitle, notifMessage) = NotificationMessages.NewAnnouncement(course.CourseName);
+        await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+            courseId,
+            NotificationType.NewAnnouncement,
+            notifTitle,
+            notifMessage,
+            announcement.Id,
+            cancellationToken);
 
         return await GetAnnouncementDetailAsync(announcement.Id, courseId, cancellationToken);
     }

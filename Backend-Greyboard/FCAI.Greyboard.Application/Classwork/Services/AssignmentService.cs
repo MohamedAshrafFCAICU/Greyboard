@@ -2,9 +2,14 @@ using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Greyboard.Application.Abstractions.Calendar.Services;
 using Greyboard.Application.Abstractions.Classwork.DTOs;
 using Greyboard.Application.Abstractions.Classwork.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Classwork;
+using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.Entities.Classwork.Enums;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
@@ -18,6 +23,7 @@ public class AssignmentService : IAssignmentService
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IFileStorageService _fileStorageService;
     private readonly ICourseCalendarService _calendarService;
+    private readonly INotificationService _notificationService;
     private readonly ILogger<AssignmentService> _logger;
     private readonly IGradeRepository _gradeRepository;
 
@@ -27,7 +33,8 @@ public class AssignmentService : IAssignmentService
         IFileStorageService fileStorageService,
         ILogger<AssignmentService> logger,
         IGradeRepository gradeRepository,
-        ICourseCalendarService calendarService)
+        ICourseCalendarService calendarService,
+        INotificationService notificationService)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
@@ -35,6 +42,7 @@ public class AssignmentService : IAssignmentService
         _calendarService = calendarService;
         _logger = logger;
         _gradeRepository = gradeRepository;
+        _notificationService = notificationService;
     }
 
     public async Task<AssignmentDetailResponse> CreateAssignmentAsync(
@@ -79,6 +87,15 @@ public class AssignmentService : IAssignmentService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _calendarService.SyncAssignmentEventAsync(courseId, userId, assignment.Id, assignment.Title, assignment.DueDate, cancellationToken);
+
+        var (notifTitle, notifMessage) = NotificationMessages.NewAssignment(assignment.Title, course.CourseName);
+        await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+            courseId,
+            NotificationType.NewAssignment,
+            notifTitle,
+            notifMessage,
+            assignment.Id,
+            cancellationToken);
 
         return await GetAssignmentDetailAsync(assignment.Id, courseId, cancellationToken);
     }
