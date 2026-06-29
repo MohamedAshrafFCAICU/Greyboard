@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Greyboard.Application.Abstractions.Notifications.DTOs;
 using Greyboard.Application.Abstractions.Notifications.Services;
+using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Application.Abstractions.SharedKernel.DTOs;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Microsoft.AspNetCore.Authorization;
@@ -51,7 +52,8 @@ public class NotificationController : ControllerBase
 
     private Guid GetAuthenticatedUserId()
     {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var userIdClaim = User.FindFirst(SystemConstants.ClaimTypes.UserId)?.Value
+            ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
             throw new UnauthorizedException("User is not authenticated.");
         

@@ -1,7 +1,14 @@
 {
   "ExpandedNodes": [
     "",
-    "\\Backend-Greyboard"
+    "\\Backend-Greyboard",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\Classwork",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\Classwork\\Services",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\CourseManagement",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Application\\CourseManagement\\Services",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence",
+    "\\Backend-Greyboard\\FCAI.Greyboard.Infrastructure.Persistence\\Context"
   ],
   "SelectedNode": "\\Backend-Greyboard\\FCAI.Greyboard.sln",
   "PreviewInSolutionExplorer": false
