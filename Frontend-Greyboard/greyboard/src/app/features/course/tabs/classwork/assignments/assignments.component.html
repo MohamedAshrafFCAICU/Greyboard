@@ -39,12 +39,6 @@
                     <i class="fa-solid fa-graduation-cap"></i>
                     {{ item.maxPoints }} pts
                   </span>
-                  @if (isCreatorOrInstructor) {
-                    <span class="meta-item">
-                      <i class="fa-regular fa-file-lines"></i>
-                      {{ item.submissionCount }} submission{{ item.submissionCount !== 1 ? 's' : '' }}
-                    </span>
-                  }
                 </div>
 
                 <!-- Instructions — shown when expanded -->
