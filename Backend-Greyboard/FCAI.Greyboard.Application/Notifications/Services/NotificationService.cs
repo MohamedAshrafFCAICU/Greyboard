@@ -84,6 +84,7 @@ public class NotificationService : INotificationService
         )).ToList();
 
         await _notificationRepository.CreateManyAsync(notifications, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     public async Task CreateNotificationsForInstructorsAsync(Guid courseId, NotificationType type, string title, string message, Guid? resourceId = null, CancellationToken cancellationToken = default)
@@ -113,6 +114,7 @@ public class NotificationService : INotificationService
         )).ToList();
 
         await _notificationRepository.CreateManyAsync(notifications, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     public async Task CreateNotificationForUserAsync(Guid userId, Guid courseId, NotificationType type, string title, string message, Guid? resourceId = null, CancellationToken cancellationToken = default)
@@ -130,5 +132,6 @@ public class NotificationService : INotificationService
         );
 
         await _unitOfWork.Repository<Notification, Guid>().AddAsync(notification, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

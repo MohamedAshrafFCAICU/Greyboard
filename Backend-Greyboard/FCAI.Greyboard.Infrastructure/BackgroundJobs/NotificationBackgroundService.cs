@@ -117,5 +117,34 @@ public class NotificationBackgroundService : BackgroundService
                 assignment.Id,
                 cancellationToken);
         }
+
+        // Quiz Check
+        var quizThreshold = pastDeadlineThreshold.AddDays(-1);
+        var quizzes = await unitOfWork.Repository<Quiz, Guid>()
+            .GetAsync(
+                q => !q.IsDeleted && q.StartDateTime >= quizThreshold && q.StartDateTime <= now,
+                cancellationToken);
+
+        var expiredQuizzes = quizzes.Where(q => q.EndDateTime < now && q.EndDateTime >= pastDeadlineThreshold).ToList();
+
+        foreach (var quiz in expiredQuizzes)
+        {
+            var exists = await notificationRepository.ExistsAsync(NotificationType.DeadlineExceededForGrading, quiz.Id, quiz.CourseId, cancellationToken);
+            if (exists)
+                continue;
+
+            var course = await courseRepository.GetByIdAsync(quiz.CourseId, cancellationToken);
+            var courseName = course?.CourseName ?? "Unknown Course";
+
+            var (title, message) = NotificationMessages.DeadlineExceededForGrading(quiz.Title, courseName);
+            
+            await notificationService.CreateNotificationsForInstructorsAsync(
+                quiz.CourseId,
+                NotificationType.DeadlineExceededForGrading,
+                title,
+                message,
+                quiz.Id,
+                cancellationToken);
+        }
     }
 }
