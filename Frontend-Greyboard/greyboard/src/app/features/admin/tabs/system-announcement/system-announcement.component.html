@@ -1,0 +1,294 @@
+<div class="announcements-tab-container">
+
+  <!-- ── Header row matching screenshot ── -->
+  <header class="tab-header-row">
+    <div class="header-left">
+      <h2 class="tab-main-title">System Announcements</h2>
+      <p class="tab-sub-title">Broadcast messages to all or specific user roles</p>
+    </div>
+    
+    <button class="btn-create-announcement" (click)="openCreateModal()">
+      <i class="fa-solid fa-bullhorn"></i> Create Announcement
+    </button>
+  </header>
+
+  <!-- ── Loading / Empty States ── -->
+  @if (loading && announcements.length === 0) {
+    <div class="announcements-loading">
+      <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading announcements...
+    </div>
+  }
+
+  @if (!loading && announcements.length === 0) {
+    <div class="announcements-empty">
+      <i class="fa-solid fa-bullhorn icon-empty"></i>
+      <p>No system announcements found.</p>
+    </div>
+  }
+
+  <!-- ── Table Listing ── -->
+  @if (announcements.length > 0) {
+    <div class="announcements-table-wrapper">
+      <table class="announcements-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Priority</th>
+            <th>Target Role</th>
+            <th>Status</th>
+            <th>Published At</th>
+            <th>Expires At</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (announcement of paginatedAnnouncements; track announcement.id) {
+            <tr>
+              <td class="col-id"><code title="{{ announcement.id }}">{{ announcement.id }}</code></td>
+              <td class="col-title">{{ announcement.title }}</td>
+              <td class="col-priority">
+                <span class="priority-pill {{ getPriorityClass(announcement.priority) }}">
+                  {{ getPriorityLabel(announcement.priority) }}
+                </span>
+              </td>
+              <td class="col-role">{{ announcement.targetRole || 'All' }}</td>
+              <td class="col-status">
+                <span class="status-pill {{ getStatusClass(announcement.status) }}">
+                  {{ announcement.status }}
+                </span>
+              </td>
+              <td class="col-date">{{ announcement.publishedAt ? (announcement.publishedAt | date:'mediumDate') : '—' }}</td>
+              <td class="col-date">{{ announcement.expiresAt ? (announcement.expiresAt | date:'mediumDate') : '—' }}</td>
+              <td class="col-actions">
+                <button class="btn-action-icon edit" (click)="openEditModal(announcement)" title="Edit Announcement">
+                  <i class="fa-regular fa-pen-to-square"></i>
+                </button>
+                <button class="btn-action-icon delete" (click)="triggerDelete(announcement)" title="Delete Announcement">
+                  <i class="fa-regular fa-trash-can"></i>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Pagination Footer ── -->
+    <footer class="announcements-pagination">
+      <div class="pagination-left">
+        Showing {{ startRange }}–{{ endRange }} of {{ totalCount }}
+      </div>
+      
+      <div class="pagination-right">
+        <button 
+          class="btn-page" 
+          (click)="prevPage()" 
+          [disabled]="pageIndex === 1">
+          Previous
+        </button>
+        <span class="page-ratio">{{ pageIndex }} / {{ totalPages }}</span>
+        <button 
+          class="btn-page" 
+          (click)="nextPage()" 
+          [disabled]="pageIndex === totalPages">
+          Next
+        </button>
+      </div>
+    </footer>
+  }
+
+  <!-- ── CREATE ANNOUNCEMENT MODAL ── -->
+  @if (showCreateModal) {
+    <div class="modal-backdrop" (click)="closeCreateModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">Create Announcement</h3>
+          <button class="btn-close" (click)="closeCreateModal()">&times;</button>
+        </header>
+
+        <main class="modal-body">
+          <!-- Title -->
+          <div class="form-group margin-bottom-md">
+            <label class="form-label">Title *</label>
+            <input 
+              type="text" 
+              [(ngModel)]="createForm.title" 
+              placeholder="Enter announcement title" 
+              class="form-control modal-input" 
+              required />
+          </div>
+
+          <!-- Content -->
+          <div class="form-group margin-bottom-md">
+            <label class="form-label">Content *</label>
+            <textarea 
+              [(ngModel)]="createForm.content" 
+              placeholder="Write announcement body..." 
+              class="form-control modal-textarea" 
+              rows="4" 
+              required></textarea>
+          </div>
+
+          <!-- Inline Grid: Priority & Target Role -->
+          <div class="modal-grid-2 margin-bottom-md">
+            <div class="form-group">
+              <label class="form-label">Priority</label>
+              <select [(ngModel)]="createForm.priority" class="form-select modal-input">
+                <option [value]="1">Normal</option>
+                <option [value]="0">Low</option>
+                <option [value]="2">High</option>
+                <option [value]="3">Critical</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Target Role <span class="optional-lbl">(optional)</span></label>
+              <select [(ngModel)]="createForm.targetRole" class="form-select modal-input">
+                <option value="">All Users</option>
+                <option value="Student">Student</option>
+                <option value="Instructor">Instructor</option>
+                <option value="TeachingAssistant">TeachingAssistant</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Expiration Date -->
+          <div class="form-group">
+            <label class="form-label">Expires At</label>
+            <input 
+              type="datetime-local" 
+              [(ngModel)]="createForm.expiresAt" 
+              class="form-control modal-input" />
+          </div>
+        </main>
+
+        <footer class="modal-footer">
+          <button class="btn-modal-cancel" (click)="closeCreateModal()">Cancel</button>
+          <button class="btn-modal-submit" (click)="submitCreate()">Create</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ── EDIT ANNOUNCEMENT MODAL ── -->
+  @if (showEditModal && activeAnnouncement) {
+    <div class="modal-backdrop" (click)="closeEditModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">Edit Announcement</h3>
+          <button class="btn-close" (click)="closeEditModal()">&times;</button>
+        </header>
+
+        <main class="modal-body">
+          <!-- Title -->
+          <div class="form-group margin-bottom-md">
+            <label class="form-label">Title *</label>
+            <input 
+              type="text" 
+              [(ngModel)]="editForm.title" 
+              placeholder="Enter announcement title" 
+              class="form-control modal-input" 
+              required />
+          </div>
+
+          <!-- Content -->
+          <div class="form-group margin-bottom-md">
+            <label class="form-label">Content *</label>
+            <textarea 
+              [(ngModel)]="editForm.content" 
+              placeholder="Write announcement body..." 
+              class="form-control modal-textarea" 
+              rows="4" 
+              required></textarea>
+          </div>
+
+          <!-- Inline Grid: Priority & Target Role -->
+          <div class="modal-grid-2 margin-bottom-md">
+            <div class="form-group">
+              <label class="form-label">Priority</label>
+              <select [(ngModel)]="editForm.priority" class="form-select modal-input">
+                <option [value]="1">Normal</option>
+                <option [value]="0">Low</option>
+                <option [value]="2">High</option>
+                <option [value]="3">Critical</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Target Role <span class="optional-lbl">(optional)</span></label>
+              <select [(ngModel)]="editForm.targetRole" class="form-select modal-input">
+                <option value="">All Users</option>
+                <option value="Student">Student</option>
+                <option value="Instructor">Instructor</option>
+                <option value="TeachingAssistant">TeachingAssistant</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Expiration Date -->
+          <div class="form-group">
+            <label class="form-label">Expires At</label>
+            <input 
+              type="datetime-local" 
+              [(ngModel)]="editForm.expiresAt" 
+              class="form-control modal-input" />
+          </div>
+        </main>
+
+        <footer class="modal-footer">
+          <button class="btn-modal-cancel" (click)="closeEditModal()">Cancel</button>
+          <button class="btn-modal-submit" (click)="submitEdit()">Save Changes</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ── CUSTOM CONFIRMATION MODAL ── -->
+  @if (confirmModal.show) {
+    <div class="modal-backdrop" (click)="closeConfirm()">
+      <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">{{ confirmModal.title }}</h3>
+          <button class="btn-close" (click)="closeConfirm()">&times;</button>
+        </header>
+        
+        <main class="modal-body">
+          <p class="modal-confirm-text">{{ confirmModal.message }}</p>
+        </main>
+        
+        <footer class="modal-footer justify-end">
+          <button class="btn-modal-cancel me-2" (click)="closeConfirm()">Cancel</button>
+          <button 
+            [class]="confirmModal.isDanger ? 'btn-modal-danger' : 'btn-modal-submit'" 
+            (click)="executeConfirm()">
+            Confirm
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ── CUSTOM ALERT MODAL ── -->
+  @if (alertModal.show) {
+    <div class="modal-backdrop" (click)="closeAlert()">
+      <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">{{ alertModal.title }}</h3>
+          <button class="btn-close" (click)="closeAlert()">&times;</button>
+        </header>
+        
+        <main class="modal-body">
+          <p class="modal-confirm-text">{{ alertModal.message }}</p>
+        </main>
+        
+        <footer class="modal-footer justify-end">
+          <button class="btn-modal-submit" (click)="closeAlert()">OK</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+</div>

@@ -1,0 +1,31 @@
+<!-- Dashboard analytics cards -->
+<app-dashboard-analytics />
+
+<!-- ── Tab bar ───────────────────────────────────────────────────────────── -->
+<div class="admin-tabs-container">
+  <div class="admin-tab-bar">
+    @for (tab of tabs; track tab.id) {
+    <button class="admin-tab-btn" [class.active]="activeTab() === tab.id" (click)="setTab(tab.id)">
+      {{ tab.label }}
+    </button>
+    }
+  </div>
+
+  <!-- Tab content -->
+  <div class="admin-tab-content">
+    @switch (activeTab()) {
+    @case ('activity-logs') {
+    <app-activity-logs />
+    }
+    @case ('user-management') {
+    <app-user-management />
+    }
+    @case ('course-oversight') {
+    <app-course-oversight />
+    }
+    @case ('system-announcements') {
+    <app-system-announcement />
+    }
+    }
+  </div>
+</div>
