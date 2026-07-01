@@ -9,6 +9,10 @@ using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
+using Greyboard.Application.Abstractions.Admin.Services;
+using Greyboard.Application.Abstractions.UserManagement.Services;
+using Greyboard.Domain.Entities.Admin.Enums;
+
 namespace Greyboard.Application.Classwork.Services;
 
 public class AttendanceService : IAttendanceService
@@ -16,6 +20,8 @@ public class AttendanceService : IAttendanceService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IAttendanceRepository _attendanceRepository;
+    private readonly IIdentityService _identityService;
+    private readonly IAuditLogger _auditLogger;
     private readonly ILogger<AttendanceService> _logger;
     private readonly IGradeRepository _gradeRepository;
 
@@ -23,14 +29,31 @@ public class AttendanceService : IAttendanceService
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
         IAttendanceRepository attendanceRepository,
+        IIdentityService identityService,
+        IAuditLogger auditLogger,
         ILogger<AttendanceService> logger,
         IGradeRepository gradeRepository)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _attendanceRepository = attendanceRepository;
+        _identityService = identityService;
+        _auditLogger = auditLogger;
         _logger = logger;
         _gradeRepository = gradeRepository;
+    }
+
+    private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = await _identityService.GetUserProfileAsync(userId, cancellationToken);
+            return $"{profile.FirstName} {profile.LastName}".Trim();
+        }
+        catch
+        {
+            return "Unknown User";
+        }
     }
 
     public async Task<GenerateQRCodeResponse> GenerateQRCodeAsync(
@@ -54,6 +77,10 @@ public class AttendanceService : IAttendanceService
 
             await _unitOfWork.Repository<QRCode, Guid>().AddAsync(qrCode, ct);
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Attendance,
+                attendance.Id.ToString(), $"Generated QR code for attendance topic '{attendance.TopicName}' in course '{course.CourseName}'", cancellationToken: ct);
 
             return new GenerateQRCodeResponse
             {
@@ -112,6 +139,10 @@ public class AttendanceService : IAttendanceService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Attendance,
+                qrCode.AttendanceId.ToString(), $"Recorded attendance scan for student '{userName}' for topic ID '{qrCode.AttendanceId}'", cancellationToken: ct);
         }, cancellationToken);
     }
 
@@ -162,6 +193,10 @@ public class AttendanceService : IAttendanceService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Attendance,
+                attendanceId.ToString(), $"Manually added attendance for student '{studentEnrollment.UserId}' for topic '{attendance.TopicName}' in course '{course.CourseName}'", cancellationToken: ct);
         }, cancellationToken);
     }
 
@@ -186,6 +221,10 @@ public class AttendanceService : IAttendanceService
             await SoftDeleteGradeItemAndGradesAsync(attendanceId, userId.ToString(), ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Attendance,
+                attendanceId.ToString(), $"Deleted attendance topic '{attendance!.TopicName}' in course '{course.CourseName}'", cancellationToken: ct);
         }, cancellationToken);
     }
 
@@ -234,6 +273,10 @@ public class AttendanceService : IAttendanceService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Attendance,
+            attendanceId.ToString(), $"Removed attendance scan (ID: {scanId}) for student '{scan.StudentUserId}' for topic ID '{attendanceId}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     public async Task<List<AttendanceListResponse>> GetAllAttendancesAsync(

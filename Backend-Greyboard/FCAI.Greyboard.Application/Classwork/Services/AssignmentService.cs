@@ -1,4 +1,6 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using Greyboard.Application.Abstractions.Admin.Services;
+using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.Abstractions.Calendar.Services;
 using Greyboard.Application.Abstractions.Classwork.DTOs;
 using Greyboard.Application.Abstractions.Classwork.Services;
@@ -7,6 +9,7 @@ using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Classwork;
 using Greyboard.Domain.Entities.Classwork.Enums;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -18,6 +21,8 @@ public class AssignmentService : IAssignmentService
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IFileStorageService _fileStorageService;
     private readonly ICourseCalendarService _calendarService;
+    private readonly IIdentityService _identityService;
+    private readonly IAuditLogger _auditLogger;
     private readonly ILogger<AssignmentService> _logger;
     private readonly IGradeRepository _gradeRepository;
 
@@ -25,6 +30,8 @@ public class AssignmentService : IAssignmentService
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
         IFileStorageService fileStorageService,
+        IIdentityService identityService,
+        IAuditLogger auditLogger,
         ILogger<AssignmentService> logger,
         IGradeRepository gradeRepository,
         ICourseCalendarService calendarService)
@@ -32,9 +39,24 @@ public class AssignmentService : IAssignmentService
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _fileStorageService = fileStorageService;
+        _identityService = identityService;
+        _auditLogger = auditLogger;
         _calendarService = calendarService;
         _logger = logger;
         _gradeRepository = gradeRepository;
+    }
+
+    private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = await _identityService.GetUserProfileAsync(userId, cancellationToken);
+            return $"{profile.FirstName} {profile.LastName}".Trim();
+        }
+        catch
+        {
+            return "Unknown User";
+        }
     }
 
     public async Task<AssignmentDetailResponse> CreateAssignmentAsync(
@@ -77,6 +99,10 @@ public class AssignmentService : IAssignmentService
         await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Assignment,
+            assignment.Id.ToString(), $"Created assignment '{assignment.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
 
         await _calendarService.SyncAssignmentEventAsync(courseId, userId, assignment.Id, assignment.Title, assignment.DueDate, cancellationToken);
 
@@ -126,6 +152,10 @@ public class AssignmentService : IAssignmentService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Assignment,
+            assignment.Id.ToString(), $"Updated assignment '{assignment.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
+
         await _calendarService.SyncAssignmentEventAsync(courseId, userId, assignment.Id, assignment.Title, assignment.DueDate, cancellationToken);
 
         return await GetAssignmentDetailAsync(assignmentId, courseId, cancellationToken);
@@ -151,6 +181,10 @@ public class AssignmentService : IAssignmentService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Assignment,
+            assignmentId.ToString(), $"Deleted assignment '{assignment.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
 
         await _calendarService.RemoveLinkedEventAsync(courseId, assignmentId, cancellationToken);
     }
@@ -272,6 +306,10 @@ public class AssignmentService : IAssignmentService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Assignment,
+            submission.Id.ToString(), $"Submitted assignment '{assignment.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
+
         return await GetSubmissionDetailAsync(submission.Id, cancellationToken);
     }
 
@@ -364,6 +402,10 @@ public class AssignmentService : IAssignmentService
         submissionForUpdate!.MarkAsDeleted(userId.ToString());
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Assignment,
+            activeSubmission.Id.ToString(), $"Deleted submission for assignment '{assignment.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     public async Task<List<AssignmentSubmissionListItemResponse>> GetAssignmentSubmissionsAsync(
@@ -569,6 +611,11 @@ public class AssignmentService : IAssignmentService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        var statusDesc = request.IsCheated ? "cheated" : "not cheated";
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Assignment,
+            submissionId.ToString(), $"Updated plagiarism status for submission '{submissionId}' to {statusDesc} in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     #region Private Helpers

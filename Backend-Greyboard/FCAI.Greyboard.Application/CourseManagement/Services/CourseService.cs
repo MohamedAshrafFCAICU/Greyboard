@@ -1,4 +1,5 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Enums;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
@@ -8,6 +9,7 @@ using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +22,7 @@ public class CourseService : ICourseService
     private readonly ICourseRepository _courseRepository;
     private readonly IFileStorageService _fileStorageService;
     private readonly IIdentityService _identityService;
+    private readonly IAuditLogger _auditLogger;
     private readonly ILogger<CourseService> _logger;
 
     public CourseService(
@@ -28,6 +31,7 @@ public class CourseService : ICourseService
         ICourseRepository courseRepository,
         IFileStorageService fileStorageService,
         IIdentityService identityService,
+        IAuditLogger auditLogger,
         ILogger<CourseService> logger)
     {
         _unitOfWork = unitOfWork;
@@ -35,7 +39,21 @@ public class CourseService : ICourseService
         _courseRepository = courseRepository;
         _fileStorageService = fileStorageService;
         _identityService = identityService;
+        _auditLogger = auditLogger;
         _logger = logger;
+    }
+
+    private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = await _identityService.GetUserProfileAsync(userId, cancellationToken);
+            return $"{profile.FirstName} {profile.LastName}".Trim();
+        }
+        catch
+        {
+            return "Unknown User";
+        }
     }
 
     public async Task<CreateCourseResponse> CreateCourseAsync(Guid userId, CreateOrUpdateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default)
@@ -100,6 +118,10 @@ public class CourseService : ICourseService
             await _enrollmentRepository.AddAsync(enrollment, ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Course,
+                course.Id.ToString(), $"Created course '{course.CourseName}' ({course.CourseCode})", cancellationToken: ct);
 
             return CreateCourseResponse.FromCourse(course);
         }, cancellationToken);
@@ -166,6 +188,10 @@ public class CourseService : ICourseService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Course,
+            course.Id.ToString(), $"Updated course '{course.CourseName}' ({course.CourseCode})", cancellationToken: cancellationToken);
+
         return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
     }
 
@@ -189,6 +215,10 @@ public class CourseService : ICourseService
                 course.DecrementEnrollmentCount();
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Enrollment,
+                $"CourseId: {course.Id}, UserId: {userId}", $"Left course '{course.CourseName}'", cancellationToken: ct);
         }, cancellationToken);
     }
 
@@ -208,6 +238,10 @@ public class CourseService : ICourseService
         course.MarkAsDeleted(userId.ToString());
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Course,
+            courseId.ToString(), $"Deleted course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     public async Task<List<CourseListItemResponse>> GetEnrolledCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default)
@@ -284,6 +318,11 @@ public class CourseService : ICourseService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            var statusDesc = enrollment.EnrollmentStatus == EnrollmentStatus.Accepted ? "joined" : "requested to join";
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Enrollment,
+                $"CourseId: {course.Id}, UserId: {userId}", $"User '{userName}' {statusDesc} course '{course.CourseName}'", cancellationToken: ct);
 
             return JoinCourseResponse.FromEnrollment(course, enrollment);
         }, cancellationToken);
