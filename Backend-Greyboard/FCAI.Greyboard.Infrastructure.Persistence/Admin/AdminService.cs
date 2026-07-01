@@ -16,7 +16,7 @@ using System.IO;
 
 namespace Greyboard.Infrastructure.Persistence.Admin;
 
-public class AdminService : IAdminService
+public class AdminService : IAdminService, IAuditLogger
 {
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
