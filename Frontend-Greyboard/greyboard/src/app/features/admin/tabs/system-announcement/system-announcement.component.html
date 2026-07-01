@@ -32,6 +32,7 @@
       <table class="announcements-table">
         <thead>
           <tr>
+            <th>ID</th>
             <th>Title</th>
             <th>Priority</th>
             <th>Target Role</th>
@@ -44,6 +45,7 @@
         <tbody>
           @for (announcement of paginatedAnnouncements; track announcement.id) {
             <tr>
+              <td class="col-id"><code title="{{ announcement.id }}">{{ announcement.id }}</code></td>
               <td class="col-title">{{ announcement.title }}</td>
               <td class="col-priority">
                 <span class="priority-pill {{ getPriorityClass(announcement.priority) }}">

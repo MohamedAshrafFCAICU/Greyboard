@@ -68,6 +68,11 @@
           (change)="onFilterChange()" 
           class="form-control date-input" />
       </div>
+
+      <!-- Reset Filters / Show All Button -->
+      <button class="btn-reset-filters" (click)="resetFilters()" title="Clear filters & show all logs">
+        <i class="fa-solid fa-rotate-left me-1"></i> Show All
+      </button>
     </div>
 
   </div>
@@ -100,14 +105,18 @@
             
             <div class="log-card-details">
               <h4 class="log-action-name">{{ log.action }}</h4>
-              <span class="log-actor">by {{ log.performedByUserName }} ({{ log.performedByUserId }})</span>
+              <span class="log-actor">
+                by <strong>{{ log.performedByUserName }}</strong>
+                @if (log.performedByUserId) { <span class="text-muted ms-1">({{ log.performedByUserId }})</span> }
+                @if (log.ipAddress) { <span class="log-ip ms-2"><i class="fa-solid fa-network-wired me-1"></i>{{ log.ipAddress }}</span> }
+              </span>
               <p class="log-desc">{{ log.description }}</p>
             </div>
           </div>
 
           <div class="log-card-right">
             <span class="log-time">{{ log.timestamp | date:'MMM d, hh:mm a' }}</span>
-            <span class="log-tag tag-{{ log.entityType | lowercase }}">{{ log.entityType | lowercase }}</span>
+            <span class="log-tag tag-{{ log.entityType | lowercase }}">{{ log.entityType }}</span>
           </div>
 
         </div>

@@ -29,7 +29,7 @@ export class SystemAnnouncementComponent implements OnInit, OnDestroy {
 
   // Pagination
   pageIndex = 1;
-  pageSize = 5;
+  pageSize = 50;
 
   // Modals Visibility
   showCreateModal = false;
@@ -76,8 +76,9 @@ export class SystemAnnouncementComponent implements OnInit, OnDestroy {
 
     this.subscriptions.add(
       this.state.announcements$.subscribe(list => {
+        const items = Array.isArray(list) ? list : ((list as any)?.items || (list as any)?.data || (list as any)?.announcements || []);
         // Sort announcements: newest published/created first
-        this.announcements = [...list].sort((a, b) => {
+        this.announcements = [...items].sort((a, b) => {
           const dateA = new Date(a.publishedAt || a.createdOn).getTime();
           const dateB = new Date(b.publishedAt || b.createdOn).getTime();
           return dateB - dateA;

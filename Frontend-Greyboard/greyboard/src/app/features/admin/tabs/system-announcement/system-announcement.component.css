@@ -97,6 +97,18 @@
   background-color: #f8fafc;
 }
 
+.col-id code {
+  background-color: #f7fafc;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  font-family: Courier, monospace;
+  font-size: 0.75rem;
+  color: #4a5568;
+  border: 1px solid #edf2f7;
+  user-select: all;
+  white-space: nowrap;
+}
+
 .col-title {
   font-weight: 700;
   color: #0f1117;

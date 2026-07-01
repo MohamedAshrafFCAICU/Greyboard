@@ -64,6 +64,29 @@
   padding: 0 0.1rem;
 }
 
+.btn-reset-filters {
+  background-color: #edf2f7;
+  color: #4a5568;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.825rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  margin-left: auto;
+}
+
+.btn-reset-filters:hover {
+  background-color: #e2e8f0;
+  color: #1a202c;
+  transform: translateY(-1px);
+}
+
 /* Form Controls Custom Styling */
 .form-control, .form-select {
   background-color: #f1f3f6; /* Soft grey filter color in screenshots */
@@ -180,6 +203,14 @@
   color: #718096;
 }
 
+.log-ip {
+  font-family: monospace;
+  background: #f1f5f9;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  color: #475569;
+}
+
 .log-desc {
   font-size: 0.75rem;
   color: #4a5568;
@@ -242,16 +273,49 @@
   color: #2b6cb0;
 }
 
+.tag-quiz {
+  background-color: #fffaf0;
+  color: #dd6b20;
+}
+
+.tag-material {
+  background-color: #f0f4f8;
+  color: #334e68;
+}
+
+.tag-grade {
+  background-color: #fef6fb;
+  color: #b83280;
+}
+
+.tag-session {
+  background-color: #edf2f7;
+  color: #4a5568;
+}
+
+.tag-assignment {
+  background-color: #fff5f5;
+  color: #e53e3e;
+}
+
+.tag-announcement,
+.tag-systemannouncement {
+  background-color: #feffd6;
+  color: #b7791f;
+}
+
 /* Icon Colors and Dim Backgrounds */
 .icon-blue { color: #3182ce; }
 .icon-purple { color: #805ad5; }
 .icon-green { color: #38a169; }
 .icon-red { color: #e53e3e; }
+.icon-orange { color: #dd6b20; }
 
 .bg-blue-dim { background-color: #ebf8ff; }
 .bg-purple-dim { background-color: #faf5ff; }
 .bg-green-dim { background-color: #f0fdf4; }
 .bg-red-dim { background-color: #fff5f5; }
+.bg-orange-dim { background-color: #fffaf0; }
 
 /* ── Pagination ──────────────────────────────────────────────────────────── */
 .logs-pagination {

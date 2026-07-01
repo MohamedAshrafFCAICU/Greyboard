@@ -166,32 +166,4 @@
   </div>
 
 </div>
-
-<!-- ── Row 3: Charts ─────────────────────────────────────────────────────── -->
-<div class="charts-row">
-
-  <!-- User Registration Trend -->
-  <div class="chart-card">
-    <h3 class="chart-title">User Registration Trend</h3>
-    <!-- canvas always in DOM so ViewChild resolves; hidden via CSS when no data -->
-    <div class="chart-wrap" [class.chart-hidden]="!hasTrendData">
-      <canvas #trendCanvas></canvas>
-    </div>
-    @if (!hasTrendData && dashboard) {
-    <div class="chart-empty">Not enough data yet.</div>
-    }
-  </div>
-
-  <!-- Top Enrolled Courses -->
-  <div class="chart-card">
-    <h3 class="chart-title">Top Enrolled Courses</h3>
-    <div class="chart-wrap" [class.chart-hidden]="!hasBarData">
-      <canvas #barCanvas></canvas>
-    </div>
-    @if (!hasBarData && dashboard) {
-    <div class="chart-empty">Not enough data yet.</div>
-    }
-  </div>
-
-</div>
 }

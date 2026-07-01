@@ -80,6 +80,7 @@
       <table class="courses-table">
         <thead>
           <tr>
+            <th>ID</th>
             <th>Course Name</th>
             <th>Code</th>
             <th>Generated Code</th>
@@ -96,6 +97,7 @@
         <tbody>
           @for (course of coursesResult.items; track course.id) {
             <tr [class.archived-row]="course.status === 'Archived'">
+              <td class="col-id"><code title="{{ course.id }}">{{ course.id }}</code></td>
               <td class="col-name">{{ course.courseName }}</td>
               <td class="col-code">{{ course.courseCode }}</td>
               <td class="col-gen-code"><code>{{ course.generatedCode }}</code></td>

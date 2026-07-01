@@ -188,12 +188,12 @@ export class AdminApiService {
   /** GET /api/admin/audit-logs */
   getAuditLogs(query?: AuditLogsQueryParams): Observable<GetAuditLogsResponse> {
     let params = new HttpParams();
-    if (query?.userId != null) params = params.set('UserId', query.userId);
-    if (query?.action != null) params = params.set('Action', query.action);
-    if (query?.entityType != null) params = params.set('EntityType', query.entityType);
-    if (query?.fromDate != null) params = params.set('FromDate', query.fromDate);
-    if (query?.toDate != null) params = params.set('ToDate', query.toDate);
-    if (query?.search != null) params = params.set('Search', query.search);
+    if (query?.userId) params = params.set('UserId', query.userId);
+    if (query?.action) params = params.set('Action', query.action);
+    if (query?.entityType) params = params.set('EntityType', query.entityType);
+    if (query?.fromDate) params = params.set('FromDate', query.fromDate);
+    if (query?.toDate) params = params.set('ToDate', query.toDate);
+    if (query?.search) params = params.set('Search', query.search);
     if (query?.pageIndex != null) params = params.set('PageIndex', query.pageIndex);
     if (query?.pageSize != null) params = params.set('PageSize', query.pageSize);
 

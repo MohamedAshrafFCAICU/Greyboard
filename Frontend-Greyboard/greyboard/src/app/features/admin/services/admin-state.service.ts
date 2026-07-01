@@ -587,7 +587,10 @@ export class AdminStateService {
     this.adminApi.getSystemAnnouncements().subscribe({
       next: (response) => {
         if (response.success && response.data) {
-          this.announcementsSubject.next(response.data);
+          const items = Array.isArray(response.data)
+            ? response.data
+            : ((response.data as any)?.items || (response.data as any)?.data || (response.data as any)?.announcements || []);
+          this.announcementsSubject.next(items);
         }
         this.loadingSubject.next(false);
       },
@@ -607,7 +610,10 @@ export class AdminStateService {
     this.adminApi.getActiveSystemAnnouncements().subscribe({
       next: (response) => {
         if (response.success && response.data) {
-          this.activeAnnouncementsSubject.next(response.data);
+          const items = Array.isArray(response.data)
+            ? response.data
+            : ((response.data as any)?.items || (response.data as any)?.data || (response.data as any)?.announcements || []);
+          this.activeAnnouncementsSubject.next(items);
         }
         this.loadingSubject.next(false);
       },
@@ -631,7 +637,9 @@ export class AdminStateService {
     this.adminApi.createSystemAnnouncement(request).subscribe({
       next: (response) => {
         if (response.success && response.data) {
-          this.announcementsSubject.next([response.data, ...this.announcementsSubject.value]);
+          const current = Array.isArray(this.announcementsSubject.value) ? this.announcementsSubject.value : [];
+          this.announcementsSubject.next([response.data, ...current]);
+          this.loadSystemAnnouncements();
           onSuccess?.(response.data);
         }
         this.loadingSubject.next(false);
@@ -657,10 +665,12 @@ export class AdminStateService {
     this.adminApi.updateSystemAnnouncement(announcementId, request).subscribe({
       next: (response) => {
         if (response.success && response.data) {
-          const updated = this.announcementsSubject.value.map(a =>
+          const current = Array.isArray(this.announcementsSubject.value) ? this.announcementsSubject.value : [];
+          const updated = current.map(a =>
             a.id === announcementId ? response.data! : a
           );
           this.announcementsSubject.next(updated);
+          this.loadSystemAnnouncements();
           onSuccess?.(response.data);
         }
         this.loadingSubject.next(false);
@@ -685,9 +695,11 @@ export class AdminStateService {
     this.adminApi.deleteSystemAnnouncement(announcementId).subscribe({
       next: (response) => {
         if (response.success) {
+          const current = Array.isArray(this.announcementsSubject.value) ? this.announcementsSubject.value : [];
           this.announcementsSubject.next(
-            this.announcementsSubject.value.filter(a => a.id !== announcementId)
+            current.filter(a => a.id !== announcementId)
           );
+          this.loadSystemAnnouncements();
           onSuccess?.();
         }
         this.loadingSubject.next(false);

@@ -91,6 +91,7 @@
       <table class="users-table">
         <thead>
           <tr>
+            <th>ID</th>
             <th>Name</th>
             <th>Email</th>
             <th>Role</th>
@@ -102,6 +103,7 @@
         <tbody>
           @for (user of usersResult.items; track user.id) {
             <tr [class.locked-row]="user.isLockedOut">
+              <td class="col-id"><code title="{{ user.id }}">{{ user.id }}</code></td>
               <td class="col-name">{{ user.firstName }} {{ user.lastName }}</td>
               <td class="col-email">{{ user.email }}</td>
               <td class="col-role">{{ user.roles[0] || 'User' }}</td>

@@ -31,34 +31,49 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
 
   // Pagination
   pageIndex = 1;
-  pageSize = 5;
+  pageSize = 50;
 
-  // Dropdown lists matching screenshots exactly
+  // Dropdown lists matching exact API enum specification
   actionTypes: string[] = [
-    'RoleChange',
+    'Create',
+    'Update',
+    'Delete',
+    'Login',
+    'Logout',
     'LoginFailed',
-    'CourseDelete',
-    'CourseCreate',
-    'Enrollment',
-    'UserCreate',
-    'UserUpdate',
-    'UserDelete',
-    'UserActivate',
-    'UserDeactivate',
-    'SystemBackup',
-    'QRAttendance',
-    'PlagiarismDetected',
+    'PasswordChange',
+    'PasswordReset',
+    'EmailChange',
+    'RoleChange',
+    'AccountDeactivate',
+    'AccountReactivate',
+    'AccountDelete',
+    'SessionRevoke',
     'CourseArchive',
-    'BulkEnrollment'
+    'CourseActivate',
+    'CourseTransfer',
+    'CourseDelete',
+    'EnrollmentOverride',
+    'SystemAnnouncementCreate',
+    'SystemAnnouncementUpdate',
+    'SystemAnnouncementDelete',
+    'ForcePasswordReset',
+    'BulkAction'
   ];
 
   entityTypes: string[] = [
-    'user',
-    'course',
-    'enrollment',
-    'system',
-    'security',
-    'attendance'
+    'User',
+    'Course',
+    'Enrollment',
+    'Assignment',
+    'Quiz',
+    'Grade',
+    'Attendance',
+    'Material',
+    'Session',
+    'Announcement',
+    'SystemAnnouncement',
+    'System'
   ];
 
   private searchTimeout: any;
@@ -106,22 +121,29 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
       query.userId = this.userIdQuery.trim();
     }
 
-    // Convert datepicker strings (YYYY-MM-DD) to ISO format
-    if (this.fromDateQuery && !isNaN(Date.parse(this.fromDateQuery))) {
-      const fromDateObj = new Date(this.fromDateQuery);
-      fromDateObj.setHours(0, 0, 0, 0);
-      query.fromDate = fromDateObj.toISOString();
+    // Convert datepicker strings (YYYY-MM-DD) to ISO format without timezone offset shifting
+    if (this.fromDateQuery) {
+      query.fromDate = `${this.fromDateQuery}T00:00:00Z`;
     }
-    if (this.toDateQuery && !isNaN(Date.parse(this.toDateQuery))) {
-      const toDateObj = new Date(this.toDateQuery);
-      toDateObj.setHours(23, 59, 59, 999);
-      query.toDate = toDateObj.toISOString();
+    if (this.toDateQuery) {
+      query.toDate = `${this.toDateQuery}T23:59:59.999Z`;
     }
 
     this.state.loadAuditLogs(query);
   }
 
   onFilterChange(): void {
+    this.pageIndex = 1;
+    this.loadLogs();
+  }
+
+  resetFilters(): void {
+    this.searchQuery = '';
+    this.selectedAction = '';
+    this.selectedEntityType = '';
+    this.userIdQuery = '';
+    this.fromDateQuery = '';
+    this.toDateQuery = '';
     this.pageIndex = 1;
     this.loadLogs();
   }
@@ -180,6 +202,19 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
         return 'fa-solid fa-users';
       case 'attendance':
         return 'fa-solid fa-clipboard-user';
+      case 'assignment':
+        return 'fa-solid fa-file-pen';
+      case 'quiz':
+        return 'fa-solid fa-list-check';
+      case 'grade':
+        return 'fa-solid fa-graduation-cap';
+      case 'material':
+        return 'fa-solid fa-file-lines';
+      case 'session':
+        return 'fa-solid fa-desktop';
+      case 'announcement':
+      case 'systemannouncement':
+        return 'fa-solid fa-bullhorn';
       case 'security':
         return 'fa-solid fa-shield-halved';
       case 'system':
@@ -191,18 +226,25 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
   getEntityColorClass(entityType: string): string {
     switch (entityType?.toLowerCase()) {
       case 'user':
+      case 'enrollment':
+      case 'material':
         return 'icon-blue bg-blue-dim';
       case 'course':
+      case 'grade':
         return 'icon-purple bg-purple-dim';
-      case 'enrollment':
-        return 'icon-blue bg-blue-dim';
       case 'attendance':
+      case 'system':
         return 'icon-green bg-green-dim';
       case 'security':
+      case 'assignment':
         return 'icon-red bg-red-dim';
-      case 'system':
+      case 'quiz':
+      case 'announcement':
+      case 'systemannouncement':
+        return 'icon-orange bg-orange-dim';
+      case 'session':
       default:
-        return 'icon-green bg-green-dim';
+        return 'icon-blue bg-blue-dim';
     }
   }
 }
