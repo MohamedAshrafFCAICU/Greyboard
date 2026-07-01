@@ -12,7 +12,7 @@ namespace Greyboard.API.Controllers;
 [ApiController]
 [Route("api/course/{courseId:guid}/announcements")]
 [Authorize]
-public class AnnouncementController : ControllerBase
+public class  AnnouncementController : ControllerBase
 {
     private readonly  IAnnouncementService _announcementService;
 
