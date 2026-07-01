@@ -74,6 +74,28 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   const authService = inject(AuthService);
   const token = localStorage.getItem('accessToken') ?? sessionStorage.getItem('accessToken');
+  const role = localStorage.getItem('role') ?? sessionStorage.getItem('role');
+
+  if (role === 'Admin') {
+    // Admin is only allowed to access public routes, admin routes (/admin), and user profile routes
+    const isAdminRoute = request.url.includes('/admin') || request.url.includes('/admin/');
+    const isProfileRoute = [
+      '/user/profile',
+      '/user/profile/picture',
+      '/user/change-password',
+      '/user/change-email',
+      '/user/complete-profile'
+    ].some(endpoint => request.url.includes(endpoint));
+
+    if (!isAdminRoute && !isProfileRoute) {
+      return throwError(() => new HttpErrorResponse({
+        status: 403,
+        statusText: 'Forbidden',
+        url: request.url,
+        error: { message: 'Admins are restricted from accessing non-admin endpoints.' }
+      }));
+    }
+  }
 
   return next(addToken(request, token)).pipe(
     catchError(error => {

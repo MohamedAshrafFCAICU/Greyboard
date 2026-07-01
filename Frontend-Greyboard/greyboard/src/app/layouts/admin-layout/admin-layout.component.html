@@ -1,0 +1,24 @@
+<div class="admin-wrapper">
+  <!-- Topbar -->
+  <header class="admin-topbar">
+    <div class="topbar-brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <div class="brand-text-wrap">
+        <span class="brand-title">Greyboard Admin</span>
+        <span class="brand-sub">System Management</span>
+      </div>
+    </div>
+
+    <button class="btn-logout" (click)="logout()">
+      <i class="fa-solid fa-arrow-right-from-bracket me-1"></i>
+      Logout
+    </button>
+  </header>
+
+  <!-- Content -->
+  <main class="admin-content">
+    <router-outlet />
+  </main>
+</div>
