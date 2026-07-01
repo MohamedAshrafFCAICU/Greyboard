@@ -1,9 +1,12 @@
+using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -13,16 +16,35 @@ public class EnrollmentService : IEnrollmentService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
+    private readonly IIdentityService _identityService;
+    private readonly IAuditLogger _auditLogger;
     private readonly ILogger<EnrollmentService> _logger;
 
     public EnrollmentService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
+        IIdentityService identityService,
+        IAuditLogger auditLogger,
         ILogger<EnrollmentService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
+        _identityService = identityService;
+        _auditLogger = auditLogger;
         _logger = logger;
+    }
+
+    private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = await _identityService.GetUserProfileAsync(userId, cancellationToken);
+            return $"{profile.FirstName} {profile.LastName}".Trim();
+        }
+        catch
+        {
+            return "Unknown User";
+        }
     }
 
     public async Task<GetCourseEnrollmentsResponse> GetCourseEnrollmentsAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
@@ -84,6 +106,11 @@ public class EnrollmentService : IEnrollmentService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            var actionDescription = request.Response == EnrollmentResponse.Accept ? "Accepted" : "Rejected";
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Enrollment,
+                $"CourseId: {courseId}, UserId: {request.EnrollmentUserId}", $"{actionDescription} enrollment request for user '{request.EnrollmentUserId}' in course '{course.CourseName}'", cancellationToken: ct);
         }, cancellationToken);
     }
 
@@ -117,6 +144,11 @@ public class EnrollmentService : IEnrollmentService
 
             await _unitOfWork.SaveChangesAsync(ct);
 
+            var userName = await GetUserNameAsync(userId, ct);
+            var targetIds = string.Join(", ", pendingEnrollments.Select(e => e.UserId));
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Enrollment,
+                course.Id.ToString(), $"Bulk rejected {pendingEnrollments.Count} enrollment requests in course '{course.CourseName}'. Target User IDs: {targetIds}", cancellationToken: ct);
+
             return new RespondToEnrollmentsBulkResponse
             {
                 TotalProcessed = pendingEnrollments.Count,
@@ -148,6 +180,18 @@ public class EnrollmentService : IEnrollmentService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            if (request.Action == EnrollmentAction.Remove)
+            {
+                await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Enrollment,
+                    $"CourseId: {courseId}, UserId: {request.EnrollmentUserId}", $"Removed user '{request.EnrollmentUserId}' from course '{course.CourseName}'", cancellationToken: ct);
+            }
+            else
+            {
+                await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Enrollment,
+                    $"CourseId: {courseId}, UserId: {request.EnrollmentUserId}", $"Assigned instructor role to user '{request.EnrollmentUserId}' in course '{course.CourseName}'", cancellationToken: ct);
+            }
         }, cancellationToken);
     }
 
@@ -245,6 +289,11 @@ public class EnrollmentService : IEnrollmentService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(respondedById, cancellationToken);
+        var targetIds = string.Join(", ", pendingEnrollments.Select(e => e.UserId));
+        await _auditLogger.RecordAuditLogAsync(respondedById, userName, AuditAction.Update, AuditEntityType.Enrollment,
+            course.Id.ToString(), $"Bulk accepted {acceptedCount} enrollment requests (Rejected {rejectedDueToCapacity} due to capacity) in course '{course.CourseName}'. Target User IDs: {targetIds}", cancellationToken: cancellationToken);
 
         return new RespondToEnrollmentsBulkResponse
         {

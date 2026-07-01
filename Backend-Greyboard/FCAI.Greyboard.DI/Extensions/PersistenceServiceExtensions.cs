@@ -106,6 +106,7 @@ public static class PersistenceServiceExtensions
 
         // Admin services
         services.AddScoped<Greyboard.Application.Abstractions.Admin.Services.IAdminService, Greyboard.Infrastructure.Persistence.Admin.AdminService>();
+        services.AddScoped<Greyboard.Application.Abstractions.Admin.Services.IAuditLogger, Greyboard.Infrastructure.Persistence.Admin.AdminService>();
 
         return services;
     }
