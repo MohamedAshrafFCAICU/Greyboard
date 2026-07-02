@@ -21,10 +21,6 @@ public class AdminController : ControllerBase
         _adminService = adminService;
     }
 
-    // ═══════════════════════════════════════════════════════════
-    // DASHBOARD
-    // ═══════════════════════════════════════════════════════════
-
     [HttpGet("dashboard")]
     [ProducesResponseType(typeof(ApiResponse<AdminDashboardResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
@@ -34,10 +30,6 @@ public class AdminController : ControllerBase
         var result = await _adminService.GetDashboardAsync(cancellationToken);
         return Ok(ApiResponse<AdminDashboardResponse>.SuccessResponse(result));
     }
-
-    // ═══════════════════════════════════════════════════════════
-    // USER MANAGEMENT
-    // ═══════════════════════════════════════════════════════════
 
     [HttpGet("users")]
     [ProducesResponseType(typeof(ApiResponse<PaginatedResponse<AdminUserListItemResponse>>), StatusCodes.Status200OK)]
@@ -148,9 +140,6 @@ public class AdminController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "All sessions revoked for user."));
     }
 
-    // ═══════════════════════════════════════════════════════════
-    // COURSE OVERSIGHT
-    // ═══════════════════════════════════════════════════════════
 
     [HttpGet("courses")]
     [ProducesResponseType(typeof(ApiResponse<PaginatedResponse<AdminCourseListItemResponse>>), StatusCodes.Status200OK)]
@@ -209,9 +198,6 @@ public class AdminController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Course deleted successfully."));
     }
 
-    // ═══════════════════════════════════════════════════════════
-    // AUDIT LOGS
-    // ═══════════════════════════════════════════════════════════
 
     [HttpGet("audit-logs")]
     [ProducesResponseType(typeof(ApiResponse<PaginatedResponse<AuditLogResponse>>), StatusCodes.Status200OK)]
@@ -221,9 +207,6 @@ public class AdminController : ControllerBase
         return Ok(ApiResponse<PaginatedResponse<AuditLogResponse>>.SuccessResponse(result));
     }
 
-    // ═══════════════════════════════════════════════════════════
-    // SYSTEM ANNOUNCEMENTS
-    // ═══════════════════════════════════════════════════════════
 
     [HttpGet("announcements")]
     [ProducesResponseType(typeof(ApiResponse<PaginatedResponse<SystemAnnouncementResponse>>), StatusCodes.Status200OK)]
@@ -263,11 +246,8 @@ public class AdminController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "System announcement deleted."));
     }
 
-    /// <summary>
-    /// Public endpoint for all authenticated users to see active system announcements.
-    /// </summary>
     [HttpGet("announcements/active")]
-    [Authorize] // Any authenticated user, not just admin
+    [Authorize] 
     [ProducesResponseType(typeof(ApiResponse<List<ActiveSystemAnnouncementResponse>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetActiveAnnouncements(CancellationToken cancellationToken)
     {
@@ -276,9 +256,6 @@ public class AdminController : ControllerBase
         return Ok(ApiResponse<List<ActiveSystemAnnouncementResponse>>.SuccessResponse(result));
     }
 
-    // ═══════════════════════════════════════════════════════════
-    // STORAGE
-    // ═══════════════════════════════════════════════════════════
 
     [HttpGet("storage")]
     [ProducesResponseType(typeof(ApiResponse<StorageUsageResponse>), StatusCodes.Status200OK)]
@@ -288,9 +265,6 @@ public class AdminController : ControllerBase
         return Ok(ApiResponse<StorageUsageResponse>.SuccessResponse(result));
     }
 
-    // ═══════════════════════════════════════════════════════════
-    // HELPERS
-    // ═══════════════════════════════════════════════════════════
 
     private Guid GetAuthenticatedUserId()
     {

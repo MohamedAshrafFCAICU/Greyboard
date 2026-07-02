@@ -1,9 +1,12 @@
-// Infrastructure.Persistence/Context/ApplicationDbContext.cs
+
 using System.Reflection;
+using FCAI.Greyboard.Domain.Entities.Classwork.Assignment;
+using FCAI.Greyboard.Domain.Entities.Classwork.Attendance;
+using FCAI.Greyboard.Domain.Entities.Classwork.Grade;
+using FCAI.Greyboard.Domain.Entities.Classwork.Quiz;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Domain.Entities.Announcement;
 using Greyboard.Domain.Entities.Calendar;
-using Greyboard.Domain.Entities.Classwork;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.UserManagement;
@@ -21,11 +24,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Greyboard.Infrastructure.Persistence.Context;
 
-/// <summary>
-/// Main application database context with Identity and domain event support.
-/// Inherits IdentityDbContext to integrate ASP.NET Core Identity tables
-/// while preserving all existing audit, soft-delete, and domain event functionality.
-/// </summary>
+
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -87,16 +86,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Identity table configuration (must call base for IdentityDbContext)
         base.OnModelCreating(modelBuilder);
 
-        // Apply all configurations from the assembly
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
 
-        // Apply global query filters for soft delete
         ApplySoftDeleteQueryFilter(modelBuilder);
 
-        // Configure common properties
         ConfigureCommonProperties(modelBuilder);
     }
 
@@ -104,14 +99,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     {
         base.OnConfiguring(optionsBuilder);
 
-        // Configure warnings
         optionsBuilder.ConfigureWarnings(warnings =>
         {
             warnings.Ignore(CoreEventId.DetachedLazyLoadingWarning);
             warnings.Log(RelationalEventId.QueryPossibleUnintendedUseOfEqualsWarning);
         });
 
-        // Enable sensitive data logging in development
 #if DEBUG
         optionsBuilder.EnableSensitiveDataLogging();
         optionsBuilder.EnableDetailedErrors();
@@ -123,7 +116,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         var currentUser = GetCurrentUser();
         var currentTime = DateTime.UtcNow;
 
-        // Process all tracked entities
         var entries = ChangeTracker.Entries()
             .Where(e => e.Entity is Entity<int> || e.Entity is Entity<Guid> || e.Entity is CourseEnrollment)
             .ToList();
@@ -137,7 +129,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         {
             var result = await base.SaveChangesAsync(cancellationToken);
 
-            // Publish domain events after successful save
             if (result > 0)
             {
                 await PublishDomainEventsAsync(cancellationToken);
@@ -157,9 +148,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         }
     }
 
-    /// <summary>
-    /// Saves changes without publishing domain events (for special cases)
-    /// </summary>
+
     public async Task<int> SaveChangesWithoutEventsAsync(CancellationToken cancellationToken = default)
     {
         var currentUser = GetCurrentUser();
@@ -190,7 +179,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
                 break;
 
             case EntityState.Deleted:
-                // Convert hard delete to soft delete
                 if (entry.Entity is Entity<int> intEntity)
                 {
                     entry.State = EntityState.Modified;
@@ -254,7 +242,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             intEntity.LastModifiedOn = currentTime;
             intEntity.LastModifiedBy = currentUser;
 
-            // Prevent modification of audit fields
             entry.Property(nameof(Entity<int>.CreatedOn)).IsModified = false;
             entry.Property(nameof(Entity<int>.CreatedBy)).IsModified = false;
         }
@@ -278,7 +265,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
     private async Task PublishDomainEventsAsync(CancellationToken cancellationToken)
     {
-        // Get all entities with domain events
         var entitiesWithEvents = ChangeTracker.Entries()
             .Where(e => e.Entity is Entity<int> entity && entity.DomainEvents.Count > 0)
             .Select(e => (Entity<int>)e.Entity)
@@ -289,7 +275,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             .Select(e => (Entity<Guid>)e.Entity)
             .ToList();
 
-        // Collect all domain events
         var domainEvents = new List<IDomainEvent>();
 
         foreach (var entity in entitiesWithEvents)
@@ -302,7 +287,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             domainEvents.AddRange(entity.GetDomainEventsAndClear());
         }
 
-        // Publish each event
         foreach (var domainEvent in domainEvents)
         {
             try
@@ -313,7 +297,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error publishing domain event {EventType}", domainEvent.EventType);
-                // Depending on requirements, you might want to throw or continue
             }
         }
     }
@@ -354,7 +337,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     {
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
-            // Configure string properties with max length
             var stringProperties = entityType.GetProperties()
                 .Where(p => p.ClrType == typeof(string) && p.GetMaxLength() == null);
 
@@ -363,7 +345,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
                 property.SetMaxLength(256);
             }
 
-            // Configure decimal properties with precision
             var decimalProperties = entityType.GetProperties()
                 .Where(p => p.ClrType == typeof(decimal) || p.ClrType == typeof(decimal?));
 

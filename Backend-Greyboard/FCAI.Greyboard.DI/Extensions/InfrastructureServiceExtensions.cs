@@ -1,4 +1,4 @@
-// DI/Extensions/InfrastructureServiceExtensions.cs
+
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using FCAI.Greyboard.Application.Abstraction.UserManagement.Services;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
@@ -18,23 +18,19 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Greyboard.DI.Extensions;
 
-/// <summary>
-/// Infrastructure layer service registration
-/// </summary>
+
 public static class InfrastructureServiceExtensions
 {
     public static IServiceCollection AddInfrastructureServices(
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Configure settings
         services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
         services.Configure<FileStorageSettings>(configuration.GetSection("FileStorageSettings"));
 
         var messageBrokerSettings = configuration.GetSection("MessageBrokerSettings").Get<MessageBrokerSettings>() ?? new MessageBrokerSettings();
         services.AddSingleton(messageBrokerSettings);
 
-        // Register services
         services.AddScoped<ILoggingService, LoggingService>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
@@ -50,14 +46,12 @@ public static class InfrastructureServiceExtensions
         services.AddSingleton<IConsumer, PlagiarismResultConsumer>();
         services.AddSingleton<IConsumer, CheatingDetectionResultConsumer>();
 
-        // Background services
         services.AddHostedService<Greyboard.Infrastructure.SharedIntegration.BackgroundServices.QuizLifecycleService>();
         services.AddHostedService<Greyboard.Infrastructure.BackgroundJobs.AssignmentStatusBackgroundService>();
         services.AddHostedService<Greyboard.Infrastructure.SharedIntegration.BackgroundServices.ConsumerHostedService>();
         services.AddHostedService<Greyboard.Infrastructure.BackgroundJobs.NotificationBackgroundService>();
         services.AddHostedService<Greyboard.Infrastructure.BackgroundJobs.CourseArchivingBackgroundService>();
 
-        // Add HttpContextAccessor
         services.AddHttpContextAccessor();
 
         return services;

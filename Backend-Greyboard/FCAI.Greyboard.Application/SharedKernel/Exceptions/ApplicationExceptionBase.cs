@@ -1,9 +1,7 @@
-﻿// Application/SharedKernel/Exceptions/ApplicationExceptionBase.cs
+﻿
 namespace Greyboard.Application.SharedKernel.Exceptions;
 
-/// <summary>
-/// Base exception for all application-level exceptions
-/// </summary>
+
 public abstract class ApplicationExceptionBase : Exception
 {
     public string? ErrorCode { get; }

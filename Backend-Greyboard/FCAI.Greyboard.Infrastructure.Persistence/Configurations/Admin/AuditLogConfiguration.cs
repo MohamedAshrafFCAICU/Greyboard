@@ -42,7 +42,6 @@ public class AuditLogConfiguration : BaseGuidEntityConfiguration<AuditLog>
         builder.Property(e => e.Timestamp)
             .IsRequired();
 
-        // Indexes for common query patterns
         builder.HasIndex(e => e.PerformedByUserId);
         builder.HasIndex(e => e.Action);
         builder.HasIndex(e => e.EntityType);

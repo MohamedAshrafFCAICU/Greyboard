@@ -2,7 +2,6 @@ using Greyboard.Domain.Entities.Admin.Enums;
 
 namespace Greyboard.Application.Abstractions.Admin.DTOs;
 
-// ─── System Announcements ───────────────────────────────────────
 
 public class SystemAnnouncementResponse
 {
@@ -36,7 +35,6 @@ public class UpdateSystemAnnouncementRequest
     public DateTime? ExpiresAt { get; set; }
 }
 
-// ─── Active Announcements (for normal users) ────────────────────
 
 public class ActiveSystemAnnouncementResponse
 {

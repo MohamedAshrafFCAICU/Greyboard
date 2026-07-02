@@ -5,7 +5,6 @@ namespace Greyboard.Application.Abstractions.Announcement.Services;
 
 public interface IAnnouncementService
 {
-    // Announcement CRUD
     Task<AnnouncementDetailResponse> CreateAnnouncementAsync(
         Guid courseId, Guid userId, CreateAnnouncementRequest request,
         List<(Stream Stream, string FileName, string? ContentType)> attachments,
@@ -24,7 +23,6 @@ public interface IAnnouncementService
 
     Task<FileDownloadResult> DownloadAttachmentAsync(Guid courseId, Guid announcementId, Guid attachmentId, Guid userId, CancellationToken cancellationToken = default);
 
-    // Comments
     Task<AnnouncementCommentResponse> AddCommentAsync(Guid courseId, Guid announcementId, Guid userId,
         CreateCommentRequest request, CancellationToken cancellationToken = default);
 

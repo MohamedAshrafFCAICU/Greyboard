@@ -1,4 +1,4 @@
-﻿// Infrastructure/SharedKernel/FileStorage/LocalFileStorageService.cs (continued)
+﻿
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -6,9 +6,6 @@ using FileInfo = FCAI.Greyboard.Application.Abstraction.SharedKernel.Services.Fi
 
 namespace Greyboard.Infrastructure.SharedKernel.FileStorage;
 
-/// <summary>
-/// Local file system storage implementation
-/// </summary>
 public class LocalFileStorageService : IFileStorageService
 {
     private readonly FileStorageSettings _settings;
@@ -329,7 +326,6 @@ public class LocalFileStorageService : IFileStorageService
 
     public Task<string?> GetSignedUrlAsync(string filePath, TimeSpan expiry, CancellationToken cancellationToken = default)
     {
-        // Local storage doesn't support signed URLs - return direct URL
         return Task.FromResult<string?>(GetFileUrl(filePath));
     }
 
@@ -401,7 +397,6 @@ public class LocalFileStorageService : IFileStorageService
 
         var fullPath = Path.Combine(containerPath, finalFileName);
 
-        // Handle existing files
         if (!options?.OverwriteExisting == true && File.Exists(fullPath))
         {
             var nameWithoutExt = Path.GetFileNameWithoutExtension(finalFileName);
@@ -507,7 +502,6 @@ public class LocalFileStorageService : IFileStorageService
         var normalizedPath = path.Replace('\\', '/');
         var normalizedBaseUrl = _settings.BaseUrl.TrimEnd('/');
 
-        // Ensure we match the full segment, not partial (e.g., "/uploads" vs "/uploads-archive")
         if (normalizedPath.Equals(normalizedBaseUrl, StringComparison.OrdinalIgnoreCase) ||
             normalizedPath.StartsWith(normalizedBaseUrl + "/", StringComparison.OrdinalIgnoreCase))
         {
@@ -539,9 +533,7 @@ public class LocalFileStorageService : IFileStorageService
     #endregion
 }
 
-/// <summary>
-/// File storage settings
-/// </summary>
+
 public class FileStorageSettings
 {
     public string BasePath { get; set; } = "wwwroot/uploads";

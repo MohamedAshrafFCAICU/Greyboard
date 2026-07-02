@@ -170,8 +170,6 @@ public class QuizController : ControllerBase
         var result = new Dictionary<int, FileUploadRequest>();
         foreach (var file in attachments)
         {
-            // Try to parse the index from the form field name (e.g., name="0") 
-            // or from the filename prefix (e.g., filename="0_image.png")
             string identifier = file.Name;
             
             if (identifier.Equals("attachments", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(identifier)) 

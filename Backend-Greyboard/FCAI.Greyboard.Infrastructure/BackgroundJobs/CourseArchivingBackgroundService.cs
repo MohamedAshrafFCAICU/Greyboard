@@ -1,8 +1,10 @@
+using FCAI.Greyboard.Domain.Entities.Classwork.Assignment;
+using FCAI.Greyboard.Domain.Entities.Classwork.Attendance;
+using FCAI.Greyboard.Domain.Entities.Classwork.Quiz;
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Domain.Entities.Announcement;
-using Greyboard.Domain.Entities.Classwork;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -53,7 +55,6 @@ public class CourseArchivingBackgroundService : BackgroundService
 
         var threeMonthsAgo = DateTime.UtcNow.AddMonths(-3);
 
-        // Get all active courses that were created at least 3 months ago
         var activeCourses = await unitOfWork.Repository<Course, Guid>()
             .GetAsync(c => c.Status == CourseStatus.Active && !c.IsDeleted && c.CreatedOn <= threeMonthsAgo, cancellationToken);
 
@@ -65,33 +66,26 @@ public class CourseArchivingBackgroundService : BackgroundService
 
         var activeCourseIds = activeCourses.Select(c => c.Id).ToList();
 
-        // 1. Check Assignments
         var recentAssignments = await unitOfWork.Repository<Assignment, Guid>()
             .GetAsync(a => activeCourseIds.Contains(a.CourseId) && !a.IsDeleted && a.CreatedOn >= threeMonthsAgo, cancellationToken);
         var activeCourseIdsWithAssignments = recentAssignments.Select(a => a.CourseId).Distinct().ToHashSet();
 
-        // 2. Check Quizzes
         var recentQuizzes = await unitOfWork.Repository<Quiz, Guid>()
             .GetAsync(q => activeCourseIds.Contains(q.CourseId) && !q.IsDeleted && q.CreatedOn >= threeMonthsAgo, cancellationToken);
         var activeCourseIdsWithQuizzes = recentQuizzes.Select(q => q.CourseId).Distinct().ToHashSet();
 
-        // 3. Check Announcements
         var recentAnnouncements = await unitOfWork.Repository<Announcement, Guid>()
             .GetAsync(a => activeCourseIds.Contains(a.CourseId) && !a.IsDeleted && a.CreatedOn >= threeMonthsAgo, cancellationToken);
         var activeCourseIdsWithAnnouncements = recentAnnouncements.Select(a => a.CourseId).Distinct().ToHashSet();
 
-        // 4. Check Attendances
         var recentAttendances = await unitOfWork.Repository<Attendance, Guid>()
             .GetAsync(a => activeCourseIds.Contains(a.CourseId) && !a.IsDeleted && a.CreatedOn >= threeMonthsAgo, cancellationToken);
         var activeCourseIdsWithAttendances = recentAttendances.Select(a => a.CourseId).Distinct().ToHashSet();
 
-        // 5. Check Material Modules
         var recentModules = await unitOfWork.Repository<MaterialModule, Guid>()
             .GetAsync(m => activeCourseIds.Contains(m.CourseId) && !m.IsDeleted && m.CreatedOn >= threeMonthsAgo, cancellationToken);
         var activeCourseIdsWithRecentModules = recentModules.Select(m => m.CourseId).Distinct().ToHashSet();
 
-        // 6. Check Course Materials (they belong to modules)
-        // First get all active modules
         var allActiveModules = await unitOfWork.Repository<MaterialModule, Guid>()
             .GetAsync(m => activeCourseIds.Contains(m.CourseId) && !m.IsDeleted, cancellationToken);
         var moduleToCourseMap = allActiveModules.ToDictionary(m => m.Id, m => m.CourseId);
@@ -104,7 +98,6 @@ public class CourseArchivingBackgroundService : BackgroundService
             .Distinct()
             .ToHashSet();
 
-        // Filter out courses that have recent activities
         var coursesToArchive = activeCourses.Where(c => 
             !activeCourseIdsWithAssignments.Contains(c.Id) &&
             !activeCourseIdsWithQuizzes.Contains(c.Id) &&

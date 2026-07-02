@@ -1,11 +1,12 @@
 using Greyboard.Application.Abstractions.Notifications.Services;
-using Greyboard.Domain.Entities.Classwork;
 using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.Entities.Notifications;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using FCAI.Greyboard.Domain.Entities.Classwork.Assignment;
+using FCAI.Greyboard.Domain.Entities.Classwork.Quiz;
+using FCAI.Greyboard.Domain.Repositories;
 
 namespace Greyboard.Infrastructure.BackgroundJobs;
 
@@ -48,7 +49,7 @@ public class NotificationBackgroundService : BackgroundService
         using var scope = _serviceProvider.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var notificationService = scope.ServiceProvider.GetRequiredService<INotificationService>();
-        var notificationRepository = scope.ServiceProvider.GetRequiredService<Greyboard.Domain.SharedKernel.Interfaces.INotificationRepository>();
+        var notificationRepository = scope.ServiceProvider.GetRequiredService<INotificationRepository>();
 
         var upcomingDeadlineThreshold = DateTime.UtcNow.AddDays(1);
         var now = DateTime.UtcNow;
@@ -86,7 +87,7 @@ public class NotificationBackgroundService : BackgroundService
         using var scope = _serviceProvider.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var notificationService = scope.ServiceProvider.GetRequiredService<INotificationService>();
-        var notificationRepository = scope.ServiceProvider.GetRequiredService<Greyboard.Domain.SharedKernel.Interfaces.INotificationRepository>();
+        var notificationRepository = scope.ServiceProvider.GetRequiredService<INotificationRepository>();
 
         var now = DateTime.UtcNow;
         var pastDeadlineThreshold = now.AddDays(-3);
@@ -118,7 +119,6 @@ public class NotificationBackgroundService : BackgroundService
                 cancellationToken);
         }
 
-        // Quiz Check
         var quizThreshold = pastDeadlineThreshold.AddDays(-1);
         var quizzes = await unitOfWork.Repository<Quiz, Guid>()
             .GetAsync(

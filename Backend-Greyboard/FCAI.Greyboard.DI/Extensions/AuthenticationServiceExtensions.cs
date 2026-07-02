@@ -1,4 +1,4 @@
-// DI/Extensions/AuthenticationServiceExtensions.cs
+
 using System.Text;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Domain.Entities.UserManagement.Enums;
@@ -11,9 +11,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Greyboard.DI.Extensions;
 
-/// <summary>
-/// Authentication and authorization service registration (JWT Bearer + SSO providers)
-/// </summary>
+
 public static class AuthenticationServiceExtensions
 {
     public static IServiceCollection AddAuthenticationServices(
@@ -40,7 +38,7 @@ public static class AuthenticationServiceExtensions
         .AddJwtBearer(options =>
         {
             options.SaveToken = true;
-            options.RequireHttpsMetadata = false; // Set to true in production
+            options.RequireHttpsMetadata = false; 
             options.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuer = true,
@@ -50,7 +48,7 @@ public static class AuthenticationServiceExtensions
                 ValidIssuer = issuer,
                 ValidAudience = audience,
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
-                ClockSkew = TimeSpan.Zero // No tolerance for token expiry
+                ClockSkew = TimeSpan.Zero 
             };
             options.Events = new JwtBearerEvents
             {
@@ -97,19 +95,7 @@ public static class AuthenticationServiceExtensions
             };
         });
 
-        // Google SSO — configure when client credentials are available
-        // .AddGoogle(options =>
-        // {
-        //     options.ClientId = configuration["Authentication:Google:ClientId"]!;
-        //     options.ClientSecret = configuration["Authentication:Google:ClientSecret"]!;
-        // })
-
-        // Microsoft SSO — configure when client credentials are available
-        // .AddMicrosoftAccount(options =>
-        // {
-        //     options.ClientId = configuration["Authentication:Microsoft:ClientId"]!;
-        //     options.ClientSecret = configuration["Authentication:Microsoft:ClientSecret"]!;
-        // });
+       
 
         services.AddAuthorization();
 

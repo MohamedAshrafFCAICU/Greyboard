@@ -12,7 +12,6 @@ using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.Entities.UserManagement;
 using Greyboard.Domain.Entities.UserManagement.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using FCAI.Greyboard.Application.Abstraction.UserManagement.DTOs;
 using FCAI.Greyboard.Application.Abstraction.UserManagement.Services;
@@ -23,6 +22,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using UAParser;
+using FCAI.Greyboard.Domain.Repositories;
 
 namespace Greyboard.Infrastructure.Persistence.Identity;
 

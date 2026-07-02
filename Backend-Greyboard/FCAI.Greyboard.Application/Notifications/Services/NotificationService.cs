@@ -1,10 +1,10 @@
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Application.Abstractions.Notifications.DTOs;
 using Greyboard.Application.Abstractions.Notifications.Services;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
 namespace Greyboard.Application.Notifications.Services;

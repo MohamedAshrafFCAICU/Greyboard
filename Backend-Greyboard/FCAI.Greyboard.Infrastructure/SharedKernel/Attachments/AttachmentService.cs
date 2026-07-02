@@ -1,19 +1,16 @@
-﻿// Infrastructure/SharedKernel/Attachments/AttachmentService.cs
+﻿
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Microsoft.Extensions.Logging;
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 
 namespace Greyboard.Infrastructure.SharedKernel.Attachments;
 
-/// <summary>
-/// Attachment service implementation
-/// </summary>
+
 public class AttachmentService : IAttachmentService
 {
     private readonly IFileStorageService _fileStorageService;
     private readonly ILogger<AttachmentService> _logger;
 
-    // In-memory store for demo - in production, use a database repository
     private static readonly Dictionary<string, AttachmentDto> _attachments = new();
 
     private static readonly Dictionary<AttachmentCategory, (string[] Extensions, long MaxSize)> _categorySettings = new()
@@ -33,9 +30,9 @@ public class AttachmentService : IAttachmentService
         [AttachmentCategory.ExamAttachment] = (SystemConstants.AllowedFileExtensions.Documents
             .Concat(SystemConstants.AllowedFileExtensions.Images).ToArray(), SystemConstants.FileStorage.MaxFileSizeBytes),
         [AttachmentCategory.ForumAttachment] = (SystemConstants.AllowedFileExtensions.Documents
-            .Concat(SystemConstants.AllowedFileExtensions.Images).ToArray(), 10 * 1024 * 1024), // 10MB
+            .Concat(SystemConstants.AllowedFileExtensions.Images).ToArray(), 10 * 1024 * 1024),
         [AttachmentCategory.Message] = (SystemConstants.AllowedFileExtensions.Documents
-            .Concat(SystemConstants.AllowedFileExtensions.Images).ToArray(), 10 * 1024 * 1024), // 10MB
+            .Concat(SystemConstants.AllowedFileExtensions.Images).ToArray(), 10 * 1024 * 1024), 
         [AttachmentCategory.Announcement] = (SystemConstants.AllowedFileExtensions.Documents
             .Concat(SystemConstants.AllowedFileExtensions.Images).ToArray(), SystemConstants.FileStorage.MaxFileSizeBytes),
     };
@@ -103,12 +100,10 @@ public class AttachmentService : IAttachmentService
         var uploadedAttachments = new List<AttachmentDto>();
         var errors = new List<AttachmentUploadError>();
 
-        // FIX: Use TryGetValue with tuple deconstruction
         var (allowedExtensions, maxSize) = GetCategorySettings(request.Category);
 
         foreach (var file in request.Files)
         {
-            // Validate file
             if (!ValidateFileType(file.FileName, allowedExtensions))
             {
                 errors.Add(new AttachmentUploadError
@@ -202,13 +197,11 @@ public class AttachmentService : IAttachmentService
     public async Task<AttachmentUploadResult> UploadAndReplaceAttachmentsAsync(AttachmentUploadRequest request,
         IEnumerable<string>? attachmentIdsToDelete = null, CancellationToken cancellationToken = default)
     {
-        // Delete specified attachments
         if (attachmentIdsToDelete?.Any() == true)
         {
             await DeleteAttachmentsAsync(attachmentIdsToDelete, cancellationToken);
         }
 
-        // Upload new attachments
         return await UploadAttachmentsAsync(request, cancellationToken);
     }
 
@@ -255,7 +248,6 @@ public class AttachmentService : IAttachmentService
                 var newFilePath = file.Path.Replace(oldPath, newPath);
                 await _fileStorageService.MoveFileAsync(file.Path, newFilePath, cancellationToken);
 
-                // Update attachment records
                 var attachment = _attachments.Values.FirstOrDefault(a => a.FilePath == file.Path);
                 if (attachment != null)
                 {
@@ -330,9 +322,6 @@ public class AttachmentService : IAttachmentService
         return maxSize;
     }
 
-    /// <summary>
-    /// Gets category settings with fallback to defaults
-    /// </summary>
     private static (string[] Extensions, long MaxSize) GetCategorySettings(AttachmentCategory category)
     {
         if (_categorySettings.TryGetValue(category, out var settings))
@@ -340,7 +329,6 @@ public class AttachmentService : IAttachmentService
             return settings;
         }
 
-        // Return default settings
         return (SystemConstants.AllowedFileExtensions.Documents, SystemConstants.FileStorage.MaxFileSizeBytes);
     }
 

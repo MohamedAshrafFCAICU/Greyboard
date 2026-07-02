@@ -1,10 +1,9 @@
 namespace Greyboard.Application.Abstractions.Admin.DTOs;
 
-// ─── Dashboard ──────────────────────────────────────────────────
+
 
 public class AdminDashboardResponse
 {
-    // Core Metrics
     public int TotalUsers { get; set; }
     public int ActiveSessionsCount { get; set; }
     public int TotalCourses { get; set; }
@@ -18,17 +17,13 @@ public class AdminDashboardResponse
     public int NewUsersThisMonth { get; set; }
     public int NewUsersThisWeek { get; set; }
 
-    // Storage
     public StorageUsageResponse StorageUsage { get; set; } = new();
 
-    // Trends
     public List<TrendDataPoint> UserRegistrationTrend { get; set; } = [];
     public List<TrendDataPoint> CourseCreationTrend { get; set; } = [];
 
-    // Top Courses
     public List<TopCourseResponse> TopCoursesByEnrollment { get; set; } = [];
 
-    // Flagged Content
     public int PlagiarismReportsCount { get; set; }
     public int CheatingReportsCount { get; set; }
 }

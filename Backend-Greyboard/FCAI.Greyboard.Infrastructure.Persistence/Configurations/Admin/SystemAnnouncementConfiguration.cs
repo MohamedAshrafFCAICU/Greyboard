@@ -31,7 +31,6 @@ public class SystemAnnouncementConfiguration : BaseGuidEntityConfiguration<Syste
         builder.Property(e => e.TargetRole)
             .HasMaxLength(64);
 
-        // Indexes
         builder.HasIndex(e => e.Status);
         builder.HasIndex(e => e.CreatedByUserId);
         builder.HasIndex(e => e.ExpiresAt);

@@ -1,4 +1,4 @@
-// DI/Extensions/ApplicationServiceExtensions.cs
+
 using System.Reflection;
 using FluentValidation;
 using MediatR;
@@ -8,9 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Greyboard.DI.Extensions;
 
-/// <summary>
-/// Application layer service registration
-/// </summary>
+
 public static class ApplicationServiceExtensions
 {
     public static IServiceCollection AddApplicationServices(
@@ -19,7 +17,6 @@ public static class ApplicationServiceExtensions
     {
         var applicationAssembly = typeof(Greyboard.Application.SharedKernel.Exceptions.ValidationException).Assembly;
 
-        // Register MediatR
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(applicationAssembly);
@@ -28,17 +25,14 @@ public static class ApplicationServiceExtensions
             cfg.AddOpenBehavior(typeof(PerformanceBehavior<,>));
         });
 
-        // Register FluentValidation validators
         services.AddValidatorsFromAssembly(applicationAssembly);
 
-        // Register AutoMapper
         services.AddAutoMapper(applicationAssembly);
 
         return services;
     }
 }
 
-// Placeholder behavior classes - implement in Application layer
 public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
