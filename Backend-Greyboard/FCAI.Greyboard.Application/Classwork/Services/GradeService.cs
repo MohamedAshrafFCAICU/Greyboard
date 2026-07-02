@@ -1,6 +1,8 @@
 using ClosedXML.Excel;
+using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.Classwork.DTOs;
 using Greyboard.Application.Abstractions.Classwork.Services;
+using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.Abstractions.Notifications.Services;
 using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
 using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
@@ -11,6 +13,7 @@ using Greyboard.Domain.Entities.Classwork.Enums;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
+using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 
 namespace Greyboard.Application.Classwork.Services;
@@ -20,18 +23,37 @@ public class GradeService : IGradeService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IGradeRepository _gradeRepository;
+    private readonly IIdentityService _identityService;
+    private readonly IAuditLogger _auditLogger;
     private readonly INotificationService _notificationService;
 
     public GradeService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
         IGradeRepository gradeRepository,
+        IIdentityService identityService,
+        IAuditLogger auditLogger,
         INotificationService notificationService)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _gradeRepository = gradeRepository;
+        _identityService = identityService;
+        _auditLogger = auditLogger;
         _notificationService = notificationService;
+    }
+
+    private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = await _identityService.GetUserProfileAsync(userId, cancellationToken);
+            return $"{profile.FirstName} {profile.LastName}".Trim();
+        }
+        catch
+        {
+            return "Unknown User";
+        }
     }
 
     #region Feature 1: AssignQuestionAnswerGrade
@@ -99,6 +121,10 @@ public class GradeService : IGradeService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Grade,
+            answer.Id.ToString(), $"Graded question answer for student '{submission.StudentUserId}' (Score: {request.Score}) in quiz '{quiz.Title}'", cancellationToken: cancellationToken);
     }
 
     #endregion
@@ -175,6 +201,10 @@ public class GradeService : IGradeService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Grade,
+            gradeItem.Id.ToString(), $"Assigned grade for {type} '{gradeItem.Name}' to student '{studentUserId}' (Score: {request.Score}/{gradeItem.TotalPoints})", cancellationToken: cancellationToken);
     }
 
     #endregion
@@ -220,6 +250,10 @@ public class GradeService : IGradeService
             notifMessage,
             gradeItemForUpdate.Id,
             cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Grade,
+            gradeItem.Id.ToString(), $"Published grades for {type} '{gradeItem.Name}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     #endregion
@@ -333,6 +367,10 @@ public class GradeService : IGradeService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Grade,
+            gradeItem.Id.ToString(), $"Assigned score of {request.Score} to student '{studentUserId}' for grade item '{gradeItem.Name}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     #endregion
@@ -370,6 +408,10 @@ public class GradeService : IGradeService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Grade,
+            courseId.ToString(), $"Reordered grade items in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     #endregion
@@ -416,6 +458,10 @@ public class GradeService : IGradeService
         gradeItemForUpdate?.UpdateTotalPoints(newTotalPoints);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Grade,
+            gradeItemId.ToString(), $"Updated total points for grade item '{gradeItem.Name}' from {oldTotalPoints} to {newTotalPoints} in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     #endregion
@@ -516,6 +562,10 @@ public class GradeService : IGradeService
                 gradeItem.Id,
                 cancellationToken);
         }
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.BulkAction, AuditEntityType.Grade,
+            courseId.ToString(), $"Imported external grades from Excel for course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     #endregion

@@ -1,12 +1,15 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.Abstractions.Notifications.Services;
 using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
 using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
+using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
@@ -19,6 +22,8 @@ public class CourseMaterialService : ICourseMaterialService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IFileStorageService _fileStorageService;
+    private readonly IIdentityService _identityService;
+    private readonly IAuditLogger _auditLogger;
     private readonly INotificationService _notificationService;
     private readonly ILogger<CourseMaterialService> _logger;
 
@@ -26,14 +31,31 @@ public class CourseMaterialService : ICourseMaterialService
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
         IFileStorageService fileStorageService,
+        IIdentityService identityService,
+        IAuditLogger auditLogger,
         INotificationService notificationService,
         ILogger<CourseMaterialService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _fileStorageService = fileStorageService;
+        _identityService = identityService;
+        _auditLogger = auditLogger;
         _notificationService = notificationService;
         _logger = logger;
+    }
+
+    private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = await _identityService.GetUserProfileAsync(userId, cancellationToken);
+            return $"{profile.FirstName} {profile.LastName}".Trim();
+        }
+        catch
+        {
+            return "Unknown User";
+        }
     }
 
     public async Task<CourseMaterialResponse> AddContentAsync(Guid courseId, Guid moduleId, Guid userId, Stream fileStream, string fileName, string? contentType, CancellationToken cancellationToken = default)
@@ -82,6 +104,11 @@ public class CourseMaterialService : ICourseMaterialService
             notifMessage,
             material.Id,
             cancellationToken);
+
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Material,
+            material.Id.ToString(), $"Added course material '{material.FileName}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
 
         return CourseMaterialResponse.FromEntity(material);
     }
@@ -136,6 +163,10 @@ public class CourseMaterialService : ICourseMaterialService
         material.MarkAsDeleted(userId.ToString());
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Material,
+            materialId.ToString(), $"Removed course material '{material.FileName}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     public async Task<List<CourseMaterialResponse>> ReorderContentAsync(Guid courseId, Guid moduleId, Guid userId, ReorderCourseMaterialsRequest request, CancellationToken cancellationToken = default)
@@ -167,6 +198,10 @@ public class CourseMaterialService : ICourseMaterialService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Material,
+            moduleId.ToString(), $"Reordered course materials in course '{course.CourseName}'", cancellationToken: cancellationToken);
 
         return activeMaterials
             .OrderBy(m => m.OrderIndex)

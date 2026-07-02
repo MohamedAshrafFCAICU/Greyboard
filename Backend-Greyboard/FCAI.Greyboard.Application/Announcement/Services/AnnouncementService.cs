@@ -1,4 +1,5 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.Announcement.DTOs;
 using Greyboard.Application.Abstractions.Announcement.Services;
 using Greyboard.Application.Abstractions.Notifications.Services;
@@ -11,6 +12,7 @@ using Greyboard.Domain.Entities.Notifications;
 using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Domain.SharedKernel.Specifications;
 using Microsoft.Extensions.Logging;
@@ -26,6 +28,7 @@ public class AnnouncementService : IAnnouncementService
     private readonly IFileStorageService _fileStorageService;
     private readonly IIdentityService _identityService;
     private readonly INotificationService _notificationService;
+    private readonly IAuditLogger _auditLogger;
     private readonly ILogger<AnnouncementService> _logger;
 
     public AnnouncementService(
@@ -33,6 +36,7 @@ public class AnnouncementService : IAnnouncementService
         ICourseEnrollmentRepository enrollmentRepository,
         IFileStorageService fileStorageService,
         IIdentityService identityService,
+        IAuditLogger auditLogger,
         INotificationService notificationService,
         ILogger<AnnouncementService> logger)
     {
@@ -41,7 +45,21 @@ public class AnnouncementService : IAnnouncementService
         _fileStorageService = fileStorageService;
         _identityService = identityService;
         _notificationService = notificationService;
+        _auditLogger = auditLogger;
         _logger = logger;
+    }
+
+    private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = await _identityService.GetUserProfileAsync(userId, cancellationToken);
+            return $"{profile.FirstName} {profile.LastName}".Trim();
+        }
+        catch
+        {
+            return "Unknown User";
+        }
     }
 
     #region Announcement CRUD
@@ -81,6 +99,10 @@ public class AnnouncementService : IAnnouncementService
             announcement.Id,
             cancellationToken);
 
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Announcement,
+            announcement.Id.ToString(), $"Created announcement '{announcement.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
+
         return await GetAnnouncementDetailAsync(announcement.Id, courseId, cancellationToken);
     }
 
@@ -114,6 +136,10 @@ public class AnnouncementService : IAnnouncementService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Announcement,
+            announcementId.ToString(), $"Updated announcement '{announcement.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
+
         return await GetAnnouncementDetailAsync(announcementId, courseId, cancellationToken);
     }
 
@@ -129,6 +155,10 @@ public class AnnouncementService : IAnnouncementService
         announcement.MarkAsDeleted(userId.ToString());
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Announcement,
+            announcementId.ToString(), $"Deleted announcement '{announcement.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     public async Task<List<AnnouncementListItemResponse>> GetAllAnnouncementsAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
@@ -223,6 +253,10 @@ public class AnnouncementService : IAnnouncementService
         await _unitOfWork.Repository<AnnouncementComment, Guid>().AddAsync(comment, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Announcement,
+            comment.Id.ToString(), $"Added comment to announcement '{announcement.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
+
         var commenterName = await GetSingleUserNameAsync(userId, course.CreatorId, cancellationToken);
 
         return new AnnouncementCommentResponse
@@ -247,7 +281,7 @@ public class AnnouncementService : IAnnouncementService
         var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
         CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
 
-        await GetAnnouncementOrThrowAsync(announcementId, courseId, cancellationToken);
+        var announcement = await GetAnnouncementOrThrowAsync(announcementId, courseId, cancellationToken);
 
         var comment = await _unitOfWork.Repository<AnnouncementComment, Guid>()
             .GetByIdForUpdateAsync(commentId, cancellationToken);
@@ -260,6 +294,10 @@ public class AnnouncementService : IAnnouncementService
 
         comment.UpdateContent(request.Content);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Announcement,
+            comment.Id.ToString(), $"Updated comment on announcement '{announcement.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
 
         var commenterName = await GetSingleUserNameAsync(userId, course.CreatorId, cancellationToken);
 
@@ -284,7 +322,7 @@ public class AnnouncementService : IAnnouncementService
         var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
         CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
 
-        await GetAnnouncementOrThrowAsync(announcementId, courseId, cancellationToken);
+        var announcement = await GetAnnouncementOrThrowAsync(announcementId, courseId, cancellationToken);
 
         var comment = await _unitOfWork.Repository<AnnouncementComment, Guid>()
             .GetByIdForUpdateAsync(commentId, cancellationToken);
@@ -313,6 +351,10 @@ public class AnnouncementService : IAnnouncementService
         SoftDeleteCommentAndReplies(comment, repliesByParent, userId.ToString());
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Announcement,
+            comment.Id.ToString(), $"Deleted comment on announcement '{announcement.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     public async Task<List<AnnouncementCommentResponse>> GetCommentsAsync(Guid courseId, Guid announcementId, Guid userId, CancellationToken cancellationToken = default)
@@ -473,6 +515,11 @@ public class AnnouncementService : IAnnouncementService
             comment.Unpin();
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        var pinStatus = isPinned ? "Pinned" : "Unpinned";
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Announcement,
+            comment.Id.ToString(), $"{pinStatus} comment on announcement '{comment.AnnouncementId}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     private async Task<Dictionary<Guid, string>> GetUserNameMapAsync(Guid courseId, Guid creatorId, CancellationToken cancellationToken)

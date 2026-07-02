@@ -1,4 +1,5 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.Calendar.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
@@ -11,6 +12,7 @@ using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Classwork;
 using Greyboard.Domain.Entities.Classwork.Enums;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
@@ -27,6 +29,7 @@ public class QuizService : IQuizService
     private readonly ICheatingDetectionPublisher _cheatingPublisher;
     private readonly Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService _identityService;
     private readonly ICourseCalendarService _calendarService;
+    private readonly IAuditLogger _auditLogger;
     private readonly INotificationService _notificationService;
     private readonly ILogger<QuizService> _logger;
     private readonly IGradeRepository _gradeRepository;
@@ -38,6 +41,7 @@ public class QuizService : IQuizService
         IFileStorageService fileStorageService,
         ICheatingDetectionPublisher cheatingPublisher,
         Greyboard.Application.Abstractions.UserManagement.Services.IIdentityService identityService,
+        IAuditLogger auditLogger,
         ILogger<QuizService> logger,
         IGradeRepository gradeRepository,
         ICourseCalendarService calendarService,
@@ -49,10 +53,24 @@ public class QuizService : IQuizService
         _fileStorageService = fileStorageService;
         _cheatingPublisher = cheatingPublisher;
         _identityService = identityService;
+        _auditLogger = auditLogger;
         _calendarService = calendarService;
         _notificationService = notificationService;
         _logger = logger;
         _gradeRepository = gradeRepository;
+    }
+
+    private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = await _identityService.GetUserProfileAsync(userId, cancellationToken);
+            return $"{profile.FirstName} {profile.LastName}".Trim();
+        }
+        catch
+        {
+            return "Unknown User";
+        }
     }
 
     public async Task CreateQuizAsync(Guid courseId, Guid userId, CreateOrUpdateQuizRequest request, Dictionary<int, FileUploadRequest>? attachments, CancellationToken cancellationToken = default)
@@ -129,6 +147,10 @@ public class QuizService : IQuizService
             await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, ct);
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Quiz,
+                quiz.Id.ToString(), $"Created quiz '{quiz.Title}' in course '{course.CourseName}'", cancellationToken: ct);
 
             await _calendarService.SyncQuizEventAsync(
                 courseId,
@@ -226,6 +248,10 @@ public class QuizService : IQuizService
 
             await _unitOfWork.SaveChangesAsync(ct);
 
+            var userName = await GetUserNameAsync(userId, ct);
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Quiz,
+                quiz!.Id.ToString(), $"Updated quiz '{quiz.Title}' in course '{course.CourseName}'", cancellationToken: ct);
+
             await _calendarService.SyncQuizEventAsync(
                 courseId,
                 userId,
@@ -259,6 +285,10 @@ public class QuizService : IQuizService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Quiz,
+            quizId.ToString(), $"Deleted quiz '{quiz!.Title}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
 
         await _calendarService.RemoveLinkedEventAsync(
             courseId,
@@ -409,6 +439,10 @@ public class QuizService : IQuizService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
+
+            var userName = await GetUserNameAsync(userId, ct);
+            await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Quiz,
+                submission.Id.ToString(), $"Submitted quiz '{quiz!.Title}' in course '{course.CourseName}'", cancellationToken: ct);
         }, cancellationToken);
     }
 

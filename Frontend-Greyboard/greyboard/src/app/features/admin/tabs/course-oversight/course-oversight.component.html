@@ -1,0 +1,253 @@
+<div class="courses-tab-container">
+
+  <!-- ── Filters panel matching screenshot design ── -->
+  <div class="courses-filters-grid">
+    
+    <!-- Row 1 -->
+    <div class="filter-row-top">
+      <!-- Search Input -->
+      <div class="search-input-wrap">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input 
+          type="text" 
+          [(ngModel)]="searchQuery" 
+          (input)="onSearchInput()" 
+          placeholder="Search courses..." 
+          class="form-control" />
+      </div>
+
+      <!-- Statuses Dropdown -->
+      <div class="select-input-wrap">
+        <select [(ngModel)]="selectedStatus" (change)="onFilterChange()" class="form-select">
+          <option value="">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Archived">Archived</option>
+        </select>
+      </div>
+
+      <!-- Visibilities Dropdown -->
+      <div class="select-input-wrap">
+        <select [(ngModel)]="selectedVisibility" (change)="onFilterChange()" class="form-select">
+          <option value="">All Visibilities</option>
+          <option value="Public">Public</option>
+          <option value="Private">Private</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Row 2 -->
+    <div class="filter-row-bottom">
+      <!-- Creator query -->
+      <div class="creator-input-wrap">
+        <input 
+          type="text" 
+          [(ngModel)]="creatorQuery" 
+          (input)="onSearchInput()" 
+          placeholder="Creator ID or name..." 
+          class="form-control" />
+      </div>
+
+      <!-- Sort By Dropdown -->
+      <div class="select-input-wrap width-300">
+        <select [(ngModel)]="selectedSortBy" (change)="onFilterChange()" class="form-select">
+          <option value="">Sort By...</option>
+          <option value="name">Name</option>
+          <option value="enrollment">Enrollment</option>
+          <option value="createdon">Created On</option>
+        </select>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Loading / Empty States ── -->
+  @if (loading && (!coursesResult || coursesResult.items.length === 0)) {
+    <div class="courses-loading">
+      <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading courses...
+    </div>
+  }
+
+  @if (!loading && coursesResult && coursesResult.items.length === 0) {
+    <div class="courses-empty">
+      <i class="fa-solid fa-graduation-cap icon-empty"></i>
+      <p>No course records found matching the selected filters.</p>
+    </div>
+  }
+
+  <!-- ── Courses Table ── -->
+  @if (coursesResult && coursesResult.items.length > 0) {
+    <div class="courses-table-wrapper">
+      <table class="courses-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Course Name</th>
+            <th>Code</th>
+            <th>Generated Code</th>
+            <th>Creator</th>
+            <th>Status</th>
+            <th>Visibility</th>
+            <th>Enrollment / Max</th>
+            <th>Pending</th>
+            <th>Assignments</th>
+            <th>Quizzes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (course of coursesResult.items; track course.id) {
+            <tr [class.archived-row]="course.status === 'Archived'">
+              <td class="col-id"><code title="{{ course.id }}">{{ course.id }}</code></td>
+              <td class="col-name">{{ course.courseName }}</td>
+              <td class="col-code">{{ course.courseCode }}</td>
+              <td class="col-gen-code"><code>{{ course.generatedCode }}</code></td>
+              <td class="col-creator">{{ course.creatorName }}</td>
+              <td class="col-status">
+                @if (course.status === 'Archived') {
+                  <span class="status-pill status-archived">archived</span>
+                } @else {
+                  <span class="status-pill status-active">active</span>
+                }
+              </td>
+              <td class="col-visibility">
+                @if (course.visibility === 'Public') {
+                  <span class="visibility-pill visibility-public">public</span>
+                } @else {
+                  <span class="visibility-pill visibility-private">private</span>
+                }
+              </td>
+              <td class="col-enrollment">{{ course.enrollmentCount }} / {{ course.maxStudents }}</td>
+              <td class="col-pending">{{ course.pendingEnrollments }}</td>
+              <td class="col-assignments">{{ course.assignmentCount }}</td>
+              <td class="col-quizzes">{{ course.quizCount }}</td>
+              <td class="col-actions">
+                <button class="btn-action-icon transfer" (click)="openTransferModal(course)" title="Transfer Ownership">
+                  <i class="fa-solid fa-arrows-spin"></i>
+                </button>
+
+                @if (course.status === 'Active') {
+                  <button class="btn-outline-status deactivate" (click)="toggleCourseStatus(course)">
+                    Archive
+                  </button>
+                } @else {
+                  <button class="btn-outline-status reactivate" (click)="toggleCourseStatus(course)">
+                    Activate
+                  </button>
+                }
+
+                <button class="btn-action-icon delete" (click)="triggerDeleteCourse(course)" title="Delete Course">
+                  <i class="fa-regular fa-trash-can"></i>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Pagination Footer ── -->
+    <footer class="courses-pagination">
+      <div class="pagination-left">
+        Showing {{ startRange }}–{{ endRange }} of {{ totalCount }}
+      </div>
+      
+      <div class="pagination-right">
+        <button 
+          class="btn-page" 
+          (click)="prevPage()" 
+          [disabled]="pageIndex === 1 || loading">
+          Previous
+        </button>
+        <span class="page-ratio">{{ pageIndex }} / {{ totalPages }}</span>
+        <button 
+          class="btn-page" 
+          (click)="nextPage()" 
+          [disabled]="pageIndex === totalPages || loading">
+          Next
+        </button>
+      </div>
+    </footer>
+  }
+
+  <!-- ── TRANSFER OWNERSHIP MODAL ── -->
+  @if (showTransferModal && activeCourse) {
+    <div class="modal-backdrop" (click)="closeTransferModal()">
+      <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">Transfer Course Ownership</h3>
+          <button class="btn-close" (click)="closeTransferModal()">&times;</button>
+        </header>
+
+        <main class="modal-body">
+          <div class="course-meta-summary">
+            <strong>Target Course:</strong> {{ activeCourse.courseName }} ({{ activeCourse.courseCode }})
+            <br />
+            <strong>Current Owner:</strong> {{ activeCourse.creatorName }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">New Instructor ID (User GUID) *</label>
+            <input 
+              type="text" 
+              [(ngModel)]="newOwnerId" 
+              placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000" 
+              class="form-control modal-input" 
+              required />
+            <p class="field-help-text">Please input the unique system identifier for the new course instructor.</p>
+          </div>
+        </main>
+
+        <footer class="modal-footer">
+          <button class="btn-modal-cancel" (click)="closeTransferModal()">Cancel</button>
+          <button class="btn-modal-submit" (click)="submitTransfer()">Transfer Course</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ── CUSTOM CONFIRMATION MODAL ── -->
+  @if (confirmModal.show) {
+    <div class="modal-backdrop" (click)="closeConfirm()">
+      <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">{{ confirmModal.title }}</h3>
+          <button class="btn-close" (click)="closeConfirm()">&times;</button>
+        </header>
+        
+        <main class="modal-body">
+          <p class="modal-confirm-text">{{ confirmModal.message }}</p>
+        </main>
+        
+        <footer class="modal-footer justify-end">
+          <button class="btn-modal-cancel me-2" (click)="closeConfirm()">Cancel</button>
+          <button 
+            [class]="confirmModal.isDanger ? 'btn-modal-danger' : 'btn-modal-submit'" 
+            (click)="executeConfirm()">
+            Confirm
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ── CUSTOM ALERT MODAL ── -->
+  @if (alertModal.show) {
+    <div class="modal-backdrop" (click)="closeAlert()">
+      <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">{{ alertModal.title }}</h3>
+          <button class="btn-close" (click)="closeAlert()">&times;</button>
+        </header>
+        
+        <main class="modal-body">
+          <p class="modal-confirm-text">{{ alertModal.message }}</p>
+        </main>
+        
+        <footer class="modal-footer justify-end">
+          <button class="btn-modal-submit" (click)="closeAlert()">OK</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+</div>

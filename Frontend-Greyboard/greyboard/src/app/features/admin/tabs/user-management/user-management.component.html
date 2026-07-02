@@ -1,0 +1,454 @@
+<div class="users-tab-container">
+
+  <!-- ── Filters panel matching screenshot design ── -->
+  <div class="users-filters-grid">
+    
+    <!-- Row 1 -->
+    <div class="filter-row-top">
+      <!-- Search Input -->
+      <div class="search-input-wrap">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input 
+          type="text" 
+          [(ngModel)]="searchQuery" 
+          (input)="onSearchInput()" 
+          placeholder="Search users..." 
+          class="form-control" />
+      </div>
+
+      <!-- Roles Dropdown -->
+      <div class="select-input-wrap">
+        <select [(ngModel)]="selectedRole" (change)="onFilterChange()" class="form-select">
+          <option value="">All Roles</option>
+          <option value="Student">Student</option>
+          <option value="Instructor">Instructor</option>
+          <option value="TeachingAssistant">TeachingAssistant</option>
+          <option value="Admin">Admin</option>
+        </select>
+      </div>
+
+      <!-- Sort By Dropdown -->
+      <div class="select-input-wrap">
+        <select [(ngModel)]="selectedSortBy" (change)="onFilterChange()" class="form-select">
+          <option value="">Sort By...</option>
+          <option value="name">Name</option>
+          <option value="email">Email</option>
+          <option value="createdon">Created On</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Row 2 -->
+    <div class="filter-row-bottom">
+      <!-- Email Verified filter -->
+      <div class="select-input-wrap width-220">
+        <select [(ngModel)]="emailVerifiedFilter" (change)="onFilterChange()" class="form-select">
+          <option value="">Email Verified: All</option>
+          <option value="true">Email Verified: Yes</option>
+          <option value="false">Email Verified: No</option>
+        </select>
+      </div>
+
+      <!-- Is Locked Out filter -->
+      <div class="select-input-wrap width-220">
+        <select [(ngModel)]="isLockedOutFilter" (change)="onFilterChange()" class="form-select">
+          <option value="">Is Locked Out: All</option>
+          <option value="true">Is Locked Out: Yes</option>
+          <option value="false">Is Locked Out: No</option>
+        </select>
+      </div>
+
+      <!-- Buttons panel -->
+      <div class="buttons-wrap">
+        <button class="btn-add-user" (click)="openAddModal()">
+          <i class="fa-solid fa-user-plus me-1"></i> Add User
+        </button>
+        <button class="btn-export" (click)="exportUsersCSV()">
+          <i class="fa-solid fa-download me-1"></i> Export
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Loading / Empty States ── -->
+  @if (loading && (!usersResult || usersResult.items.length === 0)) {
+    <div class="users-loading">
+      <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading users...
+    </div>
+  }
+
+  @if (!loading && usersResult && usersResult.items.length === 0) {
+    <div class="users-empty">
+      <i class="fa-solid fa-user-slash icon-empty"></i>
+      <p>No user records found matching the selected filters.</p>
+    </div>
+  }
+
+  <!-- ── Users Table ── -->
+  @if (usersResult && usersResult.items.length > 0) {
+    <div class="users-table-wrapper">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Join Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of usersResult.items; track user.id) {
+            <tr [class.locked-row]="user.isLockedOut">
+              <td class="col-id"><code title="{{ user.id }}">{{ user.id }}</code></td>
+              <td class="col-name">{{ user.firstName }} {{ user.lastName }}</td>
+              <td class="col-email">{{ user.email }}</td>
+              <td class="col-role">{{ user.roles[0] || 'User' }}</td>
+              <td class="col-status">
+                @if (user.isLockedOut) {
+                  <span class="status-pill inactive">inactive</span>
+                } @else {
+                  <span class="status-pill active">active</span>
+                }
+              </td>
+              <td class="col-date">{{ user.createdOn | date:'mediumDate' }}</td>
+              <td class="col-actions">
+                <button class="btn-action-icon edit" (click)="openEditModal(user)" title="Edit User">
+                  <i class="fa-regular fa-pen-to-square"></i>
+                </button>
+                
+                <button class="btn-action-icon sessions" (click)="openSessionsModal(user)" title="Active Sessions">
+                  <i class="fa-solid fa-desktop"></i>
+                </button>
+                
+                <button class="btn-action-icon role" (click)="openSecurityModal(user)" title="Security & Role">
+                  <i class="fa-solid fa-key"></i>
+                </button>
+
+                @if (user.isLockedOut) {
+                  <button class="btn-outline-status reactivate" (click)="toggleDeactivateUser(user)">
+                    Reactivate
+                  </button>
+                } @else {
+                  <button class="btn-outline-status deactivate" (click)="toggleDeactivateUser(user)">
+                    Deactivate
+                  </button>
+                }
+
+                <button class="btn-action-icon delete" (click)="triggerDeleteUser(user)" title="Delete User">
+                  <i class="fa-regular fa-trash-can"></i>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Pagination Footer ── -->
+    <footer class="users-pagination">
+      <div class="pagination-left">
+        Showing {{ startRange }}–{{ endRange }} of {{ totalCount }}
+      </div>
+      
+      <div class="pagination-right">
+        <button 
+          class="btn-page" 
+          (click)="prevPage()" 
+          [disabled]="pageIndex === 1 || loading">
+          Previous
+        </button>
+        <span class="page-ratio">{{ pageIndex }} / {{ totalPages }}</span>
+        <button 
+          class="btn-page" 
+          (click)="nextPage()" 
+          [disabled]="pageIndex === totalPages || loading">
+          Next
+        </button>
+      </div>
+    </footer>
+  }
+
+  <!-- ── 1. ADD USER MODAL ── -->
+  @if (showAddModal) {
+    <div class="modal-backdrop" (click)="closeAddModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">Add New User</h3>
+          <button class="btn-close" (click)="closeAddModal()">&times;</button>
+        </header>
+        
+        <main class="modal-body">
+          <div class="modal-grid-2">
+            <div class="form-group">
+              <label class="form-label">First Name *</label>
+              <input type="text" [(ngModel)]="addForm.firstName" class="form-control modal-input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name *</label>
+              <input type="text" [(ngModel)]="addForm.lastName" class="form-control modal-input" required />
+            </div>
+          </div>
+
+          <div class="form-group margin-top-md">
+            <label class="form-label">Email *</label>
+            <input type="email" [(ngModel)]="addForm.email" class="form-control modal-input" required />
+          </div>
+
+          <div class="modal-grid-2 margin-top-md">
+            <div class="form-group">
+              <label class="form-label">Password *</label>
+              <div class="password-input-wrap">
+                <input 
+                  [type]="showPassword ? 'text' : 'password'" 
+                  [(ngModel)]="addForm.password" 
+                  class="form-control modal-input" 
+                  required />
+                <button class="btn-toggle-eye" (click)="togglePasswordVisibility()">
+                  <i class="fa-solid" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+                </button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Confirm Password *</label>
+              <input type="password" [(ngModel)]="addForm.confirmPassword" class="form-control modal-input" required />
+            </div>
+          </div>
+
+          <div class="form-group margin-top-md">
+            <label class="form-label">Title</label>
+            <input type="text" [(ngModel)]="addForm.title" placeholder="e.g., Professor, Student" class="form-control modal-input" />
+          </div>
+
+          <div class="form-group margin-top-md">
+            <label class="form-label">Role *</label>
+            <select [(ngModel)]="addForm.role" class="form-select modal-input">
+              <option value="Student">Student</option>
+              <option value="Instructor">Instructor</option>
+              <option value="TeachingAssistant">TeachingAssistant</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+        </main>
+
+        <footer class="modal-footer">
+          <button class="btn-modal-cancel" (click)="closeAddModal()">Cancel</button>
+          <button class="btn-modal-submit" (click)="submitAddUser()">Add User</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ── 2. EDIT USER MODAL ── -->
+  @if (showEditModal) {
+    <div class="modal-backdrop" (click)="closeEditModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">Edit User Details</h3>
+          <button class="btn-close" (click)="closeEditModal()">&times;</button>
+        </header>
+
+        <main class="modal-body">
+          <div class="modal-grid-2">
+            <div class="form-group">
+              <label class="form-label">First Name *</label>
+              <input type="text" [(ngModel)]="editForm.firstName" class="form-control modal-input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Last Name *</label>
+              <input type="text" [(ngModel)]="editForm.lastName" class="form-control modal-input" required />
+            </div>
+          </div>
+
+          <div class="form-group margin-top-md">
+            <label class="form-label">Title</label>
+            <input type="text" [(ngModel)]="editForm.title" class="form-control modal-input" />
+          </div>
+
+          <div class="form-group margin-top-md">
+            <label class="form-label">Country</label>
+            <input type="text" [(ngModel)]="editForm.country" class="form-control modal-input" />
+          </div>
+        </main>
+
+        <footer class="modal-footer">
+          <button class="btn-modal-cancel" (click)="closeEditModal()">Cancel</button>
+          <button class="btn-modal-submit" (click)="submitEditUser()">Save Changes</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ── 3. SECURITY & ROLE MODAL ── -->
+  @if (showSecurityModal && activeUser) {
+    <div class="modal-backdrop" (click)="closeSecurityModal()">
+      <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">Security & Role Actions</h3>
+          <button class="btn-close" (click)="closeSecurityModal()">&times;</button>
+        </header>
+
+        <main class="modal-body">
+          <div class="user-meta-summary">
+            <strong>Target User:</strong> {{ activeUser.firstName }} {{ activeUser.lastName }} ({{ activeUser.email }})
+          </div>
+
+          <!-- Section: Change Role -->
+          <div class="security-section">
+            <h4 class="security-title">Change User Role</h4>
+            <div class="role-action-row">
+              <select [(ngModel)]="newRole" class="form-select modal-input select-inline">
+                <option value="Student">Student</option>
+                <option value="Instructor">Instructor</option>
+                <option value="TeachingAssistant">TeachingAssistant</option>
+                <option value="Admin">Admin</option>
+              </select>
+              <button class="btn-inline-action" (click)="submitChangeRole()">Update Role</button>
+            </div>
+          </div>
+
+          <hr class="modal-divider" />
+
+          <!-- Section: Reset Password -->
+          <div class="security-section">
+            <h4 class="security-title">Password Management</h4>
+            <p class="security-desc">Triggering this will send a password reset code/email to the user, forcing them to select a new password.</p>
+            <button class="btn-danger-action" (click)="triggerPasswordReset()">
+              <i class="fa-solid fa-key me-1"></i> Force Password Reset
+            </button>
+          </div>
+        </main>
+
+        <footer class="modal-footer justify-end">
+          <button class="btn-modal-cancel" (click)="closeSecurityModal()">Close</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ── 4. ACTIVE SESSIONS MODAL ── -->
+  @if (showSessionsModal && activeUser) {
+    <div class="modal-backdrop" (click)="closeSessionsModal()">
+      <div class="modal-card card-wide" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">Active Devices & Sessions</h3>
+          <button class="btn-close" (click)="closeSessionsModal()">&times;</button>
+        </header>
+
+        <main class="modal-body">
+          <div class="session-header-details">
+            <div>
+              <strong>User:</strong> {{ activeUser.firstName }} {{ activeUser.lastName }}
+            </div>
+            @if (selectedUser && selectedUser.activeSessions.length > 0) {
+              <button class="btn-revoke-all" (click)="revokeAllSessions()">
+                <i class="fa-solid fa-triangle-exclamation me-1"></i> Revoke All Sessions
+              </button>
+            }
+          </div>
+
+          @if (!selectedUser && loading) {
+            <div class="sessions-modal-loader">
+              <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading sessions...
+            </div>
+          }
+
+          @if (selectedUser) {
+            @if (selectedUser.activeSessions.length === 0) {
+              <div class="sessions-empty">
+                No active login sessions found for this user.
+              </div>
+            } @else {
+              <div class="sessions-list-wrap">
+                <table class="sessions-table">
+                  <thead>
+                    <tr>
+                      <th>Device/OS</th>
+                      <th>Browser</th>
+                      <th>IP Address</th>
+                      <th>Location</th>
+                      <th>Login Date</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (session of selectedUser.activeSessions; track session.sessionId) {
+                      <tr>
+                        <td>
+                          <i class="fa-solid fa-laptop me-1"></i>
+                          {{ session.deviceOs }} ({{ session.deviceType }})
+                        </td>
+                        <td>{{ session.browserName }} v{{ session.browserVersion }}</td>
+                        <td><code>{{ session.ipAddress }}</code></td>
+                        <td>{{ session.locationCity }}, {{ session.locationCountry }}</td>
+                        <td>{{ session.createdOn | date:'short' }}</td>
+                        <td>
+                          <button class="btn-revoke-session" (click)="revokeSession(session.sessionId)">
+                            Revoke
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+        </main>
+
+        <footer class="modal-footer justify-end">
+          <button class="btn-modal-cancel" (click)="closeSessionsModal()">Close</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ── 5. CUSTOM CONFIRMATION MODAL ── -->
+  @if (confirmModal.show) {
+    <div class="modal-backdrop" (click)="closeConfirm()">
+      <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">{{ confirmModal.title }}</h3>
+          <button class="btn-close" (click)="closeConfirm()">&times;</button>
+        </header>
+        
+        <main class="modal-body">
+          <p class="modal-confirm-text">{{ confirmModal.message }}</p>
+        </main>
+        
+        <footer class="modal-footer justify-end">
+          <button class="btn-modal-cancel me-2" (click)="closeConfirm()">Cancel</button>
+          <button 
+            [class]="confirmModal.isDanger ? 'btn-modal-danger' : 'btn-modal-submit'" 
+            (click)="executeConfirm()">
+            Confirm
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ── 6. CUSTOM ALERT MODAL ── -->
+  @if (alertModal.show) {
+    <div class="modal-backdrop" (click)="closeAlert()">
+      <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3 class="modal-title">{{ alertModal.title }}</h3>
+          <button class="btn-close" (click)="closeAlert()">&times;</button>
+        </header>
+        
+        <main class="modal-body">
+          <p class="modal-confirm-text">{{ alertModal.message }}</p>
+        </main>
+        
+        <footer class="modal-footer justify-end">
+          <button class="btn-modal-submit" (click)="closeAlert()">OK</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+</div>

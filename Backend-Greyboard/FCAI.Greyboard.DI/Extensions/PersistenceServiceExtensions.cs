@@ -109,6 +109,10 @@ public static class PersistenceServiceExtensions
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationService, NotificationService>();
 
+        // Admin services
+        services.AddScoped<Greyboard.Application.Abstractions.Admin.Services.IAdminService, Greyboard.Infrastructure.Persistence.Admin.AdminService>();
+        services.AddScoped<Greyboard.Application.Abstractions.Admin.Services.IAuditLogger, Greyboard.Infrastructure.Persistence.Admin.AdminService>();
+
         return services;
     }
 
@@ -116,6 +120,7 @@ public static class PersistenceServiceExtensions
     {
         using var scope = serviceProvider.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
         string[] roles = [SystemConstants.Roles.Admin, SystemConstants.Roles.User, SystemConstants.Roles.Instructor, SystemConstants.Roles.Student, SystemConstants.Roles.TeachingAssistant];
 
@@ -124,6 +129,29 @@ public static class PersistenceServiceExtensions
             if (!await roleManager.RoleExistsAsync(role))
             {
                 await roleManager.CreateAsync(new IdentityRole<Guid> { Name = role });
+            }
+        }
+
+        // Seed default admin user
+        var adminEmail = "admin@greyboard.com";
+        var adminUser = await userManager.FindByEmailAsync(adminEmail);
+        if (adminUser == null)
+        {
+            adminUser = new ApplicationUser
+            {
+                UserName = adminEmail,
+                Email = adminEmail,
+                FirstName = "System",
+                LastName = "Administrator",
+                Title = "Admin",
+                EmailConfirmed = true,
+                CreatedOn = DateTime.UtcNow
+            };
+
+            var result = await userManager.CreateAsync(adminUser, "AdminPassword123!");
+            if (result.Succeeded)
+            {
+                await userManager.AddToRoleAsync(adminUser, SystemConstants.Roles.Admin);
             }
         }
     }

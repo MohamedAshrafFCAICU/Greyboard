@@ -1,9 +1,12 @@
+using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -13,16 +16,35 @@ public class MaterialModuleService : IMaterialModuleService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
+    private readonly IIdentityService _identityService;
+    private readonly IAuditLogger _auditLogger;
     private readonly ILogger<MaterialModuleService> _logger;
 
     public MaterialModuleService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
+        IIdentityService identityService,
+        IAuditLogger auditLogger,
         ILogger<MaterialModuleService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
+        _identityService = identityService;
+        _auditLogger = auditLogger;
         _logger = logger;
+    }
+
+    private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = await _identityService.GetUserProfileAsync(userId, cancellationToken);
+            return $"{profile.FirstName} {profile.LastName}".Trim();
+        }
+        catch
+        {
+            return "Unknown User";
+        }
     }
 
     public async Task<MaterialModuleResponse> CreateModuleAsync(Guid courseId, Guid userId, CreateOrUpdateMaterialModuleRequest request, CancellationToken cancellationToken = default)
@@ -38,6 +60,10 @@ public class MaterialModuleService : IMaterialModuleService
 
         await _unitOfWork.Repository<MaterialModule, Guid>().AddAsync(module, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Material,
+            module.Id.ToString(), $"Created material module '{module.Name}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
 
         return MaterialModuleResponse.FromEntity(module);
     }
@@ -96,6 +122,10 @@ public class MaterialModuleService : IMaterialModuleService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Material,
+            module.Id.ToString(), $"Updated material module '{module.Name}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
+
         return MaterialModuleResponse.FromEntity(module);
     }
 
@@ -110,6 +140,10 @@ public class MaterialModuleService : IMaterialModuleService
         module.MarkAsDeleted(userId.ToString());
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Material,
+            moduleId.ToString(), $"Deleted material module '{module.Name}' in course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
     public async Task<List<MaterialModuleResponse>> ReorderModulesAsync(Guid courseId, Guid userId, ReorderMaterialModulesRequest request, CancellationToken cancellationToken = default)
@@ -139,6 +173,10 @@ public class MaterialModuleService : IMaterialModuleService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Material,
+            courseId.ToString(), $"Reordered material modules in course '{course.CourseName}'", cancellationToken: cancellationToken);
 
         return activeModules
             .OrderBy(m => m.OrderIndex)

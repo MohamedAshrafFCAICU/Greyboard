@@ -7,11 +7,15 @@ export const noAuthGuard: CanActivateFn = (route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  return authService.isAuthenticated.pipe(
+  return authService.currentUser.pipe(
     take(1),
-    map(isAuthenticated => {
-      if (isAuthenticated) {
-        router.navigate(['/profile']);
+    map(user => {
+      if (user) {
+        if (user.role === 'Admin') {
+          router.navigate(['/admin']);
+        } else {
+          router.navigate(['/profile']);
+        }
         return false;
       }
       return true;
