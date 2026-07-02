@@ -1,9 +1,9 @@
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Application.Abstractions.Calendar.DTOs;
 using Greyboard.Application.Abstractions.Calendar.Services;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Calendar;
 using Greyboard.Domain.Entities.CourseManagement;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
 namespace Greyboard.Application.Calendar.Services;
@@ -133,11 +133,9 @@ public class UserCalendarService : IUserCalendarService
         Guid userId, int? year = null, int? month = null,
         CancellationToken cancellationToken = default)
     {
-        // 1. Get all course IDs the user has access to (enrolled + created)
         var allCourseIds = await _userEnrolledCourseRepository
             .GetUserCourseIdsAsync(userId, cancellationToken);
 
-        // Get course names for the response
         var courses = await _unitOfWork.Repository<Course, Guid>()
             .GetAsync(c => allCourseIds.Contains(c.Id), cancellationToken);
 
@@ -145,7 +143,6 @@ public class UserCalendarService : IUserCalendarService
 
         var result = new List<AggregatedCalendarEventResponse>();
 
-        // 2. Get course calendar events
         if (allCourseIds.Count > 0)
         {
             IReadOnlyList<CalendarEvent> courseEvents;
@@ -183,7 +180,6 @@ public class UserCalendarService : IUserCalendarService
             }));
         }
 
-        // 3. Get personal calendar events
         IReadOnlyList<UserCalendarEvent> personalEvents;
 
         if (year.HasValue && month.HasValue)

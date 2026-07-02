@@ -13,10 +13,10 @@ using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.Notificat
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.Entities.Admin.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Domain.SharedKernel.Specifications;
 using Microsoft.Extensions.Logging;
 using AnnouncementEntity = Greyboard.Domain.Entities.Announcement.Announcement;
+using FCAI.Greyboard.Domain.Repositories;
 
 
 namespace Greyboard.Application.Announcement.Services;
@@ -336,18 +336,15 @@ public class AnnouncementService : IAnnouncementService
         if (comment.UserId != userId && !isInstructorOrCreator)
             throw new ForbiddenException("You do not have permission to delete this comment.");
 
-        // Fetch all comments for this announcement as tracked entities so MarkAsDeleted changes persist
         var spec = new TrackedCommentsSpecification(announcementId);
         var allComments = await _unitOfWork.Repository<AnnouncementComment, Guid>()
             .GetAsync(spec, cancellationToken);
 
-        // Build a lookup of replies by parent ID
         var repliesByParent = allComments
             .Where(c => c.ParentCommentId.HasValue)
             .GroupBy(c => c.ParentCommentId!.Value)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        // Recursively soft-delete the comment and all its descendants
         SoftDeleteCommentAndReplies(comment, repliesByParent, userId.ToString());
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -571,7 +568,6 @@ public class AnnouncementService : IAnnouncementService
 
     private static void EnsureAnnouncementOwnerOrCourseCreator(Course course, AnnouncementEntity announcement, Guid userId, CourseEnrollment? enrollment, string action)
     {
-        // Allow course creator, announcement creator, or any accepted instructor
         if (course.CreatorId == userId || announcement.CreatedByUserId == userId)
             return;
 

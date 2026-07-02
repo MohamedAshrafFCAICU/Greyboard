@@ -1,12 +1,10 @@
-﻿// Application.Abstractions/SharedKernel/DTOs/ApiResponse.cs
+﻿
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Greyboard.Application.Abstractions.SharedKernel.DTOs;
 
-/// <summary>
-/// Base API response wrapper
-/// </summary>
+
 public class ApiResponse
 {
     public int StatusCode { get; set; }
@@ -51,9 +49,7 @@ public class ApiResponse
     });
 }
 
-/// <summary>
-/// API response with data payload
-/// </summary>
+
 public class ApiResponse<T> : ApiResponse
 {
     public T? Data { get; set; }
@@ -74,9 +70,7 @@ public class ApiResponse<T> : ApiResponse
         => new(statusCode, default, message);
 }
 
-/// <summary>
-/// API response for validation errors
-/// </summary>
+
 public class ApiValidationErrorResponse : ApiResponse
 {
     public IEnumerable<ValidationError> Errors { get; set; }
@@ -94,9 +88,7 @@ public class ApiValidationErrorResponse : ApiResponse
     }
 }
 
-/// <summary>
-/// Validation error detail
-/// </summary>
+
 public class ValidationError
 {
     public string Field { get; set; } = string.Empty;
@@ -113,9 +105,7 @@ public class ValidationError
     }
 }
 
-/// <summary>
-/// API response for exceptions (includes stack trace in development)
-/// </summary>
+
 public class ApiExceptionResponse : ApiResponse
 {
     public string? Details { get; set; }

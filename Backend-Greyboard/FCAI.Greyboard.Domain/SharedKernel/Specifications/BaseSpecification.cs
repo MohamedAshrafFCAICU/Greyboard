@@ -1,11 +1,9 @@
-﻿// Domain/SharedKernel/Specifications/BaseSpecification.cs
+﻿
 using System.Linq.Expressions;
 
 namespace Greyboard.Domain.SharedKernel.Specifications;
 
-/// <summary>
-/// Base implementation of specification pattern
-/// </summary>
+
 public abstract class BaseSpecification<T> : ISpecification<T>
 {
     public Expression<Func<T, bool>>? Criteria { get; private set; }

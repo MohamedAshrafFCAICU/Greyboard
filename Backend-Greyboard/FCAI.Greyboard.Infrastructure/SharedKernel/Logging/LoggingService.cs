@@ -1,4 +1,4 @@
-﻿// Infrastructure/SharedKernel/Logging/LoggingService.cs
+﻿
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Microsoft.Extensions.Logging;
 using ILogLevel = FCAI.Greyboard.Application.Abstraction.SharedKernel.Services.LogLevel;
@@ -6,9 +6,7 @@ using MsLogLevel = Microsoft.Extensions.Logging.LogLevel;
 
 namespace Greyboard.Infrastructure.SharedKernel.Logging;
 
-/// <summary>
-/// Comprehensive logging service implementation
-/// </summary>
+
 public class LoggingService : ILoggingService
 {
     private readonly ILogger<LoggingService> _logger;

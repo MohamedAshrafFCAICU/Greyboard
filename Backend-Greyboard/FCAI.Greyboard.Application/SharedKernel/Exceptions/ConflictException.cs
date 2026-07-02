@@ -1,9 +1,7 @@
-﻿// Application/SharedKernel/Exceptions/ConflictException.cs
+﻿
 namespace Greyboard.Application.SharedKernel.Exceptions;
 
-/// <summary>
-/// Exception thrown when there's a conflict with the current state
-/// </summary>
+
 public class ConflictException : ApplicationExceptionBase
 {
     public string? ConflictingResource { get; }

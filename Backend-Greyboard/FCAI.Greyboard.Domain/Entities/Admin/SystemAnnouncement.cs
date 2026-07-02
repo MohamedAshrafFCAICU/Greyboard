@@ -3,10 +3,7 @@ using Greyboard.Domain.SharedKernel.Base;
 
 namespace Greyboard.Domain.Entities.Admin;
 
-/// <summary>
-/// Platform-wide announcements created by admins (e.g., maintenance notices, policy changes).
-/// Independent from the user notification pipeline — stored in its own table.
-/// </summary>
+
 public class SystemAnnouncement : Entity<Guid>, IAggregateRoot
 {
     protected SystemAnnouncement() { }
@@ -51,10 +48,6 @@ public class SystemAnnouncement : Entity<Guid>, IAggregateRoot
     public SystemAnnouncementPriority Priority { get; private set; } = SystemAnnouncementPriority.Normal;
     public SystemAnnouncementStatus Status { get; private set; } = SystemAnnouncementStatus.Draft;
 
-    /// <summary>
-    /// If set, only users with this role see the announcement (e.g., "Instructor", "Student").
-    /// Null means visible to all users.
-    /// </summary>
     public string? TargetRole { get; private set; }
 
     #endregion

@@ -1,7 +1,7 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
@@ -233,7 +233,6 @@ public class EmailService : IEmailService
     {
         var email = new MimeMessage();
 
-        // FIX: Gmail requires authenticated sender only
         email.From.Add(new MailboxAddress(
             message.FromName ?? _settings.FromName,
             _settings.SmtpUsername));

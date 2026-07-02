@@ -7,7 +7,6 @@ using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.Entities.UserManagement;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
 using Greyboard.Infrastructure.Persistence.Identity;
 using Greyboard.Infrastructure.SharedKernel.FileStorage;
@@ -18,6 +17,7 @@ using Microsoft.Extensions.Options;
 using System.IO;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
+using FCAI.Greyboard.Domain.Repositories;
 
 namespace Greyboard.Infrastructure.Persistence.Admin;
 
@@ -43,9 +43,6 @@ public class AdminService : IAdminService, IAuditLogger
         _fileStorageSettings = fileStorageSettings.Value;
     }
 
-    // ════════════════════════════════════════════════════════════
-    // DASHBOARD
-    // ════════════════════════════════════════════════════════════
 
     public async Task<AdminDashboardResponse> GetDashboardAsync(CancellationToken cancellationToken = default)
     {
@@ -80,7 +77,6 @@ public class AdminService : IAdminService, IAuditLogger
         var plagiarismReports = await _context.PlagiarismReports.CountAsync(cancellationToken);
         var cheatingReports = await _context.CheatingDetectionReports.CountAsync(cancellationToken);
 
-        // Registration trend (last 30 days)
         var registrationTrend = await _userManager.Users
             .Where(u => u.CreatedOn >= monthAgo)
             .GroupBy(u => u.CreatedOn.Date)
@@ -88,7 +84,6 @@ public class AdminService : IAdminService, IAuditLogger
             .OrderBy(t => t.Date)
             .ToListAsync(cancellationToken);
 
-        // Course creation trend (last 30 days)
         var courseCreationTrend = await _context.Courses
             .Where(c => c.CreatedOn >= monthAgo)
             .GroupBy(c => c.CreatedOn.Date)
@@ -96,7 +91,6 @@ public class AdminService : IAdminService, IAuditLogger
             .OrderBy(t => t.Date)
             .ToListAsync(cancellationToken);
 
-        // Top 10 courses by enrollment
         var topCourses = await (
             from c in _context.Courses
             join u in _userManager.Users on c.CreatorId equals u.Id
@@ -136,15 +130,11 @@ public class AdminService : IAdminService, IAuditLogger
         };
     }
 
-    // ════════════════════════════════════════════════════════════
-    // USER MANAGEMENT
-    // ════════════════════════════════════════════════════════════
 
     public async Task<PaginatedResponse<AdminUserListItemResponse>> GetUsersAsync(AdminUserListRequest request, CancellationToken cancellationToken = default)
     {
         var query = _userManager.Users.AsNoTracking();
 
-        // Search
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var search = request.Search.ToLower();
@@ -154,11 +144,9 @@ public class AdminService : IAdminService, IAuditLogger
                 u.Email!.ToLower().Contains(search));
         }
 
-        // Filter by email verified
         if (request.EmailVerified.HasValue)
             query = query.Where(u => u.EmailConfirmed == request.EmailVerified.Value);
 
-        // Filter by lockout
         if (request.IsLockedOut.HasValue)
         {
             var now = DateTimeOffset.UtcNow;
@@ -182,7 +170,6 @@ public class AdminService : IAdminService, IAuditLogger
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        // Sort
         query = request.SortBy?.ToLower() switch
         {
             "name" => request.SortDescending ? query.OrderByDescending(u => u.FirstName) : query.OrderBy(u => u.FirstName),
@@ -317,7 +304,7 @@ public class AdminService : IAdminService, IAuditLogger
             Email = request.Email,
             UserName = request.Email,
             Title = request.Title,
-            EmailConfirmed = true, // Admin-created users skip email verification
+            EmailConfirmed = true, 
             CreatedOn = DateTime.UtcNow
         };
 
@@ -406,7 +393,6 @@ public class AdminService : IAdminService, IAuditLogger
         await EnsureIdentitySuccessAsync(_userManager.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddYears(100)));
         await _userManager.UpdateSecurityStampAsync(user);
 
-        // Revoke all active sessions
         await RevokeAllUserSessionsInternal(userId, cancellationToken);
 
         await RecordAuditLogAsync(adminId, "Admin", AuditAction.AccountDeactivate, AuditEntityType.User,
@@ -431,7 +417,6 @@ public class AdminService : IAdminService, IAuditLogger
         var user = await _userManager.FindByIdAsync(userId.ToString())
             ?? throw NotFoundException.ForEntity<ApplicationUser>(userId);
 
-        // Revoke sessions first
         await RevokeAllUserSessionsInternal(userId, cancellationToken);
 
         var result = await _userManager.DeleteAsync(user);
@@ -449,7 +434,6 @@ public class AdminService : IAdminService, IAuditLogger
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
 
-        // For now, log the token. In production this would send an email.
         _logger.LogInformation("Password reset token generated for user {UserId}: {Token}", userId, token);
 
         await RecordAuditLogAsync(adminId, "Admin", AuditAction.ForcePasswordReset, AuditEntityType.User,
@@ -483,9 +467,6 @@ public class AdminService : IAdminService, IAuditLogger
             userId.ToString(), $"Revoked all sessions for user {userId}", cancellationToken: cancellationToken);
     }
 
-    // ════════════════════════════════════════════════════════════
-    // COURSE OVERSIGHT
-    // ════════════════════════════════════════════════════════════
 
     public async Task<PaginatedResponse<AdminCourseListItemResponse>> GetCoursesAsync(AdminCourseListRequest request, CancellationToken cancellationToken = default)
     {
@@ -666,9 +647,6 @@ public class AdminService : IAdminService, IAuditLogger
             courseId.ToString(), $"Deleted course '{course.CourseName}'", cancellationToken: cancellationToken);
     }
 
-    // ════════════════════════════════════════════════════════════
-    // AUDIT LOGS
-    // ════════════════════════════════════════════════════════════
 
     public async Task<PaginatedResponse<AuditLogResponse>> GetAuditLogsAsync(AuditLogListRequest request, CancellationToken cancellationToken = default)
     {
@@ -734,9 +712,6 @@ public class AdminService : IAdminService, IAuditLogger
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    // ════════════════════════════════════════════════════════════
-    // SYSTEM ANNOUNCEMENTS
-    // ════════════════════════════════════════════════════════════
 
     public async Task<PaginatedResponse<SystemAnnouncementResponse>> GetSystemAnnouncementsAsync(int pageIndex = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
@@ -900,9 +875,6 @@ public class AdminService : IAdminService, IAuditLogger
             .ToListAsync(cancellationToken);
     }
 
-    // ════════════════════════════════════════════════════════════
-    // STORAGE
-    // ════════════════════════════════════════════════════════════
 
     public Task<StorageUsageResponse> GetStorageUsageAsync(CancellationToken cancellationToken = default)
     {
@@ -941,9 +913,6 @@ public class AdminService : IAdminService, IAuditLogger
         return Task.FromResult(response);
     }
 
-    // ════════════════════════════════════════════════════════════
-    // PRIVATE HELPERS
-    // ════════════════════════════════════════════════════════════
 
     private async Task RevokeAllUserSessionsInternal(Guid userId, CancellationToken cancellationToken)
     {

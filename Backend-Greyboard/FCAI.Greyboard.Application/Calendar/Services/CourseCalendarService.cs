@@ -1,10 +1,10 @@
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Application.Abstractions.Calendar.DTOs;
 using Greyboard.Application.Abstractions.Calendar.Services;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Calendar;
 using Greyboard.Domain.Entities.Calendar.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
 namespace Greyboard.Application.Calendar.Services;

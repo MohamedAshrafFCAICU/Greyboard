@@ -1,16 +1,14 @@
-// Infrastructure.Persistence/Repositories/GenericRepository.cs
+
 using System.Linq.Expressions;
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Domain.SharedKernel.Base;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Domain.SharedKernel.Specifications;
 using Greyboard.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
 namespace Greyboard.Infrastructure.Persistence.Repositories;
 
-/// <summary>
-/// Generic repository implementation with comprehensive CRUD operations
-/// </summary>
+
 public class GenericRepository<TEntity, TKey> : IGenericRepository<TEntity, TKey>
     where TEntity : Entity<TKey>
     where TKey : IEquatable<TKey>
@@ -222,7 +220,6 @@ public class GenericRepository<TEntity, TKey> : IGenericRepository<TEntity, TKey
 
     public virtual void Delete(TEntity entity)
     {
-        // Soft delete is handled by DbContext
         _dbSet.Remove(entity);
     }
 
@@ -298,7 +295,6 @@ public class GenericRepository<TEntity, TKey> : IGenericRepository<TEntity, TKey
 
     #endregion
 
-    // Infrastructure.Persistence/Repositories/GenericRepository.cs (continued)
 
     #region Private Helper Methods
 

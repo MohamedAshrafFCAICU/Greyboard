@@ -2,9 +2,6 @@ using Greyboard.Domain.Entities.Calendar.Enums;
 
 namespace Greyboard.Application.Calendar;
 
-/// <summary>
-/// Maps CalendarEventType to a default hex color for frontend rendering.
-/// </summary>
 public static class CalendarEventTypeColorMap
 {
     private static readonly Dictionary<CalendarEventType, string> Colors = new()

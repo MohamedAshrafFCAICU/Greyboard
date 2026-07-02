@@ -1,7 +1,5 @@
 namespace Greyboard.Application.Abstractions.Admin.DTOs;
 
-// ─── Course Oversight ───────────────────────────────────────────
-
 public class AdminCourseListItemResponse
 {
     public Guid Id { get; set; }

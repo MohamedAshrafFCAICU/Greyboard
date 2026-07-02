@@ -2,8 +2,6 @@ using Greyboard.Domain.Entities.Admin.Enums;
 
 namespace Greyboard.Application.Abstractions.Admin.DTOs;
 
-// ─── Audit Logs ─────────────────────────────────────────────────
-
 public class AuditLogResponse
 {
     public Guid Id { get; set; }

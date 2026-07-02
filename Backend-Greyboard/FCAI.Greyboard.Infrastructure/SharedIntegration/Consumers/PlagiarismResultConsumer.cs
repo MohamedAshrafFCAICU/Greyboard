@@ -1,5 +1,5 @@
-using Greyboard.Domain.Entities.Classwork;
-using Greyboard.Domain.SharedKernel.Interfaces;
+using FCAI.Greyboard.Domain.Entities.Classwork.Assignment;
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Infrastructure.SharedIntegration.Abstractions;
 using Greyboard.Infrastructure.SharedIntegration.Messages;
 using Greyboard.Infrastructure.SharedIntegration.Settings;
@@ -94,7 +94,6 @@ public class PlagiarismResultConsumer : IConsumer
         {
             try
             {
-                // Check if a plagiarism report already exists for this submission
                 var existingReport = await unitOfWork.Repository<PlagiarismReport, Guid>()
                     .GetFirstOrDefaultAsync(
                         r => r.AssignmentSubmissionId == submissionResult.AssignmentSubmissionId,
@@ -102,7 +101,6 @@ public class PlagiarismResultConsumer : IConsumer
 
                 if (existingReport != null)
                 {
-                    // Update existing report
                     var reportForUpdate = await unitOfWork.Repository<PlagiarismReport, Guid>()
                         .GetByIdForUpdateAsync(existingReport.Id, CancellationToken.None);
 
@@ -125,7 +123,6 @@ public class PlagiarismResultConsumer : IConsumer
                 }
                 else
                 {
-                    // Create new report
                     var newReport = PlagiarismReport.Create(
                         submissionResult.AssignmentSubmissionId,
                         submissionResult.Confidence,
@@ -157,10 +154,8 @@ public class PlagiarismResultConsumer : IConsumer
             }
         }
 
-        // Save plagiarism reports first
         await unitOfWork.SaveChangesAsync(CancellationToken.None);
 
-        // Mark assignment plagiarism check as completed in a separate transaction
         var assignmentRepo = unitOfWork.Repository<Assignment,Guid>();
         var assignment = await assignmentRepo
             .GetByIdForUpdateAsync(assignmentId, CancellationToken.None);

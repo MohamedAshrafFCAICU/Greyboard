@@ -1,9 +1,7 @@
-﻿// Application/SharedKernel/Exceptions/ExternalServiceException.cs
+﻿
 namespace Greyboard.Application.SharedKernel.Exceptions;
 
-/// <summary>
-/// Exception thrown when an external service fails
-/// </summary>
+
 public class ExternalServiceException : ApplicationExceptionBase
 {
     public string ServiceName { get; }

@@ -1,6 +1,8 @@
-using Greyboard.Domain.Entities.Classwork;
-using Greyboard.Domain.Entities.Classwork.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
+using FCAI.Greyboard.Domain.Entities.Classwork.Grade;
+using FCAI.Greyboard.Domain.Entities.Classwork.Grade.Enums;
+using FCAI.Greyboard.Domain.Entities.Classwork.Quiz;
+using FCAI.Greyboard.Domain.Entities.Classwork.Quiz.Enums;
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Infrastructure.Persistence.Context;
 using Greyboard.Infrastructure.Persistence.Identity;
 using Microsoft.EntityFrameworkCore;

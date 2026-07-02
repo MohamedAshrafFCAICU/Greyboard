@@ -1,9 +1,6 @@
-﻿// Application/SharedKernel/Exceptions/BadRequestException.cs
-namespace Greyboard.Application.SharedKernel.Exceptions;
+﻿namespace Greyboard.Application.SharedKernel.Exceptions;
 
-/// <summary>
-/// Exception thrown when the request is invalid
-/// </summary>
+
 public class BadRequestException : ApplicationExceptionBase
 {
     public IEnumerable<string>? Errors { get; }

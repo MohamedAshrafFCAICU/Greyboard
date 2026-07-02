@@ -1,4 +1,4 @@
-﻿// Infrastructure/SharedKernel/FileStorage/FileUploadResolver.cs
+﻿
 using System.Security.Claims;
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
@@ -8,9 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Greyboard.Infrastructure.SharedKernel.FileStorage;
 
-/// <summary>
-/// File upload resolver implementation
-/// </summary>
+
 public class FileUploadResolver : IFileUploadResolver
 {
     private readonly IFileStorageService _fileStorageService;
@@ -57,18 +55,15 @@ public class FileUploadResolver : IFileUploadResolver
     {
         try
         {
-            // Validate temporary file exists
             if (!await _fileStorageService.FileExistsAsync(request.TemporaryFilePath, cancellationToken))
             {
                 _logger.LogWarning("Temporary file not found: {Path}", request.TemporaryFilePath);
                 return FileResolveResult.FailureResult(request.TemporaryFilePath, "Temporary file not found.");
             }
 
-            // Determine destination path
             var fileName = request.NewFileName ?? Path.GetFileName(request.TemporaryFilePath);
             var destinationPath = BuildDestinationPath(request.DestinationContainer, request.DestinationSubFolder, fileName);
 
-            // Move file to permanent location
             var result = await _fileStorageService.MoveFileAsync(
                 request.TemporaryFilePath,
                 destinationPath,
@@ -178,7 +173,6 @@ public class FileUploadResolver : IFileUploadResolver
             return null;
         }
 
-        // Extract session ID from path
         var pathParts = tempFilePath.Split(Path.DirectorySeparatorChar, '/');
         var sessionId = pathParts.Length > 1 ? pathParts[^2] : string.Empty;
 
@@ -190,7 +184,7 @@ public class FileUploadResolver : IFileUploadResolver
             Size = fileInfo.Size,
             ContentType = fileInfo.ContentType,
             UploadedAt = fileInfo.CreatedAt,
-            ExpiresAt = fileInfo.CreatedAt.AddHours(24) // Default 24-hour expiry
+            ExpiresAt = fileInfo.CreatedAt.AddHours(24) 
         };
     }
 

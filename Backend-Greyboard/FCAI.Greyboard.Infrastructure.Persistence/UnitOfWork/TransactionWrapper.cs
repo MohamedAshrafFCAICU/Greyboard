@@ -1,12 +1,10 @@
-﻿// Infrastructure.Persistence/UnitOfWork/TransactionWrapper.cs
-using Greyboard.Domain.SharedKernel.Interfaces;
+﻿
+using FCAI.Greyboard.Domain.Repositories;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Greyboard.Infrastructure.Persistence.UnitOfWork;
 
-/// <summary>
-/// Wrapper around EF Core's IDbContextTransaction
-/// </summary>
+
 public class TransactionWrapper : ITransaction
 {
     private readonly IDbContextTransaction _transaction;
