@@ -1,6 +1,10 @@
 // DI/Extensions/AuthenticationServiceExtensions.cs
 using System.Text;
+using Greyboard.Application.Abstractions.SharedKernel.Constants;
+using Greyboard.Domain.Entities.UserManagement.Enums;
+using Greyboard.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
@@ -47,6 +51,49 @@ public static class AuthenticationServiceExtensions
                 ValidAudience = audience,
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
                 ClockSkew = TimeSpan.Zero // No tolerance for token expiry
+            };
+            options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = async context =>
+                {
+                    var principal = context.Principal;
+                    var userIdValue = principal?.FindFirst(SystemConstants.ClaimTypes.UserId)?.Value;
+                    var sessionIdValue = principal?.FindFirst(SystemConstants.ClaimTypes.SessionId)?.Value;
+
+                    if (!Guid.TryParse(userIdValue, out var userId) ||
+                        !Guid.TryParse(sessionIdValue, out var sessionId))
+                    {
+                        context.Fail("Token is missing required session claims.");
+                        return;
+                    }
+
+                    var dbContext = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                    var now = DateTime.UtcNow;
+                    var nowOffset = DateTimeOffset.UtcNow;
+
+                    var sessionIsActive = await dbContext.UserSessions.AnyAsync(s =>
+                        s.Id == sessionId &&
+                        s.UserId == userId &&
+                        s.SessionStatus == SessionStatus.Active &&
+                        s.ExpiresAt > now,
+                        context.HttpContext.RequestAborted);
+
+                    if (!sessionIsActive)
+                    {
+                        context.Fail("Session is no longer active.");
+                        return;
+                    }
+
+                    var accountIsActive = await dbContext.Users.AnyAsync(u =>
+                        u.Id == userId &&
+                        (!u.LockoutEnd.HasValue || u.LockoutEnd <= nowOffset),
+                        context.HttpContext.RequestAborted);
+
+                    if (!accountIsActive)
+                    {
+                        context.Fail("Account is locked or inactive.");
+                    }
+                }
             };
         });
 
