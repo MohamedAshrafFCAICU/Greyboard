@@ -8,7 +8,9 @@ export type NotificationType =
   | 'NewContent'
   | 'AcceptedInCourse'
   | 'GradePublished'
-  | 'ExternalGradeAdded';
+  | 'ExternalGradeAdded'
+  | 'AssignedAsInstructor'
+  | 'SystemAnnouncement';
 
 export interface NotificationResponse {
   id: string;

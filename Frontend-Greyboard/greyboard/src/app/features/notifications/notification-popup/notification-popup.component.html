@@ -34,7 +34,13 @@
         <div class="notif-text">
           <span class="notif-title">{{ n.title }}</span>
           <span class="notif-message">{{ n.message }}</span>
-          <span class="notif-course">{{ n.courseName }}</span>
+          @if (n.type === 'SystemAnnouncement') {
+            <span class="notif-course notif-system-badge">
+              <i class="fa-solid fa-tower-broadcast"></i> System Announcement
+            </span>
+          } @else if (n.courseName) {
+            <span class="notif-course">{{ n.courseName }}</span>
+          }
         </div>
 
         <!-- Meta -->

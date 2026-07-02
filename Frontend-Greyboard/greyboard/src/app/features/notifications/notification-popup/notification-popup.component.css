@@ -151,6 +151,14 @@
   text-overflow: ellipsis;
 }
 
+.notif-system-badge {
+  color: #dc2626;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 /* ─── Meta (time + unread dot) ──────────────────────────────────────── */
 
 .notif-meta {

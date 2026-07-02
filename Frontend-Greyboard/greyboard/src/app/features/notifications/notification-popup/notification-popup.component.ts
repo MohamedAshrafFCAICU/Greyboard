@@ -41,6 +41,8 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     AcceptedInCourse:           { icon: 'fa-solid fa-circle-check',        color: '#16a34a' },
     DeadlineExceededForGrading: { icon: 'fa-solid fa-list-check',              color: '#d97706' },
     StudentJoinedWaitList:      { icon: 'fa-solid fa-user-plus',           color: '#ca8a04' },
+    AssignedAsInstructor:       { icon: 'fa-solid fa-chalkboard-user',     color: '#0d9488' },
+    SystemAnnouncement:         { icon: 'fa-solid fa-tower-broadcast',     color: '#dc2626' },
   };
 
   getIcon(type: NotificationType): string {
@@ -115,6 +117,11 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
       this.notificationState.markAsRead(notification.id);
     }
 
+    // System announcements have no target page — just mark as read
+    if (notification.type === 'SystemAnnouncement') {
+      return;
+    }
+
     const route = this.resolveRoute(notification);
     if (route) {
       this.router.navigate(route);
@@ -174,6 +181,12 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
 
       case 'StudentJoinedWaitList':
         return [...base, 'people'];
+
+      case 'AssignedAsInstructor':
+        return base;
+
+      case 'SystemAnnouncement':
+        return null;
 
       default:
         return base;
