@@ -5,13 +5,16 @@ using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Admin;
 using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.Entities.CourseManagement;
+using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.Entities.UserManagement;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
 using Greyboard.Infrastructure.Persistence.Identity;
+using Greyboard.Infrastructure.SharedKernel.FileStorage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System.IO;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
@@ -24,17 +27,20 @@ public class AdminService : IAdminService, IAuditLogger
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<AdminService> _logger;
+    private readonly FileStorageSettings _fileStorageSettings;
 
     public AdminService(
         ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
         IUnitOfWork unitOfWork,
-        ILogger<AdminService> logger)
+        ILogger<AdminService> logger,
+        IOptions<FileStorageSettings> fileStorageSettings)
     {
         _context = context;
         _userManager = userManager;
         _unitOfWork = unitOfWork;
         _logger = logger;
+        _fileStorageSettings = fileStorageSettings.Value;
     }
 
     // ════════════════════════════════════════════════════════════
@@ -161,6 +167,19 @@ public class AdminService : IAdminService, IAuditLogger
                 : query.Where(u => u.LockoutEnd == null || u.LockoutEnd <= now);
         }
 
+        if (!string.IsNullOrWhiteSpace(request.Role))
+        {
+            var normalizedRole = request.Role.Trim().ToUpperInvariant();
+            var usersInRole = _context.Roles
+                .Where(r => r.NormalizedName == normalizedRole)
+                .Join(_context.UserRoles,
+                    role => role.Id,
+                    userRole => userRole.RoleId,
+                    (_, userRole) => userRole.UserId);
+
+            query = query.Where(u => usersInRole.Contains(u.Id));
+        }
+
         var totalCount = await query.CountAsync(cancellationToken);
 
         // Sort
@@ -181,10 +200,6 @@ public class AdminService : IAdminService, IAuditLogger
         foreach (var user in users)
         {
             var roles = await _userManager.GetRolesAsync(user);
-
-            // Filter by role (post-query since Identity stores roles separately)
-            if (!string.IsNullOrWhiteSpace(request.Role) && !roles.Contains(request.Role, StringComparer.OrdinalIgnoreCase))
-                continue;
 
             var lastLogin = await _context.UserSessions
                 .Where(s => s.UserId == user.Id)
@@ -387,8 +402,9 @@ public class AdminService : IAdminService, IAuditLogger
         var user = await _userManager.FindByIdAsync(userId.ToString())
             ?? throw NotFoundException.ForEntity<ApplicationUser>(userId);
 
-        // Lock the user out for 100 years (effectively permanent)
-        await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddYears(100));
+        await EnsureIdentitySuccessAsync(_userManager.SetLockoutEnabledAsync(user, true));
+        await EnsureIdentitySuccessAsync(_userManager.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddYears(100)));
+        await _userManager.UpdateSecurityStampAsync(user);
 
         // Revoke all active sessions
         await RevokeAllUserSessionsInternal(userId, cancellationToken);
@@ -402,8 +418,9 @@ public class AdminService : IAdminService, IAuditLogger
         var user = await _userManager.FindByIdAsync(userId.ToString())
             ?? throw NotFoundException.ForEntity<ApplicationUser>(userId);
 
-        await _userManager.SetLockoutEndDateAsync(user, null);
-        await _userManager.ResetAccessFailedCountAsync(user);
+        await EnsureIdentitySuccessAsync(_userManager.SetLockoutEndDateAsync(user, null));
+        await EnsureIdentitySuccessAsync(_userManager.ResetAccessFailedCountAsync(user));
+        await _userManager.UpdateSecurityStampAsync(user);
 
         await RecordAuditLogAsync(adminId, "Admin", AuditAction.AccountReactivate, AuditEntityType.User,
             userId.ToString(), $"Reactivated account for {user.Email}", cancellationToken: cancellationToken);
@@ -457,6 +474,9 @@ public class AdminService : IAdminService, IAuditLogger
 
     public async Task RevokeAllSessionsAsync(Guid adminId, Guid userId, CancellationToken cancellationToken = default)
     {
+        _ = await _userManager.FindByIdAsync(userId.ToString())
+            ?? throw NotFoundException.ForEntity<ApplicationUser>(userId);
+
         await RevokeAllUserSessionsInternal(userId, cancellationToken);
 
         await RecordAuditLogAsync(adminId, "Admin", AuditAction.SessionRevoke, AuditEntityType.Session,
@@ -623,7 +643,9 @@ public class AdminService : IAdminService, IAuditLogger
 
         var oldOwnerId = course.CreatorId;
 
-        _context.Entry(course).Property("CreatorId").CurrentValue = request.NewOwnerId;
+        course.TransferOwnership(request.NewOwnerId);
+        await EnsureCourseInstructorEnrollmentAsync(courseId, request.NewOwnerId, adminId, cancellationToken);
+
         await _context.SaveChangesAsync(cancellationToken);
 
         await RecordAuditLogAsync(adminId, "Admin", AuditAction.CourseTransfer, AuditEntityType.Course,
@@ -884,17 +906,32 @@ public class AdminService : IAdminService, IAuditLogger
 
     public Task<StorageUsageResponse> GetStorageUsageAsync(CancellationToken cancellationToken = default)
     {
-        var basePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+        var basePath = ResolveStorageBasePath();
         var response = new StorageUsageResponse();
 
         if (Directory.Exists(basePath))
         {
-            response.ProfilePicturesBytes = GetDirectorySize(Path.Combine(basePath, "profile-pictures"));
-            response.CourseMaterialsBytes = GetDirectorySize(Path.Combine(basePath, "course-materials"));
-            response.AssignmentsBytes = GetDirectorySize(Path.Combine(basePath, "assignments"));
-            response.SubmissionsBytes = GetDirectorySize(Path.Combine(basePath, "submissions"));
-            response.AttachmentsBytes = GetDirectorySize(Path.Combine(basePath, "attachments"));
-            response.TempBytes = GetDirectorySize(Path.Combine(basePath, "temp"));
+            foreach (var file in EnumerateFilesSafely(basePath))
+            {
+                var relativePath = Path.GetRelativePath(basePath, file.FullName)
+                    .Replace(Path.DirectorySeparatorChar, '/')
+                    .Replace(Path.AltDirectorySeparatorChar, '/')
+                    .ToLowerInvariant();
+
+                if (relativePath.StartsWith("temp/"))
+                    response.TempBytes += file.Length;
+                else if (relativePath.StartsWith("profile-pictures/"))
+                    response.ProfilePicturesBytes += file.Length;
+                else if (relativePath.StartsWith("course-materials/") || relativePath.Contains("/materials/"))
+                    response.CourseMaterialsBytes += file.Length;
+                else if (relativePath.StartsWith("submissions/") || relativePath.Contains("/submissions/"))
+                    response.SubmissionsBytes += file.Length;
+                else if (relativePath.StartsWith("assignments/") || IsAssignmentAttachmentPath(relativePath))
+                    response.AssignmentsBytes += file.Length;
+                else
+                    response.AttachmentsBytes += file.Length;
+            }
+
             response.TotalBytes = response.ProfilePicturesBytes + response.CourseMaterialsBytes
                 + response.AssignmentsBytes + response.SubmissionsBytes
                 + response.AttachmentsBytes + response.TempBytes;
@@ -929,6 +966,71 @@ public class AdminService : IAdminService, IAuditLogger
     {
         if (!Directory.Exists(path)) return 0;
         return new DirectoryInfo(path).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
+    }
+
+    private string ResolveStorageBasePath()
+    {
+        var configuredPath = string.IsNullOrWhiteSpace(_fileStorageSettings.BasePath)
+            ? Path.Combine("wwwroot", "uploads")
+            : _fileStorageSettings.BasePath;
+
+        return Path.IsPathRooted(configuredPath)
+            ? configuredPath
+            : Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), configuredPath));
+    }
+
+    private static IEnumerable<FileInfo> EnumerateFilesSafely(string path)
+    {
+        try
+        {
+            return new DirectoryInfo(path).EnumerateFiles("*", SearchOption.AllDirectories);
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    private static bool IsAssignmentAttachmentPath(string relativePath)
+    {
+        var segments = relativePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var assignmentsIndex = Array.IndexOf(segments, "assignments");
+
+        return assignmentsIndex >= 0 &&
+            segments.Length > assignmentsIndex + 2 &&
+            segments[assignmentsIndex + 2] == "attachments";
+    }
+
+    private static async Task EnsureIdentitySuccessAsync(Task<IdentityResult> task)
+    {
+        var result = await task;
+        if (!result.Succeeded)
+            throw new BadRequestException(string.Join("; ", result.Errors.Select(e => e.Description)));
+    }
+
+    private async Task EnsureCourseInstructorEnrollmentAsync(
+        Guid courseId,
+        Guid userId,
+        Guid assignedById,
+        CancellationToken cancellationToken)
+    {
+        var enrollment = await _context.CourseEnrollments
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(e => e.CourseId == courseId && e.UserId == userId, cancellationToken);
+
+        if (enrollment is null)
+        {
+            await _context.CourseEnrollments.AddAsync(
+                CourseEnrollment.CreateInstructorAssignment(courseId, userId, assignedById),
+                cancellationToken);
+            return;
+        }
+
+        if (enrollment.IsDeleted)
+            enrollment.Restore();
+
+        enrollment.PromoteToInstructor();
+        enrollment.Accept(assignedById);
     }
 
     private static string FormatBytes(long bytes)

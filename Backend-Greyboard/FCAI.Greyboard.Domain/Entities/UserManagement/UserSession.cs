@@ -26,6 +26,7 @@ public class UserSession : Entity<Guid>
     {
         return new UserSession
         {
+            Id = Guid.NewGuid(),
             UserId = userId,
             RefreshToken = refreshToken,
             ExpiresAt = expiresAt,

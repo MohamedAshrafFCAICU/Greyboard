@@ -17,6 +17,7 @@ public static class SystemConstants
         public const string Email = "email";
         public const string Role = "role";
         public const string Permissions = "permissions";
+        public const string SessionId = "sid";
     }
 
     public static class Roles
