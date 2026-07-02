@@ -53,9 +53,9 @@ public class CourseArchivingBackgroundService : BackgroundService
 
         var threeMonthsAgo = DateTime.UtcNow.AddMonths(-3);
 
-        // Get all active courses
+        // Get all active courses that were created at least 3 months ago
         var activeCourses = await unitOfWork.Repository<Course, Guid>()
-            .GetAsync(c => c.Status == CourseStatus.Active && !c.IsDeleted, cancellationToken);
+            .GetAsync(c => c.Status == CourseStatus.Active && !c.IsDeleted && c.CreatedOn <= threeMonthsAgo, cancellationToken);
 
         if (!activeCourses.Any())
         {
