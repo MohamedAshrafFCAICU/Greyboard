@@ -55,6 +55,7 @@ public static class InfrastructureServiceExtensions
         services.AddHostedService<Greyboard.Infrastructure.BackgroundJobs.AssignmentStatusBackgroundService>();
         services.AddHostedService<Greyboard.Infrastructure.SharedIntegration.BackgroundServices.ConsumerHostedService>();
         services.AddHostedService<Greyboard.Infrastructure.BackgroundJobs.NotificationBackgroundService>();
+        services.AddHostedService<Greyboard.Infrastructure.BackgroundJobs.CourseArchivingBackgroundService>();
 
         // Add HttpContextAccessor
         services.AddHttpContextAccessor();
