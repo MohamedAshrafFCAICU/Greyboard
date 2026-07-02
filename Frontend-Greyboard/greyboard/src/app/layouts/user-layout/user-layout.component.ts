@@ -1,24 +1,35 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterModule, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth-service';
 import { AuthTokenData } from '../../core/auth/auth.model';
 import { ProfileService } from '../../features/user/services/profile-service.service';
 import { environment } from '../../../environments/environment';
+import { NotificationStateService } from '../../features/notifications/notification-state.service';
+import { NotificationPopupComponent } from '../../features/notifications/notification-popup/notification-popup.component';
 
 @Component({
   selector: 'app-user-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, RouterLinkActive],
+  imports: [CommonModule, RouterModule, RouterLinkActive, NotificationPopupComponent],
   templateUrl: './user-layout.component.html',
   styleUrl: './user-layout.component.css',
 })
-export class UserLayoutComponent {
+export class UserLayoutComponent implements OnInit {
   sidebarCollapsed = signal(false);
+  showNotifications = signal(false);
 
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   readonly profileService = inject(ProfileService);
+  readonly notificationState = inject(NotificationStateService);
+
+  hasUnread = false;
+
+  ngOnInit(): void {
+    this.notificationState.loadInitial();
+    this.notificationState.hasUnread$.subscribe(val => this.hasUnread = val);
+  }
 
   get currentUser(): AuthTokenData | null {
     let user: AuthTokenData | null = null;
@@ -50,6 +61,14 @@ export class UserLayoutComponent {
 
   toggleSidebar(): void {
     this.sidebarCollapsed.update(v => !v);
+  }
+
+  toggleNotifications(): void {
+    this.showNotifications.update(v => !v);
+  }
+
+  closeNotifications(): void {
+    this.showNotifications.set(false);
   }
 
   logout(): void {

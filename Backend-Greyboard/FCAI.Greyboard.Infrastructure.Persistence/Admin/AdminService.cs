@@ -13,6 +13,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.IO;
+using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 
 namespace Greyboard.Infrastructure.Persistence.Admin;
 
@@ -755,6 +757,40 @@ public class AdminService : IAdminService, IAuditLogger
             adminId, request.Title, request.Content, request.Priority, request.TargetRole, request.ExpiresAt);
 
         await _unitOfWork.Repository<SystemAnnouncement, Guid>().AddAsync(announcement, cancellationToken);
+        
+        List<Guid> userIds = new List<Guid>();
+        
+        if (string.IsNullOrWhiteSpace(request.TargetRole) || request.TargetRole.Equals("AllUsers", StringComparison.OrdinalIgnoreCase))
+        {
+            userIds = await _context.Users.Select(u => u.Id).ToListAsync(cancellationToken);
+        }
+        else
+        {
+            var role = await _context.Roles.FirstOrDefaultAsync(r => r.NormalizedName == request.TargetRole.ToUpper(), cancellationToken);
+            if (role != null)
+            {
+                userIds = await _context.UserRoles
+                    .Where(ur => ur.RoleId == role.Id)
+                    .Select(ur => ur.UserId)
+                    .ToListAsync(cancellationToken);
+            }
+        }
+        
+        if (userIds.Any())
+        {
+            var notifications = userIds.Select(userId => Notification.Create(
+                userId,
+                Guid.Empty,
+                "System",
+                NotificationType.SystemAnnouncement,
+                request.Title,
+                request.Content,
+                announcement.Id
+            )).ToList();
+            
+            await _context.Notifications.AddRangeAsync(notifications, cancellationToken);
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await RecordAuditLogAsync(adminId, "Admin", AuditAction.SystemAnnouncementCreate, AuditEntityType.SystemAnnouncement,

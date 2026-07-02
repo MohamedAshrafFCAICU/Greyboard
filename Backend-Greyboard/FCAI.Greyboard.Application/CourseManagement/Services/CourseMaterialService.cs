@@ -3,10 +3,15 @@ using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
 using Greyboard.Application.Abstractions.UserManagement.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.Admin.Enums;
+using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -19,6 +24,7 @@ public class CourseMaterialService : ICourseMaterialService
     private readonly IFileStorageService _fileStorageService;
     private readonly IIdentityService _identityService;
     private readonly IAuditLogger _auditLogger;
+    private readonly INotificationService _notificationService;
     private readonly ILogger<CourseMaterialService> _logger;
 
     public CourseMaterialService(
@@ -27,6 +33,7 @@ public class CourseMaterialService : ICourseMaterialService
         IFileStorageService fileStorageService,
         IIdentityService identityService,
         IAuditLogger auditLogger,
+        INotificationService notificationService,
         ILogger<CourseMaterialService> logger)
     {
         _unitOfWork = unitOfWork;
@@ -34,6 +41,7 @@ public class CourseMaterialService : ICourseMaterialService
         _fileStorageService = fileStorageService;
         _identityService = identityService;
         _auditLogger = auditLogger;
+        _notificationService = notificationService;
         _logger = logger;
     }
 
@@ -87,6 +95,16 @@ public class CourseMaterialService : ICourseMaterialService
 
         await _unitOfWork.Repository<CourseMaterial, Guid>().AddAsync(material, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        
+        var (notifTitle, notifMessage) = NotificationMessages.NewContent(material.FileName, course.CourseName);
+        await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+            courseId,
+            NotificationType.NewContent,
+            notifTitle,
+            notifMessage,
+            material.Id,
+            cancellationToken);
+
 
         var userName = await GetUserNameAsync(userId, cancellationToken);
         await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Material,

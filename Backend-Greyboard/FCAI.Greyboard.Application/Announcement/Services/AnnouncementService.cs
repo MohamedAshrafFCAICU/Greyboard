@@ -2,10 +2,14 @@ using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.Announcement.DTOs;
 using Greyboard.Application.Abstractions.Announcement.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
 using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Announcement;
+using Greyboard.Domain.Entities.Notifications;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.Entities.Admin.Enums;
@@ -23,6 +27,7 @@ public class AnnouncementService : IAnnouncementService
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IFileStorageService _fileStorageService;
     private readonly IIdentityService _identityService;
+    private readonly INotificationService _notificationService;
     private readonly IAuditLogger _auditLogger;
     private readonly ILogger<AnnouncementService> _logger;
 
@@ -32,12 +37,14 @@ public class AnnouncementService : IAnnouncementService
         IFileStorageService fileStorageService,
         IIdentityService identityService,
         IAuditLogger auditLogger,
+        INotificationService notificationService,
         ILogger<AnnouncementService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _fileStorageService = fileStorageService;
         _identityService = identityService;
+        _notificationService = notificationService;
         _auditLogger = auditLogger;
         _logger = logger;
     }
@@ -82,6 +89,15 @@ public class AnnouncementService : IAnnouncementService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var (notifTitle, notifMessage) = NotificationMessages.NewAnnouncement(course.CourseName);
+        await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+            courseId,
+            NotificationType.NewAnnouncement,
+            notifTitle,
+            notifMessage,
+            announcement.Id,
+            cancellationToken);
 
         var userName = await GetUserNameAsync(userId, cancellationToken);
         await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Announcement,

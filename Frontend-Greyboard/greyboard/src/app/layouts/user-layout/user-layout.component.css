@@ -171,6 +171,11 @@
     color: #0f1117;
 }
 
+/* Notification trigger wrapper */
+.notif-trigger-wrapper {
+    position: relative;
+}
+
 /* Notification dot */
 .notif-dot {
     position: absolute;

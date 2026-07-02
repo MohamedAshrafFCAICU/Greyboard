@@ -42,10 +42,18 @@
       </button>
 
       <div class="topbar-right">
-        <button class="btn-icon position-relative" aria-label="Notifications">
-          <i class="fa-regular fa-bell"></i>
-          <span class="notif-dot"></span>
-        </button>
+        <div class="notif-trigger-wrapper">
+          <button class="btn-icon notif-trigger" (click)="toggleNotifications()" aria-label="Notifications">
+            <i class="fa-regular fa-bell"></i>
+            @if (hasUnread) {
+              <span class="notif-dot"></span>
+            }
+          </button>
+
+          @if (showNotifications()) {
+            <app-notification-popup (close)="closeNotifications()"></app-notification-popup>
+          }
+        </div>
 
         <div class="topbar-divider"></div>
 

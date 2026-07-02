@@ -3,11 +3,16 @@ using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.Classwork.DTOs;
 using Greyboard.Application.Abstractions.Classwork.Services;
 using Greyboard.Application.Abstractions.UserManagement.Services;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Classwork;
 using Greyboard.Domain.Entities.Classwork.Enums;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.SharedKernel.Interfaces;
 
@@ -20,19 +25,22 @@ public class GradeService : IGradeService
     private readonly IGradeRepository _gradeRepository;
     private readonly IIdentityService _identityService;
     private readonly IAuditLogger _auditLogger;
+    private readonly INotificationService _notificationService;
 
     public GradeService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
         IGradeRepository gradeRepository,
         IIdentityService identityService,
-        IAuditLogger auditLogger)
+        IAuditLogger auditLogger,
+        INotificationService notificationService)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
         _gradeRepository = gradeRepository;
         _identityService = identityService;
         _auditLogger = auditLogger;
+        _notificationService = notificationService;
     }
 
     private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
@@ -231,6 +239,17 @@ public class GradeService : IGradeService
         gradeItemForUpdate?.SetPublishedStatus(true);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (gradeItemForUpdate is null) return;
+        
+        var (notifTitle, notifMessage) = NotificationMessages.GradePublished(gradeItemForUpdate.Name, course.CourseName);
+        await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+            courseId,
+            NotificationType.GradePublished,
+            notifTitle,
+            notifMessage,
+            gradeItemForUpdate.Id,
+            cancellationToken);
 
         var userName = await GetUserNameAsync(userId, cancellationToken);
         await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Grade,
@@ -473,6 +492,7 @@ public class GradeService : IGradeService
             .ToDictionary(e => e.StudentIdInCourse!, e => e.UserId);
 
         var maxOrderIndex = await _gradeRepository.GetMaxOrderIndexAsync(courseId, cancellationToken);
+        var createdGradeItems = new List<GradeItem>();
 
         // Process each grade column (columns 2+)
         for (int col = 2; col <= lastCol; col++)
@@ -520,6 +540,7 @@ public class GradeService : IGradeService
                 maxOrderIndex);
 
             await _unitOfWork.Repository<GradeItem, Guid>().AddAsync(gradeItem, cancellationToken);
+            createdGradeItems.Add(gradeItem);
 
             foreach (var (studentUserId, score) in scores)
             {
@@ -529,6 +550,18 @@ public class GradeService : IGradeService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        foreach (var gradeItem in createdGradeItems)
+        {
+            var (notifTitle, notifMessage) = NotificationMessages.ExternalGradeAdded(gradeItem.Name, course.CourseName);
+            await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+                courseId,
+                NotificationType.ExternalGradeAdded,
+                notifTitle,
+                notifMessage,
+                gradeItem.Id,
+                cancellationToken);
+        }
 
         var userName = await GetUserNameAsync(userId, cancellationToken);
         await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.BulkAction, AuditEntityType.Grade,
