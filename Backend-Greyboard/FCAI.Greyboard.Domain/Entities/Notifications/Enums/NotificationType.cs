@@ -12,5 +12,6 @@ public enum NotificationType
     AcceptedInCourse = 8,                 // Student: Accepted from waitlist
     GradePublished = 9,                   // Student: Grade item published (assignment/quiz/attendance)
     ExternalGradeAdded = 10,              // Student: External grade added
-    AssignedAsInstructor = 11             // Instructor: Assigned as an instructor in a course
+    AssignedAsInstructor = 11,            // Instructor: Assigned as an instructor in a course
+    SystemAnnouncement = 12               // All: Platform-wide system announcement
 }
