@@ -1,6 +1,7 @@
 
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using FCAI.Greyboard.Application.Abstraction.UserManagement.Services;
+using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
 using Greyboard.Infrastructure.ExternalAuth;
 using Greyboard.Infrastructure.SharedIntegration.Abstractions;
@@ -27,6 +28,7 @@ public static class InfrastructureServiceExtensions
     {
         services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
         services.Configure<FileStorageSettings>(configuration.GetSection("FileStorageSettings"));
+        services.Configure<ViolationCaptureSettings>(configuration.GetSection("ViolationCaptureSettings"));
 
         var messageBrokerSettings = configuration.GetSection("MessageBrokerSettings").Get<MessageBrokerSettings>() ?? new MessageBrokerSettings();
         services.AddSingleton(messageBrokerSettings);
