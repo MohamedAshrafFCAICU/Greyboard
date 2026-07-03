@@ -143,7 +143,7 @@ export class JoinCourseComponent implements OnInit {
       (err) => {
         this.isJoining.set(false);
         const body = err?.error;
-        if (body?.message?.toLowerCase().includes('student id') || err?.status === 400) {
+        if (body?.message?.toLowerCase().includes('student id') || err?.status === 400 || err?.status === 422) {
           this.pendingJoinCode.set(code);
           this.pendingJoinCourseId.set(course?.courseId ?? '');
           this.showEntryCodeModal.set(false);
@@ -173,7 +173,7 @@ export class JoinCourseComponent implements OnInit {
       (err) => {
         this.isJoiningByCode.set(false);
         const body = err?.error;
-        if (body?.message?.toLowerCase().includes('student id') || err?.status === 400) {
+        if (body?.message?.toLowerCase().includes('student id') || err?.status === 400 || err?.status === 422) {
           this.pendingJoinCode.set(code);
           this.pendingJoinCourseId.set('');
           this.openStudentIdModal();

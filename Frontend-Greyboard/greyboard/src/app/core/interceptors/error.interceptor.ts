@@ -4,18 +4,9 @@ import { Router } from '@angular/router';
 import { throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { NotificationService } from '../../shared/services/notification.service';
+import { extractApiError } from '../../shared/utils/api-error.util';
 
-/**
- * Functional HTTP error interceptor.
- *
- * Handles:
- *  - 401 Unauthorized: authInterceptor handles token refresh/redirect.
- *  - 403 Forbidden: logged.
- *  - 404 Not Found: logged.
- *  - 500 Internal Server Error: logs and triggers error toast.
- *  - 0 / network error: logs and triggers connectivity error toast.
- * Also sanitizes error responses to strip server stack traces before propagation.
- */
+
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   const notif = inject(NotificationService);
@@ -25,45 +16,17 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
       let sanitizedError = error;
 
       if (error instanceof HttpErrorResponse) {
-        switch (error.status) {
-          case 400: {
-            // Extract the most useful validation message from the backend response body
-            const body = error.error;
-            const msg =
-              (body && typeof body === 'object'
-                ? body.message || body.title || (Array.isArray(body.errors) ? body.errors.join('; ') : null)
-                : null)
-              ?? 'The request was invalid. Please check your input and try again.';
-            console.warn('[ErrorInterceptor] 400 Bad Request:', request.url, msg);
-            notif.error(msg);
-            break;
-          }
+        // Skip global notification for cases handled locally, like the Student ID prompt
+        const body = error.error;
+        const msg = (body && typeof body === 'object') ? body.message : null;
+        const isStudentIdPrompt = error.status === 422 && msg && msg.toLowerCase().includes('student id');
 
-          case 401:
-            console.warn('[ErrorInterceptor] 401 Unauthorized:', request.url);
-            break;
-
-          case 403:
-            console.warn('[ErrorInterceptor] 403 Forbidden:', request.url);
-            break;
-
-          case 404:
-            console.warn('[ErrorInterceptor] 404 Not Found:', request.url);
-            break;
-
-          case 500:
-            console.error('[ErrorInterceptor] 500 Server Error:', request.url);
-            notif.error('A server error occurred. Please try again later.');
-            break;
-
-          case 0:
-            console.error('[ErrorInterceptor] Network error – server unreachable');
-            notif.error('Unable to reach the server. Please check your internet connection.');
-            break;
-
-          default:
-            console.error(`[ErrorInterceptor] HTTP ${error.status}:`, request.url);
-            notif.error(`An unexpected error occurred (HTTP ${error.status}). Please try again.`);
+        if (isStudentIdPrompt) {
+          console.log('[ErrorInterceptor] 422 handled by page component:', msg);
+        } else if (error.status !== 401 && error.status !== 403 && error.status !== 404) {
+          // Show safe messages for all other error codes
+          const safeMessage = extractApiError(error);
+          notif.error(safeMessage);
         }
 
         // Sanitize error body to prevent leaking stack traces or internal server details
