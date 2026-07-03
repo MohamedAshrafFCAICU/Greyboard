@@ -87,7 +87,7 @@ export class CourseStateService {
     });
   }
 
-  loadEnrolledCourses(params?: GetEnrolledCoursesParams): void {
+  loadEnrolledCourses(params?: GetEnrolledCoursesParams, silent = false): void {
     this.courseApi.getEnrolledCourses(params).subscribe({
       next: (response) => {
         if (response.success && response.data) {
@@ -98,8 +98,10 @@ export class CourseStateService {
         }
       },
       error: (err) => {
-        console.error('Failed to load enrolled courses:', err);
-        this.enrolledCoursesSubject.next([]);
+        if (!silent) {
+          console.error('Failed to load enrolled courses:', err);
+          this.enrolledCoursesSubject.next([]);
+        }
       }
     });
   }
@@ -132,7 +134,7 @@ export class CourseStateService {
     });
   }
 
-  loadCourse(id: string): void {
+  loadCourse(id: string, silent = false): void {
     this.courseApi.getCourse(id).subscribe({
       next: (response) => {
         if (response.success && response.data) {
@@ -140,8 +142,10 @@ export class CourseStateService {
         }
       },
       error: (err) => {
-        console.error('Failed to load course:', err);
-        this.courseSubject.next(null);
+        if (!silent) {
+          console.error('Failed to load course:', err);
+          this.courseSubject.next(null);
+        }
       }
     });
   }
@@ -197,7 +201,7 @@ export class CourseStateService {
     });
   }
 
-  loadAllModules(courseId: string): void {
+  loadAllModules(courseId: string, silent = false): void {
     this.courseApi.getAllModules(courseId).subscribe({
       next: (response) => {
         if (response.success && response.data) {
@@ -205,8 +209,10 @@ export class CourseStateService {
         }
       },
       error: (err) => {
-        console.error('Failed to load modules:', err);
-        this.modulesSubject.next([]);
+        if (!silent) {
+          console.error('Failed to load modules:', err);
+          this.modulesSubject.next([]);
+        }
       }
     });
   }

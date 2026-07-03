@@ -52,10 +52,12 @@
                   @for (ev of getDotsForDay(day); track ev.id) {
                     <span class="cal-dot" [style.background-color]="ev.color || '#6b7280'" [title]="ev.title"></span>
                   }
+                  @if (getOverflowCount(day) > 0) {
+                    <span class="cal-more-square" [title]="getOverflowCount(day) + ' more events in side list'">
+                      <i class="fa-solid fa-ellipsis"></i>
+                    </span>
+                  }
                 </div>
-                @if (getOverflowCount(day) > 0) {
-                  <span class="cal-overflow">+{{ getOverflowCount(day) }}</span>
-                }
               }
             </div>
           }

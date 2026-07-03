@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -15,11 +15,13 @@ import {
   selector: 'app-system-announcement',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './system-announcement.component.html',
   styleUrl: './system-announcement.component.css'
 })
 export class SystemAnnouncementComponent implements OnInit, OnDestroy {
   private readonly state = inject(AdminStateService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private subscriptions = new Subscription();
 
   // State bindings
@@ -71,7 +73,10 @@ export class SystemAnnouncementComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.subscriptions.add(
-      this.state.loading$.subscribe(l => this.loading = l)
+      this.state.loading$.subscribe(l => {
+        this.loading = l;
+        this.cdr.markForCheck();
+      })
     );
 
     this.subscriptions.add(
@@ -83,11 +88,15 @@ export class SystemAnnouncementComponent implements OnInit, OnDestroy {
           const dateB = new Date(b.publishedAt || b.createdOn).getTime();
           return dateB - dateA;
         });
+        this.cdr.markForCheck();
       })
     );
 
     this.subscriptions.add(
-      this.state.error$.subscribe(e => this.error = e)
+      this.state.error$.subscribe(e => {
+        this.error = e;
+        this.cdr.markForCheck();
+      })
     );
 
     this.state.loadSystemAnnouncements();

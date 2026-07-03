@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { CourseStateService } from '../services/course-state.service';
@@ -10,6 +10,7 @@ import { CourseInfo, UserRole } from '../models/course.model';
   selector: 'app-course-page',
   standalone: true,
   imports: [CommonModule, RouterModule, CourseHeaderComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './course-page.component.html',
   styleUrl: './course-page.component.css'
 })

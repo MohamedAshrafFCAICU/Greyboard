@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
-import { PersonalCalendarStateServiceService } from '../services/personal-calendar-state-service.service';
+import { PersonalCalendarStateService } from '../services/personal-calendar-state.service';
 import {
   AggregatedCalendarEventData,
   CreatePersonalCalendarEventRequest,
@@ -18,7 +18,7 @@ import {
   styleUrl: './personal-calendar.component.css'
 })
 export class PersonalCalendarComponent implements OnInit, OnDestroy {
-  private readonly calendarState = inject(PersonalCalendarStateServiceService);
+  private readonly calendarState = inject(PersonalCalendarStateService);
   private readonly fb            = inject(FormBuilder);
   private readonly destroy$      = new Subject<void>();
 
@@ -191,11 +191,11 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
   }
 
   getDotsForDay(d: Date | null): AggregatedCalendarEventData[] {
-    return this.getEventsForDay(d).slice(0, 5);
+    return this.getEventsForDay(d).slice(0, 7);
   }
 
   getOverflowCount(d: Date | null): number {
-    return Math.max(0, this.getEventsForDay(d).length - 5);
+    return Math.max(0, this.getEventsForDay(d).length - 7);
   }
 
   formatTime(iso: string): string {

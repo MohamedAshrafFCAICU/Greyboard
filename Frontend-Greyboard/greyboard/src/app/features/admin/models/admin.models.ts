@@ -1,24 +1,11 @@
-export interface ApiResponse<T = null> {
-    statusCode: number;
-    success: boolean;
-    isSuccess?: boolean;
-    message: string;
-    timestamp?: string;
-    data?: T;
-    errors?: { field: string; message: string }[];
-}
+import { ApiResponse, PaginatedResponse } from '../../../shared/models/api-response.model';
+export type { ApiResponse };
 
 // ─────────────────────────────────────────────
 // Shared — Pagination
 // ─────────────────────────────────────────────
 
-export interface PaginatedResult<T> {
-    items: T[];
-    pageIndex: number;
-    pageSize: number;
-    totalCount: number;
-    totalPages: number;
-}
+export type PaginatedResult<T> = PaginatedResponse<T>;
 
 // ─────────────────────────────────────────────
 // 1. Dashboard & Analytics

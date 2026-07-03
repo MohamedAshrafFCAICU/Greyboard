@@ -1,9 +1,10 @@
-import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { AutoRefreshService } from '../../../../core/services/auto-refresh.service';
 
 import { CourseStateService } from '../../services/course-state.service';
 import { CourseApiService } from '../../api/course-api.service';
@@ -70,6 +71,7 @@ export function fileIconClass(ext: string): string {
   selector: 'app-content',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormsModule, DragDropModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './content.component.html',
   styleUrl: './content.component.css'
 })
@@ -78,6 +80,8 @@ export class ContentComponent implements OnInit, OnDestroy {
   private readonly courseState  = inject(CourseStateService);
   private readonly courseApi    = inject(CourseApiService);
   private readonly fb           = inject(FormBuilder);
+  private readonly autoRefresh  = inject(AutoRefreshService);
+  private readonly cdr          = inject(ChangeDetectorRef);
   private readonly destroy$     = new Subject<void>();
 
   courseId = '';
@@ -160,6 +164,14 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
 
     this.loadModulesWithMaterials();
+
+    this.autoRefresh.refresh$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(url => {
+        if (url.includes('/content') && this.courseId) {
+          this.loadModulesWithMaterials(true);
+        }
+      });
   }
 
   ngOnDestroy(): void {
@@ -178,13 +190,17 @@ export class ContentComponent implements OnInit, OnDestroy {
 
   // ── Module + Materials Loading ────────────────────────────────────────────
 
-  loadModulesWithMaterials(): void {
-    this.loadingModules.set(true);
-    this.loadError.set('');
+  loadModulesWithMaterials(silent = false): void {
+    if (!silent) {
+      this.loadingModules.set(true);
+      this.loadError.set('');
+    }
 
     this.courseApi.getAllModulesWithMaterials(this.courseId).subscribe({
       next: (res) => {
-        this.loadingModules.set(false);
+        if (!silent) {
+          this.loadingModules.set(false);
+        }
         if (res.success && res.data) {
           const sorted = [...res.data].sort((a, b) => a.orderIndex - b.orderIndex);
           this.modules.set(sorted.map(({ materials: _m, ...mod }) => mod));
@@ -198,14 +214,18 @@ export class ContentComponent implements OnInit, OnDestroy {
           }
           this.materialsMap.set(map);
         } else {
-          this.loadError.set(res.message || 'Failed to load modules.');
+          if (!silent) {
+            this.loadError.set(res.message || 'Failed to load modules.');
+          }
         }
       },
       error: () => {
         // Fallback: load modules only
         this.courseApi.getAllModules(this.courseId).subscribe({
           next: (res) => {
-            this.loadingModules.set(false);
+            if (!silent) {
+              this.loadingModules.set(false);
+            }
             if (res.success && res.data) {
               const sorted = [...res.data].sort((a, b) => a.orderIndex - b.orderIndex);
               this.modules.set(sorted);
@@ -213,12 +233,16 @@ export class ContentComponent implements OnInit, OnDestroy {
               sorted.forEach(m => map.set(m.moduleId, []));
               this.materialsMap.set(map);
             } else {
-              this.loadError.set(res.message || 'Failed to load modules.');
+              if (!silent) {
+                this.loadError.set(res.message || 'Failed to load modules.');
+              }
             }
           },
           error: () => {
-            this.loadingModules.set(false);
-            this.loadError.set('Failed to load modules. Please try again.');
+            if (!silent) {
+              this.loadingModules.set(false);
+              this.loadError.set('Failed to load modules. Please try again.');
+            }
           }
         });
       }

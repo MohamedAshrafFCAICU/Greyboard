@@ -44,12 +44,18 @@ export class AttendanceStateService {
    * 
    * @param courseId - The unique identifier for the course
    */
-  loadAttendanceTopics(courseId: string): void {
-    this.loadingSubject.next(true);
+  loadAttendanceTopics(courseId: string, silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next(null);
     
     this.attendanceApi.getAttendanceList(courseId)
-      .pipe(finalize(() => this.loadingSubject.next(false)))
+      .pipe(finalize(() => {
+        if (!silent) {
+          this.loadingSubject.next(false);
+        }
+      }))
       .subscribe({
         next: (response) => {
           if (response.success && response.data) {
@@ -57,8 +63,10 @@ export class AttendanceStateService {
           }
         },
         error: (err) => {
-          console.error('Failed to load attendance topics:', err);
-          this.errorSubject.next(extractAttendanceError(err));
+          if (!silent) {
+            console.error('Failed to load attendance topics:', err);
+            this.errorSubject.next(extractAttendanceError(err));
+          }
         }
       });
   }

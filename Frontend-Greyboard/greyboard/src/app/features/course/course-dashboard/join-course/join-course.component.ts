@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, Output, EventEmitter, signal } from '@angular/core';
+import { Component, inject, OnInit, Output, EventEmitter, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { CourseStateService } from '../../services/course-state.service';
@@ -8,11 +8,13 @@ import { CourseListItemResponse } from '../../models/course.model';
   selector: 'app-join-course',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './join-course.component.html',
   styleUrl: '../course-dashboard.component.css'
 })
 export class JoinCourseComponent implements OnInit {
   private readonly courseState = inject(CourseStateService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   @Output() joinSuccess = new EventEmitter<void>();
 

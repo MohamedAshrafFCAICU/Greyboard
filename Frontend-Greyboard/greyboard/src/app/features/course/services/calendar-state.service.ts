@@ -21,6 +21,8 @@ export class CalendarStateService {
   private loadingSubject = new BehaviorSubject<boolean>(false);
   private errorSubject = new BehaviorSubject<string>('');
 
+  private lastParams?: GetCourseCalendarEventsParams;
+
   events$: Observable<CourseCalendarEventData[]> = this.eventsSubject.asObservable();
   selectedEvent$: Observable<CourseCalendarEventData | null> = this.selectedEventSubject.asObservable();
   loading$: Observable<boolean> = this.loadingSubject.asObservable();
@@ -28,23 +30,33 @@ export class CalendarStateService {
 
   loadCourseCalendarEvents(
     courseId: string,
-    params?: GetCourseCalendarEventsParams
+    params?: GetCourseCalendarEventsParams,
+    silent = false
   ): void {
-    this.loadingSubject.next(true);
+    if (!silent) {
+      this.lastParams = params;
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next('');
 
-    this.courseCalendarApi.getCourseCalendarEvents(courseId, params).subscribe({
+    const activeParams = silent ? (params ?? this.lastParams) : params;
+
+    this.courseCalendarApi.getCourseCalendarEvents(courseId, activeParams).subscribe({
       next: (response) => {
         if (response.success && response.data) {
           this.eventsSubject.next(response.data);
         }
-        this.loadingSubject.next(false);
+        if (!silent) {
+          this.loadingSubject.next(false);
+        }
       },
       error: (err) => {
-        console.error('Failed to load course calendar events:', err);
-        this.errorSubject.next(err?.error?.message || 'Failed to load course calendar events');
-        this.eventsSubject.next([]);
-        this.loadingSubject.next(false);
+        if (!silent) {
+          console.error('Failed to load course calendar events:', err);
+          this.errorSubject.next(err?.error?.message || 'Failed to load course calendar events');
+          this.eventsSubject.next([]);
+          this.loadingSubject.next(false);
+        }
       }
     });
   }

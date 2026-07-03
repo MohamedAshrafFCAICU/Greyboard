@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -17,11 +17,13 @@ import {
   selector: 'app-user-management',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-management.component.html',
   styleUrl: './user-management.component.css'
 })
 export class UserManagementComponent implements OnInit, OnDestroy {
   private readonly state = inject(AdminStateService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private subscriptions = new Subscription();
 
   // State bindings
@@ -92,19 +94,31 @@ export class UserManagementComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.subscriptions.add(
-      this.state.loading$.subscribe(l => this.loading = l)
+      this.state.loading$.subscribe(l => {
+        this.loading = l;
+        this.cdr.markForCheck();
+      })
     );
 
     this.subscriptions.add(
-      this.state.users$.subscribe(res => this.usersResult = res)
+      this.state.users$.subscribe(res => {
+        this.usersResult = res;
+        this.cdr.markForCheck();
+      })
     );
 
     this.subscriptions.add(
-      this.state.selectedUser$.subscribe(u => this.selectedUser = u)
+      this.state.selectedUser$.subscribe(u => {
+        this.selectedUser = u;
+        this.cdr.markForCheck();
+      })
     );
 
     this.subscriptions.add(
-      this.state.error$.subscribe(e => this.error = e)
+      this.state.error$.subscribe(e => {
+        this.error = e;
+        this.cdr.markForCheck();
+      })
     );
 
     this.loadUsersList();

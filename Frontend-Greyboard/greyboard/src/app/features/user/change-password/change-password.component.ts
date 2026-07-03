@@ -1,13 +1,14 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, AbstractControl, ValidationErrors, FormGroup } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { ProfileService } from '../services/profile-service.service';
+import { ProfileService } from '../services/profile.service';
 
 @Component({
   selector: 'app-change-password',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './change-password.component.html',
   styleUrl: './change-password.component.css',
 })
@@ -15,6 +16,7 @@ export class ChangePasswordComponent {
   private readonly profileService = inject(ProfileService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   form: FormGroup;
   isLoading = false;
@@ -103,6 +105,7 @@ export class ChangePasswordComponent {
           this.successMessage = res.data.message;
           this.form.reset();
         }
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.isLoading = false;
@@ -130,6 +133,7 @@ export class ChangePasswordComponent {
         } else {
           this.errorMessage = 'Failed to change password.';
         }
+        this.cdr.markForCheck();
       }
     });
   }

@@ -1,22 +1,23 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { AuthService } from '../../../core/auth/auth-service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { SsoService } from '../../../core/auth/sso.service';
-import { loginRequest, ExternalProvider } from '../../../core/auth/auth.model';
+import { LoginRequest, ExternalProvider } from '../../../core/auth/auth.model';
 
 @Component({
   standalone: true,
   selector: 'app-login',
   imports: [ReactiveFormsModule, CommonModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
 })
 export class LoginComponent implements OnInit {
   loginForm: FormGroup;
   isLoading = false;
-  isSsoLoading: 'google' | 'microsoft' | null = null;
+  isSsoLoading: 'google' | null = null;
   errorMessage = '';
   showPassword = false;
   successMessage = '';
@@ -26,6 +27,7 @@ export class LoginComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   constructor() {
     this.loginForm = this.fb.group({
@@ -35,10 +37,10 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  private returnUrl = '/profile';
+  private returnUrl = '/courses';
 
   ngOnInit(): void {
-    this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/profile';
+    this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/courses';
 
     const emailConfirmed = this.route.snapshot.queryParamMap.get('emailConfirmed');
     const registered = this.route.snapshot.queryParamMap.get('registered');
@@ -55,7 +57,7 @@ export class LoginComponent implements OnInit {
 
   get f() { return this.loginForm.controls; }
 
-  togglePassword() { this.showPassword = !this.showPassword; }
+  togglePassword() { this.showPassword = !this.showPassword; this.cdr.markForCheck(); }
 
   onSubmit(): void {
     this.errorMessage = '';
@@ -66,7 +68,7 @@ export class LoginComponent implements OnInit {
 
     this.isLoading = true;
 
-    const payload: loginRequest = {
+    const payload: LoginRequest = {
       username: this.f['username'].value.trim(),
       password: this.f['password'].value,
     };
@@ -76,6 +78,7 @@ export class LoginComponent implements OnInit {
     this.authService.login(payload, rememberMe).subscribe({
       next: (res) => {
         this.isLoading = false;
+        this.cdr.markForCheck();
         if (res.success) {
           this.navigateByRole(res.data.role);
         } else {
@@ -85,6 +88,7 @@ export class LoginComponent implements OnInit {
       error: (err: { error?: { message?: string } }) => {
         this.errorMessage = err?.error?.message || 'Invalid username or password.';
         this.isLoading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -98,6 +102,7 @@ export class LoginComponent implements OnInit {
       this.authService.externalLogin(ExternalProvider.Google, token, rememberMe).subscribe({
         next: (res) => {
           this.isSsoLoading = null;
+          this.cdr.markForCheck();
           if (res.statusCode === 200) {
             if (res.data.isNewUser) {
               this.router.navigate(['/complete-profile']);
@@ -111,6 +116,7 @@ export class LoginComponent implements OnInit {
         error: (err: { error?: { message?: string } }) => {
           this.errorMessage = err?.error?.message || 'Google sign-in failed.';
           this.isSsoLoading = null;
+          this.cdr.markForCheck();
         }
       });
     } catch (err: any) {
@@ -120,50 +126,19 @@ export class LoginComponent implements OnInit {
         this.errorMessage = msg || 'Google sign-in failed.';
       }
       this.isSsoLoading = null;
+      this.cdr.markForCheck();
     }
   }
 
-  async loginWithMicrosoft(): Promise<void> {
-    this.errorMessage = '';
-    this.isSsoLoading = 'microsoft';
-    const rememberMe: boolean = this.loginForm.get('rememberMe')?.value === true;
-    try {
-      const token = await this.ssoService.getMicrosoftToken();
-      this.authService.externalLogin(ExternalProvider.Microsoft, token, rememberMe).subscribe({
-        next: (res) => {
-          this.isSsoLoading = null;
-          if (res.statusCode === 200) {
-            if (res.data.isNewUser) {
-              this.router.navigate(['/complete-profile']);
-            } else {
-              this.navigateByRole(res.data.role);
-            }
-          } else {
-            this.errorMessage = res.message || 'Microsoft sign-in failed.';
-          }
-        },
-        error: (err: { error?: { message?: string } }) => {
-          this.errorMessage = err?.error?.message || 'Microsoft sign-in failed.';
-          this.isSsoLoading = null;
-        }
-      });
-    } catch (err: any) {
-      const msg: string = err?.message ?? '';
-      if (!msg.toLowerCase().includes('cancel') && !msg.toLowerCase().includes('dismiss') && !msg.toLowerCase().includes('closed') && !msg.toLowerCase().includes('user_cancelled')) {
-        this.errorMessage = msg || 'Microsoft sign-in failed.';
-      }
-      this.isSsoLoading = null;
-    }
-  }
 
   private navigateByRole(role: string): void {
     // If there's a returnUrl (e.g. from confirm-email-change), use it — but not if it would
     // land an admin on the user layout or a non-admin on the admin area.
-    const hasReturnUrl = this.returnUrl && this.returnUrl !== '/profile';
+    const hasReturnUrl = this.returnUrl && this.returnUrl !== '/profile' && this.returnUrl !== '/courses';
     if (role === 'Admin') {
       this.router.navigate(hasReturnUrl && this.returnUrl.startsWith('/admin') ? [this.returnUrl] : ['/admin']);
     } else {
-      this.router.navigate(hasReturnUrl && !this.returnUrl.startsWith('/admin') ? [this.returnUrl] : ['/profile']);
+      this.router.navigate(hasReturnUrl && !this.returnUrl.startsWith('/admin') ? [this.returnUrl] : ['/courses']);
     }
   }
 }

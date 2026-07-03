@@ -1,9 +1,9 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ProfileService } from '../services/profile-service.service';
-import { AuthService } from '../../../core/auth/auth-service';
+import { ProfileService } from '../services/profile.service';
+import { AuthService } from '../../../core/auth/auth.service';
 
 function passwordsMatch(control: AbstractControl) {
   const p = control.get('password')?.value;
@@ -45,6 +45,7 @@ function dateOfBirthValidator(control: AbstractControl): ValidationErrors | null
   selector: 'app-complete-profile',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './complete-profile.component.html',
   styleUrl: './complete-profile.component.css',
 })
@@ -53,6 +54,7 @@ export class CompleteProfileComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   isLoading = false;
   errorMessage = '';
@@ -73,8 +75,9 @@ export class CompleteProfileComponent implements OnInit {
     this.profileService.getProfile().subscribe({
       next: (res) => {
         if (res.success && res.data.dateOfBirth) {
-          this.router.navigate(['/profile']);
+          this.router.navigate(['/courses']);
         }
+        this.cdr.markForCheck();
       }
     });
   }
@@ -109,8 +112,9 @@ export class CompleteProfileComponent implements OnInit {
           storage.setItem('userFullName', res.data.userFullName);
           storage.setItem('email',        res.data.email);
           storage.setItem('role',         res.data.role);
-          this.router.navigate(['/profile']);
+          this.router.navigate(['/courses']);
         }
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.isLoading = false;
@@ -137,6 +141,7 @@ export class CompleteProfileComponent implements OnInit {
         } else {
           this.errorMessage = body?.message || 'Failed to complete profile.';
         }
+        this.cdr.markForCheck();
       }
     });
   }

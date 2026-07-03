@@ -1,8 +1,8 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { ProfileService } from '../services/profile-service.service';
+import { ProfileService } from '../services/profile.service';
 import { UserProfile, UpdateProfileRequest } from '../models/profile.model';
 import { environment } from '../../../../environments/environment';
 
@@ -10,12 +10,14 @@ import { environment } from '../../../../environments/environment';
   selector: 'app-profile',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css',
 })
 export class ProfileComponent implements OnInit {
   private readonly profileService = inject(ProfileService);
   private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   profile = signal<UserProfile | null>(null);
   activeTab: 'personal' | 'security' = 'personal';
@@ -103,8 +105,9 @@ export class ProfileComponent implements OnInit {
           this.profile.set(res.data);
           this.patchForm(res.data);
         }
+        this.cdr.markForCheck();
       },
-      error: () => { this.errorMessage = 'Failed to load profile.'; }
+      error: () => { this.errorMessage = 'Failed to load profile.'; this.cdr.markForCheck(); }
     });
   }
 
@@ -165,10 +168,12 @@ export class ProfileComponent implements OnInit {
           this.isEditing = false;
           this.successMessage = 'Profile updated successfully.';
         }
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.isSaving = false;
         this.errorMessage = err?.error?.message || 'Failed to update profile.';
+        this.cdr.markForCheck();
       }
     });
   }
@@ -183,18 +188,20 @@ export class ProfileComponent implements OnInit {
       next: (res) => {
         this.isUploadingPicture = false;
         if (res.success) this.profile.set(res.data);
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.isUploadingPicture = false;
         this.errorMessage = err?.error?.message || 'Failed to upload picture.';
+        this.cdr.markForCheck();
       }
     });
   }
 
   deletePicture(): void {
     this.profileService.deletePicture().subscribe({
-      next: (res) => { if (res.success) this.profile.set(res.data); },
-      error: (err) => { this.errorMessage = err?.error?.message || 'Failed to delete picture.'; }
+      next: (res) => { if (res.success) this.profile.set(res.data); this.cdr.markForCheck(); },
+      error: (err) => { this.errorMessage = err?.error?.message || 'Failed to delete picture.'; this.cdr.markForCheck(); }
     });
   }
 
@@ -224,10 +231,12 @@ export class ProfileComponent implements OnInit {
         if (res.success) {
           this.emailSuccess = res.data.message;
         }
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.isEmailSubmitting = false;
         this.emailError = err?.error?.message || 'Failed to send verification email.';
+        this.cdr.markForCheck();
       }
     });
   }
@@ -249,6 +258,7 @@ export class ProfileComponent implements OnInit {
           this.passwordSuccess = res.data.message;
           this.passwordForm.reset();
         }
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.isPasswordSubmitting = false;
@@ -258,6 +268,7 @@ export class ProfileComponent implements OnInit {
         } else {
           this.passwordError = body?.message || 'Failed to change password.';
         }
+        this.cdr.markForCheck();
       }
     });
   }

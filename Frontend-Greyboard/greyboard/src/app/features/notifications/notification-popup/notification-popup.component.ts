@@ -1,17 +1,18 @@
 import {
   Component, inject, OnInit, OnDestroy, Output, EventEmitter,
-  ElementRef, HostListener, ViewChild, AfterViewInit
+  ElementRef, HostListener, ViewChild, AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
-import { NotificationStateService } from '../notification-state.service';
-import { NotificationResponse, NotificationType } from '../notification.model';
+import { NotificationStateService } from '../services/notification-state.service';
+import { NotificationResponse, NotificationType } from '../models/notification.model';
 
 @Component({
   selector: 'app-notification-popup',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notification-popup.component.html',
   styleUrl: './notification-popup.component.css',
 })
@@ -22,6 +23,7 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
   private readonly notificationState = inject(NotificationStateService);
   private readonly router = inject(Router);
   private readonly elRef = inject(ElementRef);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
   notifications: NotificationResponse[] = [];
@@ -67,15 +69,24 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
   ngOnInit(): void {
     this.notificationState.notifications$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(n => this.notifications = n);
+      .subscribe(n => {
+        this.notifications = n;
+        this.cdr.markForCheck();
+      });
 
     this.notificationState.loading$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(l => this.loading = l);
+      .subscribe(l => {
+        this.loading = l;
+        this.cdr.markForCheck();
+      });
 
     this.notificationState.allLoaded$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(a => this.allLoaded = a);
+      .subscribe(a => {
+        this.allLoaded = a;
+        this.cdr.markForCheck();
+      });
   }
 
   ngAfterViewInit(): void {

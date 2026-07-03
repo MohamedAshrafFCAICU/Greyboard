@@ -4,6 +4,7 @@
  * TypeScript interfaces and types for attendance-related data structures.
  * These models align with the backend Attendance Management API.
  */
+import { ApiResponse } from '../../../shared/models/api-response.model';
 
 /**
  * Represents an attendance topic (session/event) for which attendance is tracked
@@ -101,16 +102,7 @@ export interface AddStudentRequest {
 /**
  * Generic API response wrapper
  */
-export interface AttendanceApiResponse<T = null> {
-  /** Indicates whether the request was successful */
-  success: boolean;
-  
-  /** Message describing the result */
-  message: string;
-  
-  /** Optional data payload (typed generically) */
-  data?: T;
-}
+export type AttendanceApiResponse<T = null> = ApiResponse<T>;
 
 /**
  * Response payload for getting the list of attendance topics

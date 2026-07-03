@@ -1,12 +1,5 @@
-export interface ApiResponse<T = null> {
-    statusCode: number;
-    success: boolean;
-    isSuccess?: boolean;
-    message: string;
-    timestamp?: string;
-    data?: T;
-    errors?: { field: string; message: string }[];
-}
+import { ApiResponse } from '../../../shared/models/api-response.model';
+export type { ApiResponse };
 
 export enum EventType {
     Lecture = 0,

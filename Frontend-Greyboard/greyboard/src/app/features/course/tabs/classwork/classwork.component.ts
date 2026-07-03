@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy, ViewChild, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ViewChild, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
@@ -11,12 +11,14 @@ import { UserRole } from '../../models/course.model';
   selector: 'app-classwork',
   standalone: true,
   imports: [CommonModule, AssignmentsComponent, QuizzesComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './classwork.component.html',
   styleUrl: './classwork.component.css'
 })
 export class ClassworkComponent implements OnInit, OnDestroy {
   private readonly route       = inject(ActivatedRoute);
   private readonly courseState = inject(CourseStateService);
+  private readonly cdr         = inject(ChangeDetectorRef);
   private readonly destroy$    = new Subject<void>();
 
   @ViewChild(QuizzesComponent)     quizzesRef?:     QuizzesComponent;
@@ -56,7 +58,7 @@ export class ClassworkComponent implements OnInit, OnDestroy {
   openNewAssignmentModal(): void {
     if (!this.assignmentsOpen) {
       this.assignmentsOpen = true;
-      setTimeout(() => this.assignmentsRef?.openCreateModal(), 0);
+      setTimeout(() => { this.assignmentsRef?.openCreateModal(); this.cdr.markForCheck(); }, 0);
     } else {
       this.assignmentsRef?.openCreateModal();
     }
@@ -65,7 +67,7 @@ export class ClassworkComponent implements OnInit, OnDestroy {
   openNewQuizModal(): void {
     if (!this.quizzesOpen) {
       this.quizzesOpen = true;
-      setTimeout(() => this.quizzesRef?.openCreateModal(), 0);
+      setTimeout(() => { this.quizzesRef?.openCreateModal(); this.cdr.markForCheck(); }, 0);
     } else {
       this.quizzesRef?.openCreateModal();
     }

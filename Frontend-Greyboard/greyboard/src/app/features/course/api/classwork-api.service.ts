@@ -11,13 +11,18 @@ import {
   GetAllAssignmentsResponse,
   GetAllQuizzesResponse,
   GetAssignmentByIdResponse,
+  GetAssignmentSubmissionsResponse,
   GetCheatingReportResponse,
+  GetInstructorSubmissionDetailResponse,
+  GetMySubmissionResponse,
+  GetPlagiarismReportResponse,
   GetQuizByIdResponse,
   GetQuizSubmissionDetailResponse,
   GetQuizSubmissionsResponse,
   SubmitAssignmentResponse,
   SubmitQuizRequest,
-  SubmitQuizResponse
+  SubmitQuizResponse,
+  UpdatePlagiarismStatusResponse
 } from '../models/classwork.model';
 
 @Injectable({
@@ -202,16 +207,16 @@ export class ClassworkApiService {
     return this.http.delete<DeleteSubmissionResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions`);
   }
 
-  getAssignmentSubmissions(courseId: string, assignmentId: string): Observable<any> {
-    return this.http.get(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions`);
+  getAssignmentSubmissions(courseId: string, assignmentId: string): Observable<GetAssignmentSubmissionsResponse> {
+    return this.http.get<GetAssignmentSubmissionsResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions`);
   }
 
-  getMySubmission(courseId: string, assignmentId: string): Observable<any> {
-    return this.http.get(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/me`);
+  getMySubmission(courseId: string, assignmentId: string): Observable<GetMySubmissionResponse> {
+    return this.http.get<GetMySubmissionResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/me`);
   }
 
-  getSubmissionDetail(courseId: string, assignmentId: string, submissionId: string): Observable<any> {
-    return this.http.get(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/${submissionId}`);
+  getSubmissionDetail(courseId: string, assignmentId: string, submissionId: string): Observable<GetInstructorSubmissionDetailResponse> {
+    return this.http.get<GetInstructorSubmissionDetailResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/${submissionId}`);
   }
 
   downloadSubmissionAttachment(courseId: string, assignmentId: string, submissionId: string, attachmentId: string): Observable<Blob> {
@@ -221,12 +226,12 @@ export class ClassworkApiService {
     );
   }
 
-  getPlagiarismReport(courseId: string, assignmentId: string, submissionId: string): Observable<any> {
-    return this.http.get(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/${submissionId}/plagiarism-report`);
+  getPlagiarismReport(courseId: string, assignmentId: string, submissionId: string): Observable<GetPlagiarismReportResponse> {
+    return this.http.get<GetPlagiarismReportResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/${submissionId}/plagiarism-report`);
   }
 
-  updatePlagiarismStatus(courseId: string, assignmentId: string, submissionId: string, isCheated: boolean): Observable<any> {
-    return this.http.put(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/${submissionId}/plagiarism-status`, { isCheated });
+  updatePlagiarismStatus(courseId: string, assignmentId: string, submissionId: string, isCheated: boolean): Observable<UpdatePlagiarismStatusResponse> {
+    return this.http.put<UpdatePlagiarismStatusResponse>(`${this.assignmentBaseUrl}/${courseId}/assignments/${assignmentId}/submissions/${submissionId}/plagiarism-status`, { isCheated });
   }
 
   submitQuiz(courseId: string, quizId: string, request: SubmitQuizRequest): Observable<SubmitQuizResponse> {

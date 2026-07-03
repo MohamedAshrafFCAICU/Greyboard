@@ -1,5 +1,5 @@
 import {
-  Component, OnInit, OnDestroy, inject, signal
+  Component, OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +18,7 @@ import { environment } from '@env';
   selector: 'app-show-submissions',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './show-submissions.component.html',
   styleUrl: './show-submissions.component.css'
 })
@@ -26,6 +27,7 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
   private readonly router         = inject(Router);
   private readonly classworkState = inject(ClassworkStateService);
   private readonly gradesState    = inject(GradesStateService);
+  private readonly cdr            = inject(ChangeDetectorRef);
   private readonly destroy$       = new Subject<void>();
 
   courseId   = '';
@@ -209,6 +211,144 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
 
   reportCollapsed = signal(true);
   toggleReport(): void { this.reportCollapsed.update(v => !v); }
+
+  /** Parse suspicious behavior JSON or string into clean structured items */
+  getSuspiciousBehaviors(raw: string): { label: string; count?: number; details?: string }[] {
+    if (!raw || !raw.trim()) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map(item => {
+          if (typeof item === 'string') return { label: this.formatLabel(item) };
+          if (typeof item === 'object' && item !== null) {
+            const rawType = item.type ?? item.behavior ?? item.name ?? item.event ?? item.label;
+            const label = rawType ? this.formatLabel(String(rawType)) : 'Suspicious Event';
+            const count = item.count !== undefined && item.count !== null ? Number(item.count) : undefined;
+            const details = item.description ?? item.details ?? item.message;
+            return { label, count: !isNaN(count as number) ? count : undefined, details };
+          }
+          return { label: String(item) };
+        });
+      } else if (typeof parsed === 'object' && parsed !== null) {
+        const rawType = parsed.type ?? parsed.behavior ?? parsed.name ?? parsed.event ?? parsed.label;
+        const label = rawType ? this.formatLabel(String(rawType)) : 'Suspicious Event';
+        const count = parsed.count !== undefined && parsed.count !== null ? Number(parsed.count) : undefined;
+        return [{ label, count: !isNaN(count as number) ? count : undefined }];
+      }
+    } catch {}
+
+    return raw.split(/[,\n]+/)
+              .map(s => s.trim())
+              .filter(s => s.length > 0)
+              .map(label => ({ label: this.formatLabel(label) }));
+  }
+
+  /** Parse detected objects JSON or string into structured items with images and timestamps */
+  getDetectedObjects(raw: string): { label: string; count?: number; formattedTime?: string; imagePath?: string }[] {
+    if (!raw || !raw.trim()) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.map(item => {
+          if (typeof item === 'string') return { label: this.formatLabel(item) };
+          if (typeof item === 'object' && item !== null) {
+            const timeVal = item.video_time ?? item.timestamp ?? item.time;
+            let formattedTime: string | undefined;
+            if (timeVal !== undefined && timeVal !== null && !isNaN(Number(timeVal))) {
+              const secs = Math.floor(Number(timeVal));
+              const m = Math.floor(secs / 60);
+              const s = secs % 60;
+              formattedTime = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            }
+
+            const imagePath = item.image_path ?? item.image ?? item.screenshot ?? item.url;
+            let rawLabel = item.object_name ?? item.label ?? item.type ?? item.name;
+            if (!rawLabel) {
+              if (imagePath && typeof imagePath === 'string') {
+                if (imagePath.toUpperCase().includes('OBJECT_DETECTED')) rawLabel = 'Prohibited Object';
+                else if (imagePath.toUpperCase().includes('PHONE')) rawLabel = 'Mobile Phone';
+                else rawLabel = 'Violation Capture';
+              } else {
+                rawLabel = 'Detected Object';
+              }
+            }
+
+            const count = item.count !== undefined && item.count !== null ? Number(item.count) : undefined;
+            return {
+              label: this.formatLabel(String(rawLabel)),
+              count: !isNaN(count as number) ? count : undefined,
+              formattedTime,
+              imagePath
+            };
+          }
+          return { label: String(item) };
+        });
+      } else if (typeof parsed === 'object' && parsed !== null) {
+        return this.getDetectedObjects(JSON.stringify([parsed]));
+      }
+    } catch {}
+
+    return raw.split(/[,\n]+/)
+              .map(s => s.trim())
+              .filter(s => s.length > 0)
+              .map(label => ({ label: this.formatLabel(label) }));
+  }
+
+  formatLabel(raw: string): string {
+    if (!raw) return 'Unknown Event';
+    const upper = raw.trim().toUpperCase();
+    if (upper === 'OBJECT_DETECTED') return 'Prohibited Object Detected';
+    if (upper === 'MOUTH_MOVING') return 'Mouth Moving / Speaking';
+    if (upper === 'NO_FACE' || upper === 'FACE_MISSING') return 'Student Face Missing';
+    if (upper === 'MULTIPLE_FACES') return 'Multiple Faces Detected';
+    if (upper === 'LOOKING_AWAY') return 'Looking Away from Screen';
+    if (upper === 'TAB_SWITCH') return 'Browser Tab Switched / Focus Lost';
+    if (upper === 'PHONE_DETECTED' || upper === 'CELL_PHONE') return 'Mobile Phone Detected';
+    
+    return raw.replace(/_/g, ' ')
+              .replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.substr(1).toLowerCase());
+  }
+
+  riskLabel(score: number): string {
+    if (score > 70) return 'High Risk';
+    if (score > 40) return 'Medium Risk';
+    return 'Low Risk';
+  }
+
+  behaviorIcon(behavior: string): string {
+    const b = behavior.toLowerCase();
+    if (b.includes('tab') || b.includes('switch') || b.includes('window')) return 'fa-solid fa-arrow-right-arrow-left';
+    if (b.includes('face') || b.includes('look') || b.includes('gaze') || b.includes('away')) return 'fa-solid fa-eye-slash';
+    if (b.includes('phone') || b.includes('mobile') || b.includes('device')) return 'fa-solid fa-mobile-screen';
+    if (b.includes('person') || b.includes('people') || b.includes('multiple')) return 'fa-solid fa-user-group';
+    if (b.includes('voice') || b.includes('speak') || b.includes('audio') || b.includes('talk') || b.includes('mouth')) return 'fa-solid fa-comment-dots';
+    if (b.includes('copy') || b.includes('paste')) return 'fa-solid fa-copy';
+    if (b.includes('book') || b.includes('note') || b.includes('paper')) return 'fa-solid fa-book-open';
+    if (b.includes('object') || b.includes('prohibited')) return 'fa-solid fa-box-open';
+    return 'fa-solid fa-triangle-exclamation';
+  }
+
+  objectIcon(obj: string): string {
+    const o = obj.toLowerCase();
+    if (o.includes('phone') || o.includes('mobile') || o.includes('cell')) return 'fa-solid fa-mobile-screen';
+    if (o.includes('book') || o.includes('note') || o.includes('paper')) return 'fa-solid fa-book';
+    if (o.includes('earphone') || o.includes('earpiece') || o.includes('headphone') || o.includes('earbud')) return 'fa-solid fa-headphones';
+    if (o.includes('person') || o.includes('face') || o.includes('human')) return 'fa-solid fa-user';
+    if (o.includes('screen') || o.includes('monitor') || o.includes('laptop') || o.includes('computer')) return 'fa-solid fa-laptop';
+    if (o.includes('watch') || o.includes('smart')) return 'fa-regular fa-clock';
+    if (o.includes('violation') || o.includes('capture')) return 'fa-solid fa-camera';
+    return 'fa-solid fa-box-open';
+  }
+
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img) {
+      img.style.display = 'none';
+      if (img.parentElement) {
+        img.parentElement.classList.add('img-fallback');
+      }
+    }
+  }
 
   mediaUrl(path: string | null | undefined): string {
     if (!path) return '';

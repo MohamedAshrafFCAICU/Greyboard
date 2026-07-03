@@ -196,22 +196,40 @@
 .cal-dots {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  margin-top: 2px;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
 }
 
 .cal-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
   display: inline-block;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+  transition: transform 0.15s ease;
 }
 
-.cal-overflow {
-  font-size: 0.62rem;
-  color: #6b7280;
-  font-weight: 600;
-  margin-top: 1px;
+.cal-dot:hover {
+  transform: scale(1.15);
+}
+
+.cal-more-square {
+  width: 12px;
+  height: 10px;
+  border-radius: 2px;
+  background-color: #e2e8f0;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.45rem;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+  transition: background-color 0.15s ease;
+}
+
+.cal-more-square:hover {
+  background-color: #cbd5e1;
 }
 
 /* ── Day panel ──────────────────────────────────────────────────────────── */

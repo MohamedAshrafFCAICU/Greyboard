@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -15,11 +15,13 @@ import {
   selector: 'app-course-oversight',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './course-oversight.component.html',
   styleUrl: './course-oversight.component.css'
 })
 export class CourseOversightComponent implements OnInit, OnDestroy {
   private readonly state = inject(AdminStateService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private subscriptions = new Subscription();
 
   // State bindings
@@ -62,15 +64,24 @@ export class CourseOversightComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.subscriptions.add(
-      this.state.loading$.subscribe(l => this.loading = l)
+      this.state.loading$.subscribe(l => {
+        this.loading = l;
+        this.cdr.markForCheck();
+      })
     );
 
     this.subscriptions.add(
-      this.state.courses$.subscribe(res => this.coursesResult = res)
+      this.state.courses$.subscribe(res => {
+        this.coursesResult = res;
+        this.cdr.markForCheck();
+      })
     );
 
     this.subscriptions.add(
-      this.state.error$.subscribe(e => this.error = e)
+      this.state.error$.subscribe(e => {
+        this.error = e;
+        this.cdr.markForCheck();
+      })
     );
 
     this.loadCoursesList();

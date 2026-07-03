@@ -263,6 +263,8 @@ export type DeleteSubmissionResponse = ApiResponse<null>;
 export type GetAssignmentSubmissionsResponse = ApiResponse<AssignmentSubmissionListItem[]>;
 export type GetInstructorSubmissionDetailResponse = ApiResponse<InstructorSubmissionDetail>;
 export type GetPlagiarismReportResponse = ApiResponse<PlagiarismReport>;
+export type GetMySubmissionResponse = ApiResponse<SubmissionData>;
+export type UpdatePlagiarismStatusResponse = ApiResponse<null>;
 
 export type GetQuizSubmissionsResponse = ApiResponse<QuizSubmissionsListData>;
 

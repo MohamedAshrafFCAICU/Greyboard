@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DashboardAnalyticsComponent } from '../dashboard-analytics/dashboard-analytics.component';
 import { ActivityLogsComponent } from '../tabs/activity-logs/activity-logs.component';
@@ -19,6 +19,7 @@ type AdminTab = 'activity-logs' | 'user-management' | 'course-oversight' | 'syst
     CourseOversightComponent,
     SystemAnnouncementComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-page.component.html',
   styleUrl: './admin-page.component.css'
 })
