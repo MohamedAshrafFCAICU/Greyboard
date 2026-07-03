@@ -316,8 +316,18 @@ public class AssignmentService : IAssignmentService
 
         if (gradeItem is not null)
         {
-            var grade = Grade.Create(gradeItem.Id, userId, 0, GradingStatus.Pending);
-            await _unitOfWork.Repository<Grade, Guid>().AddAsync(grade, cancellationToken);
+            var existingGrade = await _unitOfWork.Repository<Grade, Guid>()
+                .GetFirstOrDefaultWithDeletedAsync(g => g.GradeItemId == gradeItem.Id && g.StudentUserId == userId, cancellationToken);
+
+            if (existingGrade is not null)
+            {
+                existingGrade.RestoreAsPending();
+            }
+            else
+            {
+                var grade = Grade.Create(gradeItem.Id, userId, 0, GradingStatus.Pending);
+                await _unitOfWork.Repository<Grade, Guid>().AddAsync(grade, cancellationToken);
+            }
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
