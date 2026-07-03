@@ -292,7 +292,7 @@ public class CourseService : ICourseService
 
             CourseEnrollment enrollment;
 
-            if (existingEnrollment is not null && (existingEnrollment.IsDeleted || existingEnrollment.EnrollmentStatus == EnrollmentStatus.Rejected))
+            if (existingEnrollment is not null && (existingEnrollment.IsDeleted || existingEnrollment.EnrollmentStatus == EnrollmentStatus.Rejected || existingEnrollment.EnrollmentStatus == EnrollmentStatus.Left))
             {
                 var studentId = await ResolveStudentIdAsync(course, request.StudentIdInCourse, existingEnrollment, ct);
                 
