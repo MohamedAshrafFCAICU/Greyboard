@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { Observable } from 'rxjs';
+import { ApiResponse } from '../models/course.model';
 import {
   CreateOrUpdateAssignmentResponse,
   CreateOrUpdateQuizRequest,
@@ -264,4 +265,16 @@ export class ClassworkApiService {
     return this.http.get<GetCheatingReportResponse>(`${this.baseUrl}/${courseId}/quizzes/${quizId}/submissions/${submissionId}/report`);
   }
 
+  getViolationCaptures(courseId: string, quizId: string, submissionId: string): Observable<ApiResponse<string[]>> {
+    return this.http.get<ApiResponse<string[]>>(`${this.baseUrl}/${courseId}/quizzes/${quizId}/violation-captures`, {
+      params: { submissionId }
+    });
+  }
+
+  downloadViolationCapture(courseId: string, quizId: string, fileName: string): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/${courseId}/quizzes/${quizId}/violation-captures/${fileName}`,
+      { responseType: 'blob' }
+    );
+  }
 }

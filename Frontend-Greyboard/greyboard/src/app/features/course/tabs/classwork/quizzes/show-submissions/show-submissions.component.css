@@ -836,3 +836,15 @@
 .ss-grade-cancel { color: #dc2626; }
 .ss-grade-cancel:hover { background: #fee2e2; }
 
+.ss-capture-loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  z-index: 10;
+}
+

@@ -167,6 +167,21 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     const score = this.editingGradeScore();
     if (!submissionId || score === null || score === undefined) return;
 
+    // Validate score boundaries (0 - assignmentMaxPoints or 2147483647 max)
+    const maxPoints = this.assignmentMaxPoints() ?? 2147483647;
+    if (score < -2147483647) {
+      this.notif.error('Score is too small.');
+      return;
+    }
+    if (score > maxPoints) {
+      this.notif.error(`Score cannot exceed the maximum points allowed (${maxPoints}).`);
+      return;
+    }
+    if (score > 2147483647) {
+      this.notif.error('Score is too large.');
+      return;
+    }
+
     this.gradingLoading.set(true);
     this.gradesState.gradeSubmission(
       this.courseId, 'assignment', this.assignmentId, submissionId, score

@@ -3,7 +3,7 @@ import {
   OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, filter } from 'rxjs';
 
@@ -175,12 +175,12 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
       title:                     ['', [Validators.required, Validators.minLength(3), Validators.maxLength(200)]],
       instructions:              [''],
       dueDate:                   ['', [Validators.required]],
-      maxPoints:                 [null, [Validators.required, Validators.min(1)]],
+      maxPoints:                 [null, [Validators.required, Validators.min(1), Validators.max(2147483647), integerValidator()]],
       allowLateSubmission:       [false],
-      latePenaltyDurationDays:   [null],
-      latePenaltyPercentagePerDay: [null],
+      latePenaltyDurationDays:   [null, [Validators.min(1), Validators.max(365), integerValidator()]],
+      latePenaltyPercentagePerDay: [null, [Validators.min(0), Validators.max(100), integerValidator()]],
       checkPlagiarism:           [false],
-      plagiarismRiskThreshold:   [null],
+      plagiarismRiskThreshold:   [null, [Validators.min(0), Validators.max(100), integerValidator()]],
     });
   }
 
@@ -617,4 +617,12 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
       }
     });
   }
+}
+
+function integerValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const v = control.value;
+    if (v === null || v === '' || v === undefined) return null;
+    return Number.isInteger(Number(v)) ? null : { notInteger: true };
+  };
 }

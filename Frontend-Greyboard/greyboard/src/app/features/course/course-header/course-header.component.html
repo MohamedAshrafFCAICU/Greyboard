@@ -248,7 +248,17 @@
             @if (getFieldError('maxStudents')) {
               <span class="field-error">{{ getFieldError('maxStudents') }}</span>
             } @else if (f['maxStudents'].invalid && f['maxStudents'].touched) {
-              <span class="field-error">Please enter a valid number (minimum 1).</span>
+              @if (f['maxStudents'].errors?.['required']) {
+                <span class="field-error">Max number of students is required.</span>
+              } @else if (f['maxStudents'].errors?.['min']) {
+                <span class="field-error">Max number of students must be at least 1.</span>
+              } @else if (f['maxStudents'].errors?.['max']) {
+                <span class="field-error">Max number of students cannot exceed 2,147,483,647.</span>
+              } @else if (f['maxStudents'].errors?.['notInteger']) {
+                <span class="field-error">Please enter a whole number.</span>
+              } @else {
+                <span class="field-error">Please enter a valid number.</span>
+              }
             }
           </div>
 

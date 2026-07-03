@@ -3,7 +3,7 @@ import {
   ElementRef, inject, signal, ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
 import { GenerateQRCodeRequest } from '../../../models/attendance.model';
@@ -66,8 +66,8 @@ export class GenerateQRDialogComponent implements OnInit, AfterViewInit, OnDestr
   ngOnInit(): void {
     this.form = this.fb.group({
       topicName:                [this.initialTopicName ?? '', [Validators.required, Validators.maxLength(100)]],
-      durationInMinutes:        [null, [Validators.required, Validators.min(1), Validators.max(1440)]],
-      expectedNumberOfStudents: [null, [Validators.required, Validators.min(1)]],
+      durationInMinutes:        [null, [Validators.required, Validators.min(1), Validators.max(1440), integerValidator()]],
+      expectedNumberOfStudents: [null, [Validators.required, Validators.min(1), Validators.max(2147483647), integerValidator()]],
       points:                   [null]
     });
 
@@ -178,4 +178,12 @@ export class GenerateQRDialogComponent implements OnInit, AfterViewInit, OnDestr
   onClose(): void {
     this.closeDialog.emit();
   }
+}
+
+function integerValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const v = control.value;
+    if (v === null || v === '' || v === undefined) return null;
+    return Number.isInteger(Number(v)) ? null : { notInteger: true };
+  };
 }

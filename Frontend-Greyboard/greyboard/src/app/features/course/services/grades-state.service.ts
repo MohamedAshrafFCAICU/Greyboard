@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, finalize, tap, catchError, throwError, Observable } from 'rxjs';
 import { GradesApiService } from '../api/grades-api.service';
+import { extractApiError } from '../../../shared/utils/api-error.util';
 import {
   GradebookData,
   GetGradebookResponse,
@@ -58,7 +59,7 @@ export class GradesStateService {
           a.click();
           URL.revokeObjectURL(url);
         },
-        error: (err) => this.errorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.errorSubject.next(extractApiError(err))
       });
   }
 
@@ -72,7 +73,7 @@ export class GradesStateService {
           this.successSubject.next('External grades imported successfully.');
           this.loadGradebook(courseId);
         },
-        error: (err) => this.errorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.errorSubject.next(extractApiError(err))
       });
   }
 
@@ -83,7 +84,7 @@ export class GradesStateService {
       .subscribe({
         next: () => this.loadGradebook(courseId, true),
         error: (err) => {
-          this.errorSubject.next(err.error?.message ?? err.message);
+          this.errorSubject.next(extractApiError(err));
           this.loadGradebook(courseId);
         }
       });
@@ -99,7 +100,7 @@ export class GradesStateService {
           this.successSubject.next('Total points updated successfully.');
           this.loadGradebook(courseId);
         },
-        error: (err) => this.errorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.errorSubject.next(extractApiError(err))
       });
   }
 
@@ -109,7 +110,7 @@ export class GradesStateService {
     this.gradesApi.assignGradeByStudent(courseId, gradeItemId, studentUserId, score)
       .subscribe({
         next: () => this.loadGradebook(courseId),
-        error: (err) => this.errorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.errorSubject.next(extractApiError(err))
       });
   }
 
@@ -120,7 +121,7 @@ export class GradesStateService {
       .pipe(
         tap(() => this.successSubject.next('Submission graded successfully.')),
         catchError((err) => {
-          this.errorSubject.next(err.error?.message ?? err.message);
+          this.errorSubject.next(extractApiError(err));
           return throwError(() => err);
         }),
         finalize(() => this.loadingSubject.next(false))
@@ -134,7 +135,7 @@ export class GradesStateService {
       .pipe(
         tap(() => this.successSubject.next('Question answer graded successfully.')),
         catchError((err) => {
-          this.errorSubject.next(err.error?.message ?? err.message);
+          this.errorSubject.next(extractApiError(err));
           return throwError(() => err);
         }),
         finalize(() => this.loadingSubject.next(false))
@@ -148,7 +149,7 @@ export class GradesStateService {
       .pipe(
         tap(() => this.successSubject.next('Grades published successfully.')),
         catchError((err) => {
-          this.errorSubject.next(err.error?.message ?? err.message);
+          this.errorSubject.next(extractApiError(err));
           return throwError(() => err);
         }),
         finalize(() => this.loadingSubject.next(false))

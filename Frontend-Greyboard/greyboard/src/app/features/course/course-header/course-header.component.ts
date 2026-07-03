@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
 import { DomSanitizer, SafeStyle } from '@angular/platform-browser';
 import { CourseStateService } from '../services/course-state.service';
 import { CourseApiService } from '../api/course-api.service';
@@ -57,7 +57,7 @@ export class CourseHeaderComponent implements OnInit {
       description: ['', Validators.maxLength(100)],
       coverImageUrl: [''],
       visibility: [1, Validators.required],
-      maxStudents: ['', Validators.min(1)],
+      maxStudents: ['', [Validators.required, Validators.min(1), Validators.max(2147483647), integerValidator()]],
       allowWaitlist: [false],
       specifiedDomain: [''],
       coursePolicy: [''],
@@ -368,4 +368,12 @@ export class CourseHeaderComponent implements OnInit {
     this.confirmDialogAction = null;
     this.cdr.markForCheck();
   }
+}
+
+function integerValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const v = control.value;
+    if (v === null || v === '' || v === undefined) return null;
+    return Number.isInteger(Number(v)) ? null : { notInteger: true };
+  };
 }
