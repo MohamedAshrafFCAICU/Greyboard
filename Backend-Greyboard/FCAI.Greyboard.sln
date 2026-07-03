@@ -29,6 +29,8 @@ Project("{00D1A9C2-B5F0-4AF3-8072-F6C62B433612}") = "FCAI.Greyboard.Database", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FCAI.Greyboard.DI", "FCAI.Greyboard.DI\FCAI.Greyboard.DI.csproj", "{7632BC7F-D09E-45BC-863C-ED7861D69B4C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FCAI.Greyboard.Architecture.Tests", "test\FCAI.Greyboard.Architecture.Tests\FCAI.Greyboard.Architecture.Tests.csproj", "{977FE155-E5D4-4387-9436-3C072CF04022}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -69,6 +71,10 @@ Global
 		{7632BC7F-D09E-45BC-863C-ED7861D69B4C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7632BC7F-D09E-45BC-863C-ED7861D69B4C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7632BC7F-D09E-45BC-863C-ED7861D69B4C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{977FE155-E5D4-4387-9436-3C072CF04022}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{977FE155-E5D4-4387-9436-3C072CF04022}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{977FE155-E5D4-4387-9436-3C072CF04022}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{977FE155-E5D4-4387-9436-3C072CF04022}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -85,6 +91,7 @@ Global
 		{34BB97C3-74B0-4F63-A07F-8A52047A68A8} = {FA21C413-2600-45F0-9A6A-C728854A5659}
 		{8EA362B6-B03F-4A99-BAC2-A536323BF94C} = {FA21C413-2600-45F0-9A6A-C728854A5659}
 		{7632BC7F-D09E-45BC-863C-ED7861D69B4C} = {B0B80893-EBCB-48AC-8A20-5E5D467ECAD7}
+		{977FE155-E5D4-4387-9436-3C072CF04022} = {F8B908DD-909E-4188-A603-FEC57C17A60B}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {80FF390C-CEF8-4FD1-86BB-AC9A8BD25C1E}
