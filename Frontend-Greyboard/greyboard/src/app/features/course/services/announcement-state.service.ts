@@ -31,8 +31,10 @@ export class AnnouncementStateService {
   loading$: Observable<boolean> = this.loadingSubject.asObservable();
   error$: Observable<string> = this.errorSubject.asObservable();
 
-  loadAnnouncements(courseId: string): void {
-    this.loadingSubject.next(true);
+  loadAnnouncements(courseId: string, silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next('');
 
     this.announcementApi.getAnnouncements(courseId).subscribe({
@@ -40,14 +42,18 @@ export class AnnouncementStateService {
         if (response.success && response.data) {
           this.announcementsSubject.next(response.data);
         }
-        this.loadingSubject.next(false);
+        if (!silent) {
+          this.loadingSubject.next(false);
+        }
       },
       error: (err) => {
-        console.error('Failed to load announcements:', err);
-        const errorMessage = err?.error?.message || 'Failed to load announcements';
-        this.errorSubject.next(errorMessage);
-        this.announcementsSubject.next([]);
-        this.loadingSubject.next(false);
+        if (!silent) {
+          console.error('Failed to load announcements:', err);
+          const errorMessage = err?.error?.message || 'Failed to load announcements';
+          this.errorSubject.next(errorMessage);
+          this.announcementsSubject.next([]);
+          this.loadingSubject.next(false);
+        }
       }
     });
   }

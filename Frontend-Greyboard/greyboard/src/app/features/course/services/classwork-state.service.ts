@@ -8,7 +8,11 @@ import {
   GetAllAssignmentsResponse,
   GetAllQuizzesResponse,
   GetAssignmentByIdResponse,
+  GetAssignmentSubmissionsResponse,
   GetCheatingReportResponse,
+  GetInstructorSubmissionDetailResponse,
+  GetMySubmissionResponse,
+  GetPlagiarismReportResponse,
   GetQuizByIdResponse,
   GetQuizSubmissionDetailResponse,
   GetQuizSubmissionsResponse,
@@ -48,14 +52,20 @@ export class ClassworkStateService {
   private submitSuccessSubject = new BehaviorSubject<boolean | null>(null);
   submitSuccess$ = this.submitSuccessSubject.asObservable();
 
-  loadQuizzes(courseId: string): void {
-    this.loadingSubject.next(true);
+  loadQuizzes(courseId: string, silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next(null);
     this.classworkApi.getAllQuizzes(courseId)
-      .pipe(finalize(() => this.loadingSubject.next(false)))
+      .pipe(finalize(() => {
+        if (!silent) this.loadingSubject.next(false);
+      }))
       .subscribe({
         next: (res) => this.quizzesSubject.next(res),
-        error: (err) => this.errorSubject.next(err.message)
+        error: (err) => {
+          if (!silent) this.errorSubject.next(err.message);
+        }
       });
   }
 
@@ -127,14 +137,20 @@ export class ClassworkStateService {
       });
   }
 
-  loadSubmissions(courseId: string, quizId: string): void {
-    this.loadingSubject.next(true);
+  loadSubmissions(courseId: string, quizId: string, silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next(null);
     this.classworkApi.getQuizSubmissions(courseId, quizId)
-      .pipe(finalize(() => this.loadingSubject.next(false)))
+      .pipe(finalize(() => {
+        if (!silent) this.loadingSubject.next(false);
+      }))
       .subscribe({
         next: (res) => this.submissionsSubject.next(res),
-        error: (err) => this.errorSubject.next(err.message)
+        error: (err) => {
+          if (!silent) this.errorSubject.next(err.message);
+        }
       });
   }
 
@@ -152,14 +168,20 @@ export class ClassworkStateService {
   private assignmentErrorSubject = new BehaviorSubject<string | null>(null);
   assignmentError$ = this.assignmentErrorSubject.asObservable();
 
-  loadAssignments(courseId: string): void {
-    this.assignmentLoadingSubject.next(true);
+  loadAssignments(courseId: string, silent = false): void {
+    if (!silent) {
+      this.assignmentLoadingSubject.next(true);
+    }
     this.assignmentErrorSubject.next(null);
     this.classworkApi.getAllAssignments(courseId)
-      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .pipe(finalize(() => {
+        if (!silent) this.assignmentLoadingSubject.next(false);
+      }))
       .subscribe({
         next: (res) => this.assignmentsSubject.next(res),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => {
+          if (!silent) this.assignmentErrorSubject.next(err.error?.message ?? err.message);
+        }
       });
   }
 
@@ -254,23 +276,33 @@ export class ClassworkStateService {
 
   // ── Assignment submissions state ──────────────────────────────────────
 
-  private assignmentSubmissionsSubject = new BehaviorSubject<any>(null);
+  private assignmentSubmissionsSubject = new BehaviorSubject<GetAssignmentSubmissionsResponse | null>(null);
   assignmentSubmissions$ = this.assignmentSubmissionsSubject.asObservable();
 
-  private assignmentSubmissionDetailSubject = new BehaviorSubject<any>(null);
+  private assignmentSubmissionDetailSubject = new BehaviorSubject<GetInstructorSubmissionDetailResponse | null>(null);
   assignmentSubmissionDetail$ = this.assignmentSubmissionDetailSubject.asObservable();
 
-  private plagiarismReportSubject = new BehaviorSubject<any>(null);
+  private plagiarismReportSubject = new BehaviorSubject<GetPlagiarismReportResponse | null>(null);
   plagiarismReport$ = this.plagiarismReportSubject.asObservable();
 
-  loadAssignmentSubmissions(courseId: string, assignmentId: string): void {
-    this.assignmentLoadingSubject.next(true);
+  loadAssignmentSubmissions(courseId: string, assignmentId: string, silent = false): void {
+    if (!silent) {
+      this.assignmentLoadingSubject.next(true);
+    }
     this.assignmentErrorSubject.next(null);
     this.classworkApi.getAssignmentSubmissions(courseId, assignmentId)
-      .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
+      .pipe(finalize(() => {
+        if (!silent) {
+          this.assignmentLoadingSubject.next(false);
+        }
+      }))
       .subscribe({
         next: (res) => this.assignmentSubmissionsSubject.next(res),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => {
+          if (!silent) {
+            this.assignmentErrorSubject.next(err.error?.message ?? err.message);
+          }
+        }
       });
   }
 
@@ -341,7 +373,7 @@ export class ClassworkStateService {
 
   // ── Student submission status ─────────────────────────────────────────
 
-  private mySubmissionSubject = new BehaviorSubject<any>(null);
+  private mySubmissionSubject = new BehaviorSubject<GetMySubmissionResponse | null>(null);
   mySubmission$ = this.mySubmissionSubject.asObservable();
 
   loadMySubmission(courseId: string, assignmentId: string): void {

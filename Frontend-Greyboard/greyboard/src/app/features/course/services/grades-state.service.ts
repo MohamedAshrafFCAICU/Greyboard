@@ -30,11 +30,17 @@ export class GradesStateService {
 
   // ── Gradebook ─────────────────────────────────────────────────────────
 
-  loadGradebook(courseId: string): void {
-    this.loadingSubject.next(true);
+  loadGradebook(courseId: string, silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next(null);
     this.gradesApi.getGradebook(courseId)
-      .pipe(finalize(() => this.loadingSubject.next(false)))
+      .pipe(finalize(() => {
+        if (!silent) {
+          this.loadingSubject.next(false);
+        }
+      }))
       .subscribe({
         next: (res) => this.gradebookSubject.next(res),
         error: (err) => this.errorSubject.next(err.error?.message ?? err.message)
@@ -75,8 +81,11 @@ export class GradesStateService {
   reorderGradeItems(courseId: string, items: ReorderGradeItemEntry[]): void {
     this.gradesApi.reorderGradeItems(courseId, { items })
       .subscribe({
-        next: () => this.loadGradebook(courseId),
-        error: (err) => this.errorSubject.next(err.error?.message ?? err.message)
+        next: () => this.loadGradebook(courseId, true),
+        error: (err) => {
+          this.errorSubject.next(err.error?.message ?? err.message);
+          this.loadGradebook(courseId);
+        }
       });
   }
 

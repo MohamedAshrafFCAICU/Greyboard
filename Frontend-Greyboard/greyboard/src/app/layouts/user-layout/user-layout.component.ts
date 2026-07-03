@@ -1,17 +1,18 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterModule, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { AuthService } from '../../core/auth/auth-service';
+import { AuthService } from '../../core/auth/auth.service';
 import { AuthTokenData } from '../../core/auth/auth.model';
-import { ProfileService } from '../../features/user/services/profile-service.service';
+import { ProfileService } from '../../features/user/services/profile.service';
 import { environment } from '../../../environments/environment';
-import { NotificationStateService } from '../../features/notifications/notification-state.service';
+import { NotificationStateService } from '../../features/notifications/services/notification-state.service';
 import { NotificationPopupComponent } from '../../features/notifications/notification-popup/notification-popup.component';
 
 @Component({
   selector: 'app-user-layout',
   standalone: true,
   imports: [CommonModule, RouterModule, RouterLinkActive, NotificationPopupComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-layout.component.html',
   styleUrl: './user-layout.component.css',
 })

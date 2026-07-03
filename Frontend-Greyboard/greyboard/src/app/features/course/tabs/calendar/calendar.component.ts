@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -18,6 +18,7 @@ import { UserRole } from '../../models/course.model';
   selector: 'app-calendar',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calendar.component.html',
   styleUrl: './calendar.component.css'
 })
@@ -26,6 +27,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
   private readonly calendarState = inject(CalendarStateService);
   private readonly courseState   = inject(CourseStateService);
   private readonly fb            = inject(FormBuilder);
+  private readonly cdr           = inject(ChangeDetectorRef);
   private readonly destroy$      = new Subject<void>();
 
   readonly events$  = this.calendarState.events$;
@@ -230,11 +232,11 @@ export class CalendarComponent implements OnInit, OnDestroy {
   }
 
   getDotsForDay(date: Date | null): CourseCalendarEventData[] {
-    return this.getEventsForDay(date).slice(0, 5);
+    return this.getEventsForDay(date).slice(0, 7);
   }
 
   getOverflowCount(date: Date | null): number {
-    return Math.max(0, this.getEventsForDay(date).length - 5);
+    return Math.max(0, this.getEventsForDay(date).length - 7);
   }
 
   formatTime(iso: string): string {

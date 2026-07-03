@@ -1,5 +1,5 @@
 import {
-  Component, OnInit, OnDestroy, inject, signal, computed
+  Component, OnInit, OnDestroy, inject, signal, computed, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +19,7 @@ import {
   selector: 'app-assignment-show-submissions',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './show-submissions.component.html',
   styleUrl: './show-submissions.component.css'
 })
@@ -28,6 +29,7 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
   private readonly classworkState = inject(ClassworkStateService);
   private readonly classworkApi   = inject(ClassworkApiService);
   private readonly gradesState    = inject(GradesStateService);
+  private readonly cdr            = inject(ChangeDetectorRef);
   private readonly destroy$       = new Subject<void>();
 
   courseId       = '';

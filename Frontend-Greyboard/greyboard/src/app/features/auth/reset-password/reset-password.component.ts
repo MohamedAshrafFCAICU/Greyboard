@@ -1,8 +1,8 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, AbstractControl, ValidationErrors } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { AuthService } from '../../../core/auth/auth-service';
+import { AuthService } from '../../../core/auth/auth.service';
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
   const pw = control.get('newPassword')?.value;
@@ -14,6 +14,7 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
   selector: 'app-reset-password',
   standalone: true,
   imports: [ReactiveFormsModule, CommonModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reset-password.component.html',
   styleUrl: './reset-password.component.css',
 })
@@ -33,6 +34,7 @@ export class ResetPasswordComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   constructor() {
     this.form = this.fb.group({
@@ -50,8 +52,8 @@ export class ResetPasswordComponent implements OnInit {
   get hasNumber(): boolean    { return /[0-9]/.test(this.f['newPassword'].value ?? ''); }
   get hasSpecial(): boolean   { return /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(this.f['newPassword'].value ?? ''); }
 
-  togglePassword() { this.showPassword = !this.showPassword; }
-  toggleConfirm()  { this.showConfirm  = !this.showConfirm; }
+  togglePassword() { this.showPassword = !this.showPassword; this.cdr.markForCheck(); }
+  toggleConfirm()  { this.showConfirm  = !this.showConfirm; this.cdr.markForCheck(); }
 
   onSubmit(): void {
     this.errorMessage = '';
@@ -69,11 +71,13 @@ export class ResetPasswordComponent implements OnInit {
       next: () => {
         this.isLoading = false;
         this.isSuccess = true;
+        this.cdr.markForCheck();
         this.startCountdown();
       },
       error: (err: { error?: { message?: string } }) => {
         this.errorMessage = err?.error?.message || 'Reset failed. The link may have expired.';
         this.isLoading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -81,6 +85,7 @@ export class ResetPasswordComponent implements OnInit {
   private startCountdown(): void {
     const interval = setInterval(() => {
       this.countdown--;
+      this.cdr.markForCheck();
       if (this.countdown <= 0) {
         clearInterval(interval);
         this.router.navigate(['/login']);

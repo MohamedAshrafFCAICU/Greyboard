@@ -1,6 +1,6 @@
 import {
   Component, Input, Output, EventEmitter,
-  OnInit, OnDestroy, inject, signal
+  OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -39,6 +39,7 @@ interface QuizFormQuestion {
   selector: 'app-quizzes',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quizzes.component.html',
   styleUrl: './quizzes.component.css'
 })
@@ -50,6 +51,7 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   private readonly courseState    = inject(CourseStateService);
   private readonly fb             = inject(FormBuilder);
   private readonly router         = inject(Router);
+  private readonly cdr            = inject(ChangeDetectorRef);
   private readonly destroy$       = new Subject<void>();
 
   readonly quizzes$ = this.classworkState.quizzes$;
@@ -517,14 +519,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
       }
     }
 
-    // Validate score risk when cheat detection is enabled
-    if (v.enableCheatDetection) {
-      const risk = this.scoreRisk();
-      if (risk === null || risk === undefined || isNaN(risk) || risk < 1 || risk > 100) {
-        this.formError.set('Score Risk must be a number between 1 and 100.');
-        return;
-      }
-    }
 
     const questions: QuizQuestion[] = this.formQuestions().map((q, i) => {
       const base: QuizQuestion = {

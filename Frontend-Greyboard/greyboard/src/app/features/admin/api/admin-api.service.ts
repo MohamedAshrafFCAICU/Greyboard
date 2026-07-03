@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import {
   // Dashboard
@@ -53,13 +54,35 @@ export class AdminApiService {
   private readonly baseUrl = `${environment.apiUrl}/admin`;
   private readonly http = inject(HttpClient);
 
+  private ensureUtcDates<T>(obj: any): T {
+    if (!obj || typeof obj !== 'object') return obj;
+    if (Array.isArray(obj)) {
+      return obj.map(item => this.ensureUtcDates(item)) as unknown as T;
+    }
+    const dateKeys = ['createdOn', 'lastLoginAt', 'expiresAt', 'timestamp', 'publishedAt'];
+    const newObj: any = { ...obj };
+    for (const key of Object.keys(newObj)) {
+      const val = newObj[key];
+      if (typeof val === 'string' && dateKeys.includes(key)) {
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(val)) {
+          newObj[key] = val + 'Z';
+        }
+      } else if (val && typeof val === 'object') {
+        newObj[key] = this.ensureUtcDates(val);
+      }
+    }
+    return newObj;
+  }
+
   // ─────────────────────────────────────────────
   // 1. Dashboard & Analytics
   // ─────────────────────────────────────────────
 
   /** GET /api/admin/dashboard */
   getDashboard(): Observable<GetAdminDashboardResponse> {
-    return this.http.get<GetAdminDashboardResponse>(`${this.baseUrl}/dashboard`);
+    return this.http.get<GetAdminDashboardResponse>(`${this.baseUrl}/dashboard`).pipe(
+      map(res => this.ensureUtcDates(res))
+    );
   }
 
   // ─────────────────────────────────────────────
@@ -78,12 +101,16 @@ export class AdminApiService {
     if (query?.pageIndex != null) params = params.set('PageIndex', query.pageIndex);
     if (query?.pageSize != null) params = params.set('PageSize', query.pageSize);
 
-    return this.http.get<GetAdminUsersResponse>(`${this.baseUrl}/users`, { params });
+    return this.http.get<GetAdminUsersResponse>(`${this.baseUrl}/users`, { params }).pipe(
+      map(res => this.ensureUtcDates(res))
+    );
   }
 
   /** GET /api/admin/users/{userId} */
   getUserById(userId: string): Observable<GetAdminUserByIdResponse> {
-    return this.http.get<GetAdminUserByIdResponse>(`${this.baseUrl}/users/${userId}`);
+    return this.http.get<GetAdminUserByIdResponse>(`${this.baseUrl}/users/${userId}`).pipe(
+      map(res => this.ensureUtcDates(res))
+    );
   }
 
   /** POST /api/admin/users */
@@ -153,12 +180,16 @@ export class AdminApiService {
     if (query?.pageIndex != null) params = params.set('PageIndex', query.pageIndex);
     if (query?.pageSize != null) params = params.set('PageSize', query.pageSize);
 
-    return this.http.get<GetAdminCoursesResponse>(`${this.baseUrl}/courses`, { params });
+    return this.http.get<GetAdminCoursesResponse>(`${this.baseUrl}/courses`, { params }).pipe(
+      map(res => this.ensureUtcDates(res))
+    );
   }
 
   /** GET /api/admin/courses/{courseId} */
   getCourseById(courseId: string): Observable<GetAdminCourseByIdResponse> {
-    return this.http.get<GetAdminCourseByIdResponse>(`${this.baseUrl}/courses/${courseId}`);
+    return this.http.get<GetAdminCourseByIdResponse>(`${this.baseUrl}/courses/${courseId}`).pipe(
+      map(res => this.ensureUtcDates(res))
+    );
   }
 
   /** POST /api/admin/courses/{courseId}/archive */
@@ -197,7 +228,9 @@ export class AdminApiService {
     if (query?.pageIndex != null) params = params.set('PageIndex', query.pageIndex);
     if (query?.pageSize != null) params = params.set('PageSize', query.pageSize);
 
-    return this.http.get<GetAuditLogsResponse>(`${this.baseUrl}/audit-logs`, { params });
+    return this.http.get<GetAuditLogsResponse>(`${this.baseUrl}/audit-logs`, { params }).pipe(
+      map(res => this.ensureUtcDates(res))
+    );
   }
 
   // ─────────────────────────────────────────────
@@ -206,7 +239,9 @@ export class AdminApiService {
 
   /** GET /api/admin/announcements — Admin only: all statuses */
   getSystemAnnouncements(): Observable<GetSystemAnnouncementsResponse> {
-    return this.http.get<GetSystemAnnouncementsResponse>(`${this.baseUrl}/announcements`);
+    return this.http.get<GetSystemAnnouncementsResponse>(`${this.baseUrl}/announcements`).pipe(
+      map(res => this.ensureUtcDates(res))
+    );
   }
 
   /**
@@ -214,7 +249,9 @@ export class AdminApiService {
    * Returns unexpired announcements filtered by the current user's role.
    */
   getActiveSystemAnnouncements(): Observable<GetActiveSystemAnnouncementsResponse> {
-    return this.http.get<GetActiveSystemAnnouncementsResponse>(`${this.baseUrl}/announcements/active`);
+    return this.http.get<GetActiveSystemAnnouncementsResponse>(`${this.baseUrl}/announcements/active`).pipe(
+      map(res => this.ensureUtcDates(res))
+    );
   }
 
   /** POST /api/admin/announcements */

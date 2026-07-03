@@ -472,6 +472,8 @@
   line-height: 1.5;
 }
 
+
+
 .ss-risk-bar-wrap {
   display: flex;
   align-items: center;
@@ -489,7 +491,7 @@
 .ss-risk-fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.4s ease;
+  transition: width 0.6s ease;
 }
 
 .ss-risk-badge {
@@ -503,6 +505,208 @@
 .risk-red    { background: #fee2e2; color: #dc2626; }
 .risk-orange { background: #ffedd5; color: #d97706; }
 .risk-green  { background: #dcfce7; color: #16a34a; }
+
+.risk-red .ss-risk-fill,
+.ss-risk-fill.risk-red    { background: #dc2626; }
+.risk-orange .ss-risk-fill,
+.ss-risk-fill.risk-orange { background: #d97706; }
+.risk-green .ss-risk-fill,
+.ss-risk-fill.risk-green  { background: #16a34a; }
+
+/* ── Report sections (Behavior / Objects) ───────────────────────────────── */
+.ss-report-section {
+  margin-bottom: 1.5rem;
+}
+
+.ss-report-section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.ss-report-section-icon {
+  font-size: 0.95rem;
+  color: #6b7280;
+}
+
+/* ── Behavior list ──────────────────────────────────────────────────────── */
+.ss-behavior-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ss-behavior-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  transition: background-color 0.15s;
+}
+.ss-behavior-item:hover {
+  background: #fee2e2;
+}
+
+.ss-behavior-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.ss-behavior-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+}
+
+.ss-behavior-text {
+  font-size: 0.9rem;
+  color: #111827;
+  font-weight: 600;
+}
+
+.ss-behavior-sub {
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.ss-behavior-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+  white-space: nowrap;
+}
+
+/* ── Detected objects / captures grid ───────────────────────────────────── */
+.ss-captures-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.875rem;
+}
+
+.ss-capture-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  transition: all 0.15s;
+}
+.ss-capture-card:hover {
+  border-color: #d1d5db;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.ss-capture-img-wrap {
+  position: relative;
+  width: 100%;
+  height: 130px;
+  background: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  overflow: hidden;
+}
+
+.ss-capture-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+.ss-capture-img-wrap:hover .ss-capture-img {
+  transform: scale(1.05);
+}
+
+.ss-capture-fallback-icon {
+  position: absolute;
+  color: #9ca3af;
+  font-size: 1.8rem;
+  z-index: 0;
+}
+
+.ss-capture-time {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  z-index: 1;
+}
+
+.ss-capture-footer {
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: #fdfcfb;
+  border-top: 1px solid #f3f4f6;
+}
+
+.ss-capture-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ss-capture-time-pill {
+  font-size: 0.75rem;
+  color: #6b7280;
+  background: #f3f4f6;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+/* ── Empty state for no findings ────────────────────────────────────────── */
+.ss-report-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: #15803d;
+  font-weight: 500;
+}
 
 .ss-json-toggle {
   background: none;

@@ -353,38 +353,12 @@
           }
         </div>
 
-        <!-- Enable auto grading -->
-        <div class="mb-2">
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="autoGrade" formControlName="enableAutoGradingForWrittenQuestions">
-            <label class="form-check-label" for="autoGrade">Enable auto grading for written questions</label>
-          </div>
-        </div>
-
-        <!-- Enable cheat detection + Score Risk -->
+        <!-- Enable cheat detection -->
         <div class="mb-3">
           <div class="form-check">
             <input class="form-check-input" type="checkbox" id="cheatDetect" formControlName="enableCheatDetection">
             <label class="form-check-label" for="cheatDetect">Enable cheat detection</label>
           </div>
-          @if (enableCheatDetectionValue) {
-            <div class="mt-2">
-              <label class="form-label fw-semibold mb-1">Score Risk (%) <span class="text-danger">*</span></label>
-              <input type="number" class="form-control" min="1" max="100"
-                     [value]="scoreRisk() ?? ''"
-                     (input)="scoreRisk.set(+($any($event.target).value))"
-                     placeholder="1 – 100"
-                     [class.is-invalid]="scoreRisk() !== null && (scoreRisk()! < 1 || scoreRisk()! > 100)">
-              @if (isEditMode()) {
-                <div class="form-text text-warning">
-                  <i class="fa-solid fa-circle-info me-1"></i>Score Risk is not stored by the server — please re-enter it.
-                </div>
-              }
-              @if (scoreRisk() !== null && scoreRisk() !== undefined && (scoreRisk()! < 1 || scoreRisk()! > 100)) {
-                <div class="invalid-feedback d-block">Score Risk must be between 1 and 100.</div>
-              }
-            </div>
-          }
         </div>
 
       </div><!-- /modal-body -->

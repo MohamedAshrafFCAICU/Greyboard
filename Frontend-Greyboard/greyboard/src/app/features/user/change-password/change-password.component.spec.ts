@@ -3,7 +3,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ChangePasswordComponent } from './change-password.component';
-import { ProfileService } from '../services/profile-service.service';
+import { ProfileService } from '../services/profile.service';
 
 describe('ChangePasswordComponent', () => {
   let component: ChangePasswordComponent;

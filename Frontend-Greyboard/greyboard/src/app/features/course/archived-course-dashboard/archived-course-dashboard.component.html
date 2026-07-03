@@ -46,7 +46,7 @@
         <div class="course-card">
           <div class="course-card-cover">
             @if (course.coverImageUrl) {
-              <img [src]="course.coverImageUrl" alt="Cover" class="cover-img" />
+              <img [src]="getCoverImageUrl(course.coverImageUrl)" alt="Cover" class="cover-img" />
             } @else {
               <div class="cover-placeholder">
                 <i class="fa-solid fa-book-open"></i>

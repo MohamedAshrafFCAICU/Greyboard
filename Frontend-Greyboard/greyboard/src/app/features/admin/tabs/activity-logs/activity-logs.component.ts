@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -9,11 +9,13 @@ import { AuditLogItem, AuditLogsQueryParams, PaginatedResult } from '../../model
   selector: 'app-activity-logs',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './activity-logs.component.html',
   styleUrl: './activity-logs.component.css'
 })
 export class ActivityLogsComponent implements OnInit, OnDestroy {
   private readonly state = inject(AdminStateService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private subscriptions = new Subscription();
 
   // Observable bindings
@@ -80,15 +82,24 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.subscriptions.add(
-      this.state.loading$.subscribe(l => this.loading = l)
+      this.state.loading$.subscribe(l => {
+        this.loading = l;
+        this.cdr.markForCheck();
+      })
     );
 
     this.subscriptions.add(
-      this.state.auditLogs$.subscribe(res => this.logsResult = res)
+      this.state.auditLogs$.subscribe(res => {
+        this.logsResult = res;
+        this.cdr.markForCheck();
+      })
     );
 
     this.subscriptions.add(
-      this.state.error$.subscribe(e => this.error = e)
+      this.state.error$.subscribe(e => {
+        this.error = e;
+        this.cdr.markForCheck();
+      })
     );
 
     // Initial load
@@ -121,12 +132,12 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
       query.userId = this.userIdQuery.trim();
     }
 
-    // Convert datepicker strings (YYYY-MM-DD) to ISO format without timezone offset shifting
+    // Convert local datepicker selections to global UTC ISO format
     if (this.fromDateQuery) {
-      query.fromDate = `${this.fromDateQuery}T00:00:00Z`;
+      query.fromDate = new Date(`${this.fromDateQuery}T00:00:00`).toISOString();
     }
     if (this.toDateQuery) {
-      query.toDate = `${this.toDateQuery}T23:59:59.999Z`;
+      query.toDate = new Date(`${this.toDateQuery}T23:59:59.999`).toISOString();
     }
 
     this.state.loadAuditLogs(query);

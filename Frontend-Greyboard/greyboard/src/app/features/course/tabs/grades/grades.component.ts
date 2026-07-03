@@ -1,5 +1,5 @@
 import {
-  Component, OnInit, OnDestroy, inject, signal
+  Component, OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +16,7 @@ import { UserRole } from '../../models/course.model';
   selector: 'app-grades',
   standalone: true,
   imports: [CommonModule, FormsModule, CdkDropList, CdkDrag, CdkDragHandle],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './grades.component.html',
   styleUrl: './grades.component.css'
 })
@@ -23,6 +24,7 @@ export class GradesComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly gradesState = inject(GradesStateService);
   private readonly courseState = inject(CourseStateService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
   courseId = '';
@@ -41,6 +43,9 @@ export class GradesComponent implements OnInit, OnDestroy {
   // ── Total points editing ────────────────────────────────────────────────
   editingTotalPoints = signal<string | null>(null); // gradeItemId being edited
   editingTotalPointsValue = signal<number | null>(null);
+
+  // ── Drag & Drop tracking ────────────────────────────────────────────────
+  draggingColumnId = signal<string | null>(null);
 
   // ── Import modal ────────────────────────────────────────────────────────
   showImportModal = signal(false);
@@ -246,11 +251,26 @@ export class GradesComponent implements OnInit, OnDestroy {
 
   // ── Column move ───────────────────────────────────────────────────────
 
+  onColumnDragStart(gradeItemId: string): void {
+    if (this.isInstructor) {
+      this.draggingColumnId.set(gradeItemId);
+    }
+  }
+
+  onColumnDragEnd(): void {
+    this.draggingColumnId.set(null);
+  }
+
   onColumnDrop(event: CdkDragDrop<GradeItem[]>, items: GradeItem[]): void {
-    if (!this.isInstructor) return;
+    this.draggingColumnId.set(null);
+    if (!this.isInstructor || event.previousIndex === event.currentIndex) return;
     
     const sorted = this.sortedGradeItems(items);
     moveItemInArray(sorted, event.previousIndex, event.currentIndex);
+    
+    sorted.forEach((item, i) => {
+      item.orderIndex = i;
+    });
     
     const updated = sorted.map((item, i) => ({
       gradeItemId: item.gradeItemId,

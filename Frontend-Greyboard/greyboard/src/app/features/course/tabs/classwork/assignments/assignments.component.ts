@@ -1,6 +1,6 @@
 import {
   Component, Input, Output, EventEmitter,
-  OnInit, OnDestroy, inject, signal
+  OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -20,6 +20,7 @@ import { UserRole } from '../../../models/course.model';
   selector: 'app-assignments',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './assignments.component.html',
   styleUrl: './assignments.component.css'
 })
@@ -32,6 +33,7 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   private readonly courseState    = inject(CourseStateService);
   private readonly fb             = inject(FormBuilder);
   private readonly router         = inject(Router);
+  private readonly cdr            = inject(ChangeDetectorRef);
   private readonly destroy$       = new Subject<void>();
 
   readonly assignments$ = this.classworkState.assignments$;
