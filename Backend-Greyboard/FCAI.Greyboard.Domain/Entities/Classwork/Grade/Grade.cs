@@ -67,5 +67,14 @@ public class Grade : Entity<Guid>
         GradingStatus = GradingStatus.Pending;
     }
 
+    public void RestoreAsPending()
+    {
+        Restore();
+        Score = 0;
+        GradingStatus = GradingStatus.Pending;
+        GradedAt = null;
+        GradedByUserId = null;
+    }
+
     #endregion
 }

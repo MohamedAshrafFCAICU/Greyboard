@@ -63,22 +63,33 @@ public class NotificationBackgroundService : BackgroundService
 
         foreach (var assignment in assignments)
         {
+            var course = await courseRepository.GetByIdAsync(assignment.CourseId, cancellationToken);
+            if (course is null || course.IsDeleted)
+            {
+                _logger.LogWarning("Skipping notification for assignment {AssignmentId}: course {CourseId} not found or deleted.", assignment.Id, assignment.CourseId);
+                continue;
+            }
+
             var exists = await notificationRepository.ExistsAsync(NotificationType.AssignmentDeadlineReminder, assignment.Id, assignment.CourseId, cancellationToken);
             if (exists)
                 continue;
 
-            var course = await courseRepository.GetByIdAsync(assignment.CourseId, cancellationToken);
-            var courseName = course?.CourseName ?? "Unknown Course";
-
-            var (title, message) = NotificationMessages.AssignmentDeadlineReminder(assignment.Title, courseName);
+            var (title, message) = NotificationMessages.AssignmentDeadlineReminder(assignment.Title, course.CourseName);
             
-            await notificationService.CreateNotificationsForAcceptedStudentsAsync(
-                assignment.CourseId,
-                NotificationType.AssignmentDeadlineReminder,
-                title,
-                message,
-                assignment.Id,
-                cancellationToken);
+            try
+            {
+                await notificationService.CreateNotificationsForAcceptedStudentsAsync(
+                    assignment.CourseId,
+                    NotificationType.AssignmentDeadlineReminder,
+                    title,
+                    message,
+                    assignment.Id,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to create deadline reminder notifications for assignment {AssignmentId} in course {CourseId}.", assignment.Id, assignment.CourseId);
+            }
         }
     }
 
@@ -101,22 +112,33 @@ public class NotificationBackgroundService : BackgroundService
 
         foreach (var assignment in assignments)
         {
+            var course = await courseRepository.GetByIdAsync(assignment.CourseId, cancellationToken);
+            if (course is null || course.IsDeleted)
+            {
+                _logger.LogWarning("Skipping notification for assignment {AssignmentId}: course {CourseId} not found or deleted.", assignment.Id, assignment.CourseId);
+                continue;
+            }
+
             var exists = await notificationRepository.ExistsAsync(NotificationType.DeadlineExceededForGrading, assignment.Id, assignment.CourseId, cancellationToken);
             if (exists)
                 continue;
 
-            var course = await courseRepository.GetByIdAsync(assignment.CourseId, cancellationToken);
-            var courseName = course?.CourseName ?? "Unknown Course";
-
-            var (title, message) = NotificationMessages.DeadlineExceededForGrading(assignment.Title, courseName);
+            var (title, message) = NotificationMessages.DeadlineExceededForGrading(assignment.Title, course.CourseName);
             
-            await notificationService.CreateNotificationsForInstructorsAsync(
-                assignment.CourseId,
-                NotificationType.DeadlineExceededForGrading,
-                title,
-                message,
-                assignment.Id,
-                cancellationToken);
+            try
+            {
+                await notificationService.CreateNotificationsForInstructorsAsync(
+                    assignment.CourseId,
+                    NotificationType.DeadlineExceededForGrading,
+                    title,
+                    message,
+                    assignment.Id,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to create deadline exceeded notifications for assignment {AssignmentId} in course {CourseId}.", assignment.Id, assignment.CourseId);
+            }
         }
 
         var quizThreshold = pastDeadlineThreshold.AddDays(-1);
@@ -129,22 +151,33 @@ public class NotificationBackgroundService : BackgroundService
 
         foreach (var quiz in expiredQuizzes)
         {
+            var course = await courseRepository.GetByIdAsync(quiz.CourseId, cancellationToken);
+            if (course is null || course.IsDeleted)
+            {
+                _logger.LogWarning("Skipping notification for quiz {QuizId}: course {CourseId} not found or deleted.", quiz.Id, quiz.CourseId);
+                continue;
+            }
+
             var exists = await notificationRepository.ExistsAsync(NotificationType.DeadlineExceededForGrading, quiz.Id, quiz.CourseId, cancellationToken);
             if (exists)
                 continue;
 
-            var course = await courseRepository.GetByIdAsync(quiz.CourseId, cancellationToken);
-            var courseName = course?.CourseName ?? "Unknown Course";
-
-            var (title, message) = NotificationMessages.DeadlineExceededForGrading(quiz.Title, courseName);
+            var (title, message) = NotificationMessages.DeadlineExceededForGrading(quiz.Title, course.CourseName);
             
-            await notificationService.CreateNotificationsForInstructorsAsync(
-                quiz.CourseId,
-                NotificationType.DeadlineExceededForGrading,
-                title,
-                message,
-                quiz.Id,
-                cancellationToken);
+            try
+            {
+                await notificationService.CreateNotificationsForInstructorsAsync(
+                    quiz.CourseId,
+                    NotificationType.DeadlineExceededForGrading,
+                    title,
+                    message,
+                    quiz.Id,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to create deadline exceeded notifications for quiz {QuizId} in course {CourseId}.", quiz.Id, quiz.CourseId);
+            }
         }
     }
 }
