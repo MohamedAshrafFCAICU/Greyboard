@@ -100,6 +100,16 @@
                *ngIf="f['expectedNumberOfStudents'].touched && f['expectedNumberOfStudents'].errors?.['min']">
             Must be at least 1 student.
           </div>
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['expectedNumberOfStudents'].touched && f['expectedNumberOfStudents'].errors?.['max']">
+            Cannot exceed 2,147,483,647 students.
+          </div>
+          <div class="invalid-feedback"
+               role="alert"
+               *ngIf="f['expectedNumberOfStudents'].touched && f['expectedNumberOfStudents'].errors?.['notInteger']">
+            Please enter a whole number.
+          </div>
         </div>
 
         <!-- Points – required only for new topics -->

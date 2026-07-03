@@ -3,7 +3,7 @@ import {
   OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, filter } from 'rxjs';
 
@@ -193,8 +193,8 @@ export class QuizzesComponent implements OnInit, OnDestroy {
       title:           ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
       description:     ['', [Validators.maxLength(500)]],
       startDateTime:   ['', [Validators.required]],
-      durationMinutes: [null, [Validators.required, Validators.min(1)]],
-      totalPoints:     [null, [Validators.required, Validators.min(1)]],
+      durationMinutes: [null, [Validators.required, Validators.min(1), Validators.max(2147483647), integerValidator()]],
+      totalPoints:     [null, [Validators.required, Validators.min(1), Validators.max(2147483647), integerValidator()]],
       quizType:        [QuizType.MCQ],
       randomizeQuestions:                    [false],
       showCorrectAnswers:                    [false],
@@ -481,6 +481,24 @@ export class QuizzesComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // Validate every question points is positive, integer, and not overflowing
+    for (let i = 0; i < this.formQuestions().length; i++) {
+      const q = this.formQuestions()[i];
+      const pts = Number(q.points);
+      if (isNaN(pts) || pts <= 0) {
+        this.formError.set(`Question ${i + 1} points must be greater than 0.`);
+        return;
+      }
+      if (!Number.isInteger(pts)) {
+        this.formError.set(`Question ${i + 1} points must be a whole number.`);
+        return;
+      }
+      if (pts > 2147483647) {
+        this.formError.set(`Question ${i + 1} points cannot exceed 2,147,483,647.`);
+        return;
+      }
+    }
+
     const v = this.quizForm.value;
 
     // Validate past date
@@ -644,4 +662,12 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
     return `${environment.mediaUrl}${path.startsWith('/') ? '' : '/'}${path}`;
   }
+}
+
+function integerValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const v = control.value;
+    if (v === null || v === '' || v === undefined) return null;
+    return Number.isInteger(Number(v)) ? null : { notInteger: true };
+  };
 }

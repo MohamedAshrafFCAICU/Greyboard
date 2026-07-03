@@ -11,6 +11,7 @@ import { GradesStateService } from '../../services/grades-state.service';
 import { CourseStateService } from '../../services/course-state.service';
 import { GradeItem, StudentGradeRow, GradebookData } from '../../models/grades.model';
 import { UserRole } from '../../models/course.model';
+import { NotificationService } from '../../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-grades',
@@ -24,11 +25,13 @@ export class GradesComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly gradesState = inject(GradesStateService);
   private readonly courseState = inject(CourseStateService);
+  private readonly notif = inject(NotificationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
   courseId = '';
   userRole = signal<UserRole | null>(null);
+  gradeItems = signal<GradeItem[]>([]);
 
   readonly gradebook$ = this.gradesState.gradebook$;
   readonly loading$ = this.gradesState.loading$;
@@ -52,11 +55,6 @@ export class GradesComponent implements OnInit, OnDestroy {
   importFile = signal<File | null>(null);
   importing = signal(false);
 
-  // ── Toast ───────────────────────────────────────────────────────────────
-  toastMessage = signal<string | null>(null);
-  toastType = signal<'success' | 'error'>('success');
-  private toastTimer: any;
-
   get isInstructor(): boolean {
     const role = this.userRole();
     return role === 'Creator' || role === 'Instructor';
@@ -75,16 +73,16 @@ export class GradesComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(msg => {
         if (msg) {
-          this.showToast(msg, 'success');
+          this.notif.success(msg);
           this.gradesState.clearSuccess();
         }
       });
 
-    this.gradesState.error$
+    this.gradebook$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(msg => {
-        if (msg) {
-          this.showToast(msg, 'error');
+      .subscribe(res => {
+        if (res?.data) {
+          this.gradeItems.set(res.data.gradeItems);
         }
       });
 
@@ -97,7 +95,6 @@ export class GradesComponent implements OnInit, OnDestroy {
     this.gradesState.clearSuccess();
     this.destroy$.next();
     this.destroy$.complete();
-    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────
@@ -168,6 +165,23 @@ export class GradesComponent implements OnInit, OnDestroy {
     const score = this.editingScore();
     if (!cell || score === null || score === undefined) return;
 
+    // Validate score boundaries (0 - totalPoints or 2147483647 max)
+    const item = this.gradeItems().find(i => i.gradeItemId === cell.gradeItemId);
+    const maxPoints = item?.totalPoints ?? 2147483647;
+
+    if (score < -2147483647) {
+      this.notif.error('Score is too small.');
+      return;
+    }
+    if (score > maxPoints) {
+      this.notif.error(`Score cannot exceed the maximum points allowed (${maxPoints}).`);
+      return;
+    }
+    if (score > 2147483647) {
+      this.notif.error('Score is too large.');
+      return;
+    }
+
     this.savingCell.set(true);
     this.gradesState.assignGradeByStudent(
       this.courseId,
@@ -201,7 +215,16 @@ export class GradesComponent implements OnInit, OnDestroy {
   saveEditTotalPoints(): void {
     const id = this.editingTotalPoints();
     const val = this.editingTotalPointsValue();
-    if (!id || !val || val <= 0) return;
+    if (!id || val === null || val === undefined) return;
+
+    if (val <= 0) {
+      this.notif.error('Total points must be greater than 0.');
+      return;
+    }
+    if (val > 2147483647) {
+      this.notif.error('Total points is too large.');
+      return;
+    }
 
     this.gradesState.updateTotalPoints(this.courseId, id, val);
     this.editingTotalPoints.set(null);
@@ -280,19 +303,7 @@ export class GradesComponent implements OnInit, OnDestroy {
     this.gradesState.reorderGradeItems(this.courseId, updated);
   }
 
-  // ── Toast ─────────────────────────────────────────────────────────────
 
-  showToast(message: string, type: 'success' | 'error'): void {
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastMessage.set(message);
-    this.toastType.set(type);
-    this.toastTimer = setTimeout(() => this.toastMessage.set(null), 4000);
-  }
-
-  dismissToast(): void {
-    this.toastMessage.set(null);
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-  }
 
   // ── Keyboard helpers ──────────────────────────────────────────────────
 
