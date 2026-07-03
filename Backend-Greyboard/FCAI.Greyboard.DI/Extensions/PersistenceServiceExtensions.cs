@@ -90,6 +90,7 @@ public static class PersistenceServiceExtensions
         services.AddScoped<ICourseMaterialService, CourseMaterialService>();
         services.AddScoped<IAssignmentService, AssignmentService>();
         services.AddScoped<IQuizService, QuizService>();
+        services.AddScoped<IViolationCaptureService, ViolationCaptureService>();
         services.AddScoped<IAttendanceService, AttendanceService>();
         services.AddScoped<IGradeService, GradeService>();
         services.AddScoped<IAnnouncementService, AnnouncementService>();
