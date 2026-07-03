@@ -30,6 +30,11 @@ export class UserLayoutComponent implements OnInit {
   ngOnInit(): void {
     this.notificationState.loadInitial();
     this.notificationState.hasUnread$.subscribe(val => this.hasUnread = val);
+    
+    // Always fetch profile info on init to sync topbar profile info
+    this.profileService.getProfile().subscribe({
+      error: (err) => console.error('[UserLayoutComponent] Failed to load user profile on init:', err)
+    });
   }
 
   get currentUser(): AuthTokenData | null {
@@ -62,6 +67,12 @@ export class UserLayoutComponent implements OnInit {
 
   toggleSidebar(): void {
     this.sidebarCollapsed.update(v => !v);
+  }
+
+  closeSidebarOnMobile(): void {
+    if (window.innerWidth <= 768) {
+      this.sidebarCollapsed.set(false);
+    }
   }
 
   toggleNotifications(): void {

@@ -100,10 +100,12 @@ export class CourseHeaderComponent implements OnInit {
 
   openInfoDialog(): void {
     this.showInfoDialog = true;
+    this.cdr.markForCheck();
   }
 
   closeInfoDialog(): void {
     this.showInfoDialog = false;
+    this.cdr.markForCheck();
   }
 
   openSettingsDialog(): void {
@@ -140,6 +142,7 @@ export class CourseHeaderComponent implements OnInit {
     this.coverImageRemoved = false; // Reset removal flag
     this.fieldErrors = [];
     this.settingsError = '';
+    this.cdr.markForCheck();
   }
 
   closeSettingsDialog(): void {
@@ -150,6 +153,7 @@ export class CourseHeaderComponent implements OnInit {
     this.coverImageRemoved = false;
     this.fieldErrors = [];
     this.settingsError = '';
+    this.cdr.markForCheck();
   }
 
   onCoverImageUrlChange(): void {
@@ -157,6 +161,7 @@ export class CourseHeaderComponent implements OnInit {
     this.selectedCoverImage = null;
     const url = this.settingsForm.get('coverImageUrl')?.value;
     this.coverImagePreview = url || null;
+    this.cdr.markForCheck();
   }
 
   onCoverImageSelected(event: Event): void {
@@ -167,12 +172,14 @@ export class CourseHeaderComponent implements OnInit {
       // Validate file type
       if (!file.type.startsWith('image/')) {
         this.settingsError = 'Please select a valid image file.';
+        this.cdr.markForCheck();
         return;
       }
       
       // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
         this.settingsError = 'Image size must be less than 5MB.';
+        this.cdr.markForCheck();
         return;
       }
       
@@ -186,6 +193,7 @@ export class CourseHeaderComponent implements OnInit {
       const reader = new FileReader();
       reader.onload = (e: ProgressEvent<FileReader>) => {
         this.coverImagePreview = e.target?.result as string;
+        this.cdr.markForCheck();
       };
       reader.readAsDataURL(file);
     }
@@ -196,6 +204,7 @@ export class CourseHeaderComponent implements OnInit {
     this.selectedCoverImage = null;
     this.coverImagePreview = null;
     this.coverImageRemoved = true; // Mark as explicitly removed
+    this.cdr.markForCheck();
   }
 
   submitSettings(): void {
@@ -328,6 +337,7 @@ export class CourseHeaderComponent implements OnInit {
       }
     };
     this.showConfirmDialog = true;
+    this.cdr.markForCheck();
   }
 
   confirmRemoveCourse(): void {
@@ -341,6 +351,7 @@ export class CourseHeaderComponent implements OnInit {
       }
     };
     this.showConfirmDialog = true;
+    this.cdr.markForCheck();
   }
 
   executeConfirmAction(): void {
@@ -355,5 +366,6 @@ export class CourseHeaderComponent implements OnInit {
     this.confirmDialogTitle = '';
     this.confirmDialogMessage = '';
     this.confirmDialogAction = null;
+    this.cdr.markForCheck();
   }
 }

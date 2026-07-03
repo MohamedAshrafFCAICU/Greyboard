@@ -127,7 +127,7 @@ export class QuizzesComponent implements OnInit, OnDestroy {
 
   showSubmissions(quiz: QuizData): void {
     this.router.navigate(['/courses', this.courseId, 'classwork', 'quizzes', quiz.id, 'submissions'],
-      { state: { quizTitle: quiz.title } });
+      { state: { quizTitle: quiz.title, enableCheatDetection: quiz.enableCheatDetection } });
   }
 
   hasAlreadyAttempted(quiz: QuizData): boolean {
@@ -499,6 +499,14 @@ export class QuizzesComponent implements OnInit, OnDestroy {
       return;
     }
     this.pointsMismatchError.set('');
+
+    // Validate question text is not empty
+    for (let i = 0; i < this.formQuestions().length; i++) {
+      if (!this.formQuestions()[i].questionText?.trim()) {
+        this.formError.set(`Question ${i + 1} must have question text.`);
+        return;
+      }
+    }
 
     // Validate MCQ options are not empty
     for (const q of this.formQuestions()) {

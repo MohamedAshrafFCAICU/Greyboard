@@ -269,6 +269,10 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     this.classworkState.downloadAssignmentAttachment(this.courseId, assignmentId, att.id, att.fileName);
   }
 
+  viewAttachment(assignmentId: string, att: AssignmentAttachment): void {
+    this.classworkState.viewAssignmentAttachment(this.courseId, assignmentId, att.id, att.fileName);
+  }
+
   // ── Submit form ───────────────────────────────────────────────
 
   submitForm(): void {
@@ -462,7 +466,8 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
       state: {
         assignmentTitle: item.title,
         assignmentMaxPoints: item.maxPoints,
-        assignmentDueDate: item.dueDate
+        assignmentDueDate: item.dueDate,
+        checkPlagiarism: item.checkPlagiarism
       }
     });
   }
@@ -554,6 +559,18 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     const sub = this.viewingSubmission();
     if (!sub) return;
     this.classworkState.downloadSubmissionAttachment(
+      this.courseId,
+      sub.assignmentId,
+      sub.id,
+      attachmentId,
+      fileName
+    );
+  }
+
+  viewMySubmissionAttachment(attachmentId: string, fileName: string): void {
+    const sub = this.viewingSubmission();
+    if (!sub) return;
+    this.classworkState.viewSubmissionAttachment(
       this.courseId,
       sub.assignmentId,
       sub.id,

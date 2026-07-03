@@ -398,6 +398,10 @@ export class AnnouncementsComponent implements OnInit, OnDestroy {
     this.announcementState.downloadAttachment(this.courseId, announcementId, attachmentId, fileName);
   }
 
+  viewAttachment(announcementId: string, attachmentId: string, fileName: string): void {
+    this.announcementState.viewAnnouncementAttachment(this.courseId, announcementId, attachmentId, fileName);
+  }
+
   // Add comment
   addComment(announcementId: string): void {
     const form = this.commentForms[announcementId];

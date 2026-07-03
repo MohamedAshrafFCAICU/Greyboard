@@ -71,7 +71,7 @@ export class PeopleComponent implements OnInit, OnDestroy {
     
     this.courseState.course$.pipe(takeUntil(this.destroy$)).subscribe(course => {
       this.course = course;
-      if (this.course && this.courseId) {
+      if (this.course && this.courseId && this.course.allowWaitlist) {
         this.loadWaitlist();
       }
       this.cdr.markForCheck();
@@ -86,7 +86,9 @@ export class PeopleComponent implements OnInit, OnDestroy {
       .subscribe(url => {
         if (url.includes('/people') && this.courseId) {
           this.loadEnrollmentsSilent();
-          this.loadWaitlistSilent();
+          if (this.course?.allowWaitlist) {
+            this.loadWaitlistSilent();
+          }
         }
       });
   }

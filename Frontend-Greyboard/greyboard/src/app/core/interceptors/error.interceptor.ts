@@ -26,6 +26,19 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
 
       if (error instanceof HttpErrorResponse) {
         switch (error.status) {
+          case 400: {
+            // Extract the most useful validation message from the backend response body
+            const body = error.error;
+            const msg =
+              (body && typeof body === 'object'
+                ? body.message || body.title || (Array.isArray(body.errors) ? body.errors.join('; ') : null)
+                : null)
+              ?? 'The request was invalid. Please check your input and try again.';
+            console.warn('[ErrorInterceptor] 400 Bad Request:', request.url, msg);
+            notif.error(msg);
+            break;
+          }
+
           case 401:
             console.warn('[ErrorInterceptor] 401 Unauthorized:', request.url);
             break;
@@ -50,6 +63,7 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
 
           default:
             console.error(`[ErrorInterceptor] HTTP ${error.status}:`, request.url);
+            notif.error(`An unexpected error occurred (HTTP ${error.status}). Please try again.`);
         }
 
         // Sanitize error body to prevent leaking stack traces or internal server details

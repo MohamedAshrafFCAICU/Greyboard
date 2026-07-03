@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, finalize } from 'rxjs';
 import { ClassworkApiService } from '../api/classwork-api.service';
+import { extractApiError } from '../../../shared/utils/api-error.util';
 import {
   AssignmentDetail,
   CreateOrUpdateQuizRequest,
@@ -64,7 +65,7 @@ export class ClassworkStateService {
       .subscribe({
         next: (res) => this.quizzesSubject.next(res),
         error: (err) => {
-          if (!silent) this.errorSubject.next(err.message);
+          if (!silent) this.errorSubject.next(extractApiError(err));
         }
       });
   }
@@ -76,7 +77,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.loadingSubject.next(false)))
       .subscribe({
         next: (res) => this.selectedQuizSubject.next(res),
-        error: (err) => this.errorSubject.next(err.message)
+        error: (err) => this.errorSubject.next(extractApiError(err))
       });
   }
 
@@ -87,7 +88,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.loadingSubject.next(false)))
       .subscribe({
         next: () => this.loadQuizzes(courseId),
-        error: (err) => this.errorSubject.next(err.message)
+        error: (err) => this.errorSubject.next(extractApiError(err))
       });
   }
 
@@ -98,7 +99,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.loadingSubject.next(false)))
       .subscribe({
         next: () => this.loadQuizzes(courseId),
-        error: (err) => this.errorSubject.next(err.message)
+        error: (err) => this.errorSubject.next(extractApiError(err))
       });
   }
 
@@ -109,7 +110,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.loadingSubject.next(false)))
       .subscribe({
         next: () => this.loadQuizzes(courseId),
-        error: (err) => this.errorSubject.next(err.message)
+        error: (err) => this.errorSubject.next(extractApiError(err))
       });
   }
 
@@ -131,7 +132,7 @@ export class ClassworkStateService {
           this.submitSuccessSubject.next(true);
         },
         error: (err) => {
-          this.errorSubject.next(err?.error?.message ?? err?.message ?? 'Submission failed.');
+          this.errorSubject.next(extractApiError(err));
           this.submitSuccessSubject.next(false);
         }
       });
@@ -149,7 +150,7 @@ export class ClassworkStateService {
       .subscribe({
         next: (res) => this.submissionsSubject.next(res),
         error: (err) => {
-          if (!silent) this.errorSubject.next(err.message);
+          if (!silent) this.errorSubject.next(extractApiError(err));
         }
       });
   }
@@ -180,7 +181,7 @@ export class ClassworkStateService {
       .subscribe({
         next: (res) => this.assignmentsSubject.next(res),
         error: (err) => {
-          if (!silent) this.assignmentErrorSubject.next(err.error?.message ?? err.message);
+          if (!silent) this.assignmentErrorSubject.next(extractApiError(err));
         }
       });
   }
@@ -192,7 +193,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
       .subscribe({
         next: (res) => this.selectedAssignmentSubject.next(res),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -203,7 +204,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
       .subscribe({
         next: () => this.loadAssignments(courseId),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -214,7 +215,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
       .subscribe({
         next: () => this.loadAssignments(courseId),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -225,7 +226,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
       .subscribe({
         next: () => this.loadAssignments(courseId),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -236,7 +237,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
       .subscribe({
         next: () => this.loadAssignments(courseId),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -247,7 +248,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
       .subscribe({
         next: () => this.loadAssignments(courseId),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -262,7 +263,41 @@ export class ClassworkStateService {
           a.click();
           URL.revokeObjectURL(url);
         },
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
+      });
+  }
+
+  viewAssignmentAttachment(courseId: string, assignmentId: string, attachmentId: string, fileName: string): void {
+    this.classworkApi.downloadAssignmentAttachment(courseId, assignmentId, attachmentId)
+      .subscribe({
+        next: (blob) => {
+          const ext = fileName.split('.').pop()?.toLowerCase() || '';
+          const previewable = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt', 'mp3', 'wav', 'mp4', 'mov'].includes(ext);
+          
+          const mimeMap: Record<string, string> = {
+            pdf: 'application/pdf',
+            txt: 'text/plain',
+            jpg: 'image/jpeg', jpeg: 'image/jpeg',
+            png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+            mp3: 'audio/mpeg', wav: 'audio/wav',
+            mp4: 'video/mp4', mov: 'video/quicktime'
+          };
+          const mimeType = mimeMap[ext] || 'application/octet-stream';
+          const cleanBlob = new Blob([blob], { type: mimeType });
+          const url = URL.createObjectURL(cleanBlob);
+
+          if (previewable) {
+            window.open(url, '_blank');
+          } else {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.click();
+          }
+
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        },
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -300,7 +335,7 @@ export class ClassworkStateService {
         next: (res) => this.assignmentSubmissionsSubject.next(res),
         error: (err) => {
           if (!silent) {
-            this.assignmentErrorSubject.next(err.error?.message ?? err.message);
+            this.assignmentErrorSubject.next(extractApiError(err));
           }
         }
       });
@@ -313,7 +348,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
       .subscribe({
         next: (res) => this.assignmentSubmissionDetailSubject.next(res),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -324,7 +359,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
       .subscribe({
         next: (res) => this.plagiarismReportSubject.next(res),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -340,7 +375,7 @@ export class ClassworkStateService {
           // Reload the submissions list to update the flagged badge
           this.loadAssignmentSubmissions(courseId, assignmentId);
         },
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -355,7 +390,41 @@ export class ClassworkStateService {
           a.click();
           URL.revokeObjectURL(url);
         },
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
+      });
+  }
+
+  viewSubmissionAttachment(courseId: string, assignmentId: string, submissionId: string, attachmentId: string, fileName: string): void {
+    this.classworkApi.downloadSubmissionAttachment(courseId, assignmentId, submissionId, attachmentId)
+      .subscribe({
+        next: (blob) => {
+          const ext = fileName.split('.').pop()?.toLowerCase() || '';
+          const previewable = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt', 'mp3', 'wav', 'mp4', 'mov'].includes(ext);
+          
+          const mimeMap: Record<string, string> = {
+            pdf: 'application/pdf',
+            txt: 'text/plain',
+            jpg: 'image/jpeg', jpeg: 'image/jpeg',
+            png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+            mp3: 'audio/mpeg', wav: 'audio/wav',
+            mp4: 'video/mp4', mov: 'video/quicktime'
+          };
+          const mimeType = mimeMap[ext] || 'application/octet-stream';
+          const cleanBlob = new Blob([blob], { type: mimeType });
+          const url = URL.createObjectURL(cleanBlob);
+
+          if (previewable) {
+            window.open(url, '_blank');
+          } else {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.click();
+          }
+
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        },
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -383,7 +452,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.assignmentLoadingSubject.next(false)))
       .subscribe({
         next: (res) => this.mySubmissionSubject.next(res),
-        error: (err) => this.assignmentErrorSubject.next(err.error?.message ?? err.message)
+        error: (err) => this.assignmentErrorSubject.next(extractApiError(err))
       });
   }
 
@@ -398,7 +467,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.loadingSubject.next(false)))
       .subscribe({
         next: (res) => this.submissionDetailSubject.next(res),
-        error: (err) => this.errorSubject.next(err.message)
+        error: (err) => this.errorSubject.next(extractApiError(err))
       });
   }
 
@@ -440,7 +509,7 @@ export class ClassworkStateService {
       .pipe(finalize(() => this.loadingSubject.next(false)))
       .subscribe({
         next: (res) => this.cheatingReportSubject.next(res),
-        error: (err) => this.errorSubject.next(err.message)
+        error: (err) => this.errorSubject.next(extractApiError(err))
       });
   }
 

@@ -7,11 +7,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, filter } from 'rxjs';
 
 import { ClassworkStateService } from '../../../../services/classwork-state.service';
+import { ClassworkApiService } from '../../../../api/classwork-api.service';
 import { GradesStateService } from '../../../../services/grades-state.service';
 import {
   QuizSubmissionSummary, QuizSubmissionDetail,
   CheatingDetectionReport, SubmissionQuestionDetail
 } from '../../../../models/classwork.model';
+import { NotificationService } from '../../../../../../shared/services/notification.service';
 import { environment } from '@env';
 
 @Component({
@@ -26,13 +28,16 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
   private readonly route          = inject(ActivatedRoute);
   private readonly router         = inject(Router);
   private readonly classworkState = inject(ClassworkStateService);
+  private readonly classworkApi   = inject(ClassworkApiService);
   private readonly gradesState    = inject(GradesStateService);
+  private readonly notif          = inject(NotificationService);
   private readonly cdr            = inject(ChangeDetectorRef);
   private readonly destroy$       = new Subject<void>();
 
   courseId   = '';
   quizId     = '';
   quizTitle  = signal('');
+  enableCheatDetection = signal<boolean>(false);
 
   readonly submissions$     = this.classworkState.submissions$;
   readonly submissionDetail$ = this.classworkState.submissionDetail$;
@@ -66,6 +71,19 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     this.quizId    = this.route.snapshot.paramMap.get('quizId')   ?? '';
     const state    = history.state;
     this.quizTitle.set(state?.quizTitle ?? this.route.snapshot.queryParamMap.get('quizTitle') ?? 'Quiz');
+
+    if (state && 'enableCheatDetection' in state) {
+      this.enableCheatDetection.set(state.enableCheatDetection);
+    } else {
+      this.classworkApi.getQuizById(this.courseId, this.quizId).subscribe({
+        next: (res) => {
+          if (res.data) {
+            this.enableCheatDetection.set(res.data.enableCheatDetection ?? false);
+            this.cdr.markForCheck();
+          }
+        }
+      });
+    }
 
     this.classworkState.loadSubmissions(this.courseId, this.quizId);
   }
@@ -459,8 +477,17 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
   publishGrades(): void {
     this.publishLoading.set(true);
     this.gradesState.publishGrades(this.courseId, 'quiz', this.quizId).subscribe({
-      next: () => this.publishLoading.set(false),
-      error: () => this.publishLoading.set(false)
+      next: () => {
+        this.publishLoading.set(false);
+        this.notif.success('Grades published successfully.');
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.publishLoading.set(false);
+        const errMsg = err?.error?.message ?? err?.message ?? 'Failed to publish grades.';
+        this.notif.error(errMsg);
+        this.cdr.markForCheck();
+      }
     });
   }
 }

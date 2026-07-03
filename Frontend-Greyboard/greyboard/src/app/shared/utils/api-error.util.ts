@@ -36,6 +36,6 @@ export function extractApiError(err: unknown): string {
       return 'Unable to reach the server. Please check your internet connection.';
 
     default:
-      return safeApiMessage ?? 'An unexpected error occurred. Please try again.';
+      return 'An unexpected error occurred. Please try again.';
   }
 }

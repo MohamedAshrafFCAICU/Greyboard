@@ -18,6 +18,7 @@ import { QRCodeScannerComponent } from './qr-code-scanner/qr-code-scanner.compon
 import { AddStudentDialogComponent } from './add-student-dialog/add-student-dialog.component';
 import { AttendanceTopicItemComponent } from './attendance-topic-item/attendance-topic-item.component';
 import { StudentTopicCardComponent } from './student-topic-card/student-topic-card.component';
+import { NotificationService } from '../../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-attendance',
@@ -31,6 +32,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
   private readonly route           = inject(ActivatedRoute);
   private readonly attendanceState = inject(AttendanceStateService);
   private readonly courseState     = inject(CourseStateService);
+  private readonly notif           = inject(NotificationService);
   private readonly cdr             = inject(ChangeDetectorRef);
   private readonly destroy$        = new Subject<void>();
 
@@ -402,15 +404,20 @@ export class AttendanceComponent implements OnInit, OnDestroy {
         next: () => {
           this.publishGradesSubmitting.set(false);
           this.publishGradesSuccess.set(`Grades published for "${this.publishingTopicName()}".`);
+          this.notif.success(`Grades published successfully for "${this.publishingTopicName()}".`);
           setTimeout(() => {
             this.closePublishGradesDialog();
             this.showSuccess('Grades published successfully.');
+            this.cdr.markForCheck();
           }, 1200);
+          this.cdr.markForCheck();
         },
         error: (err) => {
           this.publishGradesSubmitting.set(false);
           const msg = err?.error?.message ?? err?.message ?? 'Failed to publish grades.';
           this.publishGradesError.set(msg);
+          this.notif.error(msg);
+          this.cdr.markForCheck();
         }
       });
   }

@@ -134,8 +134,8 @@ export class ContentComponent implements OnInit, OnDestroy {
   deleteMaterialSubmitting = signal(false);
   deleteMaterialError      = signal('');
 
-  // ── Per-item download loading ─────────────────────────────────────────────
   downloadingIds = signal<Set<string>>(new Set());
+  viewingIds = signal<Set<string>>(new Set());
 
   // ── Toast ─────────────────────────────────────────────────────────────────
   toastMessage = signal('');
@@ -543,6 +543,57 @@ export class ContentComponent implements OnInit, OnDestroy {
 
   isDownloading(materialId: string): boolean {
     return this.downloadingIds().has(materialId);
+  }
+
+  isViewing(materialId: string): boolean {
+    return this.viewingIds().has(materialId);
+  }
+
+  viewMaterial(moduleId: string, material: ModuleMaterialData): void {
+    const ids = new Set(this.viewingIds());
+    ids.add(material.id);
+    this.viewingIds.set(ids);
+
+    this.courseApi.downloadModuleMaterial(this.courseId, moduleId, material.id).subscribe({
+      next: (blob) => {
+        const ext = material.fileExtension.toLowerCase().replace('.', '');
+        const previewable = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt', 'mp3', 'wav', 'mp4', 'mov'].includes(ext);
+        
+        const mimeMap: Record<string, string> = {
+          pdf: 'application/pdf',
+          txt: 'text/plain',
+          jpg: 'image/jpeg', jpeg: 'image/jpeg',
+          png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+          mp3: 'audio/mpeg', wav: 'audio/wav',
+          mp4: 'video/mp4', mov: 'video/quicktime'
+        };
+        const mimeType = mimeMap[ext] || 'application/octet-stream';
+        const cleanBlob = new Blob([blob], { type: mimeType });
+        const url = URL.createObjectURL(cleanBlob);
+
+        if (previewable) {
+          window.open(url, '_blank');
+        } else {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = material.fileName;
+          a.click();
+        }
+
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+        const updated = new Set(this.viewingIds());
+        updated.delete(material.id);
+        this.viewingIds.set(updated);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        const updated = new Set(this.viewingIds());
+        updated.delete(material.id);
+        this.viewingIds.set(updated);
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   // ── Delete Material ───────────────────────────────────────────────────────
