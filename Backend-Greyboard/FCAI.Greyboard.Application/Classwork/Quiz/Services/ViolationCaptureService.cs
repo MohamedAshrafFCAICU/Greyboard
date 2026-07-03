@@ -1,3 +1,4 @@
+using FCAI.Greyboard.Domain.Entities.Classwork.Quiz;
 using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
@@ -33,11 +34,30 @@ public class ViolationCaptureService : IViolationCaptureService
     }
 
     public async Task<List<ViolationCaptureResponse>> GetViolationCapturesAsync(
-        Guid courseId, Guid userId, Guid quizId, CancellationToken cancellationToken = default)
+        Guid courseId, Guid userId, Guid quizId, Guid? submissionId, CancellationToken cancellationToken = default)
     {
         var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
         var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
         CourseHelper.EnsureCreatorOrInstructorAccess(course, userId, enrollment);
+
+        HashSet<string> submissionIds;
+
+        if (submissionId.HasValue)
+        {
+            var exists = await _unitOfWork.Repository<QuizSubmission, Guid>()
+                .ExistsAsync(s => s.Id == submissionId.Value && s.QuizId == quizId && !s.IsDeleted, cancellationToken);
+            if (!exists)
+            {
+                throw new BadRequestException("The specified submission ID does not belong to this quiz.");
+            }
+            submissionIds = new HashSet<string> { submissionId.Value.ToString() };
+        }
+        else
+        {
+            var submissions = await _unitOfWork.Repository<QuizSubmission, Guid>()
+                .GetAsync(s => s.QuizId == quizId && !s.IsDeleted, cancellationToken);
+            submissionIds = submissions.Select(s => s.Id.ToString()).ToHashSet();
+        }
 
         var directoryPath = _settings.BasePath;
 
@@ -50,6 +70,11 @@ public class ViolationCaptureService : IViolationCaptureService
         var files = Directory.GetFiles(directoryPath)
             .Where(f => AllowedExtensions.Contains(Path.GetExtension(f)))
             .Select(f => new FileInfo(f))
+            .Where(f =>
+            {
+                var parts = f.Name.Split('_');
+                return parts.Length > 0 && submissionIds.Contains(parts[0]);
+            })
             .OrderByDescending(f => f.LastWriteTimeUtc)
             .ToList();
 
@@ -77,6 +102,18 @@ public class ViolationCaptureService : IViolationCaptureService
         if (!AllowedExtensions.Contains(extension))
             throw new BadRequestException("Invalid file type requested.");
 
+        var parts = Path.GetFileNameWithoutExtension(sanitizedFileName).Split('_');
+        if (parts.Length > 0 && Guid.TryParse(parts[0], out var parsedSubId))
+        {
+            var submissions = await _unitOfWork.Repository<QuizSubmission, Guid>()
+                .GetAsync(s => s.QuizId == quizId && !s.IsDeleted, cancellationToken);
+            var submissionIds = submissions.Select(s => s.Id).ToHashSet();
+            if (!submissionIds.Contains(parsedSubId))
+            {
+                throw new ForbiddenException("You do not have permission to access screenshots from this submission.");
+            }
+        }
+
         var filePath = Path.Combine(_settings.BasePath, sanitizedFileName);
 
         if (!File.Exists(filePath))
@@ -93,15 +130,16 @@ public class ViolationCaptureService : IViolationCaptureService
         var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
         var parts = nameWithoutExtension.Split('_');
 
-        if (parts.Length < 2)
-            return "UNKNOWN";
+        if (parts.Length >= 3 && Guid.TryParse(parts[0], out _))
+        {
+            return $"{parts[1]}_{parts[2]}";
+        }
+        else if (parts.Length >= 2)
+        {
+            return $"{parts[0]}_{parts[1]}";
+        }
 
-        // Filenames follow patterns like:
-        // GAZE_AWAY_000013_929_02fe31.jpg (two-word type)
-        // FACE_DISAPPEARED_20260703_143558_528464_0000_e8bbf9.jpg (two-word type)
-        // OBJECT_DETECTED_000047_785_80e5de.jpg (two-word type)
-        // MOUTH_MOVING_20260703_143620_915112_0000_1054e7.jpg (two-word type)
-        return $"{parts[0]}_{parts[1]}";
+        return "UNKNOWN";
     }
 
     private static string GetContentType(string extension)

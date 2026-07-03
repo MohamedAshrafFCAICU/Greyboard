@@ -29,10 +29,11 @@ public class ViolationCaptureController : ControllerBase
     public async Task<IActionResult> GetViolationCaptures(
         Guid courseId,
         Guid quizId,
+        [FromQuery] Guid? submissionId,
         CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _violationCaptureService.GetViolationCapturesAsync(courseId, userId, quizId, cancellationToken);
+        var result = await _violationCaptureService.GetViolationCapturesAsync(courseId, userId, quizId, submissionId, cancellationToken);
         return Ok(ApiResponse<List<ViolationCaptureResponse>>.SuccessResponse(result));
     }
 
