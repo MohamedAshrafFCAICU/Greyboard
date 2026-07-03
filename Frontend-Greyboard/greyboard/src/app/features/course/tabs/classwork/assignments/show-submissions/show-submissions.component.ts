@@ -14,6 +14,7 @@ import {
   InstructorSubmissionDetail,
   PlagiarismReport
 } from '../../../../models/classwork.model';
+import { NotificationService } from '../../../../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-assignment-show-submissions',
@@ -29,6 +30,7 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
   private readonly classworkState = inject(ClassworkStateService);
   private readonly classworkApi   = inject(ClassworkApiService);
   private readonly gradesState    = inject(GradesStateService);
+  private readonly notif          = inject(NotificationService);
   private readonly cdr            = inject(ChangeDetectorRef);
   private readonly destroy$       = new Subject<void>();
 
@@ -37,6 +39,7 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
   assignmentTitle = signal('');
   assignmentMaxPoints = signal<number | null>(null);
   assignmentDueDate = signal<string | null>(null);
+  checkPlagiarism = signal<boolean>(false);
 
   isBeforeDeadline = computed(() => {
     const due = this.assignmentDueDate();
@@ -79,15 +82,19 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     this.assignmentTitle.set(state?.assignmentTitle ?? this.route.snapshot.queryParamMap.get('assignmentTitle') ?? 'Assignment');
     this.assignmentMaxPoints.set(state?.assignmentMaxPoints ?? null);
     this.assignmentDueDate.set(state?.assignmentDueDate ?? null);
-
-    if (!this.assignmentDueDate()) {
+    
+    if (state && 'checkPlagiarism' in state) {
+      this.checkPlagiarism.set(state.checkPlagiarism);
+    } else {
       this.classworkApi.getAssignmentById(this.courseId, this.assignmentId).subscribe({
         next: (res) => {
           if (res.data) {
+            this.checkPlagiarism.set(res.data.checkPlagiarism ?? false);
             this.assignmentDueDate.set(res.data.dueDate);
             if (!this.assignmentMaxPoints()) {
               this.assignmentMaxPoints.set(res.data.maxPoints);
             }
+            this.cdr.markForCheck();
           }
         }
       });
@@ -179,8 +186,17 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
   publishGrades(): void {
     this.publishLoading.set(true);
     this.gradesState.publishGrades(this.courseId, 'assignment', this.assignmentId).subscribe({
-      next: () => this.publishLoading.set(false),
-      error: () => this.publishLoading.set(false)
+      next: () => {
+        this.publishLoading.set(false);
+        this.notif.success('Grades published successfully.');
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.publishLoading.set(false);
+        const errMsg = err?.error?.message ?? err?.message ?? 'Failed to publish grades.';
+        this.notif.error(errMsg);
+        this.cdr.markForCheck();
+      }
     });
   }
 
@@ -215,6 +231,16 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
 
   downloadAttachment(submissionId: string, attachmentId: string, fileName: string): void {
     this.classworkState.downloadSubmissionAttachment(
+      this.courseId,
+      this.assignmentId,
+      submissionId,
+      attachmentId,
+      fileName
+    );
+  }
+
+  viewAttachment(submissionId: string, attachmentId: string, fileName: string): void {
+    this.classworkState.viewSubmissionAttachment(
       this.courseId,
       this.assignmentId,
       submissionId,

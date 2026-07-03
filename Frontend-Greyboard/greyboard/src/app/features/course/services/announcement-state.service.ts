@@ -240,6 +240,48 @@ export class AnnouncementStateService {
     });
   }
 
+  viewAnnouncementAttachment(
+    courseId: string,
+    announcementId: string,
+    attachmentId: string,
+    fileName: string
+  ): void {
+    this.announcementApi.downloadAttachment(courseId, announcementId, attachmentId).subscribe({
+      next: (blob) => {
+        const ext = fileName.split('.').pop()?.toLowerCase() || '';
+        const previewable = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt', 'mp3', 'wav', 'mp4', 'mov'].includes(ext);
+        
+        const mimeMap: Record<string, string> = {
+          pdf: 'application/pdf',
+          txt: 'text/plain',
+          jpg: 'image/jpeg', jpeg: 'image/jpeg',
+          png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+          mp3: 'audio/mpeg', wav: 'audio/wav',
+          mp4: 'video/mp4', mov: 'video/quicktime'
+        };
+        const mimeType = mimeMap[ext] || 'application/octet-stream';
+        const cleanBlob = new Blob([blob], { type: mimeType });
+        const url = URL.createObjectURL(cleanBlob);
+
+        if (previewable) {
+          window.open(url, '_blank');
+        } else {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+        }
+
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      },
+      error: (err) => {
+        console.error('Failed to view attachment:', err);
+        const errorMessage = err?.error?.message || 'Failed to view attachment';
+        this.errorSubject.next(errorMessage);
+      }
+    });
+  }
+
 
   loadComments(courseId: string, announcementId: string): void {
     this.loadingSubject.next(true);

@@ -140,9 +140,11 @@
             <button class="ss-btn-view" (click)="openDetailModal(sub.submissionId)">
               View Details
             </button>
-            <button class="ss-btn-report" (click)="openReportModal(sub.submissionId)">
-              Plagiarism Report
-            </button>
+            @if (checkPlagiarism()) {
+              <button class="ss-btn-report" (click)="openReportModal(sub.submissionId)">
+                Plagiarism Report
+              </button>
+            }
           </div>
         </div>
       }
@@ -233,12 +235,17 @@
               </div>
               <div class="ss-attachments-list">
                 @for (att of detail.attachments; track att.id) {
-                  <button class="ss-attachment-row" (click)="downloadAttachment(detail.submissionId, att.id, att.fileName)">
-                    <i class="fa-solid fa-file att-icon"></i>
-                    <span class="att-name">{{ att.fileName }}</span>
-                    <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
-                    <i class="fa-solid fa-download att-dl-icon"></i>
-                  </button>
+                  <div class="ss-attachment-row" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    <div class="att-row-left" (click)="viewAttachment(detail.submissionId, att.id, att.fileName)" title="View {{ att.fileName }}" style="display: flex; align-items: center; gap: 0.5rem; flex-grow: 1; cursor: pointer;">
+                      <i class="fa-solid fa-file att-icon"></i>
+                      <span class="att-name">{{ att.fileName }}</span>
+                      <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
+                      <i class="fa-regular fa-eye text-primary ms-1" style="font-size: 0.8rem;" title="View File"></i>
+                    </div>
+                    <button class="btn btn-link p-1 text-primary d-flex align-items-center" (click)="downloadAttachment(detail.submissionId, att.id, att.fileName)" title="Download {{ att.fileName }}" style="background: none; border: none; cursor: pointer; padding: 0.25rem;">
+                      <i class="fa-solid fa-download" style="font-size: 0.85rem;"></i>
+                    </button>
+                  </div>
                 }
               </div>
             }

@@ -94,9 +94,11 @@
             <button class="ss-btn-view" (click)="openDetailModal(sub.submissionId)">
               View Details
             </button>
-            <button class="ss-btn-report" (click)="openReportModal(sub.submissionId)">
-              View Cheating Report
-            </button>
+            @if (enableCheatDetection()) {
+              <button class="ss-btn-report" (click)="openReportModal(sub.submissionId)">
+                View Cheating Report
+              </button>
+            }
           </div>
         </div>
       }

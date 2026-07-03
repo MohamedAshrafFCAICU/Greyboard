@@ -60,7 +60,7 @@
     </div>
 
     <!-- Waitlist Section -->
-    @if (isCreatorOrInstructor()) {
+    @if (isCreatorOrInstructor() && course?.allowWaitlist) {
       <div class="section-card">
         <div class="section-header" [class.disabled]="waitlistCount === 0" (click)="waitlistCount > 0 && !waitlistSelectionMode && (waitlistExpanded = !waitlistExpanded)">
           <h3 class="section-title">Waitlist ({{ waitlistCount }})</h3>

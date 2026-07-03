@@ -238,9 +238,13 @@
 
 /* ─── Responsive ────────────────────────────────────────────────────── */
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .notification-popup {
-    width: calc(100vw - 24px);
-    right: -60px;
+    position: fixed;
+    top: 68px; /* 60px topbar height + 8px gap */
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
   }
 }

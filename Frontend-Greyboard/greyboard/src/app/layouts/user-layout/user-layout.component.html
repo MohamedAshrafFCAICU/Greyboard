@@ -7,22 +7,22 @@
     </div>
 
     <nav class="sidebar-nav">
-      <a routerLink="/courses" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}" class="nav-item">
+      <a routerLink="/courses" routerLinkActive="active-link" [routerLinkActiveOptions]="{exact: true}" class="nav-item" (click)="closeSidebarOnMobile()">
         <i class="fa-regular fa-rectangle-list"></i>
         <span>Courses</span>
       </a>
-      <a routerLink="/courses/archived" routerLinkActive="active-link" class="nav-item">
+      <a routerLink="/courses/archived" routerLinkActive="active-link" class="nav-item" (click)="closeSidebarOnMobile()">
         <i class="fa-solid fa-box-archive"></i>
         <span>Archived</span>
       </a>
-      <a routerLink="/calendar" routerLinkActive="active-link" class="nav-item">
+      <a routerLink="/calendar" routerLinkActive="active-link" class="nav-item" (click)="closeSidebarOnMobile()">
         <i class="fa-regular fa-calendar-days"></i>
         <span>Calendar</span>
       </a>
     </nav>
 
     <div class="sidebar-footer">
-      <a routerLink="/profile" routerLinkActive="active-link" class="nav-item">
+      <a routerLink="/profile" routerLinkActive="active-link" class="nav-item" (click)="closeSidebarOnMobile()">
         <i class="fa-regular fa-user"></i>
         <span>Profile</span>
       </a>
@@ -31,6 +31,9 @@
 
   <!-- Spacer that matches sidebar width — keeps content wrapper from overflowing -->
   <div id="sidebar-spacer"></div>
+
+  <!-- Sidebar Backdrop Overlay for Mobile screens -->
+  <div class="sidebar-backdrop" (click)="toggleSidebar()"></div>
 
   <!-- Page content -->
   <div id="page-content-wrapper">
@@ -57,7 +60,7 @@
 
         <div class="topbar-divider"></div>
 
-        <div class="user-info">
+        <div class="user-info" routerLink="/profile">
           @if (topbarPictureUrl) {
             <img [src]="topbarPictureUrl" alt="Avatar" class="avatar avatar-img" />
           } @else {
