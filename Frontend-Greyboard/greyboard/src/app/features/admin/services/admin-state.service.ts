@@ -34,28 +34,21 @@ import {
 export class AdminStateService {
   private readonly adminApi = inject(AdminApiService);
 
-  // ── Dashboard ──
   private dashboardSubject = new BehaviorSubject<AdminDashboardData | null>(null);
 
-  // ── Users ──
   private usersSubject = new BehaviorSubject<PaginatedResult<AdminUserListItem> | null>(null);
   private selectedUserSubject = new BehaviorSubject<AdminUserDetailData | null>(null);
 
-  // ── Courses ──
   private coursesSubject = new BehaviorSubject<PaginatedResult<AdminCourseListItem> | null>(null);
   private selectedCourseSubject = new BehaviorSubject<AdminCourseListItem | null>(null);
 
-  // ── Audit Logs ──
   private auditLogsSubject = new BehaviorSubject<PaginatedResult<AuditLogItem> | null>(null);
 
-  // ── System Announcements ──
   private announcementsSubject = new BehaviorSubject<SystemAnnouncementData[]>([]);
   private activeAnnouncementsSubject = new BehaviorSubject<SystemAnnouncementData[]>([]);
 
-  // ── Storage ──
   private storageSubject = new BehaviorSubject<AdminStorageData | null>(null);
 
-  // ── Global loading / error ──
   private loadingSubject = new BehaviorSubject<boolean>(false);
   private errorSubject = new BehaviorSubject<string>('');
 
@@ -72,12 +65,12 @@ export class AdminStateService {
   loading$: Observable<boolean> = this.loadingSubject.asObservable();
   error$: Observable<string> = this.errorSubject.asObservable();
 
-  // ─────────────────────────────────────────────
   // 1. Dashboard & Analytics
-  // ─────────────────────────────────────────────
 
-  loadDashboard(): void {
-    this.loadingSubject.next(true);
+  loadDashboard(silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next('');
 
     this.adminApi.getDashboard().subscribe({
@@ -85,22 +78,24 @@ export class AdminStateService {
         if (response.success && response.data) {
           this.dashboardSubject.next(response.data);
         }
-        this.loadingSubject.next(false);
+        if (!silent) this.loadingSubject.next(false);
       },
       error: (err) => {
-        console.error('Failed to load admin dashboard:', err);
-        this.errorSubject.next(err?.error?.message || 'Failed to load dashboard');
-        this.loadingSubject.next(false);
+        if (!silent) {
+          console.error('Failed to load admin dashboard:', err);
+          this.errorSubject.next(err?.error?.message || 'Failed to load dashboard');
+          this.loadingSubject.next(false);
+        }
       }
     });
   }
 
-  // ─────────────────────────────────────────────
   // 2. User Management
-  // ─────────────────────────────────────────────
 
-  loadUsers(query?: AdminUsersQueryParams): void {
-    this.loadingSubject.next(true);
+  loadUsers(query?: AdminUsersQueryParams, silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next('');
 
     this.adminApi.getUsers(query).subscribe({
@@ -108,13 +103,15 @@ export class AdminStateService {
         if (response.success && response.data) {
           this.usersSubject.next(response.data);
         }
-        this.loadingSubject.next(false);
+        if (!silent) this.loadingSubject.next(false);
       },
       error: (err) => {
-        console.error('Failed to load users:', err);
-        this.errorSubject.next(err?.error?.message || 'Failed to load users');
-        this.usersSubject.next(null);
-        this.loadingSubject.next(false);
+        if (!silent) {
+          console.error('Failed to load users:', err);
+          this.errorSubject.next(err?.error?.message || 'Failed to load users');
+          this.usersSubject.next(null);
+          this.loadingSubject.next(false);
+        }
       }
     });
   }
@@ -396,12 +393,12 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // 3. Course Oversight
-  // ─────────────────────────────────────────────
 
-  loadCourses(query?: AdminCoursesQueryParams): void {
-    this.loadingSubject.next(true);
+  loadCourses(query?: AdminCoursesQueryParams, silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next('');
 
     this.adminApi.getCourses(query).subscribe({
@@ -409,13 +406,15 @@ export class AdminStateService {
         if (response.success && response.data) {
           this.coursesSubject.next(response.data);
         }
-        this.loadingSubject.next(false);
+        if (!silent) this.loadingSubject.next(false);
       },
       error: (err) => {
-        console.error('Failed to load courses:', err);
-        this.errorSubject.next(err?.error?.message || 'Failed to load courses');
-        this.coursesSubject.next(null);
-        this.loadingSubject.next(false);
+        if (!silent) {
+          console.error('Failed to load courses:', err);
+          this.errorSubject.next(err?.error?.message || 'Failed to load courses');
+          this.coursesSubject.next(null);
+          this.loadingSubject.next(false);
+        }
       }
     });
   }
@@ -552,12 +551,12 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // 4. Audit Logs
-  // ─────────────────────────────────────────────
 
-  loadAuditLogs(query?: AuditLogsQueryParams): void {
-    this.loadingSubject.next(true);
+  loadAuditLogs(query?: AuditLogsQueryParams, silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next('');
 
     this.adminApi.getAuditLogs(query).subscribe({
@@ -576,12 +575,12 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // 5. System Announcements
-  // ─────────────────────────────────────────────
 
-  loadSystemAnnouncements(): void {
-    this.loadingSubject.next(true);
+  loadSystemAnnouncements(silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next('');
 
     this.adminApi.getSystemAnnouncements().subscribe({
@@ -592,13 +591,15 @@ export class AdminStateService {
             : ((response.data as any)?.items || (response.data as any)?.data || (response.data as any)?.announcements || []);
           this.announcementsSubject.next(items);
         }
-        this.loadingSubject.next(false);
+        if (!silent) this.loadingSubject.next(false);
       },
       error: (err) => {
-        console.error('Failed to load system announcements:', err);
-        this.errorSubject.next(err?.error?.message || 'Failed to load announcements');
-        this.announcementsSubject.next([]);
-        this.loadingSubject.next(false);
+        if (!silent) {
+          console.error('Failed to load system announcements:', err);
+          this.errorSubject.next(err?.error?.message || 'Failed to load announcements');
+          this.announcementsSubject.next([]);
+          this.loadingSubject.next(false);
+        }
       }
     });
   }
@@ -713,9 +714,7 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // 6. Storage Management
-  // ─────────────────────────────────────────────
 
   loadStorageBreakdown(): void {
     this.loadingSubject.next(true);
@@ -736,9 +735,7 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // Private Helpers
-  // ─────────────────────────────────────────────
 
   /** Patches isLockedOut on a user in the paginated list and in the selected user detail. */
   private patchUserLockedState(userId: string, isLockedOut: boolean): void {

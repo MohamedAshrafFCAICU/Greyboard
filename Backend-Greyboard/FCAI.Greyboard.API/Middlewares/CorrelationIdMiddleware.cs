@@ -1,9 +1,5 @@
-﻿// API/Middleware/CorrelationIdMiddleware.cs
-namespace Greyboard.API.Middlewares;
+﻿namespace Greyboard.API.Middlewares;
 
-/// <summary>
-/// Middleware to handle correlation IDs for request tracking
-/// </summary>
 public class CorrelationIdMiddleware
 {
     private const string CorrelationIdHeader = "X-Correlation-ID";
@@ -18,14 +14,12 @@ public class CorrelationIdMiddleware
     {
         var correlationId = GetOrCreateCorrelationId(context);
 
-        // Add correlation ID to response headers
         context.Response.OnStarting(() =>
         {
             context.Response.Headers.TryAdd(CorrelationIdHeader, correlationId);
             return Task.CompletedTask;
         });
 
-        // Store in HttpContext for later use
         context.Items["CorrelationId"] = correlationId;
 
         await _next(context);

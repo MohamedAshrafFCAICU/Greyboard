@@ -33,7 +33,6 @@ public class MicrosoftAuthValidator : IExternalAuthValidator
 
             var jwtToken = handler.ReadJwtToken(token);
 
-            // Fetch Email
             var email = jwtToken.Claims.FirstOrDefault(c => c.Type == "preferred_username" || c.Type == "email")?.Value;
             
             if (string.IsNullOrWhiteSpace(email))
@@ -45,7 +44,6 @@ public class MicrosoftAuthValidator : IExternalAuthValidator
                 });
             }
 
-            // Fetch Name
             var name = jwtToken.Claims.FirstOrDefault(c => c.Type == "name")?.Value ?? string.Empty;
             
             string firstName = string.Empty;
@@ -65,11 +63,9 @@ public class MicrosoftAuthValidator : IExternalAuthValidator
             }
             else
             {
-                firstName = "User"; // Fallback
+                firstName = "User";
             }
 
-            // In a real-world scenario, you should validate the JWT signature using Microsoft's public keys.
-            // For now, we extract the claims assuming the frontend provided a valid token.
             
             return Task.FromResult(new ExternalAuthResult
             {

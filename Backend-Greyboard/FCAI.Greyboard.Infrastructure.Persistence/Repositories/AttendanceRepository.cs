@@ -1,5 +1,5 @@
-using Greyboard.Domain.Entities.Classwork;
-using Greyboard.Domain.SharedKernel.Interfaces;
+using FCAI.Greyboard.Domain.Entities.Classwork.Attendance;
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Infrastructure.Persistence.Context;
 using Greyboard.Infrastructure.Persistence.Identity;
 using Microsoft.EntityFrameworkCore;

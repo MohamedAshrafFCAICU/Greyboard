@@ -1,5 +1,5 @@
 import {
-  Component, OnInit, OnDestroy, inject, signal
+  Component, OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,11 +11,13 @@ import { GradesStateService } from '../../services/grades-state.service';
 import { CourseStateService } from '../../services/course-state.service';
 import { GradeItem, StudentGradeRow, GradebookData } from '../../models/grades.model';
 import { UserRole } from '../../models/course.model';
+import { NotificationService } from '../../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-grades',
   standalone: true,
   imports: [CommonModule, FormsModule, CdkDropList, CdkDrag, CdkDragHandle],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './grades.component.html',
   styleUrl: './grades.component.css'
 })
@@ -23,34 +25,31 @@ export class GradesComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly gradesState = inject(GradesStateService);
   private readonly courseState = inject(CourseStateService);
+  private readonly notif = inject(NotificationService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
   courseId = '';
   userRole = signal<UserRole | null>(null);
+  gradeItems = signal<GradeItem[]>([]);
 
   readonly gradebook$ = this.gradesState.gradebook$;
   readonly loading$ = this.gradesState.loading$;
   readonly error$ = this.gradesState.error$;
   readonly success$ = this.gradesState.success$;
 
-  // ── Inline editing state ────────────────────────────────────────────────
   editingCell = signal<{ gradeItemId: string; studentUserId: string } | null>(null);
   editingScore = signal<number | null>(null);
   savingCell = signal(false);
 
-  // ── Total points editing ────────────────────────────────────────────────
   editingTotalPoints = signal<string | null>(null); // gradeItemId being edited
   editingTotalPointsValue = signal<number | null>(null);
 
-  // ── Import modal ────────────────────────────────────────────────────────
+  draggingColumnId = signal<string | null>(null);
+
   showImportModal = signal(false);
   importFile = signal<File | null>(null);
   importing = signal(false);
-
-  // ── Toast ───────────────────────────────────────────────────────────────
-  toastMessage = signal<string | null>(null);
-  toastType = signal<'success' | 'error'>('success');
-  private toastTimer: any;
 
   get isInstructor(): boolean {
     const role = this.userRole();
@@ -70,16 +69,16 @@ export class GradesComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(msg => {
         if (msg) {
-          this.showToast(msg, 'success');
+          this.notif.success(msg);
           this.gradesState.clearSuccess();
         }
       });
 
-    this.gradesState.error$
+    this.gradebook$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(msg => {
-        if (msg) {
-          this.showToast(msg, 'error');
+      .subscribe(res => {
+        if (res?.data) {
+          this.gradeItems.set(res.data.gradeItems);
         }
       });
 
@@ -92,10 +91,8 @@ export class GradesComponent implements OnInit, OnDestroy {
     this.gradesState.clearSuccess();
     this.destroy$.next();
     this.destroy$.complete();
-    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────
 
   getInitials(name: string): string {
     return name.split(' ').slice(0, 2).map(n => n[0]?.toUpperCase() ?? '').join('');
@@ -145,7 +142,6 @@ export class GradesComponent implements OnInit, OnDestroy {
     return [...items].sort((a, b) => a.orderIndex - b.orderIndex);
   }
 
-  // ── Cell editing ──────────────────────────────────────────────────────
 
   startEditCell(gradeItemId: string, studentUserId: string, currentScore: number | null): void {
     if (!this.isInstructor) return;
@@ -162,6 +158,23 @@ export class GradesComponent implements OnInit, OnDestroy {
     const cell = this.editingCell();
     const score = this.editingScore();
     if (!cell || score === null || score === undefined) return;
+
+    // Validate score boundaries (0 - totalPoints or 2147483647 max)
+    const item = this.gradeItems().find(i => i.gradeItemId === cell.gradeItemId);
+    const maxPoints = item?.totalPoints ?? 2147483647;
+
+    if (score < -2147483647) {
+      this.notif.error('Score is too small.');
+      return;
+    }
+    if (score > maxPoints) {
+      this.notif.error(`Score cannot exceed the maximum points allowed (${maxPoints}).`);
+      return;
+    }
+    if (score > 2147483647) {
+      this.notif.error('Score is too large.');
+      return;
+    }
 
     this.savingCell.set(true);
     this.gradesState.assignGradeByStudent(
@@ -180,7 +193,6 @@ export class GradesComponent implements OnInit, OnDestroy {
     return cell?.gradeItemId === gradeItemId && cell?.studentUserId === studentUserId;
   }
 
-  // ── Total points editing ──────────────────────────────────────────────
 
   startEditTotalPoints(gradeItemId: string, currentPoints: number): void {
     if (!this.isInstructor) return;
@@ -196,20 +208,27 @@ export class GradesComponent implements OnInit, OnDestroy {
   saveEditTotalPoints(): void {
     const id = this.editingTotalPoints();
     const val = this.editingTotalPointsValue();
-    if (!id || !val || val <= 0) return;
+    if (!id || val === null || val === undefined) return;
+
+    if (val <= 0) {
+      this.notif.error('Total points must be greater than 0.');
+      return;
+    }
+    if (val > 2147483647) {
+      this.notif.error('Total points is too large.');
+      return;
+    }
 
     this.gradesState.updateTotalPoints(this.courseId, id, val);
     this.editingTotalPoints.set(null);
     this.editingTotalPointsValue.set(null);
   }
 
-  // ── Download ──────────────────────────────────────────────────────────
 
   downloadGradebook(): void {
     this.gradesState.downloadGradebook(this.courseId);
   }
 
-  // ── Import ────────────────────────────────────────────────────────────
 
   openImportModal(): void {
     this.showImportModal.set(true);
@@ -244,13 +263,27 @@ export class GradesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Column move ───────────────────────────────────────────────────────
+
+  onColumnDragStart(gradeItemId: string): void {
+    if (this.isInstructor) {
+      this.draggingColumnId.set(gradeItemId);
+    }
+  }
+
+  onColumnDragEnd(): void {
+    this.draggingColumnId.set(null);
+  }
 
   onColumnDrop(event: CdkDragDrop<GradeItem[]>, items: GradeItem[]): void {
-    if (!this.isInstructor) return;
+    this.draggingColumnId.set(null);
+    if (!this.isInstructor || event.previousIndex === event.currentIndex) return;
     
     const sorted = this.sortedGradeItems(items);
     moveItemInArray(sorted, event.previousIndex, event.currentIndex);
+    
+    sorted.forEach((item, i) => {
+      item.orderIndex = i;
+    });
     
     const updated = sorted.map((item, i) => ({
       gradeItemId: item.gradeItemId,
@@ -260,21 +293,8 @@ export class GradesComponent implements OnInit, OnDestroy {
     this.gradesState.reorderGradeItems(this.courseId, updated);
   }
 
-  // ── Toast ─────────────────────────────────────────────────────────────
 
-  showToast(message: string, type: 'success' | 'error'): void {
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastMessage.set(message);
-    this.toastType.set(type);
-    this.toastTimer = setTimeout(() => this.toastMessage.set(null), 4000);
-  }
 
-  dismissToast(): void {
-    this.toastMessage.set(null);
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-  }
-
-  // ── Keyboard helpers ──────────────────────────────────────────────────
 
   onCellKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter') {

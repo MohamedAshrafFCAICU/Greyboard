@@ -8,7 +8,6 @@ declare const msal: any;
 @Injectable({ providedIn: 'root' })
 export class SsoService {
 
-  // ── Google ──────────────────────────────────────────────────────────────────
 
   /**
    * Opens the Google One-Tap / popup flow and resolves with the raw ID token.
@@ -65,7 +64,6 @@ export class SsoService {
     });
   }
 
-  // ── Microsoft ───────────────────────────────────────────────────────────────
 
   private msalInstance: any = null;
 

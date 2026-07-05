@@ -1,7 +1,7 @@
-﻿// Infrastructure.Persistence/UnitOfWork/UnitOfWork.cs
+﻿
 using System.Collections.Concurrent;
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Domain.SharedKernel.Base;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
 using Greyboard.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -10,9 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Greyboard.Infrastructure.Persistence.UnitOfWork;
 
-/// <summary>
-/// Unit of Work implementation for managing database transactions
-/// </summary>
+
 public class UnitOfWork : IUnitOfWork
 {
     private readonly ApplicationDbContext _context;

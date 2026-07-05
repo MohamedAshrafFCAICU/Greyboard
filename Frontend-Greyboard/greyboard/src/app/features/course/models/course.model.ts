@@ -1,14 +1,7 @@
 export type UserRole = 'Creator' | 'Instructor' | 'Student';
 
-export interface ApiResponse<T = null> {
-  statusCode: number;
-  success: boolean;
-  isSuccess?: boolean;  
-  message: string;
-  timestamp?: string;
-  data?: T;
-  errors?: { field: string; message: string }[];
-}
+import { ApiResponse, PaginatedResponse } from '../../../shared/models/api-response.model';
+export type { ApiResponse, PaginatedResponse };
 
 export interface CourseInfo {
   courseId: string;
@@ -78,13 +71,6 @@ export interface CourseListItemResponse {
   idGenType?: 0 | 1; 
 }
 
-export interface PaginatedResponse<T> {
-  items: T[];
-  pageIndex: number;
-  pageSize: number;
-  totalCount: number;
-  totalPages: number;
-}
 
 export interface GetPublicCoursesParams {
   search?: string;

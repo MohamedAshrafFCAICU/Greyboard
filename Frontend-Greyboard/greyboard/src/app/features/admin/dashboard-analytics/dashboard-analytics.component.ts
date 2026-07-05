@@ -1,5 +1,5 @@
 import {
-  Component, inject, OnInit, signal, ChangeDetectorRef
+  Component, inject, OnInit, signal, ChangeDetectorRef, ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AdminStateService } from '../services/admin-state.service';
@@ -11,6 +11,7 @@ import {
   selector: 'app-dashboard-analytics',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-analytics.component.html',
   styleUrl: './dashboard-analytics.component.css'
 })
@@ -24,20 +25,25 @@ export class DashboardAnalyticsComponent implements OnInit {
   storageExpanded = signal(false);
 
   ngOnInit(): void {
-    this.state.loading$.subscribe(l => this.loading = l);
+    this.state.loading$.subscribe(l => {
+      this.loading = l;
+      this.cdr.markForCheck();
+    });
 
     this.state.dashboard$.subscribe(d => {
       this.dashboard = d;
-      this.cdr.detectChanges();
+      this.cdr.markForCheck();
     });
 
-    this.state.storage$.subscribe(s => this.storage = s);
+    this.state.storage$.subscribe(s => {
+      this.storage = s;
+      this.cdr.markForCheck();
+    });
 
     this.state.loadDashboard();
     this.state.loadStorageBreakdown();
   }
 
-  // ── Other helpers ─────────────────────────────────────────────────────────
 
   get activeSessionsPct(): number {
     if (!this.dashboard?.totalUsers) return 0;

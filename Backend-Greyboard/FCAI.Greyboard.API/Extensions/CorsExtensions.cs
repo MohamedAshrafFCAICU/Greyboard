@@ -1,17 +1,11 @@
-﻿// API/Extensions/CorsExtensions.cs
-namespace Greyboard.API.Extensions;
+﻿namespace Greyboard.API.Extensions;
 
-/// <summary>
-/// CORS configuration extensions
-/// </summary>
+
 public static class CorsExtensions
 {
     public const string DefaultPolicyName = "GreyboardCorsPolicy";
     public const string StrictPolicyName = "GreyboardStrictCorsPolicy";
 
-    /// <summary>
-    /// Adds comprehensive CORS configuration
-    /// </summary>
     public static IServiceCollection AddGreyboardCors(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -21,7 +15,6 @@ public static class CorsExtensions
 
         services.AddCors(options =>
         {
-            // Default policy - more permissive for general API access
             options.AddPolicy(DefaultPolicyName, policy =>
             {
                 if (corsSettings.AllowedOrigins?.Length > 0)
@@ -45,7 +38,6 @@ public static class CorsExtensions
                 }
             });
 
-            // Strict policy - for sensitive endpoints
             options.AddPolicy(StrictPolicyName, policy =>
             {
                 if (corsSettings.StrictOrigins?.Length > 0)
@@ -72,9 +64,6 @@ public static class CorsExtensions
         return services;
     }
 
-    /// <summary>
-    /// Uses the Greyboard CORS middleware
-    /// </summary>
     public static IApplicationBuilder UseGreyboardCors(
         this IApplicationBuilder app,
         string policyName = DefaultPolicyName)
@@ -83,9 +72,6 @@ public static class CorsExtensions
     }
 }
 
-/// <summary>
-/// CORS settings from configuration
-/// </summary>
 public class CorsSettings
 {
     public string[]? AllowedOrigins { get; set; }

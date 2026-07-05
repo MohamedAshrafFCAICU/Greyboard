@@ -1,9 +1,7 @@
-﻿// Application/SharedKernel/Exceptions/NotFoundException.cs
+﻿
 namespace Greyboard.Application.SharedKernel.Exceptions;
 
-/// <summary>
-/// Exception thrown when a requested resource is not found
-/// </summary>
+
 public class NotFoundException : ApplicationExceptionBase
 {
     public string? ResourceType { get; }

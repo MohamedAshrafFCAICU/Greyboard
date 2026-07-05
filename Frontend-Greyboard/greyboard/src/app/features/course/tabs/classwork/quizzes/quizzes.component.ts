@@ -1,9 +1,9 @@
 import {
   Component, Input, Output, EventEmitter,
-  OnInit, OnDestroy, inject, signal
+  OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, filter } from 'rxjs';
 
@@ -39,6 +39,7 @@ interface QuizFormQuestion {
   selector: 'app-quizzes',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quizzes.component.html',
   styleUrl: './quizzes.component.css'
 })
@@ -50,6 +51,7 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   private readonly courseState    = inject(CourseStateService);
   private readonly fb             = inject(FormBuilder);
   private readonly router         = inject(Router);
+  private readonly cdr            = inject(ChangeDetectorRef);
   private readonly destroy$       = new Subject<void>();
 
   readonly quizzes$ = this.classworkState.quizzes$;
@@ -59,7 +61,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   userRole = signal<UserRole | null>(null);
   expandedQuizIds = signal<Set<string>>(new Set());
 
-  // ── Create / Edit modal ───────────────────────────────────────
   showFormModal   = signal(false);
   isEditMode      = signal(false);
   editingQuizId   = signal<string | null>(null);
@@ -72,7 +73,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   // Local questions state (managed separately from FormArray for flexibility)
   formQuestions = signal<QuizFormQuestion[]>([]);
 
-  // ── Delete confirm ────────────────────────────────────────────
   showDeleteModal   = signal(false);
   deletingQuiz      = signal<QuizData | null>(null);
   deleteSubmitting  = signal(false);
@@ -103,7 +103,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ── Quiz navigation ───────────────────────────────────────────────────
 
   private isSubmitted(quiz: QuizData): boolean {
     const s = (quiz.submissionStatus ?? '').toLowerCase().trim();
@@ -125,7 +124,7 @@ export class QuizzesComponent implements OnInit, OnDestroy {
 
   showSubmissions(quiz: QuizData): void {
     this.router.navigate(['/courses', this.courseId, 'classwork', 'quizzes', quiz.id, 'submissions'],
-      { state: { quizTitle: quiz.title } });
+      { state: { quizTitle: quiz.title, enableCheatDetection: quiz.enableCheatDetection } });
   }
 
   hasAlreadyAttempted(quiz: QuizData): boolean {
@@ -154,7 +153,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     return this.userRole() === 'Creator' || this.userRole() === 'Instructor';
   }
 
-  // ── Quiz card expand/collapse ─────────────────────────────────
 
   toggleQuiz(id: string): void {
     const s = new Set(this.expandedQuizIds());
@@ -166,7 +164,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     return this.expandedQuizIds().has(id);
   }
 
-  // ── Badge helpers ─────────────────────────────────────────────
 
   quizTypeBadgeClass(quizType: string): string {
     const t = quizType?.toLowerCase().trim();
@@ -184,15 +181,14 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     return quizType;
   }
 
-  // ── Form builder ──────────────────────────────────────────────
 
   private buildForm(): void {
     this.quizForm = this.fb.group({
       title:           ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
       description:     ['', [Validators.maxLength(500)]],
       startDateTime:   ['', [Validators.required]],
-      durationMinutes: [null, [Validators.required, Validators.min(1)]],
-      totalPoints:     [null, [Validators.required, Validators.min(1)]],
+      durationMinutes: [null, [Validators.required, Validators.min(1), Validators.max(2147483647), integerValidator()]],
+      totalPoints:     [null, [Validators.required, Validators.min(1), Validators.max(2147483647), integerValidator()]],
       quizType:        [QuizType.MCQ],
       randomizeQuestions:                    [false],
       showCorrectAnswers:                    [false],
@@ -224,7 +220,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ── Questions management ──────────────────────────────────────
 
   addQuestion(): void {
     const qt = this.selectedQuizType === QuizType.Written
@@ -345,7 +340,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Open Create modal ─────────────────────────────────────────
 
   openCreateModal(): void {
     this.isEditMode.set(false);
@@ -365,7 +359,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     this.showFormModal.set(true);
   }
 
-  // ── Open Edit modal ───────────────────────────────────────────
 
   openEditModal(quiz: QuizData): void {
     this.isEditMode.set(true);
@@ -466,7 +459,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     this.showFormModal.set(false);
   }
 
-  // ── Submit form ───────────────────────────────────────────────
 
   submitForm(): void {
     this.quizForm.markAllAsTouched();
@@ -477,6 +469,24 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     if (!this.formQuestions() || this.formQuestions().length === 0) {
       this.formError.set('You must add at least one question before submitting.');
       return;
+    }
+
+    // Validate every question points is positive, integer, and not overflowing
+    for (let i = 0; i < this.formQuestions().length; i++) {
+      const q = this.formQuestions()[i];
+      const pts = Number(q.points);
+      if (isNaN(pts) || pts <= 0) {
+        this.formError.set(`Question ${i + 1} points must be greater than 0.`);
+        return;
+      }
+      if (!Number.isInteger(pts)) {
+        this.formError.set(`Question ${i + 1} points must be a whole number.`);
+        return;
+      }
+      if (pts > 2147483647) {
+        this.formError.set(`Question ${i + 1} points cannot exceed 2,147,483,647.`);
+        return;
+      }
     }
 
     const v = this.quizForm.value;
@@ -498,6 +508,14 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     }
     this.pointsMismatchError.set('');
 
+    // Validate question text is not empty
+    for (let i = 0; i < this.formQuestions().length; i++) {
+      if (!this.formQuestions()[i].questionText?.trim()) {
+        this.formError.set(`Question ${i + 1} must have question text.`);
+        return;
+      }
+    }
+
     // Validate MCQ options are not empty
     for (const q of this.formQuestions()) {
       if (q.questionType === QuestionType.MCQ) {
@@ -517,14 +535,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
       }
     }
 
-    // Validate score risk when cheat detection is enabled
-    if (v.enableCheatDetection) {
-      const risk = this.scoreRisk();
-      if (risk === null || risk === undefined || isNaN(risk) || risk < 1 || risk > 100) {
-        this.formError.set('Score Risk must be a number between 1 and 100.');
-        return;
-      }
-    }
 
     const questions: QuizQuestion[] = this.formQuestions().map((q, i) => {
       const base: QuizQuestion = {
@@ -595,7 +605,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Delete ────────────────────────────────────────────────────
 
   openDeleteModal(quiz: QuizData): void {
     this.deletingQuiz.set(quiz);
@@ -624,7 +633,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Date formatting ───────────────────────────────────────────
 
   formatDate(iso: string): string {
     if (!iso) return '—';
@@ -642,4 +650,12 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
     return `${environment.mediaUrl}${path.startsWith('/') ? '' : '/'}${path}`;
   }
+}
+
+function integerValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const v = control.value;
+    if (v === null || v === '' || v === undefined) return null;
+    return Number.isInteger(Number(v)) ? null : { notInteger: true };
+  };
 }

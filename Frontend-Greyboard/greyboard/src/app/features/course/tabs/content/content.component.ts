@@ -1,9 +1,10 @@
-import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { AutoRefreshService } from '../../../../core/services/auto-refresh.service';
 
 import { CourseStateService } from '../../services/course-state.service';
 import { CourseApiService } from '../../api/course-api.service';
@@ -12,7 +13,6 @@ import {
   CreateModuleRequest, UpdateModuleRequest
 } from '../../models/course.model';
 
-// ── File validation constants ────────────────────────────────────────────────
 const MAX_SIZE_DOC   = 30 * 1024 * 1024;   // 30 MB
 const MAX_SIZE_IMAGE = 10 * 1024 * 1024;   // 10 MB
 const MAX_SIZE_AUDIO = 10 * 1024 * 1024;   // 10 MB
@@ -70,6 +70,7 @@ export function fileIconClass(ext: string): string {
   selector: 'app-content',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormsModule, DragDropModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './content.component.html',
   styleUrl: './content.component.css'
 })
@@ -78,6 +79,8 @@ export class ContentComponent implements OnInit, OnDestroy {
   private readonly courseState  = inject(CourseStateService);
   private readonly courseApi    = inject(CourseApiService);
   private readonly fb           = inject(FormBuilder);
+  private readonly autoRefresh  = inject(AutoRefreshService);
+  private readonly cdr          = inject(ChangeDetectorRef);
   private readonly destroy$     = new Subject<void>();
 
   courseId = '';
@@ -92,27 +95,23 @@ export class ContentComponent implements OnInit, OnDestroy {
   loadingModules = signal(false);
   loadError      = signal('');
 
-  // ── Add Module modal ──────────────────────────────────────────
   showAddModal    = signal(false);
   addForm!: FormGroup;
   addSubmitting   = signal(false);
   addError        = signal('');
   addSuccess      = signal(false);
 
-  // ── Update Module modal ──────────────────────────────────────
   showUpdateModal    = signal(false);
   updateForm!: FormGroup;
   updatingModuleId   = signal('');
   updateSubmitting   = signal(false);
   updateError        = signal('');
 
-  // ── Delete Module modal ──────────────────────────────────────
   showDeleteModal    = signal(false);
   deletingModule     = signal<ModuleData | null>(null);
   deleteSubmitting   = signal(false);
   deleteError        = signal('');
 
-  // ── Upload Content modal ──────────────────────────────────────────────────
   showUploadModal      = signal(false);
   uploadPresetModuleId = signal<string | null>(null); // null = free-select
   uploadSelectedFile   = signal<File | null>(null);
@@ -124,21 +123,18 @@ export class ContentComponent implements OnInit, OnDestroy {
   // plain string backing for ngModel in the upload modal
   uploadModuleIdValue = '';
 
-  // ── Delete Material modal ─────────────────────────────────────────────────
   showDeleteMaterialModal  = signal(false);
   deletingMaterial         = signal<{ material: ModuleMaterialData; moduleId: string } | null>(null);
   deleteMaterialSubmitting = signal(false);
   deleteMaterialError      = signal('');
 
-  // ── Per-item download loading ─────────────────────────────────────────────
   downloadingIds = signal<Set<string>>(new Set());
+  viewingIds = signal<Set<string>>(new Set());
 
-  // ── Toast ─────────────────────────────────────────────────────────────────
   toastMessage = signal('');
   toastVisible = signal(false);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // ── Expose helpers to template ────────────────────────────────────────────
   readonly formatFileSize = formatFileSize;
   readonly fileIconClass  = fileIconClass;
 
@@ -160,6 +156,14 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
 
     this.loadModulesWithMaterials();
+
+    this.autoRefresh.refresh$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(url => {
+        if (url.includes('/content') && this.courseId) {
+          this.loadModulesWithMaterials(true);
+        }
+      });
   }
 
   ngOnDestroy(): void {
@@ -176,15 +180,18 @@ export class ContentComponent implements OnInit, OnDestroy {
     return this.userRole() === 'Creator' || this.userRole() === 'Instructor';
   }
 
-  // ── Module + Materials Loading ────────────────────────────────────────────
 
-  loadModulesWithMaterials(): void {
-    this.loadingModules.set(true);
-    this.loadError.set('');
+  loadModulesWithMaterials(silent = false): void {
+    if (!silent) {
+      this.loadingModules.set(true);
+      this.loadError.set('');
+    }
 
     this.courseApi.getAllModulesWithMaterials(this.courseId).subscribe({
       next: (res) => {
-        this.loadingModules.set(false);
+        if (!silent) {
+          this.loadingModules.set(false);
+        }
         if (res.success && res.data) {
           const sorted = [...res.data].sort((a, b) => a.orderIndex - b.orderIndex);
           this.modules.set(sorted.map(({ materials: _m, ...mod }) => mod));
@@ -198,14 +205,18 @@ export class ContentComponent implements OnInit, OnDestroy {
           }
           this.materialsMap.set(map);
         } else {
-          this.loadError.set(res.message || 'Failed to load modules.');
+          if (!silent) {
+            this.loadError.set(res.message || 'Failed to load modules.');
+          }
         }
       },
       error: () => {
         // Fallback: load modules only
         this.courseApi.getAllModules(this.courseId).subscribe({
           next: (res) => {
-            this.loadingModules.set(false);
+            if (!silent) {
+              this.loadingModules.set(false);
+            }
             if (res.success && res.data) {
               const sorted = [...res.data].sort((a, b) => a.orderIndex - b.orderIndex);
               this.modules.set(sorted);
@@ -213,12 +224,16 @@ export class ContentComponent implements OnInit, OnDestroy {
               sorted.forEach(m => map.set(m.moduleId, []));
               this.materialsMap.set(map);
             } else {
-              this.loadError.set(res.message || 'Failed to load modules.');
+              if (!silent) {
+                this.loadError.set(res.message || 'Failed to load modules.');
+              }
             }
           },
           error: () => {
-            this.loadingModules.set(false);
-            this.loadError.set('Failed to load modules. Please try again.');
+            if (!silent) {
+              this.loadingModules.set(false);
+              this.loadError.set('Failed to load modules. Please try again.');
+            }
           }
         });
       }
@@ -239,7 +254,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     this.materialsMap.set(map);
   }
 
-  // ── Collapse / Expand ────────────────────────────────────────
 
   toggleModule(moduleId: string): void {
     const current = new Set(this.expandedModules());
@@ -255,7 +269,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     return this.expandedModules().has(moduleId);
   }
 
-  // ── Add Module ────────────────────────────────────────────────
 
   openAddModal(): void {
     this.addForm.reset();
@@ -301,7 +314,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Update Module ─────────────────────────────────────────────
 
   openUpdateModal(module: ModuleData): void {
     this.updatingModuleId.set(module.moduleId);
@@ -345,7 +357,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Delete Module ─────────────────────────────────────────────
 
   openDeleteModal(module: ModuleData): void {
     this.deletingModule.set(module);
@@ -386,7 +397,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Module Drag & Drop Reorder ────────────────────────────────
 
   onDrop(event: CdkDragDrop<ModuleData[]>): void {
     if (event.previousIndex === event.currentIndex) return;
@@ -410,7 +420,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Upload Content Modal ──────────────────────────────────────────────────
 
   openUploadModal(presetModuleId: string | null = null): void {
     this.uploadPresetModuleId.set(presetModuleId);
@@ -487,7 +496,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Download Material ─────────────────────────────────────────────────────
 
   downloadMaterial(moduleId: string, material: ModuleMaterialData): void {
     const ids = new Set(this.downloadingIds());
@@ -521,7 +529,57 @@ export class ContentComponent implements OnInit, OnDestroy {
     return this.downloadingIds().has(materialId);
   }
 
-  // ── Delete Material ───────────────────────────────────────────────────────
+  isViewing(materialId: string): boolean {
+    return this.viewingIds().has(materialId);
+  }
+
+  viewMaterial(moduleId: string, material: ModuleMaterialData): void {
+    const ids = new Set(this.viewingIds());
+    ids.add(material.id);
+    this.viewingIds.set(ids);
+
+    this.courseApi.downloadModuleMaterial(this.courseId, moduleId, material.id).subscribe({
+      next: (blob) => {
+        const ext = material.fileExtension.toLowerCase().replace('.', '');
+        const previewable = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt', 'mp3', 'wav', 'mp4', 'mov'].includes(ext);
+        
+        const mimeMap: Record<string, string> = {
+          pdf: 'application/pdf',
+          txt: 'text/plain',
+          jpg: 'image/jpeg', jpeg: 'image/jpeg',
+          png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+          mp3: 'audio/mpeg', wav: 'audio/wav',
+          mp4: 'video/mp4', mov: 'video/quicktime'
+        };
+        const mimeType = mimeMap[ext] || 'application/octet-stream';
+        const cleanBlob = new Blob([blob], { type: mimeType });
+        const url = URL.createObjectURL(cleanBlob);
+
+        if (previewable) {
+          window.open(url, '_blank');
+        } else {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = material.fileName;
+          a.click();
+        }
+
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+        const updated = new Set(this.viewingIds());
+        updated.delete(material.id);
+        this.viewingIds.set(updated);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        const updated = new Set(this.viewingIds());
+        updated.delete(material.id);
+        this.viewingIds.set(updated);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
 
   openDeleteMaterialModal(moduleId: string, material: ModuleMaterialData): void {
     this.deletingMaterial.set({ material, moduleId });
@@ -561,7 +619,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Material Drag & Drop Reorder ──────────────────────────────────────────
 
   onMaterialDrop(event: CdkDragDrop<ModuleMaterialData[]>, moduleId: string): void {
     if (event.previousIndex === event.currentIndex) return;
@@ -585,7 +642,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Toast (unchanged) ─────────────────────────────────────────────────────
 
   showToast(message: string): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
@@ -594,12 +650,10 @@ export class ContentComponent implements OnInit, OnDestroy {
     this.toastTimer = setTimeout(() => this.toastVisible.set(false), 3000);
   }
 
-  // ── Form helpers ──────────────────────────────────────────────
 
   get af() { return this.addForm.controls; }
   get uf() { return this.updateForm.controls; }
 
-  // ── Upload modal helpers ──────────────────────────────────────────────────
 
   get acceptAttr(): string {
     return [

@@ -1,6 +1,6 @@
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -113,7 +113,11 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
     public async Task<bool> IsStudentIdInUseAsync(Guid courseId, string studentId, CancellationToken cancellationToken = default)
     {
         return await _context.CourseEnrollments
-            .AnyAsync(e => e.CourseId == courseId && e.StudentIdInCourse == studentId && !e.IsDeleted, cancellationToken);
+            .AnyAsync(e => e.CourseId == courseId
+                && e.StudentIdInCourse == studentId
+                && !e.IsDeleted
+                && e.EnrollmentStatus != EnrollmentStatus.Left
+                && e.EnrollmentStatus != EnrollmentStatus.Rejected, cancellationToken);
     }
 
     public async Task<List<CourseEnrollment>> GetEnrollmentsByUserIdsForUpdateAsync(Guid courseId, List<Guid> userIds, CancellationToken cancellationToken = default)

@@ -1,9 +1,7 @@
-﻿// Application/SharedKernel/Exceptions/ForbiddenException.cs
+﻿
 namespace Greyboard.Application.SharedKernel.Exceptions;
 
-/// <summary>
-/// Exception thrown when user doesn't have permission to access a resource
-/// </summary>
+
 public class ForbiddenException : ApplicationExceptionBase
 {
     public string? Resource { get; }

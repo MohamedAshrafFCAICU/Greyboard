@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="CourseManagement\Enrollment\Validators\" />
     <Folder Include="UserManagement\Services\" />
   </ItemGroup>
 

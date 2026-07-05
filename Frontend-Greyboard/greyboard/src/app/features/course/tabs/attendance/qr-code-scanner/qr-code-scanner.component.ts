@@ -37,7 +37,6 @@ export class QRCodeScannerComponent implements OnInit, OnDestroy {
   readonly cameraPermissionDenied = signal(false);
   readonly noCameraFound = signal(false);
 
-  // ── Manual entry mode ──────────────────────────────────────────
   readonly manualEntryMode = signal(false);
   readonly manualCode = signal('');
   readonly manualCodeTouched = signal(false);
@@ -177,7 +176,6 @@ export class QRCodeScannerComponent implements OnInit, OnDestroy {
     this.closeScanner.emit();
   }
 
-  // ── Manual entry ───────────────────────────────────────────────
 
   get manualCodeError(): string | null {
     if (!this.manualCodeTouched()) return null;

@@ -1,28 +1,9 @@
-<!-- ── Toast notification ─────────────────────────────────────────────── -->
-@if (toastMessage()) {
-  <div class="gb-toast" [class.gb-toast-error]="toastType() === 'error'" [class.gb-toast-success]="toastType() === 'success'">
-    <div class="gb-toast-content">
-      @if (toastType() === 'success') {
-        <i class="fa-solid fa-circle-check gb-toast-icon"></i>
-      } @else {
-        <i class="fa-solid fa-circle-exclamation gb-toast-icon"></i>
-      }
-      <span>{{ toastMessage() }}</span>
-    </div>
-    <button class="gb-toast-close" (click)="dismissToast()">
-      <i class="fa-solid fa-xmark"></i>
-    </button>
-  </div>
-}
-
-<!-- ── Loading ────────────────────────────────────────────────────────── -->
 @if (loading$ | async) {
   <div class="gb-state-msg">
     <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading gradebook...
   </div>
 }
 
-<!-- ── Error ──────────────────────────────────────────────────────────── -->
 @if (error$ | async; as err) {
   <div class="gb-state-msg gb-state-error">
     <i class="fa-solid fa-circle-exclamation me-2"></i>{{ err }}
@@ -32,7 +13,6 @@
 @if (gradebook$ | async; as res) {
   @if (res.data; as data) {
 
-    <!-- ── Toolbar ──────────────────────────────────────────────────────── -->
     <div class="gb-toolbar">
       <h2 class="gb-title">Gradebook</h2>
       <div class="gb-toolbar-actions">
@@ -47,7 +27,6 @@
       </div>
     </div>
 
-    <!-- ── Empty state ─────────────────────────────────────────────────── -->
     @if (data.gradeItems.length === 0) {
       <div class="gb-empty">
         <i class="fa-solid fa-graduation-cap gb-empty-icon"></i>
@@ -56,20 +35,32 @@
       </div>
     } @else {
 
-      <!-- ── Gradebook table ─────────────────────────────────────────── -->
       <div class="gb-table-wrapper">
         <table class="gb-table">
           <thead cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="onColumnDrop($event, data.gradeItems)">
             <tr>
               <th class="gb-th gb-th-student">Student</th>
               @for (item of sortedGradeItems(data.gradeItems); track item.gradeItemId; let colIdx = $index) {
-                <th class="gb-th gb-th-grade" cdkDrag>
-                  <div class="gb-col-header">
-                    @if (isInstructor) {
-                      <div class="gb-col-move" cdkDragHandle title="Drag to reorder">
-                        <i class="fa-solid fa-grip-vertical"></i>
+                <th class="gb-th gb-th-grade" cdkDrag (cdkDragStarted)="onColumnDragStart(item.gradeItemId)" (cdkDragEnded)="onColumnDragEnd()">
+                  <div *cdkDragPreview class="gb-col-drag-preview">
+                    <div class="gb-preview-header">
+                      <div class="gb-col-name">
+                        <i [class]="getTypeIcon(item.type)" class="gb-col-icon me-1"></i>
+                        {{ item.name }}
                       </div>
-                    }
+                      <span class="gb-col-pts-text">{{ item.totalPoints }} pts</span>
+                    </div>
+                    <div class="gb-preview-body">
+                      @for (student of data.students; track student.studentUserId) {
+                        <div class="gb-preview-cell">
+                          <span class="gb-score" [ngClass]="getScoreColorClass(getStudentScore(student, item.gradeItemId), item.totalPoints)">
+                            {{ getScoreDisplay(student, item.gradeItemId) }}
+                          </span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                  <div class="gb-col-header">
                     <div class="gb-col-name">
                       <i [class]="getTypeIcon(item.type)" class="gb-col-icon me-1"></i>
                       {{ item.name }}
@@ -134,6 +125,7 @@
                 @for (item of sortedGradeItems(data.gradeItems); track item.gradeItemId) {
                   <td class="gb-td gb-td-grade"
                       [class.gb-td-editable]="isInstructor"
+                      [class.gb-col-dragging]="draggingColumnId() === item.gradeItemId"
                       (click)="!isEditingCell(item.gradeItemId, student.studentUserId) && startEditCell(item.gradeItemId, student.studentUserId, getStudentScore(student, item.gradeItemId))">
 
                     @if (isEditingCell(item.gradeItemId, student.studentUserId)) {
@@ -184,7 +176,6 @@
   }
 }
 
-<!-- ── Import Modal ──────────────────────────────────────────────────── -->
 @if (showImportModal()) {
   <div class="gb-modal-backdrop" (click)="closeImportModal()">
     <div class="gb-modal-box" (click)="$event.stopPropagation()">

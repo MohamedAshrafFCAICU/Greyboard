@@ -5,7 +5,6 @@
     <p class="logs-subtitle">Real-time monitoring and auditing of system activities</p>
   </div>
 
-  <!-- ── Filters panel matching screenshot design ── -->
   <div class="logs-filters-grid">
     
     <!-- Row 1 -->
@@ -77,7 +76,6 @@
 
   </div>
 
-  <!-- ── Loading / Empty States ── -->
   @if (loading && (!logsResult || logsResult.items.length === 0)) {
     <div class="logs-loading">
       <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading logs...
@@ -91,7 +89,6 @@
     </div>
   }
 
-  <!-- ── Logs List Cards ── -->
   @if (logsResult && logsResult.items.length > 0) {
     <div class="logs-list-wrapper">
       @for (log of logsResult.items; track log.id) {
@@ -123,7 +120,6 @@
       }
     </div>
 
-    <!-- ── Pagination Footer ── -->
     <footer class="logs-pagination">
       <div class="pagination-left">
         Showing {{ startRange }}–{{ endRange }} of {{ totalCount }}

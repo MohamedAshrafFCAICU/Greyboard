@@ -1,6 +1,5 @@
 <div class="courses-tab-container">
 
-  <!-- ── Filters panel matching screenshot design ── -->
   <div class="courses-filters-grid">
     
     <!-- Row 1 -->
@@ -60,7 +59,6 @@
 
   </div>
 
-  <!-- ── Loading / Empty States ── -->
   @if (loading && (!coursesResult || coursesResult.items.length === 0)) {
     <div class="courses-loading">
       <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading courses...
@@ -74,7 +72,6 @@
     </div>
   }
 
-  <!-- ── Courses Table ── -->
   @if (coursesResult && coursesResult.items.length > 0) {
     <div class="courses-table-wrapper">
       <table class="courses-table">
@@ -145,7 +142,6 @@
       </table>
     </div>
 
-    <!-- ── Pagination Footer ── -->
     <footer class="courses-pagination">
       <div class="pagination-left">
         Showing {{ startRange }}–{{ endRange }} of {{ totalCount }}
@@ -169,7 +165,6 @@
     </footer>
   }
 
-  <!-- ── TRANSFER OWNERSHIP MODAL ── -->
   @if (showTransferModal && activeCourse) {
     <div class="modal-backdrop" (click)="closeTransferModal()">
       <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
@@ -205,7 +200,6 @@
     </div>
   }
 
-  <!-- ── CUSTOM CONFIRMATION MODAL ── -->
   @if (confirmModal.show) {
     <div class="modal-backdrop" (click)="closeConfirm()">
       <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
@@ -230,7 +224,6 @@
     </div>
   }
 
-  <!-- ── CUSTOM ALERT MODAL ── -->
   @if (alertModal.show) {
     <div class="modal-backdrop" (click)="closeAlert()">
       <div class="modal-card card-narrow" (click)="$event.stopPropagation()">

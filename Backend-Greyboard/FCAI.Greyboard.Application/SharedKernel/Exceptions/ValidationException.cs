@@ -1,11 +1,9 @@
-﻿// Application/SharedKernel/Exceptions/ValidationException.cs
+﻿
 using Greyboard.Application.Abstractions.SharedKernel.DTOs;
 
 namespace Greyboard.Application.SharedKernel.Exceptions;
 
-/// <summary>
-/// Exception thrown when validation fails
-/// </summary>
+
 public class ValidationException : ApplicationExceptionBase
 {
     public IEnumerable<ValidationError> Errors { get; }

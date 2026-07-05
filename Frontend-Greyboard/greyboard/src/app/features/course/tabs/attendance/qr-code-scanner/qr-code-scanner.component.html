@@ -26,7 +26,6 @@
 
       <ng-container *ngIf="!success()">
 
-        <!-- ── Manual entry mode ── -->
         <ng-container *ngIf="manualEntryMode()">
           <form class="manual-entry-form" (ngSubmit)="submitManualCode()" novalidate>
             <div class="form-group">
@@ -72,7 +71,6 @@
           </button>
         </ng-container>
 
-        <!-- ── Camera mode ── -->
         <ng-container *ngIf="!manualEntryMode()">
 
           <div class="state-box error-box" *ngIf="cameraPermissionDenied()" role="alert">

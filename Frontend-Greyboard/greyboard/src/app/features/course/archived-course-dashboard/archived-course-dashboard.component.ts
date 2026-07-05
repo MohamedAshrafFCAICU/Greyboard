@@ -1,20 +1,23 @@
-import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { CourseStateService } from '../services/course-state.service';
 import { CourseListItemResponse } from '../models/course.model';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-archived-course-dashboard',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archived-course-dashboard.component.html',
   styleUrl: './archived-course-dashboard.component.css'
 })
 export class ArchivedCourseDashboardComponent implements OnInit, OnDestroy {
   private readonly courseState = inject(CourseStateService);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   archivedCourses = signal<CourseListItemResponse[]>([]);
   isLoading = signal(true);
@@ -60,5 +63,11 @@ export class ArchivedCourseDashboardComponent implements OnInit, OnDestroy {
 
   navigateToCourse(courseId: string): void {
     this.router.navigate(['/courses', courseId]);
+  }
+
+  getCoverImageUrl(url: string | null): string {
+    if (!url) return '';
+    if (url.startsWith('http')) return url;
+    return `${environment.apiUrl.replace('/api', '')}/${url}`;
   }
 }

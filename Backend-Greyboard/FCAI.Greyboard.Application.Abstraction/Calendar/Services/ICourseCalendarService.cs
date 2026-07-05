@@ -24,7 +24,6 @@ public interface ICourseCalendarService
         Guid courseId, Guid eventId, Guid userId,
         CancellationToken cancellationToken = default);
 
-    // Auto-sync methods called from Assignment/Quiz services
     Task SyncQuizEventAsync(
         Guid courseId, Guid userId, Guid quizId, string title,
         DateTime startDateTime, int durationMinutes,

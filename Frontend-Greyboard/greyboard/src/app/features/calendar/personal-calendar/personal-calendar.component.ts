@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
-import { PersonalCalendarStateServiceService } from '../services/personal-calendar-state-service.service';
+import { PersonalCalendarStateService } from '../services/personal-calendar-state.service';
 import {
   AggregatedCalendarEventData,
   CreatePersonalCalendarEventRequest,
@@ -18,7 +18,7 @@ import {
   styleUrl: './personal-calendar.component.css'
 })
 export class PersonalCalendarComponent implements OnInit, OnDestroy {
-  private readonly calendarState = inject(PersonalCalendarStateServiceService);
+  private readonly calendarState = inject(PersonalCalendarStateService);
   private readonly fb            = inject(FormBuilder);
   private readonly destroy$      = new Subject<void>();
 
@@ -26,7 +26,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
   readonly loading$ = this.calendarState.loading$;
   readonly error$   = this.calendarState.error$;
 
-  // ── Calendar navigation ───────────────────────────────────────
   currentYear  = signal(new Date().getFullYear());
   currentMonth = signal(new Date().getMonth() + 1);
   selectedDate = signal<Date | null>(new Date());
@@ -37,7 +36,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
 
   readonly weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  // ── Create / Edit modal ───────────────────────────────────────
   showFormModal  = signal(false);
   isEditMode     = signal(false);
   editingEvent   = signal<AggregatedCalendarEventData | null>(null);
@@ -45,18 +43,15 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
   formError      = signal('');
   eventForm!: FormGroup;
 
-  // ── Delete modal ──────────────────────────────────────────────
   showDeleteModal   = signal(false);
   deletingEvent     = signal<AggregatedCalendarEventData | null>(null);
   deleteSubmitting  = signal(false);
   deleteError       = signal('');
   deleteAllRecurring = signal(false);
 
-  // ── Recurring update modal ────────────────────────────────────
   showRecurringModal   = signal(false);
   recurringUpdateEvent = signal<AggregatedCalendarEventData | null>(null);
 
-  // ── Color presets ─────────────────────────────────────────────
   readonly colorPresets = [
     '#3b82f6', '#10b981', '#f59e0b', '#ef4444',
     '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'
@@ -89,7 +84,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ── Data ──────────────────────────────────────────────────────
 
   private loadCurrentMonth(): void {
     this.calendarState.loadAggregatedCalendar({
@@ -117,7 +111,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
     this.selectedDayEvents.set(this.eventsByDate().get(key) ?? []);
   }
 
-  // ── Grid ──────────────────────────────────────────────────────
 
   private buildCalendarGrid(): void {
     const year  = this.currentYear();
@@ -136,7 +129,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
     this.calendarWeeks.set(weeks);
   }
 
-  // ── Navigation ────────────────────────────────────────────────
 
   prevMonth(): void {
     let m = this.currentMonth() - 1, y = this.currentYear();
@@ -167,7 +159,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
     this.selectedDayEvents.set(this.eventsByDate().get(key) ?? []);
   }
 
-  // ── Helpers ───────────────────────────────────────────────────
 
   toDateKey(d: Date): string {
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -191,11 +182,11 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
   }
 
   getDotsForDay(d: Date | null): AggregatedCalendarEventData[] {
-    return this.getEventsForDay(d).slice(0, 5);
+    return this.getEventsForDay(d).slice(0, 7);
   }
 
   getOverflowCount(d: Date | null): number {
-    return Math.max(0, this.getEventsForDay(d).length - 5);
+    return Math.max(0, this.getEventsForDay(d).length - 7);
   }
 
   formatTime(iso: string): string {
@@ -248,7 +239,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
     return new Date(s).toISOString();
   }
 
-  // ── Form ──────────────────────────────────────────────────────
 
   private buildForm(): void {
     this.eventForm = this.fb.group({
@@ -263,7 +253,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
 
   get f() { return this.eventForm.controls; }
 
-  // ── Open Create ───────────────────────────────────────────────
 
   openCreateModal(): void {
     this.isEditMode.set(false);
@@ -285,7 +274,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
     this.showFormModal.set(true);
   }
 
-  // ── Open Edit ─────────────────────────────────────────────────
 
   openEditModal(ev: AggregatedCalendarEventData): void {
     this.isEditMode.set(true);
@@ -357,7 +345,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ── Recurring update ──────────────────────────────────────────
 
   confirmRecurringUpdate(updateAll: boolean): void {
     const ev = this.recurringUpdateEvent();
@@ -391,7 +378,6 @@ export class PersonalCalendarComponent implements OnInit, OnDestroy {
     );
   }
 
-  // ── Delete ────────────────────────────────────────────────────
 
   openDeleteModal(ev: AggregatedCalendarEventData): void {
     this.deletingEvent.set(ev);

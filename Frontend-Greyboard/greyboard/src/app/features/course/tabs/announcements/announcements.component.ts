@@ -1,10 +1,10 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Subject, takeUntil, combineLatest } from 'rxjs';
 import { AnnouncementStateService } from '../../services/announcement-state.service';
 import { CourseStateService } from '../../services/course-state.service';
-import { AuthService } from '../../../../core/auth/auth-service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { AnnouncementData, AnnouncementDetailData, AttachmentData, CommentData, CreateAnnouncementRequest, UpdateAnnouncementRequest } from '../../models/announcement.model';
 import { UserRole } from '../../models/course.model';
 
@@ -12,6 +12,7 @@ import { UserRole } from '../../models/course.model';
   selector: 'app-announcements',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, NgTemplateOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './announcements.component.html',
   styleUrl: './announcements.component.css'
 })
@@ -20,6 +21,7 @@ export class AnnouncementsComponent implements OnInit, OnDestroy {
   private readonly courseState = inject(CourseStateService);
   private readonly authService = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
 
   announcements: AnnouncementData[] = [];
@@ -121,21 +123,33 @@ export class AnnouncementsComponent implements OnInit, OnDestroy {
     // Subscribe to announcements
     this.announcementState.announcements$.pipe(takeUntil(this.destroy$)).subscribe(announcements => {
       this.announcements = announcements;
+      for (const a of announcements) {
+        if (!this.expandedAnnouncements.has(a.id)) {
+          this.expandedAnnouncements.add(a.id);
+          if (a.attachmentCount > 0) {
+            this.loadAnnouncementDetails(a.id);
+          }
+        }
+      }
+      this.cdr.markForCheck();
     });
 
     // Subscribe to comments map — updates per-announcement comments reactively
     this.announcementState.commentsMap$.pipe(takeUntil(this.destroy$)).subscribe(map => {
       this.announcementComments = map;
+      this.cdr.markForCheck();
     });
 
     // Subscribe to per-announcement comments loading state
     this.announcementState.commentsLoadingMap$.pipe(takeUntil(this.destroy$)).subscribe(map => {
       this.commentsLoadingMap = map;
+      this.cdr.markForCheck();
     });
 
     // Subscribe to loading
     this.announcementState.loading$.pipe(takeUntil(this.destroy$)).subscribe(loading => {
       this.loading = loading;
+      this.cdr.markForCheck();
     });
   }
 
@@ -170,6 +184,7 @@ export class AnnouncementsComponent implements OnInit, OnDestroy {
     this.announcementState.selectedAnnouncement$.pipe(takeUntil(this.destroy$)).subscribe(detail => {
       if (detail && detail.id === announcementId) {
         this.announcementDetails[announcementId] = detail;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -227,6 +242,7 @@ export class AnnouncementsComponent implements OnInit, OnDestroy {
           allowComments: detail.allowComments
         });
         this.existingAttachments = detail.attachments;
+        this.cdr.markForCheck();
       }
     });
     
@@ -380,6 +396,10 @@ export class AnnouncementsComponent implements OnInit, OnDestroy {
   // Download attachment
   downloadAttachment(announcementId: string, attachmentId: string, fileName: string): void {
     this.announcementState.downloadAttachment(this.courseId, announcementId, attachmentId, fileName);
+  }
+
+  viewAttachment(announcementId: string, attachmentId: string, fileName: string): void {
+    this.announcementState.viewAnnouncementAttachment(this.courseId, announcementId, attachmentId, fileName);
   }
 
   // Add comment

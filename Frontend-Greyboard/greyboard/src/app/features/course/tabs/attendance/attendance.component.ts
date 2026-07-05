@@ -18,6 +18,7 @@ import { QRCodeScannerComponent } from './qr-code-scanner/qr-code-scanner.compon
 import { AddStudentDialogComponent } from './add-student-dialog/add-student-dialog.component';
 import { AttendanceTopicItemComponent } from './attendance-topic-item/attendance-topic-item.component';
 import { StudentTopicCardComponent } from './student-topic-card/student-topic-card.component';
+import { NotificationService } from '../../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-attendance',
@@ -31,6 +32,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
   private readonly route           = inject(ActivatedRoute);
   private readonly attendanceState = inject(AttendanceStateService);
   private readonly courseState     = inject(CourseStateService);
+  private readonly notif           = inject(NotificationService);
   private readonly cdr             = inject(ChangeDetectorRef);
   private readonly destroy$        = new Subject<void>();
 
@@ -50,41 +52,34 @@ export class AttendanceComponent implements OnInit, OnDestroy {
   // Tracks which topic IDs are expanded
   expandedTopicIds = signal<Set<string>>(new Set());
 
-  // ── Generate QR Dialog ────────────────────────────────────────
   showGenerateQRDialog  = signal(false);
   qrFormSubmitting      = signal(false);
   qrFormError           = signal('');
   generateQRInitialTopic = signal<string | null>(null);
   existingTopicNames    = signal<string[]>([]);
 
-  // ── QR Code Display ───────────────────────────────────────────
   showQRDisplay   = signal(false);
   currentQRCode   = signal<QRCodeGenerationResponse | null>(null);
 
-  // ── Scan QR Dialog (student) ──────────────────────────────────
   showScannerDialog = signal(false);
 
-  // ── Add Student Dialog ────────────────────────────────────────
   showAddStudentDialog    = signal(false);
   addStudentTopicId       = signal<string | null>(null);
   addStudentSubmitting    = signal(false);
   addStudentError         = signal('');
 
-  // ── Delete Topic Confirm ──────────────────────────────────────
   showDeleteTopicDialog    = signal(false);
   deletingTopicId          = signal<string | null>(null);
   deletingTopicName        = signal('');
   deleteTopicSubmitting    = signal(false);
   deleteTopicError         = signal('');
 
-  // ── Remove Scan Confirm ───────────────────────────────────────
   showRemoveScanDialog    = signal(false);
   removingScanTopicId     = signal<string | null>(null);
   removingScanId          = signal<string | null>(null);
   removeScanSubmitting    = signal(false);
   removeScanError         = signal('');
 
-  // ── Publish Grades Confirm ────────────────────────────────────
   showPublishGradesDialog  = signal(false);
   publishingTopicId        = signal<string | null>(null);
   publishingTopicName      = signal('');
@@ -92,7 +87,6 @@ export class AttendanceComponent implements OnInit, OnDestroy {
   publishGradesError       = signal('');
   publishGradesSuccess     = signal('');
 
-  // ── Success snackbar ──────────────────────────────────────────
   successMessage = signal('');
   private successTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -167,7 +161,6 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     return error;
   }
 
-  // ── Topic expand/collapse ─────────────────────────────────────
 
   toggleTopicExpansion(topicId: string): void {
     const current = new Set(this.expandedTopicIds());
@@ -183,7 +176,6 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     return this.expandedTopicIds().has(topicId);
   }
 
-  // ── Generate QR Dialog ────────────────────────────────────────
 
   openGenerateQRDialog(): void {
     this.qrFormError.set('');
@@ -219,7 +211,6 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── QR Code Display ───────────────────────────────────────────
 
   closeQRDisplay(): void {
     this.showQRDisplay.set(false);
@@ -234,7 +225,6 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     this.openGenerateQRDialog();
   }
 
-  // ── Scanner Dialog (student) ──────────────────────────────────
 
   openScannerDialog(): void {
     this.showScannerDialog.set(true);
@@ -244,7 +234,6 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     this.showScannerDialog.set(false);
   }
 
-  // ── Add Student Dialog ────────────────────────────────────────
 
   openAddStudentDialog(topicId: string): void {
     this.addStudentTopicId.set(topicId);
@@ -290,7 +279,6 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Delete Topic Confirm ──────────────────────────────────────
 
   confirmDeleteTopic(topic: AttendanceTopic): void {
     this.deletingTopicId.set(topic.id);
@@ -330,7 +318,6 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Remove Scan Confirm ───────────────────────────────────────
 
   confirmRemoveScan(topicId: string, scanId: string): void {
     this.removingScanTopicId.set(topicId);
@@ -372,7 +359,6 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Publish Grades Confirm ────────────────────────────────────
 
   confirmPublishGrades(topic: AttendanceTopic): void {
     this.publishingTopicId.set(topic.id);
@@ -402,20 +388,24 @@ export class AttendanceComponent implements OnInit, OnDestroy {
         next: () => {
           this.publishGradesSubmitting.set(false);
           this.publishGradesSuccess.set(`Grades published for "${this.publishingTopicName()}".`);
+          this.notif.success(`Grades published successfully for "${this.publishingTopicName()}".`);
           setTimeout(() => {
             this.closePublishGradesDialog();
             this.showSuccess('Grades published successfully.');
+            this.cdr.markForCheck();
           }, 1200);
+          this.cdr.markForCheck();
         },
         error: (err) => {
           this.publishGradesSubmitting.set(false);
           const msg = err?.error?.message ?? err?.message ?? 'Failed to publish grades.';
           this.publishGradesError.set(msg);
+          this.notif.error(msg);
+          this.cdr.markForCheck();
         }
       });
   }
 
-  // ── Helpers ───────────────────────────────────────────────────
 
   getInitials(fullName: string): string {
     if (!fullName) return '?';

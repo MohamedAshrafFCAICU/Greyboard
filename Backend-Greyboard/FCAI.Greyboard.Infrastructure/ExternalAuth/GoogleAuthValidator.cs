@@ -33,7 +33,6 @@ public class GoogleAuthValidator : IExternalAuthValidator
 
             var jwtToken = handler.ReadJwtToken(token);
 
-            // Fetch Email
             var email = jwtToken.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
             
             if (string.IsNullOrWhiteSpace(email))
@@ -45,13 +44,10 @@ public class GoogleAuthValidator : IExternalAuthValidator
                 });
             }
 
-            // Fetch Name
             string firstName = jwtToken.Claims.FirstOrDefault(c => c.Type == "given_name")?.Value ?? "Google";
             string lastName = jwtToken.Claims.FirstOrDefault(c => c.Type == "family_name")?.Value ?? "User";
 
-            // In a production scenario, you should use Google.Apis.Auth NuGet package 
-            // and call GoogleJsonWebSignature.ValidateAsync to cryptographically verify the token.
-            // For now, we extract the claims assuming it's valid structurally.
+
             
             return Task.FromResult(new ExternalAuthResult
             {

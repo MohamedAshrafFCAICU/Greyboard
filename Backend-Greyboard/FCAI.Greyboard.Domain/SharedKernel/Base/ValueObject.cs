@@ -1,14 +1,10 @@
-﻿// Domain/SharedKernel/Base/ValueObject.cs
+﻿
 namespace Greyboard.Domain.SharedKernel.Base;
 
-/// <summary>
-/// Base class for value objects that are compared by their properties
-/// </summary>
+
 public abstract class ValueObject : IEquatable<ValueObject>
 {
-    /// <summary>
-    /// Gets the components that define equality for this value object
-    /// </summary>
+
     protected abstract IEnumerable<object?> GetEqualityComponents();
 
     public bool Equals(ValueObject? other)
@@ -40,8 +36,5 @@ public abstract class ValueObject : IEquatable<ValueObject>
     public static bool operator !=(ValueObject? left, ValueObject? right) =>
         !(left == right);
 
-    /// <summary>
-    /// Creates a copy of the value object
-    /// </summary>
     public ValueObject GetCopy() => (ValueObject)MemberwiseClone();
 }

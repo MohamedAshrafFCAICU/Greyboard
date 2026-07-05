@@ -1,28 +1,11 @@
-export interface ApiResponse<T = null> {
-    statusCode: number;
-    success: boolean;
-    isSuccess?: boolean;
-    message: string;
-    timestamp?: string;
-    data?: T;
-    errors?: { field: string; message: string }[];
-}
+import { ApiResponse, PaginatedResponse } from '../../../shared/models/api-response.model';
+export type { ApiResponse };
 
-// ─────────────────────────────────────────────
 // Shared — Pagination
-// ─────────────────────────────────────────────
 
-export interface PaginatedResult<T> {
-    items: T[];
-    pageIndex: number;
-    pageSize: number;
-    totalCount: number;
-    totalPages: number;
-}
+export type PaginatedResult<T> = PaginatedResponse<T>;
 
-// ─────────────────────────────────────────────
 // 1. Dashboard & Analytics
-// ─────────────────────────────────────────────
 
 export interface RegistrationTrendItem {
     date: string;   // ISO 8601 UTC
@@ -62,9 +45,7 @@ export interface AdminDashboardData {
     cheatingReportsCount: number;
 }
 
-// ─────────────────────────────────────────────
 // 2. User Management
-// ─────────────────────────────────────────────
 
 export type UserRole = 'Admin' | 'User' | 'Instructor' | 'Student' | 'TeachingAssistant';
 
@@ -116,7 +97,6 @@ export interface AdminUserDetailData {
     activeSessions: UserSessionData[];
 }
 
-// ── User Request Models ──
 
 export interface CreateAdminUserRequest {
     firstName: string;
@@ -138,7 +118,6 @@ export interface ChangeUserRoleRequest {
     role: UserRole;
 }
 
-// ── User Query Params ──
 
 export interface AdminUsersQueryParams {
     search?: string;
@@ -151,7 +130,6 @@ export interface AdminUsersQueryParams {
     pageSize?: number;
 }
 
-// ── User Created Response (201) ──
 
 export interface AdminCreatedUserData {
     id: string;
@@ -164,9 +142,7 @@ export interface AdminCreatedUserData {
     createdOn: string;
 }
 
-// ─────────────────────────────────────────────
 // 3. Course Oversight
-// ─────────────────────────────────────────────
 
 export type CourseStatus = 'Active' | 'Archived';
 export type CourseVisibility = 'Public' | 'Private';
@@ -192,7 +168,6 @@ export interface TransferCourseRequest {
     newOwnerId: string;           // GUID of the new instructor owner
 }
 
-// ── Course Query Params ──
 
 export interface AdminCoursesQueryParams {
     search?: string;
@@ -205,9 +180,7 @@ export interface AdminCoursesQueryParams {
     pageSize?: number;
 }
 
-// ─────────────────────────────────────────────
 // 4. Audit Logs
-// ─────────────────────────────────────────────
 
 export interface AuditLogItem {
     id: string;
@@ -234,9 +207,7 @@ export interface AuditLogsQueryParams {
     pageSize?: number;
 }
 
-// ─────────────────────────────────────────────
 // 5. System Announcements
-// ─────────────────────────────────────────────
 
 export enum AnnouncementPriority {
     Low = 0,
@@ -274,9 +245,7 @@ export interface UpdateSystemAnnouncementRequest {
     expiresAt: string | null;
 }
 
-// ─────────────────────────────────────────────
 // 6. Storage Management
-// ─────────────────────────────────────────────
 
 export interface AdminStorageData {
     totalBytes: number;
@@ -289,9 +258,7 @@ export interface AdminStorageData {
     totalFormatted: string;       // e.g. "104.01 MB"
 }
 
-// ─────────────────────────────────────────────
 // Response Type Aliases
-// ─────────────────────────────────────────────
 
 // Dashboard
 export type GetAdminDashboardResponse = ApiResponse<AdminDashboardData>;

@@ -1,9 +1,9 @@
 import {
   Component, Input, Output, EventEmitter,
-  OnInit, OnDestroy, inject, signal
+  OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, filter } from 'rxjs';
 
@@ -20,6 +20,7 @@ import { UserRole } from '../../../models/course.model';
   selector: 'app-assignments',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './assignments.component.html',
   styleUrl: './assignments.component.css'
 })
@@ -32,6 +33,7 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   private readonly courseState    = inject(CourseStateService);
   private readonly fb             = inject(FormBuilder);
   private readonly router         = inject(Router);
+  private readonly cdr            = inject(ChangeDetectorRef);
   private readonly destroy$       = new Subject<void>();
 
   readonly assignments$ = this.classworkState.assignments$;
@@ -49,7 +51,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   studentSubmissions = signal<Map<string, any>>(new Map());
   submissionLoading = signal<Set<string>>(new Set());
 
-  // ── Create / Edit modal ───────────────────────────────────────
   showFormModal  = signal(false);
   isEditMode     = signal(false);
   editingId      = signal<string | null>(null);
@@ -65,19 +66,16 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   // Submission files (student)
   submissionFiles = signal<File[]>([]);
 
-  // ── Delete confirm ────────────────────────────────────────────
   showDeleteModal  = signal(false);
   deletingItem     = signal<AssignmentListItem | null>(null);
   deleteSubmitting = signal(false);
   deleteError      = signal('');
 
-  // ── Submit modal (student) ────────────────────────────────────
   showSubmitModal    = signal(false);
   submittingItem     = signal<AssignmentListItem | null>(null);
   submitSubmitting   = signal(false);
   submitError        = signal('');
 
-  // ── View my submission modal (student) ────────────────────────
   showMySubmissionModal = signal(false);
   viewingSubmission     = signal<any>(null);
   showDeleteConfirm     = signal(false);
@@ -113,7 +111,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     return this.userRole() === 'Student';
   }
 
-  // ── Card expand/collapse ──────────────────────────────────────
 
   toggleItem(id: string): void {
     const s = new Set(this.expandedIds());
@@ -166,19 +163,18 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     return this.expandedIds().has(id);
   }
 
-  // ── Form builder ──────────────────────────────────────────────
 
   private buildForm(): void {
     this.assignmentForm = this.fb.group({
       title:                     ['', [Validators.required, Validators.minLength(3), Validators.maxLength(200)]],
       instructions:              [''],
       dueDate:                   ['', [Validators.required]],
-      maxPoints:                 [null, [Validators.required, Validators.min(1)]],
+      maxPoints:                 [null, [Validators.required, Validators.min(1), Validators.max(2147483647), integerValidator()]],
       allowLateSubmission:       [false],
-      latePenaltyDurationDays:   [null],
-      latePenaltyPercentagePerDay: [null],
+      latePenaltyDurationDays:   [null, [Validators.min(1), Validators.max(365), integerValidator()]],
+      latePenaltyPercentagePerDay: [null, [Validators.min(0), Validators.max(100), integerValidator()]],
       checkPlagiarism:           [false],
-      plagiarismRiskThreshold:   [null],
+      plagiarismRiskThreshold:   [null, [Validators.min(0), Validators.max(100), integerValidator()]],
     });
   }
 
@@ -187,7 +183,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   get allowLateValue(): boolean { return !!this.assignmentForm.get('allowLateSubmission')?.value; }
   get checkPlagiarismValue(): boolean { return !!this.assignmentForm.get('checkPlagiarism')?.value; }
 
-  // ── Open Create modal ─────────────────────────────────────────
 
   openCreateModal(): void {
     this.isEditMode.set(false);
@@ -204,7 +199,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     this.showFormModal.set(true);
   }
 
-  // ── Open Edit modal ───────────────────────────────────────────
 
   openEditModal(item: AssignmentListItem): void {
     this.isEditMode.set(true);
@@ -246,7 +240,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
 
   closeFormModal(): void { this.showFormModal.set(false); }
 
-  // ── Attachment management ─────────────────────────────────────
 
   onNewAttachmentsSelected(event: Event): void {
     const files = Array.from((event.target as HTMLInputElement).files ?? []);
@@ -267,7 +260,10 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     this.classworkState.downloadAssignmentAttachment(this.courseId, assignmentId, att.id, att.fileName);
   }
 
-  // ── Submit form ───────────────────────────────────────────────
+  viewAttachment(assignmentId: string, att: AssignmentAttachment): void {
+    this.classworkState.viewAssignmentAttachment(this.courseId, assignmentId, att.id, att.fileName);
+  }
+
 
   submitForm(): void {
     this.assignmentForm.markAllAsTouched();
@@ -341,7 +337,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Delete assignment ─────────────────────────────────────────
 
   openDeleteModal(item: AssignmentListItem): void {
     this.deletingItem.set(item);
@@ -370,7 +365,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Submit assignment (student) ───────────────────────────────
 
   openSubmitModal(item: AssignmentListItem): void {
     this.submittingItem.set(item);
@@ -419,7 +413,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Helpers ───────────────────────────────────────────────────
 
   private toDatetimeLocal(iso: string): string {
     if (!iso) return '';
@@ -453,19 +446,18 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     return new Date(norm) < new Date();
   }
 
-  // ── Show submissions (instructor) ─────────────────────────────────────
 
   showSubmissions(item: AssignmentListItem): void {
     this.router.navigate(['/courses', this.courseId, 'assignments', item.id, 'submissions'], {
       state: {
         assignmentTitle: item.title,
         assignmentMaxPoints: item.maxPoints,
-        assignmentDueDate: item.dueDate
+        assignmentDueDate: item.dueDate,
+        checkPlagiarism: item.checkPlagiarism
       }
     });
   }
 
-  // ── Student submission helpers ────────────────────────────────────────
 
   getMySubmissionStatus(assignmentId: string): any {
     return this.studentSubmissions().get(assignmentId);
@@ -486,7 +478,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  // ── View my submission (student) ──────────────────────────────────
 
   currentAssignmentItem = signal<AssignmentListItem | null>(null);
 
@@ -560,6 +551,18 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     );
   }
 
+  viewMySubmissionAttachment(attachmentId: string, fileName: string): void {
+    const sub = this.viewingSubmission();
+    if (!sub) return;
+    this.classworkState.viewSubmissionAttachment(
+      this.courseId,
+      sub.assignmentId,
+      sub.id,
+      attachmentId,
+      fileName
+    );
+  }
+
   showDeleteConfirmation(): void {
     this.showDeleteConfirm.set(true);
     this.deleteSubmissionError.set('');
@@ -598,4 +601,12 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
       }
     });
   }
+}
+
+function integerValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const v = control.value;
+    if (v === null || v === '' || v === undefined) return null;
+    return Number.isInteger(Number(v)) ? null : { notInteger: true };
+  };
 }

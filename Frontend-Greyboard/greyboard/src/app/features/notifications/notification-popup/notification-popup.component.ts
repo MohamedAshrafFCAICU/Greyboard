@@ -1,17 +1,18 @@
 import {
   Component, inject, OnInit, OnDestroy, Output, EventEmitter,
-  ElementRef, HostListener, ViewChild, AfterViewInit
+  ElementRef, HostListener, ViewChild, AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
-import { NotificationStateService } from '../notification-state.service';
-import { NotificationResponse, NotificationType } from '../notification.model';
+import { NotificationStateService } from '../services/notification-state.service';
+import { NotificationResponse, NotificationType } from '../models/notification.model';
 
 @Component({
   selector: 'app-notification-popup',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notification-popup.component.html',
   styleUrl: './notification-popup.component.css',
 })
@@ -22,13 +23,13 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
   private readonly notificationState = inject(NotificationStateService);
   private readonly router = inject(Router);
   private readonly elRef = inject(ElementRef);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
   notifications: NotificationResponse[] = [];
   loading = false;
   allLoaded = false;
 
-  // ── Icon & color mapping ───────────────────────────────────────────────
 
   private readonly typeConfig: Record<NotificationType, { icon: string; color: string }> = {
     NewAssignment:              { icon: 'fa-solid fa-file-pen',            color: '#4f46e5' },
@@ -62,20 +63,28 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     return `rgba(${r}, ${g}, ${b}, 0.1)`;
   }
 
-  // ── Lifecycle ──────────────────────────────────────────────────────────
 
   ngOnInit(): void {
     this.notificationState.notifications$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(n => this.notifications = n);
+      .subscribe(n => {
+        this.notifications = n;
+        this.cdr.markForCheck();
+      });
 
     this.notificationState.loading$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(l => this.loading = l);
+      .subscribe(l => {
+        this.loading = l;
+        this.cdr.markForCheck();
+      });
 
     this.notificationState.allLoaded$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(a => this.allLoaded = a);
+      .subscribe(a => {
+        this.allLoaded = a;
+        this.cdr.markForCheck();
+      });
   }
 
   ngAfterViewInit(): void {
@@ -87,7 +96,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     this.destroy$.complete();
   }
 
-  // ── Click outside ──────────────────────────────────────────────────────
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
@@ -98,7 +106,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     }
   }
 
-  // ── Scroll ─────────────────────────────────────────────────────────────
 
   onScroll(): void {
     if (this.loading || this.allLoaded) return;
@@ -110,7 +117,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     }
   }
 
-  // ── Click notification ─────────────────────────────────────────────────
 
   onNotificationClick(notification: NotificationResponse): void {
     if (!notification.isRead) {
@@ -130,7 +136,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     this.close.emit();
   }
 
-  // ── Relative time ──────────────────────────────────────────────────────
 
   relativeTime(dateStr: string): string {
     // If the backend sends UTC without the 'Z' suffix or offset, append 'Z' to ensure UTC parsing
@@ -154,7 +159,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     return new Date(normalizedDateStr).toLocaleDateString();
   }
 
-  // ── Routing ────────────────────────────────────────────────────────────
 
   private resolveRoute(n: NotificationResponse): string[] | null {
     const base = ['/courses', n.courseId];

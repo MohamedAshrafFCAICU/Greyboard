@@ -163,7 +163,6 @@ export type GetAllQuizzesResponse = ApiResponse<QuizData[]>;
 
 export type GetQuizByIdResponse = ApiResponse<QuizDetailData>;
 
-// ── Assignment models ────────────────────────────────────────────────────
 
 export interface AssignmentAttachment {
   id: string;
@@ -263,6 +262,8 @@ export type DeleteSubmissionResponse = ApiResponse<null>;
 export type GetAssignmentSubmissionsResponse = ApiResponse<AssignmentSubmissionListItem[]>;
 export type GetInstructorSubmissionDetailResponse = ApiResponse<InstructorSubmissionDetail>;
 export type GetPlagiarismReportResponse = ApiResponse<PlagiarismReport>;
+export type GetMySubmissionResponse = ApiResponse<SubmissionData>;
+export type UpdatePlagiarismStatusResponse = ApiResponse<null>;
 
 export type GetQuizSubmissionsResponse = ApiResponse<QuizSubmissionsListData>;
 

@@ -1,7 +1,7 @@
-using Greyboard.Domain.Entities.Classwork;
-using Greyboard.Domain.Entities.Classwork.Enums;
+using FCAI.Greyboard.Domain.Entities.Classwork.Assignment;
+using FCAI.Greyboard.Domain.Entities.Classwork.Assignment.Enums;
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.SharedIntegration.Abstractions;
 using Greyboard.Infrastructure.SharedIntegration.Messages;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +14,7 @@ public class AssignmentStatusBackgroundService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<AssignmentStatusBackgroundService> _logger;
-    private readonly TimeSpan _checkInterval = TimeSpan.FromMinutes(2); // Run every 2 minutes for testing
+    private readonly TimeSpan _checkInterval = TimeSpan.FromMinutes(2); 
 
     public AssignmentStatusBackgroundService(
         IServiceProvider serviceProvider,
@@ -56,7 +56,6 @@ public class AssignmentStatusBackgroundService : BackgroundService
 
         var now = DateTime.UtcNow;
 
-        // Get all assignments that have passed their overall deadline
         var assignments = await unitOfWork.Repository<Assignment, Guid>()
             .GetAsync(a => !a.IsDeleted, cancellationToken);
 
@@ -113,12 +112,10 @@ public class AssignmentStatusBackgroundService : BackgroundService
         ICourseEnrollmentRepository enrollmentRepository,
         CancellationToken cancellationToken)
     {
-        // Get all accepted enrollments for the course
         var enrollments = await enrollmentRepository.GetAcceptedEnrollmentsAsync(
             assignment.CourseId,
             cancellationToken);
 
-        // Filter for students only
         var studentIds = enrollments
             .Where(e => e.Role == CourseRole.Student)
             .Select(e => e.UserId)
@@ -127,27 +124,23 @@ public class AssignmentStatusBackgroundService : BackgroundService
         if (!studentIds.Any())
             return 0;
 
-        // Get all existing submissions for this assignment
         var existingSubmissions = await unitOfWork.Repository<AssignmentSubmission, Guid>()
             .GetAsync(
                 s => s.AssignmentId == assignment.Id,
                 cancellationToken);
 
-        // Find students who have active submissions
         var studentsWithActiveSubmissions = existingSubmissions
             .Where(s => !s.IsDeleted)
             .Select(s => s.StudentUserId)
             .Distinct()
             .ToHashSet();
 
-        // Find students who already have a "Missing" status submission
         var studentsWithMissingStatus = existingSubmissions
             .Where(s => s.Status == SubmissionStatus.Missing)
             .Select(s => s.StudentUserId)
             .Distinct()
             .ToHashSet();
 
-        // Students who need a "Missing" submission record
         var studentsNeedingMissingRecord = studentIds
             .Where(studentId => !studentsWithActiveSubmissions.Contains(studentId) &&
                                !studentsWithMissingStatus.Contains(studentId))
@@ -188,7 +181,6 @@ public class AssignmentStatusBackgroundService : BackgroundService
 
         var now = DateTime.UtcNow;
 
-        // Get all assignments that need plagiarism check
         var assignments = await unitOfWork.Repository<Assignment, Guid>()
             .GetAsync(
                 a => !a.IsDeleted &&
@@ -203,7 +195,6 @@ public class AssignmentStatusBackgroundService : BackgroundService
                 ? a.DueDate.AddDays(a.LatePenaltyDurationDays.Value)
                 : a.DueDate;
 
-            // Check if deadline has passed
             return now > overallDeadline;
         }).ToList();
 
@@ -240,7 +231,6 @@ public class AssignmentStatusBackgroundService : BackgroundService
         IProducer<PlagiarismCheckMessage> plagiarismProducer,
         CancellationToken cancellationToken)
     {
-        // Get all submitted (non-deleted) submissions for this assignment
         var submissions = await unitOfWork.Repository<AssignmentSubmission, Guid>()
             .GetAsync(
                 s => s.AssignmentId == assignment.Id &&
@@ -255,7 +245,6 @@ public class AssignmentStatusBackgroundService : BackgroundService
                 "Assignment {AssignmentId} has less than 2 submissions. Skipping plagiarism check.",
                 assignment.Id);
             
-            // Mark as completed even though we didn't send (not enough submissions)
             var assignmentForUpdate = await unitOfWork.Repository<Assignment, Guid>()
                 .GetByIdForUpdateAsync(assignment.Id, cancellationToken);
             
@@ -268,24 +257,20 @@ public class AssignmentStatusBackgroundService : BackgroundService
             return;
         }
 
-        // Get enrollments to map student IDs
         var enrollments = await enrollmentRepository.GetAcceptedEnrollmentsAsync(
             assignment.CourseId,
             cancellationToken);
 
         var enrollmentMap = enrollments.ToDictionary(e => e.UserId, e => e.StudentIdInCourse);
 
-        // Build submission objects
         var submissionObjects = new List<SubmissionObject>();
 
         foreach (var submission in submissions)
         {
             var studentIdInCourse = enrollmentMap.GetValueOrDefault(submission.StudentUserId);
 
-            // Build the path for the submission folder
             var submissionPath = $"/uploads/courses/{assignment.CourseId}/assignments/{assignment.Id}/submissions/{submission.Id}";
 
-            // Get the most common file extension from attachments
             var fileExtension = submission.Attachments
                 .Where(a => !a.IsDeleted && !string.IsNullOrEmpty(a.File.FileExtension))
                 .GroupBy(a => a.File.FileExtension.ToLowerInvariant())
@@ -302,7 +287,6 @@ public class AssignmentStatusBackgroundService : BackgroundService
             });
         }
 
-        // Create and send the plagiarism check message
         var message = new PlagiarismCheckMessage
         {
             AssignmentId = assignment.Id,
@@ -317,7 +301,6 @@ public class AssignmentStatusBackgroundService : BackgroundService
 
         plagiarismProducer.Send(message);
 
-        // Mark assignment as pending plagiarism check
         var assignmentToUpdate = await unitOfWork.Repository<Assignment, Guid>()
             .GetByIdForUpdateAsync(assignment.Id, cancellationToken);
         

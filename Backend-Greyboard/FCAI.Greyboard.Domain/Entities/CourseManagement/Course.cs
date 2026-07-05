@@ -125,6 +125,11 @@ public class Course : Entity<Guid>, IAggregateRoot
         Status = CourseStatus.Active;
     }
 
+    public void TransferOwnership(Guid newCreatorId)
+    {
+        CreatorId = newCreatorId;
+    }
+
     public void IncrementEnrollmentCount() => NumberOfStudentsEnrolled++;
 
     public void DecrementEnrollmentCount()

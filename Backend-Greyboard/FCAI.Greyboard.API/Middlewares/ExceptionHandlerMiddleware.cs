@@ -1,5 +1,4 @@
-﻿// API/Middleware/ExceptionHandlerMiddleware.cs
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
@@ -10,9 +9,6 @@ using ValidationException = Greyboard.Application.SharedKernel.Exceptions.Valida
 
 namespace Greyboard.API.Middlewares;
 
-/// <summary>
-/// Global exception handling middleware
-/// </summary>
 public class ExceptionHandlerMiddleware
 {
     private readonly RequestDelegate _next;
@@ -52,14 +48,11 @@ public class ExceptionHandlerMiddleware
         var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
         var (statusCode, response) = CreateErrorResponse(exception, traceId);
 
-        // Log the exception
         LogException(exception, httpContext, traceId, statusCode, loggingService);
 
-        // Set response properties
         httpContext.Response.StatusCode = statusCode;
         httpContext.Response.ContentType = "application/json";
 
-        // Ensure headers haven't been sent
         if (!httpContext.Response.HasStarted)
         {
             await httpContext.Response.WriteAsync(JsonSerializer.Serialize(response, JsonOptions));
@@ -122,7 +115,7 @@ public class ExceptionHandlerMiddleware
             ),
 
             OperationCanceledException => (
-                499, // Client Closed Request
+                499,
                 new ApiResponse(499, "The request was cancelled.")
                 {
                     TraceId = traceId
@@ -250,7 +243,6 @@ public class ExceptionHandlerMiddleware
                 traceId, statusCode, userId, requestMethod, requestPath,
                 exception.GetType().Name, exception.Message);
 
-            // Log to custom logging service for critical errors
             loggingService.LogError(exception, "Unhandled exception occurred",
                 traceId, statusCode, userId, requestMethod, requestPath);
         }
@@ -261,7 +253,6 @@ public class ExceptionHandlerMiddleware
                 exception.GetType().Name, exception.Message);
         }
 
-        // Log security event for authentication/authorization failures
         if (exception is UnauthorizedException or ForbiddenException)
         {
             loggingService.LogSecurity(

@@ -1,6 +1,6 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
 import { DomSanitizer, SafeStyle } from '@angular/platform-browser';
 import { CourseStateService } from '../services/course-state.service';
 import { CourseApiService } from '../api/course-api.service';
@@ -12,12 +12,14 @@ import { environment } from '../../../../environments/environment';
   selector: 'app-course-header',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './course-header.component.html',
   styleUrl: './course-header.component.css'
 })
 export class CourseHeaderComponent implements OnInit {
   private readonly courseState = inject(CourseStateService);
   private readonly courseApi = inject(CourseApiService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly fb = inject(FormBuilder);
   private readonly sanitizer = inject(DomSanitizer);
 
@@ -55,7 +57,7 @@ export class CourseHeaderComponent implements OnInit {
       description: ['', Validators.maxLength(100)],
       coverImageUrl: [''],
       visibility: [1, Validators.required],
-      maxStudents: ['', Validators.min(1)],
+      maxStudents: ['', [Validators.required, Validators.min(1), Validators.max(2147483647), integerValidator()]],
       allowWaitlist: [false],
       specifiedDomain: [''],
       coursePolicy: [''],
@@ -98,10 +100,12 @@ export class CourseHeaderComponent implements OnInit {
 
   openInfoDialog(): void {
     this.showInfoDialog = true;
+    this.cdr.markForCheck();
   }
 
   closeInfoDialog(): void {
     this.showInfoDialog = false;
+    this.cdr.markForCheck();
   }
 
   openSettingsDialog(): void {
@@ -138,6 +142,7 @@ export class CourseHeaderComponent implements OnInit {
     this.coverImageRemoved = false; // Reset removal flag
     this.fieldErrors = [];
     this.settingsError = '';
+    this.cdr.markForCheck();
   }
 
   closeSettingsDialog(): void {
@@ -148,6 +153,7 @@ export class CourseHeaderComponent implements OnInit {
     this.coverImageRemoved = false;
     this.fieldErrors = [];
     this.settingsError = '';
+    this.cdr.markForCheck();
   }
 
   onCoverImageUrlChange(): void {
@@ -155,6 +161,7 @@ export class CourseHeaderComponent implements OnInit {
     this.selectedCoverImage = null;
     const url = this.settingsForm.get('coverImageUrl')?.value;
     this.coverImagePreview = url || null;
+    this.cdr.markForCheck();
   }
 
   onCoverImageSelected(event: Event): void {
@@ -165,12 +172,14 @@ export class CourseHeaderComponent implements OnInit {
       // Validate file type
       if (!file.type.startsWith('image/')) {
         this.settingsError = 'Please select a valid image file.';
+        this.cdr.markForCheck();
         return;
       }
       
       // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
         this.settingsError = 'Image size must be less than 5MB.';
+        this.cdr.markForCheck();
         return;
       }
       
@@ -184,6 +193,7 @@ export class CourseHeaderComponent implements OnInit {
       const reader = new FileReader();
       reader.onload = (e: ProgressEvent<FileReader>) => {
         this.coverImagePreview = e.target?.result as string;
+        this.cdr.markForCheck();
       };
       reader.readAsDataURL(file);
     }
@@ -194,6 +204,7 @@ export class CourseHeaderComponent implements OnInit {
     this.selectedCoverImage = null;
     this.coverImagePreview = null;
     this.coverImageRemoved = true; // Mark as explicitly removed
+    this.cdr.markForCheck();
   }
 
   submitSettings(): void {
@@ -326,6 +337,7 @@ export class CourseHeaderComponent implements OnInit {
       }
     };
     this.showConfirmDialog = true;
+    this.cdr.markForCheck();
   }
 
   confirmRemoveCourse(): void {
@@ -339,6 +351,7 @@ export class CourseHeaderComponent implements OnInit {
       }
     };
     this.showConfirmDialog = true;
+    this.cdr.markForCheck();
   }
 
   executeConfirmAction(): void {
@@ -353,5 +366,14 @@ export class CourseHeaderComponent implements OnInit {
     this.confirmDialogTitle = '';
     this.confirmDialogMessage = '';
     this.confirmDialogAction = null;
+    this.cdr.markForCheck();
   }
+}
+
+function integerValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const v = control.value;
+    if (v === null || v === '' || v === undefined) return null;
+    return Number.isInteger(Number(v)) ? null : { notInteger: true };
+  };
 }

@@ -1,6 +1,5 @@
 import { ApiResponse } from './course.model';
 
-// ── Grade Item (column in gradebook) ────────────────────────────────────
 
 export interface GradeItem {
   gradeItemId: string;
@@ -14,7 +13,6 @@ export interface GradeItem {
   attendanceId: string | null;
 }
 
-// ── Student row in gradebook ────────────────────────────────────────────
 
 export interface StudentGradeRow {
   studentUserId: string;
@@ -25,7 +23,6 @@ export interface StudentGradeRow {
   totalPercentage: number;
 }
 
-// ── Full gradebook response ─────────────────────────────────────────────
 
 export interface GradebookData {
   gradeItems: GradeItem[];
@@ -33,7 +30,6 @@ export interface GradebookData {
   totalMaxPoints: number;
 }
 
-// ── Request bodies ──────────────────────────────────────────────────────
 
 export interface GradeScoreRequest {
   score: number;
@@ -52,7 +48,6 @@ export interface ReorderGradeItemsRequest {
   items: ReorderGradeItemEntry[];
 }
 
-// ── Response type aliases ───────────────────────────────────────────────
 
 export type GetGradebookResponse = ApiResponse<GradebookData>;
 export type GradeActionResponse = ApiResponse<{}>;

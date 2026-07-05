@@ -20,7 +20,6 @@ public class GradeController : ControllerBase
         _gradeService = gradeService;
     }
 
-    // Feature 1: Grade individual quiz question answer
     [HttpPut("api/course/{courseId:guid}/quiz/{quizId:guid}/submissions/{submissionId:guid}/answers/{answerId:guid}/grade")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
@@ -36,7 +35,6 @@ public class GradeController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Question answer graded successfully."));
     }
 
-    // Feature 2: Grade an entire submission
     [HttpPut("api/course/{courseId:guid}/grades/{type}/{itemId:guid}/submissions/{submissionId:guid}/grade")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
@@ -52,7 +50,6 @@ public class GradeController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Submission graded successfully."));
     }
 
-    // Feature 3: Publish grades
     [HttpPost("api/course/{courseId:guid}/grades/{type}/{itemId:guid}/publish")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
@@ -66,7 +63,6 @@ public class GradeController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Grades published successfully."));
     }
 
-    // Feature 4: Get gradebook
     [HttpGet("api/course/{courseId:guid}/gradebook")]
     [ProducesResponseType(typeof(ApiResponse<GradeBookResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
@@ -79,7 +75,6 @@ public class GradeController : ControllerBase
         return Ok(ApiResponse<GradeBookResponse>.SuccessResponse(result));
     }
 
-    // Feature 5: Assign grade by student + gradeItem
     [HttpPut("api/course/{courseId:guid}/gradebook/grade-items/{gradeItemId:guid}/students/{studentUserId:guid}/grade")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
@@ -95,7 +90,6 @@ public class GradeController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Grade assigned successfully."));
     }
 
-    // Feature 6: Reorder grade items
     [HttpPut("api/course/{courseId:guid}/gradebook/grade-items/reorder")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
@@ -110,7 +104,6 @@ public class GradeController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Grade items reordered successfully."));
     }
 
-    // Feature 7: Update grade item total points
     [HttpPut("api/course/{courseId:guid}/gradebook/grade-items/{gradeItemId:guid}/total-points")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
@@ -126,7 +119,6 @@ public class GradeController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Grade item total points updated successfully."));
     }
 
-    // Feature 8: Import external grades from Excel
     [HttpPost("api/course/{courseId:guid}/gradebook/external-grades")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
@@ -146,7 +138,6 @@ public class GradeController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "External grades imported successfully."));
     }
 
-    // Feature 9: Download gradebook as Excel
     [HttpGet("api/course/{courseId:guid}/gradebook/download")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]

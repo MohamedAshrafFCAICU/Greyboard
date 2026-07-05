@@ -1,5 +1,5 @@
 import {
-  Component, OnInit, OnDestroy, inject, signal
+  Component, OnInit, OnDestroy, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -11,17 +11,21 @@ import {
   SubmitQuizRequest, SubmitQuizAnswer
 } from '../../../../models/classwork.model';
 import { environment } from '@env';
+import { NotificationService } from '../../../../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-student-quiz',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-quiz.component.html',
   styleUrl: './student-quiz.component.css'
 })
 export class StudentQuizComponent implements OnInit, OnDestroy {
   private readonly route          = inject(ActivatedRoute);
   private readonly classworkState = inject(ClassworkStateService);
+  private readonly notif          = inject(NotificationService);
+  private readonly cdr            = inject(ChangeDetectorRef);
   private readonly destroy$       = new Subject<void>();
 
   readonly QuestionType = QuestionType;
@@ -48,6 +52,7 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
   private mediaStream: MediaStream | null = null;
   private mediaRecorder: MediaRecorder | null = null;
   private recordedChunks: Blob[] = [];
+  private recordedMimeType = 'video/mp4';
 
   // Tab-leave popup
   showExitPopup = signal(false);
@@ -94,7 +99,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ── Timer ─────────────────────────────────────────────────────────────
 
   private startTimer(durationMinutes: number): void {
     this.timeLeft.set(durationMinutes * 60);
@@ -106,6 +110,7 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
         return;
       }
       this.timeLeft.set(current - 1);
+      this.cdr.markForCheck();
     }, 1000);
   }
 
@@ -136,15 +141,14 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     return (Date.now() - this.quizLoadTime) / 1000 > grace;
   }
 
-  // ── Camera ────────────────────────────────────────────────────────────
 
   private async initCamera(): Promise<void> {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
       this.mediaStream = stream;
       this.startRecording(stream);
     } catch {
-      alert('Camera access is required for this quiz.');
+      this.notif.error('Camera access is required for this quiz.');
       this.stopCamera();
       window.close();
     }
@@ -152,8 +156,15 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
 
   private startRecording(stream: MediaStream): void {
     this.recordedChunks = [];
+
+    // Prefer MP4 (supported in modern Chrome/Edge 114+), fall back to WebM
+    const mp4Type = 'video/mp4;codecs=avc1';
+    const webmType = 'video/webm';
+    const mimeType = MediaRecorder.isTypeSupported(mp4Type) ? mp4Type : webmType;
+    this.recordedMimeType = mimeType.split(';')[0]; // store base MIME
+
     try {
-      this.mediaRecorder = new MediaRecorder(stream);
+      this.mediaRecorder = new MediaRecorder(stream, { mimeType });
       this.mediaRecorder.ondataavailable = (e) => {
         if (e.data.size > 0) this.recordedChunks.push(e.data);
       };
@@ -173,10 +184,9 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
 
   private getRecordedBlob(): Blob | null {
     if (!this.recordedChunks.length) return null;
-    return new Blob(this.recordedChunks, { type: 'video/webm' });
+    return new Blob(this.recordedChunks, { type: this.recordedMimeType });
   }
 
-  // ── Visibility / cheat detection ──────────────────────────────────────
 
   private onVisibilityChange(): void {
     if (document.hidden) {
@@ -193,7 +203,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     setTimeout(() => window.close(), 3000);
   }
 
-  // ── Answer tracking ───────────────────────────────────────────────────
 
   setMcqAnswer(questionId: string, optionIndex: number): void {
     const map = new Map(this.answers());
@@ -215,7 +224,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     return this.answers().get(questionId)?.textAnswer ?? '';
   }
 
-  // ── Submit ────────────────────────────────────────────────────────────
 
   submitQuiz(): void {
     if (this.submitting() || this.submitted() || this.isGracePeriodExpired) return;
@@ -239,7 +247,8 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     if (quiz.enableCheatDetection && this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
       this.mediaRecorder.onstop = () => {
         const blob = this.getRecordedBlob();
-        if (blob) request.Video = new File([blob], 'recording.webm', { type: 'video/webm' });
+        const ext = this.recordedMimeType === 'video/mp4' ? 'mp4' : 'webm';
+        if (blob) request.Video = new File([blob], `recording.${ext}`, { type: this.recordedMimeType });
         this.sendSubmission(request);
       };
       this.mediaRecorder.stop();
@@ -275,7 +284,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
       });
   }
 
-  // ── Question type helpers ─────────────────────────────────────────────
 
   isMcq(qt: any): boolean {
     return qt === QuestionType.MCQ || qt === 0 || String(qt).toLowerCase() === 'mcq';
@@ -285,7 +293,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     return qt === QuestionType.Written || qt === 1 || String(qt).toLowerCase() === 'written';
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────
 
   sortedQuestions(questions: QuizQuestionDetail[]): QuizQuestionDetail[] {
     return [...questions].sort((a, b) => a.orderIndex - b.orderIndex);

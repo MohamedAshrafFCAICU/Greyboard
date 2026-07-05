@@ -28,7 +28,6 @@ public class NotificationController : ControllerBase
     {
         var userId = GetAuthenticatedUserId();
 
-        // Limit top to reasonable max value like 100
         top = Math.Min(top, 100);
 
         var notifications = await _notificationService.GetTopNotificationsAsync(userId, top, cancellationToken);

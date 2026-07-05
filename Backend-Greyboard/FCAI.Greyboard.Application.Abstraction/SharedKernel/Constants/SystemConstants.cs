@@ -1,9 +1,7 @@
-﻿// Application.Abstractions/SharedKernel/Constants/SystemConstants.cs
+﻿
 namespace Greyboard.Application.Abstractions.SharedKernel.Constants;
 
-/// <summary>
-/// System-wide constants
-/// </summary>
+
 public static class SystemConstants
 {
     public const string SystemUser = "System";
@@ -17,6 +15,7 @@ public static class SystemConstants
         public const string Email = "email";
         public const string Role = "role";
         public const string Permissions = "permissions";
+        public const string SessionId = "sid";
     }
 
     public static class Roles
@@ -38,9 +37,9 @@ public static class SystemConstants
         public const string ProfilePicturesContainer = "profile-pictures";
         public const string AttachmentsContainer = "attachments";
 
-        public const long MaxFileSizeBytes = 50 * 1024 * 1024; // 50MB
-        public const long MaxProfilePictureSizeBytes = 5 * 1024 * 1024; // 5MB
-        public const long MaxVideoSizeBytes = 500 * 1024 * 1024; // 500MB
+        public const long MaxFileSizeBytes = 50 * 1024 * 1024; 
+        public const long MaxProfilePictureSizeBytes = 5 * 1024 * 1024; 
+        public const long MaxVideoSizeBytes = 500 * 1024 * 1024; 
     }
 
     public static class AllowedFileExtensions

@@ -9,18 +9,12 @@ import {
 } from '../models/attendance.model';
 import { extractAttendanceError } from '../utils/attendance-error.util';
 
-/**
- * AttendanceStateService
- * 
- * Manages attendance state using RxJS BehaviorSubjects.
- * Provides observables for components to react to attendance data changes.
- * Handles loading, error, and current QR code state.
- */
+
 @Injectable({
   providedIn: 'root'
 })
 export class AttendanceStateService {
-  
+
   private readonly attendanceApi = inject(AttendanceApiService);
 
   // BehaviorSubject for attendance topics list
@@ -39,17 +33,19 @@ export class AttendanceStateService {
   private currentQRCodeSubject = new BehaviorSubject<QRCodeGenerationResponse | null>(null);
   currentQRCode$: Observable<QRCodeGenerationResponse | null> = this.currentQRCodeSubject.asObservable();
 
-  /**
-   * Load all attendance topics for a course
-   * 
-   * @param courseId - The unique identifier for the course
-   */
-  loadAttendanceTopics(courseId: string): void {
-    this.loadingSubject.next(true);
+  //Load all attendance topics for a course
+  loadAttendanceTopics(courseId: string, silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next(null);
-    
+
     this.attendanceApi.getAttendanceList(courseId)
-      .pipe(finalize(() => this.loadingSubject.next(false)))
+      .pipe(finalize(() => {
+        if (!silent) {
+          this.loadingSubject.next(false);
+        }
+      }))
       .subscribe({
         next: (response) => {
           if (response.success && response.data) {
@@ -57,8 +53,10 @@ export class AttendanceStateService {
           }
         },
         error: (err) => {
-          console.error('Failed to load attendance topics:', err);
-          this.errorSubject.next(extractAttendanceError(err));
+          if (!silent) {
+            console.error('Failed to load attendance topics:', err);
+            this.errorSubject.next(extractAttendanceError(err));
+          }
         }
       });
   }
@@ -72,7 +70,7 @@ export class AttendanceStateService {
   generateQRCode(courseId: string, request: GenerateQRCodeRequest): void {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
-    
+
     this.attendanceApi.generateQRCode(courseId, request)
       .pipe(finalize(() => this.loadingSubject.next(false)))
       .subscribe({
@@ -111,7 +109,7 @@ export class AttendanceStateService {
   addStudent(courseId: string, attendanceId: string, studentIdInCourse: string): void {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
-    
+
     this.attendanceApi.addStudentManually(courseId, attendanceId, { studentIdInCourse })
       .pipe(finalize(() => this.loadingSubject.next(false)))
       .subscribe({
@@ -137,7 +135,7 @@ export class AttendanceStateService {
   deleteTopic(courseId: string, attendanceId: string): void {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
-    
+
     this.attendanceApi.deleteAttendanceTopic(courseId, attendanceId)
       .pipe(finalize(() => this.loadingSubject.next(false)))
       .subscribe({
@@ -164,7 +162,7 @@ export class AttendanceStateService {
   removeScan(courseId: string, attendanceId: string, scanId: string): void {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
-    
+
     this.attendanceApi.removeScan(courseId, attendanceId, scanId)
       .pipe(finalize(() => this.loadingSubject.next(false)))
       .subscribe({

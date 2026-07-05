@@ -1,6 +1,5 @@
 <div class="topic-card">
 
-  <!-- ── Header row ───────────────────────────────────────────── -->
   <div
     class="topic-header"
     (click)="onHeaderClick()"
@@ -50,7 +49,6 @@
     </div>
   </div>
 
-  <!-- ── Expanded body ─────────────────────────────────────────── -->
   <div class="topic-body" *ngIf="isExpanded" [id]="'topic-body-' + topic.id" role="region" [attr.aria-label]="topic.topicName + ' attendance list'">
 
     <!-- Student list -->

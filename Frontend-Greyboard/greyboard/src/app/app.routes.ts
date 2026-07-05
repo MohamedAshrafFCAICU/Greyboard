@@ -1,31 +1,47 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth-guard';
-import { noAuthGuard } from './core/guards/no-auth-guard';
-import { adminGuard } from './core/guards/admin-guard';
-import { nonAdminGuard } from './core/guards/non-admin-guard';
-import { Signup } from './features/auth/signup/signup';
-import { LoginComponent } from './features/auth/login/login.component';
-import { ConfirmEmail } from './features/auth/confirm-email/confirm-email';
-import { ForgotPasswordComponent } from './features/auth/forgot-password/forgot-password.component';
-import { ResetPasswordComponent } from './features/auth/reset-password/reset-password.component';
+import { authGuard } from './core/guards/auth.guard';
+import { noAuthGuard } from './core/guards/no-auth.guard';
+import { adminGuard } from './core/guards/admin.guard';
+import { nonAdminGuard } from './core/guards/non-admin.guard';
 import { UserLayoutComponent } from './layouts/user-layout/user-layout.component';
-import { AdminLayoutComponent } from './layouts/admin-layout/admin-layout.component';
-import { quizLaunchGuard } from './core/guards/quiz-launch-guard';
-import { ProfileComponent } from './features/user/profile/profile.component';
-import { ChangeEmailComponent } from './features/user/change-email/change-email.component';
-import { ChangePasswordComponent } from './features/user/change-password/change-password.component';
-import { ConfirmEmailChangeComponent } from './features/user/confirm-email-change/confirm-email-change.component';
-import { CompleteProfileComponent } from './features/user/complete-profile/complete-profile.component';
+import { quizLaunchGuard } from './core/guards/quiz-launch.guard';
 
 export const routes: Routes = [
     { path: '', redirectTo: '/login', pathMatch: 'full' },
-    { path: 'login',          component: LoginComponent,          canActivate: [noAuthGuard] },
-    { path: 'signup',         component: Signup,                  canActivate: [noAuthGuard] },
-    { path: 'confirm-email',  component: ConfirmEmail,            canActivate: [noAuthGuard] },
-    { path: 'forgetpass',     component: ForgotPasswordComponent, canActivate: [noAuthGuard] },
-    { path: 'reset-password', component: ResetPasswordComponent,  canActivate: [noAuthGuard] },
-    { path: 'confirm-email-change', component: ConfirmEmailChangeComponent },
-    { path: 'complete-profile', component: CompleteProfileComponent, canActivate: [authGuard, nonAdminGuard] },
+    {
+        path: 'login',
+        canActivate: [noAuthGuard],
+        loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
+    },
+    {
+        path: 'signup',
+        canActivate: [noAuthGuard],
+        loadComponent: () => import('./features/auth/signup/signup.component').then(m => m.SignupComponent)
+    },
+    {
+        path: 'confirm-email',
+        canActivate: [noAuthGuard],
+        loadComponent: () => import('./features/auth/confirm-email/confirm-email.component').then(m => m.ConfirmEmailComponent)
+    },
+    {
+        path: 'forgetpass',
+        canActivate: [noAuthGuard],
+        loadComponent: () => import('./features/auth/forgot-password/forgot-password.component').then(m => m.ForgotPasswordComponent)
+    },
+    {
+        path: 'reset-password',
+        canActivate: [noAuthGuard],
+        loadComponent: () => import('./features/auth/reset-password/reset-password.component').then(m => m.ResetPasswordComponent)
+    },
+    {
+        path: 'confirm-email-change',
+        loadComponent: () => import('./features/user/confirm-email-change/confirm-email-change.component').then(m => m.ConfirmEmailChangeComponent)
+    },
+    {
+        path: 'complete-profile',
+        canActivate: [authGuard, nonAdminGuard],
+        loadComponent: () => import('./features/user/complete-profile/complete-profile.component').then(m => m.CompleteProfileComponent)
+    },
     {
         path: 'courses/:courseId/quizzes/:quizId/take',
         canActivate: [authGuard, nonAdminGuard, quizLaunchGuard],
@@ -36,11 +52,23 @@ export const routes: Routes = [
         component: UserLayoutComponent,
         canActivate: [authGuard, nonAdminGuard],
         children: [
-            { path: '', redirectTo: 'profile', pathMatch: 'full' },
-            { path: 'profile',          component: ProfileComponent },
-            { path: 'change-email',     component: ChangeEmailComponent },
-            { path: 'change-password',  component: ChangePasswordComponent },
-            { path: 'dashboard',        component: ProfileComponent },
+            { path: '', redirectTo: 'courses', pathMatch: 'full' },
+            {
+                path: 'profile',
+                loadComponent: () => import('./features/user/profile/profile.component').then(m => m.ProfileComponent)
+            },
+            {
+                path: 'change-email',
+                loadComponent: () => import('./features/user/change-email/change-email.component').then(m => m.ChangeEmailComponent)
+            },
+            {
+                path: 'change-password',
+                loadComponent: () => import('./features/user/change-password/change-password.component').then(m => m.ChangePasswordComponent)
+            },
+            {
+                path: 'dashboard',
+                loadComponent: () => import('./features/user/profile/profile.component').then(m => m.ProfileComponent)
+            },
             {
                 path: 'courses',
                 loadChildren: () => import('./features/course/course.routes').then(m => m.courseRoutes)
@@ -53,8 +81,8 @@ export const routes: Routes = [
     },
     {
         path: 'admin',
-        component: AdminLayoutComponent,
         canActivate: [authGuard, adminGuard],
+        loadComponent: () => import('./layouts/admin-layout/admin-layout.component').then(m => m.AdminLayoutComponent),
         children: [
             {
                 path: '',

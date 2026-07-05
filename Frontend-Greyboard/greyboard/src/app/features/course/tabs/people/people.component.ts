@@ -1,24 +1,30 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { CourseApiService } from '../../api/course-api.service';
 import { CourseStateService } from '../../services/course-state.service';
 import { CourseEnrollmentItemResponse, WaitingListItemResponse, CourseInfo } from '../../models/course.model';
 import { environment } from '../../../../../environments/environment';
+import { AutoRefreshService } from '../../../../core/services/auto-refresh.service';
+import { Subject, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-people',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './people.component.html',
   styleUrl: './people.component.css'
 })
-export class PeopleComponent implements OnInit {
+export class PeopleComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly courseApi = inject(CourseApiService);
   private readonly courseState = inject(CourseStateService);
+  private readonly autoRefresh = inject(AutoRefreshService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroy$ = new Subject<void>();
 
-  courseId: string = '';
+  courseId = '';
   course: CourseInfo | null = null;
   
   instructors: CourseEnrollmentItemResponse[] = [];
@@ -26,9 +32,9 @@ export class PeopleComponent implements OnInit {
   waitlist: WaitingListItemResponse[] = [];
   
   // Counts from backend
-  studentsCount: number = 0;
-  instructorsCount: number = 0;
-  waitlistCount: number = 0;
+  studentsCount = 0;
+  instructorsCount = 0;
+  waitlistCount = 0;
   
   instructorsExpanded = true;
   waitlistExpanded = true;
@@ -63,17 +69,28 @@ export class PeopleComponent implements OnInit {
   ngOnInit(): void {
     this.courseId = this.route.parent?.snapshot.paramMap.get('id') || '';
     
-    this.courseState.course$.subscribe(course => {
+    this.courseState.course$.pipe(takeUntil(this.destroy$)).subscribe(course => {
       this.course = course;
-      // Load waitlist after course is loaded
-      if (this.course && this.courseId) {
+      if (this.course && this.courseId && this.course.allowWaitlist) {
         this.loadWaitlist();
       }
+      this.cdr.markForCheck();
     });
     
     if (this.courseId) {
       this.loadEnrollments();
     }
+
+    this.autoRefresh.refresh$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(url => {
+        if (url.includes('/people') && this.courseId) {
+          this.loadEnrollmentsSilent();
+          if (this.course?.allowWaitlist) {
+            this.loadWaitlistSilent();
+          }
+        }
+      });
   }
 
   loadEnrollments(): void {
@@ -92,10 +109,12 @@ export class PeopleComponent implements OnInit {
           this.instructorsCount = this.instructors.length;
         }
         this.isLoading = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.error = 'Failed to load enrollments';
         this.isLoading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -107,13 +126,47 @@ export class PeopleComponent implements OnInit {
         if (response.success && response.data) {
           this.waitlist = response.data.pendingRequests;
           this.waitlistCount = this.waitlist.length;
+          this.cdr.markForCheck();
         }
       },
       error: () => {
-        // Waitlist might not be enabled, ignore error
         console.log('Waitlist not available or not enabled');
       }
     });
+  }
+
+  loadEnrollmentsSilent(): void {
+    this.courseApi.getCourseEnrollments(this.courseId).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.studentsCount = response.data.numberOfStudents;
+          this.instructors = response.data.enrollments.filter(e => e.role === 'Instructor');
+          this.students = response.data.enrollments.filter(e => e.role === 'Student');
+          this.instructorsCount = this.instructors.length;
+          this.cdr.markForCheck();
+        }
+      }
+    });
+  }
+
+  loadWaitlistSilent(): void {
+    this.courseApi.getWaitingList(this.courseId).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.waitlist = response.data.pendingRequests;
+          this.waitlistCount = this.waitlist.length;
+          this.cdr.markForCheck();
+        }
+      },
+      error: (err) => {
+        console.warn('Silent waitlist fetch failed', err);
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   getInitials(firstName: string, lastName: string): string {
@@ -132,7 +185,6 @@ export class PeopleComponent implements OnInit {
     return `${environment.apiUrl.replace('/api', '')}/${cleanUrl}`;
   }
 
-  // ── Selection Mode Methods ──────────────────────────────────────────────────
   
   toggleWaitlistSelectionMode(): void {
     this.waitlistSelectionMode = !this.waitlistSelectionMode;
@@ -143,7 +195,6 @@ export class PeopleComponent implements OnInit {
     }
   }
 
-  // ── Multi-Select Methods ────────────────────────────────────────────────────
 
   toggleWaitlistSelection(userId: string): void {
     if (this.selectedWaitlist.has(userId)) {
@@ -161,7 +212,6 @@ export class PeopleComponent implements OnInit {
     }
   }
 
-  // ── Bulk Actions (Waitlist Only) ───────────────────────────────────────────
 
   confirmBulkAccept(): void {
     const count = this.selectedWaitlist.size;
@@ -220,7 +270,6 @@ export class PeopleComponent implements OnInit {
     this.bulkActionTarget = null;
   }
 
-  // ── Single Actions ──────────────────────────────────────────────────────────
 
 
   acceptEnrollment(userId: string): void {

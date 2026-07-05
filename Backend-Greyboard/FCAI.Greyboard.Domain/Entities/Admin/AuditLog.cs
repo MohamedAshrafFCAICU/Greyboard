@@ -3,10 +3,6 @@ using Greyboard.Domain.SharedKernel.Base;
 
 namespace Greyboard.Domain.Entities.Admin;
 
-/// <summary>
-/// Records admin and system activity for monitoring and auditing purposes.
-/// Stored in a dedicated DB table for querying by admins.
-/// </summary>
 public class AuditLog : Entity<Guid>
 {
     protected AuditLog() { }
@@ -56,14 +52,8 @@ public class AuditLog : Entity<Guid>
 
     #region Change Data
 
-    /// <summary>
-    /// JSON-serialized previous state (for update/delete operations)
-    /// </summary>
     public string? OldValues { get; private set; }
 
-    /// <summary>
-    /// JSON-serialized new state (for create/update operations)
-    /// </summary>
     public string? NewValues { get; private set; }
 
     #endregion

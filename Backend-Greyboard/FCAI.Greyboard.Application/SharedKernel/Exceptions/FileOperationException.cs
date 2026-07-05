@@ -1,9 +1,7 @@
-﻿// Application/SharedKernel/Exceptions/FileOperationException.cs
+﻿
 namespace Greyboard.Application.SharedKernel.Exceptions;
 
-/// <summary>
-/// Exception thrown when file operations fail
-/// </summary>
+
 public class FileOperationException : ApplicationExceptionBase
 {
     public string? FileName { get; }

@@ -1,9 +1,7 @@
-﻿// Application/SharedKernel/Exceptions/UnauthorizedException.cs
+﻿
 namespace Greyboard.Application.SharedKernel.Exceptions;
 
-/// <summary>
-/// Exception thrown when user is not authenticated
-/// </summary>
+
 public class UnauthorizedException : ApplicationExceptionBase
 {
     public string? Scheme { get; }

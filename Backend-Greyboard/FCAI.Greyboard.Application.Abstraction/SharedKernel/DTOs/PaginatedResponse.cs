@@ -1,9 +1,7 @@
-﻿// Application.Abstractions/SharedKernel/DTOs/PaginatedResponse.cs
+﻿
 namespace Greyboard.Application.Abstractions.SharedKernel.DTOs;
 
-/// <summary>
-/// Paginated response wrapper
-/// </summary>
+
 public class PaginatedResponse<T>
 {
     public IReadOnlyList<T> Items { get; set; } = [];

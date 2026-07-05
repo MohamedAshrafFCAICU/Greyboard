@@ -1,11 +1,9 @@
-/* ── Layout Wrapper ──────────────────────────────────────────────────────── */
 .courses-tab-container {
   display: flex;
   flex-direction: column;
   width: 100%;
 }
 
-/* ── Filters Grid ────────────────────────────────────────────────────────── */
 .courses-filters-grid {
   display: flex;
   flex-direction: column;
@@ -71,7 +69,6 @@
   padding-left: 2rem;
 }
 
-/* ── States ──────────────────────────────────────────────────────────────── */
 .courses-loading, .courses-empty {
   text-align: center;
   padding: 4rem 1rem;
@@ -85,7 +82,6 @@
   margin-bottom: 0.5rem;
 }
 
-/* ── Courses Table ── */
 .courses-table-wrapper {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -261,7 +257,6 @@
   border-color: #48bb78;
 }
 
-/* ── Pagination ──────────────────────────────────────────────────────────── */
 .courses-pagination {
   display: flex;
   justify-content: space-between;
@@ -306,7 +301,6 @@
   font-weight: 600;
 }
 
-/* ── Modals & Backdrop ───────────────────────────────────────────────────── */
 .modal-backdrop {
   position: fixed;
   top: 0;
@@ -468,7 +462,6 @@
   line-height: 1.5;
 }
 
-/* ── Custom Alert & Confirmation Modals ── */
 .btn-modal-danger {
   background-color: #fff5f5;
   color: #c53030;

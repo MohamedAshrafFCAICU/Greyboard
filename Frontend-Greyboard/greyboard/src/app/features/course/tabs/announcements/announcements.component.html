@@ -90,12 +90,17 @@
                   </span>
                 } @else if (announcementDetails[announcement.id].attachments.length) {
                   @for (att of announcementDetails[announcement.id].attachments; track att.id) {
-                    <button class="att-download-row" (click)="downloadAttachment(announcement.id, att.id, att.fileName)" title="Download {{ att.fileName }}">
-                      <i class="fa-solid fa-paperclip att-icon"></i>
-                      <span class="att-name">{{ att.fileName }}</span>
-                      <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
-                      <i class="fa-solid fa-download att-dl-icon"></i>
-                    </button>
+                    <div class="att-download-row" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                      <div class="att-row-left" (click)="viewAttachment(announcement.id, att.id, att.fileName)" title="View {{ att.fileName }}" style="display: flex; align-items: center; gap: 0.5rem; flex-grow: 1; cursor: pointer;">
+                        <i class="fa-solid fa-paperclip att-icon"></i>
+                        <span class="att-name">{{ att.fileName }}</span>
+                        <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
+                        <i class="fa-regular fa-eye text-primary ms-1" style="font-size: 0.8rem;" title="View File"></i>
+                      </div>
+                      <button class="btn btn-link p-1 text-primary d-flex align-items-center" (click)="downloadAttachment(announcement.id, att.id, att.fileName)" title="Download {{ att.fileName }}" style="background: none; border: none; cursor: pointer; padding: 0.25rem;">
+                        <i class="fa-solid fa-download" style="font-size: 0.85rem;"></i>
+                      </button>
+                    </div>
                   }
                 }
               </div>
@@ -175,7 +180,6 @@
 
 </div>
 
-<!-- ── Reusable comment template ─────────────────────────────────────────── -->
 <ng-template #commentTpl let-comment let-announcementId="announcementId" let-depth="depth" let-parentName="parentName" let-allowComments="allowComments">
   <div class="comment-item" [class.comment-pinned]="comment.isPinned" [class.comment-reply]="depth === 1">
 
@@ -311,7 +315,6 @@
   </div>
 </ng-template>
 
-<!-- ── Create / Edit Modal ───────────────────────────────────────────────── -->
 @if (showAnnouncementModal) {
   <div class="modal-backdrop" (click)="closeAnnouncementModal()">
     <div class="modal-box" (click)="$event.stopPropagation()">
@@ -429,7 +432,6 @@
   </div>
 }
 
-<!-- ── Delete Announcement Modal ─────────────────────────────────────────── -->
 @if (showDeleteAnnouncementModal && deletingAnnouncement) {
   <div class="modal-backdrop" (click)="closeDeleteAnnouncementModal()">
     <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
@@ -457,7 +459,6 @@
   </div>
 }
 
-<!-- ── Delete Comment Modal ───────────────────────────────────────────────── -->
 @if (showDeleteCommentModal && deletingComment) {
   <div class="modal-backdrop" (click)="closeDeleteCommentModal()">
     <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">

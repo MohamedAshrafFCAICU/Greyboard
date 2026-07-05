@@ -1,0 +1,170 @@
+services:
+  # ============================================
+  # SQL Server Database
+  # ============================================
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: greyboard-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=Greyboard@Str0ngP@ss!
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks:
+      - greyboard-network
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Greyboard@Str0ngP@ss!" -Q "SELECT 1" -C -b -o /dev/null
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  # ============================================
+  # RabbitMQ Message Broker
+  # ============================================
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: greyboard-rabbitmq
+    environment:
+      - RABBITMQ_DEFAULT_USER=admin
+      - RABBITMQ_DEFAULT_PASS=admin
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - greyboard-network
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # ============================================
+  # Backend - .NET 8 API
+  # ============================================
+  backend:
+    build:
+      context: ./Backend-Greyboard
+      dockerfile: Dockerfile
+    image: greyboard-backend:latest
+    container_name: greyboard-backend
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=GreyboardDB;User Id=sa;Password=Greyboard@Str0ngP@ss!;TrustServerCertificate=True;MultipleActiveResultSets=true
+      - DatabaseInitialization__ApplyMigrations=true
+      - DatabaseInitialization__ApplySeeds=true
+      - DatabaseInitialization__SeedsPath=Seeds
+      - JwtSettings__SecretKey=GreyboardDockerSecretKey_MustBeAtLeast32Characters_Production!
+      - JwtSettings__Issuer=Greyboard.LMS
+      - JwtSettings__Audience=Greyboard.LMS.Clients
+      - JwtSettings__AccessTokenExpirationMinutes=30
+      - JwtSettings__RefreshTokenExpirationDays=7
+      - CorsSettings__AllowedOrigins__0=http://localhost:4200
+      - CorsSettings__AllowedOrigins__1=http://localhost
+      - CorsSettings__AllowedOrigins__2=http://frontend
+      - MessageBrokerSettings__HostName=rabbitmq
+      - MessageBrokerSettings__Port=5672
+      - MessageBrokerSettings__UserName=admin
+      - MessageBrokerSettings__Password=admin
+      - FileStorageSettings__BasePath=wwwroot/uploads
+      - FileStorageSettings__TempPath=wwwroot/uploads/temp
+      - FileStorageSettings__BaseUrl=/uploads
+      - ViolationCaptureSettings__BasePath=/app/violation_captures
+    ports:
+      - "5112:8080"
+    volumes:
+      - uploads-data:/app/wwwroot/uploads
+      - violation-captures:/app/violation_captures
+    networks:
+      - greyboard-network
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ============================================
+  # Frontend - Angular 18 + Nginx
+  # ============================================
+  frontend:
+    build:
+      context: ./Frontend-Greyboard/greyboard
+      dockerfile: Dockerfile
+    image: greyboard-frontend:latest
+    container_name: greyboard-frontend
+    ports:
+      - "4200:80"
+    networks:
+      - greyboard-network
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # ============================================
+  # AI Service - Plagiarism Detection Worker
+  # ============================================
+  plagiarism-worker:
+    image: plagiarism_detection-main-worker:latest
+    container_name: greyboard-plagiarism-worker
+    pull_policy: never
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=admin
+      - RABBITMQ_PASS=admin
+    networks:
+      - greyboard-network
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ============================================
+  # AI Service - ProctEngine Detector Worker
+  # ============================================
+  proctengine-worker:
+    image: proctengine-detector-worker:latest
+    container_name: greyboard-proctengine-worker
+    pull_policy: never
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=admin
+      - RABBITMQ_PASS=admin
+    volumes:
+      - violation-captures:/app/violation_captures
+    networks:
+      - greyboard-network
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+# ============================================
+# Volumes
+# ============================================
+volumes:
+  sqlserver-data:
+    driver: local
+  rabbitmq-data:
+    driver: local
+  uploads-data:
+    driver: local
+  violation-captures:
+    driver: local
+
+# ============================================
+# Networks
+# ============================================
+networks:
+  greyboard-network:
+    driver: bridge

@@ -1,9 +1,9 @@
-/* Wrapper */
 #wrapper {
     display: flex;
-    min-height: 100vh;
+    height: 100vh;
+    max-height: 100vh;
     background-color: #f5f6f8;
-    overflow-x: hidden;
+    overflow: hidden;
 }
 
 /* Sidebar — fixed, always on top of content */
@@ -189,11 +189,23 @@
     pointer-events: none;
 }
 
-/* User info */
 .user-info {
     display: flex;
     align-items: center;
     gap: 0.6rem;
+    cursor: pointer;
+    user-select: none;
+    padding: 0.25rem 0.5rem;
+    border-radius: 8px;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.user-info:hover {
+    background-color: #f1f3f6;
+}
+
+.user-info:active {
+    transform: scale(0.98);
 }
 
 .avatar {
@@ -257,9 +269,26 @@
     min-height: 0;
 }
 
+/* Sidebar Backdrop Overlay */
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(15, 17, 23, 0.4);
+    backdrop-filter: blur(2px);
+    z-index: 150; /* higher than topbar (99), lower than sidebar-wrapper (200) */
+    transition: opacity 0.25s ease-out;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     #sidebar-wrapper { transform: translateX(-200px); }
     #wrapper.toggled #sidebar-wrapper { transform: translateX(0); }
     #sidebar-spacer { width: 0; min-width: 0; }
+    #wrapper.toggled .sidebar-backdrop {
+        display: block;
+    }
 }

@@ -1,4 +1,3 @@
-// API/Program.cs
 using FluentValidation.AspNetCore;
 using Greyboard.API.Extensions;
 using Greyboard.DI;
@@ -7,7 +6,6 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure Serilog
 Log.Logger = new LoggerConfiguration()
     .ReadFrom.Configuration(builder.Configuration)
     .Enrich.FromLogContext()
@@ -26,13 +24,11 @@ try
 {
     Log.Information("Starting Greyboard LMS API");
 
-    // Add services
     builder.Services.AddGreyboardServices(builder.Configuration);
     builder.Services.AddGreyboardCors(builder.Configuration);
 
     builder.Services.AddControllers();
     
-    // Add FluentValidation for automatic model validation in controllers
     builder.Services.AddFluentValidationAutoValidation();
     
     builder.Services.AddEndpointsApiExplorer();
@@ -43,20 +39,16 @@ try
 
     var app = builder.Build();
 
-    // Apply migrations and seed SQL scripts
     await PersistenceServiceExtensions.ApplyMigrationsAndSeedDatabaseAsync(app.Services);
 
-    // Seed default roles
     await PersistenceServiceExtensions.SeedRolesAsync(app.Services);
 
-    // Configure middleware pipeline
     if (app.Environment.IsDevelopment())
     {
         app.UseSwagger();
         app.UseSwaggerUI();
     }
 
-    // Use custom middleware
     app.UseGreyboardMiddleware();
     app.UseGreyboardCors();
 

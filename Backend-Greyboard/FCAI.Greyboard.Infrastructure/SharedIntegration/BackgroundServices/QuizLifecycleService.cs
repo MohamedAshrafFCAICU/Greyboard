@@ -1,5 +1,5 @@
-using Greyboard.Domain.Entities.Classwork;
-using Greyboard.Domain.SharedKernel.Interfaces;
+using FCAI.Greyboard.Domain.Entities.Classwork.Quiz;
+using FCAI.Greyboard.Domain.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -50,7 +50,6 @@ public class QuizLifecycleService : BackgroundService
 
             var currentTime = DateTime.UtcNow;
 
-            // 1. Check for Pending quizzes to Launch
             var quizzesToLaunch = await quizRepository.GetPendingQuizzesReadyToLaunchAsync(currentTime, stoppingToken);
             
             foreach (var quiz in quizzesToLaunch)
@@ -62,8 +61,7 @@ public class QuizLifecycleService : BackgroundService
                 unitOfWork.Repository<Quiz, Guid>().Update(quiz);
             }
 
-            // 2. Check for Launched quizzes to End
-            const int graceMinutes = 2; // Matches GraceMinutes in Quiz entity
+            const int graceMinutes = 2; 
             var quizzesToEnd = await quizRepository.GetLaunchedQuizzesReadyToEndAsync(currentTime, graceMinutes, stoppingToken);
 
             foreach (var quiz in quizzesToEnd)

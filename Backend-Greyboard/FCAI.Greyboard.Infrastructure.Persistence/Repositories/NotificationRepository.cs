@@ -1,6 +1,6 @@
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 

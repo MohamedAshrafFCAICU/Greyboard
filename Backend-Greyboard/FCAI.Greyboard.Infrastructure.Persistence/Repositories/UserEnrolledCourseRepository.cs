@@ -1,5 +1,5 @@
+using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using Greyboard.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 

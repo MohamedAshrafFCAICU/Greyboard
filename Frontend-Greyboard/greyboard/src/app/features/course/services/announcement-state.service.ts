@@ -31,8 +31,10 @@ export class AnnouncementStateService {
   loading$: Observable<boolean> = this.loadingSubject.asObservable();
   error$: Observable<string> = this.errorSubject.asObservable();
 
-  loadAnnouncements(courseId: string): void {
-    this.loadingSubject.next(true);
+  loadAnnouncements(courseId: string, silent = false): void {
+    if (!silent) {
+      this.loadingSubject.next(true);
+    }
     this.errorSubject.next('');
 
     this.announcementApi.getAnnouncements(courseId).subscribe({
@@ -40,14 +42,18 @@ export class AnnouncementStateService {
         if (response.success && response.data) {
           this.announcementsSubject.next(response.data);
         }
-        this.loadingSubject.next(false);
+        if (!silent) {
+          this.loadingSubject.next(false);
+        }
       },
       error: (err) => {
-        console.error('Failed to load announcements:', err);
-        const errorMessage = err?.error?.message || 'Failed to load announcements';
-        this.errorSubject.next(errorMessage);
-        this.announcementsSubject.next([]);
-        this.loadingSubject.next(false);
+        if (!silent) {
+          console.error('Failed to load announcements:', err);
+          const errorMessage = err?.error?.message || 'Failed to load announcements';
+          this.errorSubject.next(errorMessage);
+          this.announcementsSubject.next([]);
+          this.loadingSubject.next(false);
+        }
       }
     });
   }
@@ -229,6 +235,48 @@ export class AnnouncementStateService {
       error: (err) => {
         console.error('Failed to download attachment:', err);
         const errorMessage = err?.error?.message || 'Failed to download attachment';
+        this.errorSubject.next(errorMessage);
+      }
+    });
+  }
+
+  viewAnnouncementAttachment(
+    courseId: string,
+    announcementId: string,
+    attachmentId: string,
+    fileName: string
+  ): void {
+    this.announcementApi.downloadAttachment(courseId, announcementId, attachmentId).subscribe({
+      next: (blob) => {
+        const ext = fileName.split('.').pop()?.toLowerCase() || '';
+        const previewable = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt', 'mp3', 'wav', 'mp4', 'mov'].includes(ext);
+        
+        const mimeMap: Record<string, string> = {
+          pdf: 'application/pdf',
+          txt: 'text/plain',
+          jpg: 'image/jpeg', jpeg: 'image/jpeg',
+          png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+          mp3: 'audio/mpeg', wav: 'audio/wav',
+          mp4: 'video/mp4', mov: 'video/quicktime'
+        };
+        const mimeType = mimeMap[ext] || 'application/octet-stream';
+        const cleanBlob = new Blob([blob], { type: mimeType });
+        const url = URL.createObjectURL(cleanBlob);
+
+        if (previewable) {
+          window.open(url, '_blank');
+        } else {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+        }
+
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      },
+      error: (err) => {
+        console.error('Failed to view attachment:', err);
+        const errorMessage = err?.error?.message || 'Failed to view attachment';
         this.errorSubject.next(errorMessage);
       }
     });

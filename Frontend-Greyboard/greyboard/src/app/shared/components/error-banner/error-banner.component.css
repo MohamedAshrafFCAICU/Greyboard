@@ -1,0 +1,41 @@
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 12px;
+  color: #f87171;
+  font-size: 0.95rem;
+  margin: 1rem 0;
+}
+
+.error-icon {
+  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+}
+
+.error-message {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.retry-btn {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.2);
+  color: #ffffff;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+}
+
+.retry-btn:hover {
+  background: rgba(239, 68, 68, 0.35);
+}

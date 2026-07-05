@@ -1,4 +1,4 @@
-export interface registerRequest {
+export interface RegisterRequest {
     firstName: string;
     lastName: string;
     username: string;
@@ -11,27 +11,26 @@ export interface registerRequest {
     country: string;
 }
 
-export interface registerResponse
-{
-    statusCode: number,
-    success: boolean,
-    message: string,
-    timestamp: string,
-    traceId: string,
+export interface RegisterResponse {
+    statusCode: number;
+    success: boolean;
+    message: string;
+    timestamp?: string;
+    traceId?: string;
     data: {
-        userId: string,
-        email: string,
-        username: string,
-        fullName: string,
-        message: string
-    }
+        userId: string;
+        email: string;
+        username: string;
+        fullName: string;
+        message: string;
+    };
 }
 
-export interface confirmEmailRequest {
+export interface ConfirmEmailRequest {
     code: string;
 }
 
-export interface confirmEmailResponse {
+export interface ConfirmEmailResponse {
     success: boolean;
     data: {
         userId?: string;
@@ -50,28 +49,28 @@ export interface AuthTokenData {
     role: string;
 }
 
-export interface loginRequest { 
+export interface LoginRequest { 
     username: string;
     password: string;
 }
 
-export interface loginResponse { 
-    statusCode: number,
-    success: boolean,
-    message: string,
-    data: AuthTokenData,
-    timestamp: string
+export interface LoginResponse { 
+    statusCode: number;
+    success: boolean;
+    message: string;
+    data: AuthTokenData;
+    timestamp?: string;
 }
 
-export interface refreshTokenRequest { 
-    refreshToken: string
+export interface RefreshTokenRequest { 
+    refreshToken: string;
 }
 
-export interface refreshTokenResponse { 
-    statusCode: number,
-    success: boolean,
-    message: string,
-    data: AuthTokenData
+export interface RefreshTokenResponse { 
+    statusCode: number;
+    success: boolean;
+    message: string;
+    data: AuthTokenData;
 }
 
 export enum ExternalProvider {
@@ -79,47 +78,50 @@ export enum ExternalProvider {
     Google = 2
 }
 
-export interface externalLoginRequest {
+export interface ExternalLoginRequest {
     provider: ExternalProvider;
     token: string;
 }
 
-export interface externalLoginResponse {
+export interface ExternalLoginResponse {
     statusCode: number;
+    success: boolean;
     message: string;
     data: AuthTokenData & { isNewUser: boolean };
 }
 
-export interface logoutRequest {
+export interface LogoutRequest {
     refreshToken: string;
 }
 
-export interface logoutResponse { 
-    status: number;
+export interface LogoutResponse { 
+    statusCode: number;
+    success: boolean;
     message: string;
-    data: boolean;
+    data?: boolean;
 }
 
-export interface forgotPasswordRequest {
+export interface ForgotPasswordRequest {
     email: string;
 }
 
-export interface forgotPasswordResponse {
+export interface ForgotPasswordResponse {
     statusCode: number;
-    sucess: boolean;
+    success: boolean;
     data: {
         message: string;
     };
 }
 
-export interface resetPasswordRequest { 
+export interface ResetPasswordRequest { 
     code: string;
     newPassword: string;
     confirmNewPassword: string;
 }
 
-export interface resetPasswordResponse { 
+export interface ResetPasswordResponse { 
     statusCode: number;
+    success: boolean;
     data: {
         message: string;
     };

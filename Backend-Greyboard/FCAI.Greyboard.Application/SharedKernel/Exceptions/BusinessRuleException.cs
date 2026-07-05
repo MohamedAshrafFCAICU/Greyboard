@@ -1,9 +1,7 @@
-﻿// Application/SharedKernel/Exceptions/BusinessRuleException.cs
+﻿
 namespace Greyboard.Application.SharedKernel.Exceptions;
 
-/// <summary>
-/// Exception thrown when a business rule is violated
-/// </summary>
+
 public class BusinessRuleException : ApplicationExceptionBase
 {
     public string RuleName { get; }

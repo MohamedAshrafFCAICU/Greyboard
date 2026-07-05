@@ -2,15 +2,16 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Application.Abstractions.UserManagement.DTOs;
 using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.SharedKernel.Exceptions;
+using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Domain.Entities.UserManagement;
 using Greyboard.Domain.Entities.UserManagement.Enums;
-using Greyboard.Domain.SharedKernel.Interfaces;
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using FCAI.Greyboard.Application.Abstraction.UserManagement.DTOs;
 using FCAI.Greyboard.Application.Abstraction.UserManagement.Services;
@@ -21,6 +22,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using UAParser;
+using FCAI.Greyboard.Domain.Repositories;
 
 namespace Greyboard.Infrastructure.Persistence.Identity;
 
@@ -33,6 +35,7 @@ public class IdentityService : IIdentityService
     private readonly EmailSettings _emailSettings;
     private readonly JwtSettings _jwtSettings;
     private readonly ILogger<IdentityService> _logger;
+    private readonly IAuditLogger _auditLogger;
     private readonly IEnumerable<IExternalAuthValidator> _externalAuthValidators;
 
     public IdentityService(
@@ -43,6 +46,7 @@ public class IdentityService : IIdentityService
         IOptions<EmailSettings> emailSettings,
         IOptions<JwtSettings> jwtSettings,
         ILogger<IdentityService> logger,
+        IAuditLogger auditLogger,
         IEnumerable<IExternalAuthValidator> externalAuthValidators)
     {
         _userManager = userManager;
@@ -52,6 +56,7 @@ public class IdentityService : IIdentityService
         _emailSettings = emailSettings.Value;
         _jwtSettings = jwtSettings.Value;
         _logger = logger;
+        _auditLogger = auditLogger;
         _externalAuthValidators = externalAuthValidators;
     }
 
@@ -170,16 +175,29 @@ public class IdentityService : IIdentityService
         if (user is null)
         {
             _logger.LogWarning("Login failed - user not found: {Username}", request.Username);
+            await TryRecordAuditLogAsync(Guid.Empty, request.Username, AuditAction.LoginFailed, AuditEntityType.User,
+                request.Username, $"Login failed for unknown user '{request.Username}'", ipAddress, cancellationToken);
             throw UnauthorizedException.InvalidCredentials();
         }
 
-        ValidateAccountState(user);
+        try
+        {
+            ValidateAccountState(user);
+        }
+        catch
+        {
+            await TryRecordAuditLogAsync(user.Id, GetDisplayName(user), AuditAction.LoginFailed, AuditEntityType.User,
+                user.Id.ToString(), $"Login failed for '{user.UserName}' because the account is not active", ipAddress, cancellationToken);
+            throw;
+        }
 
         var isPasswordValid = await _userManager.CheckPasswordAsync(user, request.Password);
         if (!isPasswordValid)
         {
             await _userManager.AccessFailedAsync(user);
             _logger.LogWarning("Login failed - invalid password for user: {UserId}", user.Id);
+            await TryRecordAuditLogAsync(user.Id, GetDisplayName(user), AuditAction.LoginFailed, AuditEntityType.User,
+                user.Id.ToString(), $"Login failed for '{user.UserName}' due to invalid credentials", ipAddress, cancellationToken);
             throw UnauthorizedException.InvalidCredentials();
         }
 
@@ -188,15 +206,17 @@ public class IdentityService : IIdentityService
         var roles = await _userManager.GetRolesAsync(user);
         var primaryRole = roles.FirstOrDefault() ?? SystemConstants.Roles.User;
 
-        var accessToken = GenerateAccessToken(user, roles);
         var refreshToken = GenerateRefreshToken();
         var expiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays);
 
         var session = CreateUserSession(user.Id, refreshToken, expiresAt, ipAddress, userAgent);
+        var accessToken = GenerateAccessToken(user, roles, session.Id);
 
         var sessionRepo = _unitOfWork.Repository<UserSession, Guid>();
         await sessionRepo.AddAsync(session, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await TryRecordAuditLogAsync(user.Id, GetDisplayName(user), AuditAction.Login, AuditEntityType.Session,
+            session.Id.ToString(), $"User '{user.UserName}' logged in", ipAddress, cancellationToken);
 
         _logger.LogInformation("User logged in successfully. UserId: {UserId}, SessionId: {SessionId}", user.Id, session.Id);
 
@@ -221,6 +241,8 @@ public class IdentityService : IIdentityService
         if (!authResult.IsValid)
         {
             _logger.LogWarning("{Provider} SSO failed: {Error}", request.Provider, authResult.ErrorMessage);
+            await TryRecordAuditLogAsync(Guid.Empty, request.Provider.ToString(), AuditAction.LoginFailed, AuditEntityType.User,
+                request.Provider.ToString(), $"{request.Provider} SSO login failed: {authResult.ErrorMessage}", ipAddress, cancellationToken);
             throw new UnauthorizedException(authResult.ErrorMessage ?? $"Invalid {request.Provider} token.");
         }
 
@@ -265,15 +287,17 @@ public class IdentityService : IIdentityService
         var roles = await _userManager.GetRolesAsync(user);
         var primaryRole = roles.FirstOrDefault() ?? SystemConstants.Roles.User;
 
-        var accessToken = GenerateAccessToken(user, roles);
         var refreshToken = GenerateRefreshToken();
         var expiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays);
 
         var session = CreateUserSession(user.Id, refreshToken, expiresAt, ipAddress, userAgent);
+        var accessToken = GenerateAccessToken(user, roles, session.Id);
 
         var sessionRepo = _unitOfWork.Repository<UserSession, Guid>();
         await sessionRepo.AddAsync(session, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await TryRecordAuditLogAsync(user.Id, GetDisplayName(user), AuditAction.Login, AuditEntityType.Session,
+            session.Id.ToString(), $"User '{user.UserName}' logged in via {request.Provider}", ipAddress, cancellationToken);
 
         _logger.LogInformation("User logged in via {Provider} SSO successfully. UserId: {UserId}, SessionId: {SessionId}", request.Provider, user.Id, session.Id);
 
@@ -324,7 +348,9 @@ public class IdentityService : IIdentityService
         var roles = await _userManager.GetRolesAsync(user);
         var primaryRole = roles.FirstOrDefault() ?? SystemConstants.Roles.User;
 
-        var newAccessToken = GenerateAccessToken(user, roles);
+        ValidateAccountState(user);
+
+        var newAccessToken = GenerateAccessToken(user, roles, session.Id);
         var newRefreshToken = GenerateRefreshToken();
 
         session.RefreshToken = newRefreshToken;
@@ -366,6 +392,8 @@ public class IdentityService : IIdentityService
 
         sessionRepo.Update(session);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await TryRecordAuditLogAsync(session.UserId, "User", AuditAction.Logout, AuditEntityType.Session,
+            session.Id.ToString(), "User logged out", session.IpAddress, cancellationToken);
 
         _logger.LogInformation("User {UserId} logged out successfully. SessionId: {SessionId}", session.UserId, session.Id);
     }
@@ -777,7 +805,7 @@ public class IdentityService : IIdentityService
         var roles = await _userManager.GetRolesAsync(user);
         var primaryRole = roles.FirstOrDefault() ?? SystemConstants.Roles.User;
 
-        var accessToken = GenerateAccessToken(user, roles);
+        var accessToken = GenerateAccessToken(user, roles, activeSession.Id);
 
         return new LoginResponse
         {
@@ -797,18 +825,19 @@ public class IdentityService : IIdentityService
             throw new BadRequestException("Email is not confirmed. Please confirm your email before logging in.");
         }
 
-        if (user.LockoutEnabled && user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.UtcNow)
+        if (user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.UtcNow)
         {
             _logger.LogWarning("Login attempt for locked account: {UserId}", user.Id);
             throw new UnauthorizedException("Account is locked. Please try again later.");
         }
     }
 
-    private string GenerateAccessToken(ApplicationUser user, IList<string> roles)
+    private string GenerateAccessToken(ApplicationUser user, IList<string> roles, Guid sessionId)
     {
         var claims = new List<Claim>
         {
             new(SystemConstants.ClaimTypes.UserId, user.Id.ToString()),
+            new(SystemConstants.ClaimTypes.SessionId, sessionId.ToString()),
             new(SystemConstants.ClaimTypes.UserName, user.UserName!),
             new(SystemConstants.ClaimTypes.UserFullName, $"{user.FirstName} {user.LastName}"),
             new(SystemConstants.ClaimTypes.Email, user.Email!),
@@ -832,6 +861,26 @@ public class IdentityService : IIdentityService
             signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private async Task TryRecordAuditLogAsync(Guid userId, string userName, AuditAction action, AuditEntityType entityType,
+        string? entityId, string description, string? ipAddress, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _auditLogger.RecordAuditLogAsync(userId, userName, action, entityType,
+                entityId, description, ipAddress: ipAddress, cancellationToken: cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to record audit log for action {AuditAction}", action);
+        }
+    }
+
+    private static string GetDisplayName(ApplicationUser user)
+    {
+        var fullName = $"{user.FirstName} {user.LastName}".Trim();
+        return string.IsNullOrWhiteSpace(fullName) ? user.UserName ?? user.Email ?? user.Id.ToString() : fullName;
     }
 
     private static string GenerateRefreshToken()

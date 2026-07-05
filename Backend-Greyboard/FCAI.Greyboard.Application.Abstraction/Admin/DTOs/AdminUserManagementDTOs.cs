@@ -1,7 +1,5 @@
 namespace Greyboard.Application.Abstractions.Admin.DTOs;
 
-// ─── User Management ────────────────────────────────────────────
-
 public class AdminUserListItemResponse
 {
     public Guid Id { get; set; }
