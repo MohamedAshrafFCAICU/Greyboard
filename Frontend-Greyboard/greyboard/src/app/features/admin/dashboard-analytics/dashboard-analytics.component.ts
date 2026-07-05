@@ -44,7 +44,6 @@ export class DashboardAnalyticsComponent implements OnInit {
     this.state.loadStorageBreakdown();
   }
 
-  // ── Other helpers ─────────────────────────────────────────────────────────
 
   get activeSessionsPct(): number {
     if (!this.dashboard?.totalUsers) return 0;

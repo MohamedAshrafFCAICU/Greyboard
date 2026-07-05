@@ -116,13 +116,11 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ── Navigation ────────────────────────────────────────────────────────
 
   goBack(): void {
     this.router.navigate(['/courses', this.courseId, 'classwork']);
   }
 
-  // ── Submission list helpers ───────────────────────────────────────────
 
   gradedCount(submissions: QuizSubmissionSummary[]): number {
     return submissions.filter(s => s.gradingStatus === 'Graded').length;
@@ -154,7 +152,6 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     } catch { return iso; }
   }
 
-  // ── View Details modal ────────────────────────────────────────────────
 
   openDetailModal(submissionId: string): void {
     this.selectedSubmissionId.set(submissionId);
@@ -168,7 +165,6 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     this.classworkState.clearSubmissionDetail();
   }
 
-  // ── Cheating Report modal ─────────────────────────────────────────────
 
   openReportModal(submissionId: string): void {
     this.selectedSubmissionId.set(submissionId);
@@ -241,7 +237,6 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     this.cheatingScreenshots.set([]);
   }
 
-  // ── Detail helpers ────────────────────────────────────────────────────
 
   scorePercent(detail: QuizSubmissionDetail): number {
     if (!detail.quizTotalPoints) return 0;
@@ -281,7 +276,6 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     return '';
   }
 
-  // ── Risk score helpers ────────────────────────────────────────────────
 
   riskColorClass(score: number): string {
     if (score > 70) return 'risk-red';
@@ -441,7 +435,6 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     return `${environment.mediaUrl}${path.startsWith('/') ? '' : '/'}${path}`;
   }
 
-  // ── Violation captures helpers ────────────────────────────────────────
 
   getFileNameFromPath(path: string | null | undefined): string {
     if (!path) return '';
@@ -586,7 +579,6 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     this.cheatingScreenshots.set(list);
   }
 
-  // ── Question-level grading ────────────────────────────────────────────
 
   editingAnswerId = signal<string | null>(null);
 
@@ -654,7 +646,6 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ── Overall submission grading ───────────────────────────────────────
 
   startEditOverallGrade(currentScore: number): void {
     this.editingOverallGrade.set(true);
@@ -715,7 +706,6 @@ export class ShowSubmissionsComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ── Publish ───────────────────────────────────────────────────────
 
   publishGrades(): void {
     this.publishLoading.set(true);

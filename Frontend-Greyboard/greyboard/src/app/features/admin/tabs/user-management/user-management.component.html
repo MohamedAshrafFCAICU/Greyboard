@@ -1,6 +1,5 @@
 <div class="users-tab-container">
 
-  <!-- ── Filters panel matching screenshot design ── -->
   <div class="users-filters-grid">
     
     <!-- Row 1 -->
@@ -72,7 +71,6 @@
 
   </div>
 
-  <!-- ── Loading / Empty States ── -->
   @if (loading && (!usersResult || usersResult.items.length === 0)) {
     <div class="users-loading">
       <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading users...
@@ -86,7 +84,6 @@
     </div>
   }
 
-  <!-- ── Users Table ── -->
   @if (usersResult && usersResult.items.length > 0) {
     <div class="users-table-wrapper">
       <table class="users-table">
@@ -149,7 +146,6 @@
       </table>
     </div>
 
-    <!-- ── Pagination Footer ── -->
     <footer class="users-pagination">
       <div class="pagination-left">
         Showing {{ startRange }}–{{ endRange }} of {{ totalCount }}
@@ -173,7 +169,6 @@
     </footer>
   }
 
-  <!-- ── 1. ADD USER MODAL ── -->
   @if (showAddModal) {
     <div class="modal-backdrop" (click)="closeAddModal()">
       <div class="modal-card" (click)="$event.stopPropagation()">
@@ -244,7 +239,6 @@
     </div>
   }
 
-  <!-- ── 2. EDIT USER MODAL ── -->
   @if (showEditModal) {
     <div class="modal-backdrop" (click)="closeEditModal()">
       <div class="modal-card" (click)="$event.stopPropagation()">
@@ -284,7 +278,6 @@
     </div>
   }
 
-  <!-- ── 3. SECURITY & ROLE MODAL ── -->
   @if (showSecurityModal && activeUser) {
     <div class="modal-backdrop" (click)="closeSecurityModal()">
       <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
@@ -332,7 +325,6 @@
     </div>
   }
 
-  <!-- ── 4. ACTIVE SESSIONS MODAL ── -->
   @if (showSessionsModal && activeUser) {
     <div class="modal-backdrop" (click)="closeSessionsModal()">
       <div class="modal-card card-wide" (click)="$event.stopPropagation()">
@@ -409,7 +401,6 @@
     </div>
   }
 
-  <!-- ── 5. CUSTOM CONFIRMATION MODAL ── -->
   @if (confirmModal.show) {
     <div class="modal-backdrop" (click)="closeConfirm()">
       <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
@@ -434,7 +425,6 @@
     </div>
   }
 
-  <!-- ── 6. CUSTOM ALERT MODAL ── -->
   @if (alertModal.show) {
     <div class="modal-backdrop" (click)="closeAlert()">
       <div class="modal-card card-narrow" (click)="$event.stopPropagation()">

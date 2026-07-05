@@ -38,19 +38,15 @@ export class GradesComponent implements OnInit, OnDestroy {
   readonly error$ = this.gradesState.error$;
   readonly success$ = this.gradesState.success$;
 
-  // ── Inline editing state ────────────────────────────────────────────────
   editingCell = signal<{ gradeItemId: string; studentUserId: string } | null>(null);
   editingScore = signal<number | null>(null);
   savingCell = signal(false);
 
-  // ── Total points editing ────────────────────────────────────────────────
   editingTotalPoints = signal<string | null>(null); // gradeItemId being edited
   editingTotalPointsValue = signal<number | null>(null);
 
-  // ── Drag & Drop tracking ────────────────────────────────────────────────
   draggingColumnId = signal<string | null>(null);
 
-  // ── Import modal ────────────────────────────────────────────────────────
   showImportModal = signal(false);
   importFile = signal<File | null>(null);
   importing = signal(false);
@@ -97,7 +93,6 @@ export class GradesComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────
 
   getInitials(name: string): string {
     return name.split(' ').slice(0, 2).map(n => n[0]?.toUpperCase() ?? '').join('');
@@ -147,7 +142,6 @@ export class GradesComponent implements OnInit, OnDestroy {
     return [...items].sort((a, b) => a.orderIndex - b.orderIndex);
   }
 
-  // ── Cell editing ──────────────────────────────────────────────────────
 
   startEditCell(gradeItemId: string, studentUserId: string, currentScore: number | null): void {
     if (!this.isInstructor) return;
@@ -199,7 +193,6 @@ export class GradesComponent implements OnInit, OnDestroy {
     return cell?.gradeItemId === gradeItemId && cell?.studentUserId === studentUserId;
   }
 
-  // ── Total points editing ──────────────────────────────────────────────
 
   startEditTotalPoints(gradeItemId: string, currentPoints: number): void {
     if (!this.isInstructor) return;
@@ -231,13 +224,11 @@ export class GradesComponent implements OnInit, OnDestroy {
     this.editingTotalPointsValue.set(null);
   }
 
-  // ── Download ──────────────────────────────────────────────────────────
 
   downloadGradebook(): void {
     this.gradesState.downloadGradebook(this.courseId);
   }
 
-  // ── Import ────────────────────────────────────────────────────────────
 
   openImportModal(): void {
     this.showImportModal.set(true);
@@ -272,7 +263,6 @@ export class GradesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Column move ───────────────────────────────────────────────────────
 
   onColumnDragStart(gradeItemId: string): void {
     if (this.isInstructor) {
@@ -305,7 +295,6 @@ export class GradesComponent implements OnInit, OnDestroy {
 
 
 
-  // ── Keyboard helpers ──────────────────────────────────────────────────
 
   onCellKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter') {

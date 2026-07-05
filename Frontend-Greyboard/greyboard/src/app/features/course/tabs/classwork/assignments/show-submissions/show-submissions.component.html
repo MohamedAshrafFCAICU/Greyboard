@@ -152,7 +152,6 @@
   }
 }
 
-<!-- ── View Details Modal ──────────────────────────────────────────────── -->
 @if (showDetailModal()) {
   <div class="ss-modal-backdrop" (click)="closeDetailModal()">
     <div class="ss-modal-box" (click)="$event.stopPropagation()">
@@ -258,7 +257,6 @@
   </div>
 }
 
-<!-- ── Plagiarism Report Modal ─────────────────────────────────────────── -->
 @if (showReportModal()) {
   <div class="ss-modal-backdrop" (click)="closeReportModal()">
     <div class="ss-modal-box" (click)="$event.stopPropagation()">

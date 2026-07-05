@@ -1,11 +1,9 @@
-/* ── Layout Wrapper ──────────────────────────────────────────────────────── */
 .users-tab-container {
   display: flex;
   flex-direction: column;
   width: 100%;
 }
 
-/* ── Filters Grid ────────────────────────────────────────────────────────── */
 .users-filters-grid {
   display: flex;
   flex-direction: column;
@@ -125,7 +123,6 @@
   border-color: #94a3b8;
 }
 
-/* ── States ──────────────────────────────────────────────────────────────── */
 .users-loading,
 .users-empty {
   text-align: center;
@@ -140,7 +137,6 @@
   margin-bottom: 0.5rem;
 }
 
-/* ── Users Table ── */
 .users-table-wrapper {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -301,7 +297,6 @@
   border-color: #48bb78;
 }
 
-/* ── Pagination ──────────────────────────────────────────────────────────── */
 .users-pagination {
   display: flex;
   justify-content: space-between;
@@ -346,7 +341,6 @@
   font-weight: 600;
 }
 
-/* ── Modals & Backdrop ───────────────────────────────────────────────────── */
 .modal-backdrop {
   position: fixed;
   top: 0;
@@ -691,7 +685,6 @@
   font-size: 0.8rem;
 }
 
-/* ── Responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 900px) {
   .filter-row-top {
     grid-template-columns: 1fr;
@@ -726,7 +719,6 @@
   }
 }
 
-/* ── Custom Alert & Confirmation Modals ── */
 .btn-modal-danger {
   background-color: #fff5f5;
   color: #c53030;

@@ -1,4 +1,3 @@
-/* ── Page header ─────────────────────────────────────────────────────────── */
 .ss-page-header {
   display: flex;
   align-items: flex-start;
@@ -32,7 +31,6 @@
   margin: 0;
 }
 
-/* ── State messages ──────────────────────────────────────────────────────── */
 .ss-state-msg {
   font-size: 0.875rem;
   color: #6b7280;
@@ -48,7 +46,6 @@
   font-weight: 500;
 }
 
-/* ── Overview card ───────────────────────────────────────────────────────── */
 .ss-overview-card {
   background: #fff;
   border: 1px solid #e5e7eb;
@@ -111,7 +108,6 @@
 .ss-icon-graded { color: #16a34a; font-size: 1rem; }
 .ss-icon-pending { color: #d97706; font-size: 1rem; }
 
-/* ── Submission list ─────────────────────────────────────────────────────── */
 .ss-list {
   display: flex;
   flex-direction: column;
@@ -130,7 +126,6 @@
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
 
-/* ── Avatar ──────────────────────────────────────────────────────────────── */
 .ss-avatar {
   width: 40px;
   height: 40px;
@@ -150,7 +145,6 @@
   font-size: 1rem;
 }
 
-/* ── Student info ────────────────────────────────────────────────────────── */
 .ss-student-info {
   display: flex;
   flex-direction: column;
@@ -170,14 +164,12 @@
   color: #6b7280;
 }
 
-/* ── Date ────────────────────────────────────────────────────────────────── */
 .ss-date {
   font-size: 0.8rem;
   color: #6b7280;
   white-space: nowrap;
 }
 
-/* ── Status badges ───────────────────────────────────────────────────────── */
 .ss-badge {
   font-size: 0.72rem;
   font-weight: 600;
@@ -191,7 +183,6 @@
 .ss-badge-cheated { background: #fee2e2; color: #dc2626; }
 .ss-badge-late    { background: #fef3c7; color: #d97706; }
 
-/* ── Row actions ─────────────────────────────────────────────────────────── */
 .ss-actions {
   display: flex;
   gap: 0.5rem;
@@ -227,7 +218,6 @@
 }
 .ss-btn-report:hover { background: #f9fafb; }
 
-/* ── Modal ───────────────────────────────────────────────────────────────── */
 .ss-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -285,7 +275,6 @@
   flex: 1;
 }
 
-/* ── Detail modal internals ──────────────────────────────────────────────── */
 .ss-detail-student-row {
   display: flex;
   align-items: center;
@@ -338,7 +327,6 @@
   align-items: center;
 }
 
-/* ── Attachments list ────────────────────────────────────────────────────── */
 .ss-attachments-list {
   display: flex;
   flex-direction: column;
@@ -385,7 +373,6 @@
   flex-shrink: 0;
 }
 
-/* ── Plagiarism report ───────────────────────────────────────────────────── */
 .ss-report-field {
   margin-bottom: 1.25rem;
 }
@@ -503,7 +490,6 @@
 }
 
 
-/* ── Detailed plagiarism report ─────────────────────────────────────────── */
 .ss-detailed-report {
   background: #f9fafb;
   border: 1px solid #e5e7eb;
@@ -534,7 +520,6 @@
   color: #fff;
 }
 
-/* ── Matches section ────────────────────────────────────────────────────── */
 .ss-matches-section {
   margin-top: 1rem;
   display: flex;
@@ -605,7 +590,6 @@
   font-family: 'Courier New', monospace;
 }
 
-/* ── Detector scores ────────────────────────────────────────────────────── */
 .ss-detectors {
   margin-top: 0.5rem;
   padding-top: 0.75rem;
@@ -663,7 +647,6 @@
   text-align: right;
 }
 
-/* ── Archive report styles ──────────────────────────────────────────────── */
 .ss-flagged-files {
   display: flex;
   flex-wrap: wrap;
@@ -681,7 +664,6 @@
   font-family: 'Courier New', monospace;
 }
 
-/* ── File results section ───────────────────────────────────────────────── */
 .ss-file-results-section {
   margin-top: 1.5rem;
 }
@@ -765,7 +747,6 @@
   font-family: 'Courier New', monospace;
 }
 
-/* ── Grading styles ────────────────────────────────────────────────────── */
 
 .ss-publish-row {
   display: flex;

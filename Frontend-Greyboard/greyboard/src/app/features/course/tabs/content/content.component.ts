@@ -13,7 +13,6 @@ import {
   CreateModuleRequest, UpdateModuleRequest
 } from '../../models/course.model';
 
-// ── File validation constants ────────────────────────────────────────────────
 const MAX_SIZE_DOC   = 30 * 1024 * 1024;   // 30 MB
 const MAX_SIZE_IMAGE = 10 * 1024 * 1024;   // 10 MB
 const MAX_SIZE_AUDIO = 10 * 1024 * 1024;   // 10 MB
@@ -96,27 +95,23 @@ export class ContentComponent implements OnInit, OnDestroy {
   loadingModules = signal(false);
   loadError      = signal('');
 
-  // ── Add Module modal ──────────────────────────────────────────
   showAddModal    = signal(false);
   addForm!: FormGroup;
   addSubmitting   = signal(false);
   addError        = signal('');
   addSuccess      = signal(false);
 
-  // ── Update Module modal ──────────────────────────────────────
   showUpdateModal    = signal(false);
   updateForm!: FormGroup;
   updatingModuleId   = signal('');
   updateSubmitting   = signal(false);
   updateError        = signal('');
 
-  // ── Delete Module modal ──────────────────────────────────────
   showDeleteModal    = signal(false);
   deletingModule     = signal<ModuleData | null>(null);
   deleteSubmitting   = signal(false);
   deleteError        = signal('');
 
-  // ── Upload Content modal ──────────────────────────────────────────────────
   showUploadModal      = signal(false);
   uploadPresetModuleId = signal<string | null>(null); // null = free-select
   uploadSelectedFile   = signal<File | null>(null);
@@ -128,7 +123,6 @@ export class ContentComponent implements OnInit, OnDestroy {
   // plain string backing for ngModel in the upload modal
   uploadModuleIdValue = '';
 
-  // ── Delete Material modal ─────────────────────────────────────────────────
   showDeleteMaterialModal  = signal(false);
   deletingMaterial         = signal<{ material: ModuleMaterialData; moduleId: string } | null>(null);
   deleteMaterialSubmitting = signal(false);
@@ -137,12 +131,10 @@ export class ContentComponent implements OnInit, OnDestroy {
   downloadingIds = signal<Set<string>>(new Set());
   viewingIds = signal<Set<string>>(new Set());
 
-  // ── Toast ─────────────────────────────────────────────────────────────────
   toastMessage = signal('');
   toastVisible = signal(false);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // ── Expose helpers to template ────────────────────────────────────────────
   readonly formatFileSize = formatFileSize;
   readonly fileIconClass  = fileIconClass;
 
@@ -188,7 +180,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     return this.userRole() === 'Creator' || this.userRole() === 'Instructor';
   }
 
-  // ── Module + Materials Loading ────────────────────────────────────────────
 
   loadModulesWithMaterials(silent = false): void {
     if (!silent) {
@@ -263,7 +254,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     this.materialsMap.set(map);
   }
 
-  // ── Collapse / Expand ────────────────────────────────────────
 
   toggleModule(moduleId: string): void {
     const current = new Set(this.expandedModules());
@@ -279,7 +269,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     return this.expandedModules().has(moduleId);
   }
 
-  // ── Add Module ────────────────────────────────────────────────
 
   openAddModal(): void {
     this.addForm.reset();
@@ -325,7 +314,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Update Module ─────────────────────────────────────────────
 
   openUpdateModal(module: ModuleData): void {
     this.updatingModuleId.set(module.moduleId);
@@ -369,7 +357,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Delete Module ─────────────────────────────────────────────
 
   openDeleteModal(module: ModuleData): void {
     this.deletingModule.set(module);
@@ -410,7 +397,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Module Drag & Drop Reorder ────────────────────────────────
 
   onDrop(event: CdkDragDrop<ModuleData[]>): void {
     if (event.previousIndex === event.currentIndex) return;
@@ -434,7 +420,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Upload Content Modal ──────────────────────────────────────────────────
 
   openUploadModal(presetModuleId: string | null = null): void {
     this.uploadPresetModuleId.set(presetModuleId);
@@ -511,7 +496,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Download Material ─────────────────────────────────────────────────────
 
   downloadMaterial(moduleId: string, material: ModuleMaterialData): void {
     const ids = new Set(this.downloadingIds());
@@ -596,7 +580,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Delete Material ───────────────────────────────────────────────────────
 
   openDeleteMaterialModal(moduleId: string, material: ModuleMaterialData): void {
     this.deletingMaterial.set({ material, moduleId });
@@ -636,7 +619,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Material Drag & Drop Reorder ──────────────────────────────────────────
 
   onMaterialDrop(event: CdkDragDrop<ModuleMaterialData[]>, moduleId: string): void {
     if (event.previousIndex === event.currentIndex) return;
@@ -660,7 +642,6 @@ export class ContentComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Toast (unchanged) ─────────────────────────────────────────────────────
 
   showToast(message: string): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
@@ -669,12 +650,10 @@ export class ContentComponent implements OnInit, OnDestroy {
     this.toastTimer = setTimeout(() => this.toastVisible.set(false), 3000);
   }
 
-  // ── Form helpers ──────────────────────────────────────────────
 
   get af() { return this.addForm.controls; }
   get uf() { return this.updateForm.controls; }
 
-  // ── Upload modal helpers ──────────────────────────────────────────────────
 
   get acceptAttr(): string {
     return [

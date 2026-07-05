@@ -150,7 +150,6 @@
   }
 }
 
-<!-- ── Create / Edit Modal ──────────────────────────────────────────────── -->
 @if (showFormModal()) {
   <div class="modal-backdrop" (click)="closeFormModal()">
     <div class="modal-box" (click)="$event.stopPropagation()">
@@ -310,7 +309,6 @@
   </div>
 }
 
-<!-- ── Delete Assignment Modal ───────────────────────────────────────────── -->
 @if (showDeleteModal() && deletingItem(); as item) {
   <div class="modal-backdrop" (click)="closeDeleteModal()">
     <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
@@ -341,7 +339,6 @@
   </div>
 }
 
-<!-- ── Submit Assignment Modal (Student) ─────────────────────────────────── -->
 @if (showSubmitModal() && submittingItem(); as item) {
   <div class="modal-backdrop" (click)="closeSubmitModal()">
     <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
@@ -404,7 +401,6 @@
   </div>
 }
 
-<!-- ── View My Submission Modal (Student) ───────────────────────────────── -->
 @if (showMySubmissionModal() && viewingSubmission(); as submission) {
   <div class="modal-backdrop" (click)="closeMySubmissionModal()">
     <div class="modal-box" (click)="$event.stopPropagation()">

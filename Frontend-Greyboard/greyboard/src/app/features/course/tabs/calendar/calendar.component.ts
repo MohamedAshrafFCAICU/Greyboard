@@ -37,7 +37,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
   courseId = '';
   userRole = signal<UserRole | null>(null);
 
-  // ── Calendar state ────────────────────────────────────────────
   currentYear  = signal(new Date().getFullYear());
   currentMonth = signal(new Date().getMonth() + 1); // 1-based
   selectedDate = signal<Date | null>(new Date());
@@ -51,7 +50,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
   // Events for selected day panel
   selectedDayEvents = signal<CourseCalendarEventData[]>([]);
 
-  // ── Create / Edit modal ───────────────────────────────────────
   showFormModal  = signal(false);
   isEditMode     = signal(false);
   editingEvent   = signal<CourseCalendarEventData | null>(null);
@@ -59,14 +57,12 @@ export class CalendarComponent implements OnInit, OnDestroy {
   formError      = signal('');
   eventForm!: FormGroup;
 
-  // ── Delete modal ──────────────────────────────────────────────
   showDeleteModal   = signal(false);
   deletingEvent     = signal<CourseCalendarEventData | null>(null);
   deleteSubmitting  = signal(false);
   deleteError       = signal('');
   deleteAllRecurring = signal(false);
 
-  // ── Recurring update modal ────────────────────────────────────
   showRecurringModal   = signal(false);
   recurringUpdateEvent = signal<CourseCalendarEventData | null>(null);
   updateAllInGroup     = signal(false);
@@ -120,7 +116,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ── Data loading ──────────────────────────────────────────────
 
   private loadCurrentMonth(): void {
     this.calendarState.loadCourseCalendarEvents(this.courseId, {
@@ -148,7 +143,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
     this.selectedDayEvents.set(this.eventsByDate().get(key) ?? []);
   }
 
-  // ── Calendar grid ─────────────────────────────────────────────
 
   private buildCalendarGrid(): void {
     const year  = this.currentYear();
@@ -171,7 +165,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
     this.calendarWeeks.set(weeks);
   }
 
-  // ── Navigation ────────────────────────────────────────────────
 
   prevMonth(): void {
     let m = this.currentMonth() - 1;
@@ -206,7 +199,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
     this.selectedDayEvents.set(this.eventsByDate().get(key) ?? []);
   }
 
-  // ── Helpers ───────────────────────────────────────────────────
 
   toDateKey(d: Date): string {
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -287,7 +279,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
     return new Date(s).toISOString();
   }
 
-  // ── Form ──────────────────────────────────────────────────────
 
   private buildForm(): void {
     this.eventForm = this.fb.group({
@@ -303,7 +294,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
 
   get f() { return this.eventForm.controls; }
 
-  // ── Open Create modal ─────────────────────────────────────────
 
   openCreateModal(): void {
     this.isEditMode.set(false);
@@ -328,7 +318,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
     this.showFormModal.set(true);
   }
 
-  // ── Open Edit modal ───────────────────────────────────────────
 
   openEditModal(event: CourseCalendarEventData): void {
     this.isEditMode.set(true);
@@ -416,7 +405,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ── Recurring update choice ───────────────────────────────────
 
   confirmRecurringUpdate(updateAll: boolean): void {
     const event = this.recurringUpdateEvent();
@@ -458,7 +446,6 @@ export class CalendarComponent implements OnInit, OnDestroy {
     );
   }
 
-  // ── Delete ────────────────────────────────────────────────────
 
   openDeleteModal(event: CourseCalendarEventData): void {
     this.deletingEvent.set(event);

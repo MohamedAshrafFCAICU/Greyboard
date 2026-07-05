@@ -111,13 +111,11 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ── Navigation ────────────────────────────────────────────────────────
 
   goBack(): void {
     this.router.navigate(['/courses', this.courseId, 'classwork']);
   }
 
-  // ── Submission list helpers ───────────────────────────────────────────
 
   gradedCount(submissions: AssignmentSubmissionListItem[]): number {
     return submissions.filter(s => s.gradingStatus === 'Graded').length;
@@ -149,7 +147,6 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     } catch { return iso; }
   }
 
-  // ── Grading ──────────────────────────────────────────────────────────
 
   startGrading(submissionId: string, currentGrade: number | null): void {
     this.editingGradeSubmissionId.set(submissionId);
@@ -230,7 +227,6 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  // ── View Details modal ────────────────────────────────────────────────
 
   openDetailModal(submissionId: string): void {
     this.selectedSubmissionId.set(submissionId);
@@ -264,7 +260,6 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     );
   }
 
-  // ── Plagiarism Report modal ───────────────────────────────────────────
 
   openReportModal(submissionId: string): void {
     this.selectedSubmissionId.set(submissionId);

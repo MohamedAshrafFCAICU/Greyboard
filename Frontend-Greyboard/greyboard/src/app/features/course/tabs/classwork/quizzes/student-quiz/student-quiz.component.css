@@ -1,4 +1,3 @@
-/* ── Top bar ─────────────────────────────────────────────────────────────── */
 .sq-topbar {
   position: fixed;
   top: 0;
@@ -44,7 +43,6 @@
   50%       { opacity: 0.7; }
 }
 
-/* ── Content ─────────────────────────────────────────────────────────────── */
 .sq-content {
   margin-top: 60px;
   padding: 1.5rem;
@@ -53,7 +51,6 @@
   margin-right: auto;
 }
 
-/* ── State messages ──────────────────────────────────────────────────────── */
 .sq-state-msg {
   text-align: center;
   padding: 2rem;
@@ -64,7 +61,6 @@
 .sq-state-error   { color: #dc2626; }
 .sq-state-success { color: #16a34a; }
 
-/* ── Warning banner ──────────────────────────────────────────────────────── */
 .sq-warning-banner {
   background: #fef3c7;
   border: 1px solid #f59e0b;
@@ -78,7 +74,6 @@
   align-items: center;
 }
 
-/* ── Quiz info ───────────────────────────────────────────────────────────── */
 .sq-quiz-info {
   margin-bottom: 1.5rem;
 }
@@ -103,7 +98,6 @@
   color: #6b7280;
 }
 
-/* ── Questions ───────────────────────────────────────────────────────────── */
 .sq-questions {
   display: flex;
   flex-direction: column;
@@ -157,7 +151,6 @@
   border: 1px solid #e5e7eb;
 }
 
-/* ── MCQ options ─────────────────────────────────────────────────────────── */
 .sq-options {
   display: flex;
   flex-direction: column;
@@ -195,7 +188,6 @@
 
 .sq-option-text { flex: 1; }
 
-/* ── Written textarea ────────────────────────────────────────────────────── */
 .sq-textarea {
   width: 100%;
   border: 1.5px solid #e5e7eb;
@@ -211,7 +203,6 @@
 
 .sq-textarea:focus { border-color: #111827; }
 
-/* ── Submit row ──────────────────────────────────────────────────────────── */
 .sq-submit-row {
   margin-top: 1.5rem;
   padding-bottom: 2rem;
@@ -244,7 +235,6 @@
 .sq-btn-submit:hover:not(:disabled) { background: #1f2937; }
 .sq-btn-submit:disabled { opacity: 0.55; cursor: not-allowed; }
 
-/* ── Tab-leave popup ─────────────────────────────────────────────────────── */
 .sq-popup-backdrop {
   position: fixed;
   inset: 0;

@@ -232,7 +232,6 @@
 
 </div>
 
-<!-- ── Add Module Modal ──────────────────────────────────────────────────── -->
 @if (showAddModal()) {
   <div class="modal-backdrop-custom" (click)="closeAddModal()">
     <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
@@ -284,7 +283,6 @@
   </div>
 }
 
-<!-- ── Update Module Modal ───────────────────────────────────────────────── -->
 @if (showUpdateModal()) {
   <div class="modal-backdrop-custom" (click)="closeUpdateModal()">
     <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
@@ -335,7 +333,6 @@
   </div>
 }
 
-<!-- ── Delete Module Modal ───────────────────────────────────────────────── -->
 @if (showDeleteModal()) {
   <div class="modal-backdrop-custom" (click)="closeDeleteModal()">
     <div class="modal-dialog-custom modal-dialog-sm" (click)="$event.stopPropagation()">
@@ -363,7 +360,6 @@
   </div>
 }
 
-<!-- ── Upload Content Modal ──────────────────────────────────────────────── -->
 @if (showUploadModal()) {
   <div class="modal-backdrop-custom" (click)="closeUploadModal()">
     <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
@@ -418,7 +414,6 @@
   </div>
 }
 
-<!-- ── Delete Material Modal ─────────────────────────────────────────────── -->
 @if (showDeleteMaterialModal()) {
   <div class="modal-backdrop-custom" (click)="closeDeleteMaterialModal()">
     <div class="modal-dialog-custom modal-dialog-sm" (click)="$event.stopPropagation()">
@@ -447,7 +442,6 @@
   </div>
 }
 
-<!-- ── Toast ─────────────────────────────────────────────────────────────── -->
 @if (toastVisible()) {
   <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
     <div class="toast show align-items-center text-bg-dark border-0" role="alert">

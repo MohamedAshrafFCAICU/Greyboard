@@ -1,6 +1,5 @@
 <div class="announcements-tab-container">
 
-  <!-- ── Header row matching screenshot ── -->
   <header class="tab-header-row">
     <div class="header-left">
       <h2 class="tab-main-title">System Announcements</h2>
@@ -12,7 +11,6 @@
     </button>
   </header>
 
-  <!-- ── Loading / Empty States ── -->
   @if (loading && announcements.length === 0) {
     <div class="announcements-loading">
       <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading announcements...
@@ -26,7 +24,6 @@
     </div>
   }
 
-  <!-- ── Table Listing ── -->
   @if (announcements.length > 0) {
     <div class="announcements-table-wrapper">
       <table class="announcements-table">
@@ -74,7 +71,6 @@
       </table>
     </div>
 
-    <!-- ── Pagination Footer ── -->
     <footer class="announcements-pagination">
       <div class="pagination-left">
         Showing {{ startRange }}–{{ endRange }} of {{ totalCount }}
@@ -98,7 +94,6 @@
     </footer>
   }
 
-  <!-- ── CREATE ANNOUNCEMENT MODAL ── -->
   @if (showCreateModal) {
     <div class="modal-backdrop" (click)="closeCreateModal()">
       <div class="modal-card" (click)="$event.stopPropagation()">
@@ -173,7 +168,6 @@
     </div>
   }
 
-  <!-- ── EDIT ANNOUNCEMENT MODAL ── -->
   @if (showEditModal && activeAnnouncement) {
     <div class="modal-backdrop" (click)="closeEditModal()">
       <div class="modal-card" (click)="$event.stopPropagation()">
@@ -248,7 +242,6 @@
     </div>
   }
 
-  <!-- ── CUSTOM CONFIRMATION MODAL ── -->
   @if (confirmModal.show) {
     <div class="modal-backdrop" (click)="closeConfirm()">
       <div class="modal-card card-narrow" (click)="$event.stopPropagation()">
@@ -273,7 +266,6 @@
     </div>
   }
 
-  <!-- ── CUSTOM ALERT MODAL ── -->
   @if (alertModal.show) {
     <div class="modal-backdrop" (click)="closeAlert()">
       <div class="modal-card card-narrow" (click)="$event.stopPropagation()">

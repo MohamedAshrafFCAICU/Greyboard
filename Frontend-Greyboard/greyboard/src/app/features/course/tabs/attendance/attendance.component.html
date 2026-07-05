@@ -130,7 +130,6 @@
 <!-- DIALOGS                                                        -->
 <!-- ══════════════════════════════════════════════════════════════ -->
 
-<!-- ── Generate QR Dialog ──────────────────────────────────────── -->
 <app-generate-qr-dialog
   *ngIf="showGenerateQRDialog()"
   [existingTopicNames]="existingTopicNames()"
@@ -141,7 +140,6 @@
   (closeDialog)="closeGenerateQRDialog()">
 </app-generate-qr-dialog>
 
-<!-- ── QR Code Display Dialog ───────────────────────────────────── -->
 <app-qr-code-display
   *ngIf="showQRDisplay() && currentQRCode()"
   [qrCodeData]="currentQRCode()!"
@@ -149,7 +147,6 @@
   (closeDisplay)="closeQRDisplay()">
 </app-qr-code-display>
 
-<!-- ── QR Code Scanner Dialog (student) ─────────────────────────── -->
 <ng-container *ngIf="showScannerDialog()">
   @defer (on immediate) {
     <app-qr-code-scanner
@@ -161,14 +158,12 @@
   }
 </ng-container>
 
-<!-- ── Add Student Dialog ──────────────────────────────────────── -->
 <app-add-student-dialog
   *ngIf="showAddStudentDialog()"
   (submitRequest)="submitAddStudent($event)"
   (closeDialog)="closeAddStudentDialog()">
 </app-add-student-dialog>
 
-<!-- ── Delete Topic Confirm Dialog ──────────────────────────────── -->
 <div class="dialog-backdrop" *ngIf="showDeleteTopicDialog()" (click)="closeDeleteTopicDialog()" role="presentation">
   <div class="dialog dialog-confirm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="del-topic-title" aria-describedby="del-topic-desc">
     <div class="dialog-header">
@@ -196,7 +191,6 @@
   </div>
 </div>
 
-<!-- ── Remove Scan Confirm Dialog ────────────────────────────────── -->
 <div class="dialog-backdrop" *ngIf="showRemoveScanDialog()" (click)="closeRemoveScanDialog()" role="presentation">
   <div class="dialog dialog-confirm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="rem-scan-title" aria-describedby="rem-scan-desc">
     <div class="dialog-header">
@@ -223,7 +217,6 @@
   </div>
 </div>
 
-<!-- ── Publish Grades Confirm Dialog ─────────────────────────────── -->
 <div class="dialog-backdrop" *ngIf="showPublishGradesDialog()" (click)="closePublishGradesDialog()" role="presentation">
   <div class="dialog dialog-confirm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="pub-grades-title" aria-describedby="pub-grades-desc">
     <div class="dialog-header">

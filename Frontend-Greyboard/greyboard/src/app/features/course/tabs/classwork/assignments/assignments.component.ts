@@ -51,7 +51,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   studentSubmissions = signal<Map<string, any>>(new Map());
   submissionLoading = signal<Set<string>>(new Set());
 
-  // ── Create / Edit modal ───────────────────────────────────────
   showFormModal  = signal(false);
   isEditMode     = signal(false);
   editingId      = signal<string | null>(null);
@@ -67,19 +66,16 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   // Submission files (student)
   submissionFiles = signal<File[]>([]);
 
-  // ── Delete confirm ────────────────────────────────────────────
   showDeleteModal  = signal(false);
   deletingItem     = signal<AssignmentListItem | null>(null);
   deleteSubmitting = signal(false);
   deleteError      = signal('');
 
-  // ── Submit modal (student) ────────────────────────────────────
   showSubmitModal    = signal(false);
   submittingItem     = signal<AssignmentListItem | null>(null);
   submitSubmitting   = signal(false);
   submitError        = signal('');
 
-  // ── View my submission modal (student) ────────────────────────
   showMySubmissionModal = signal(false);
   viewingSubmission     = signal<any>(null);
   showDeleteConfirm     = signal(false);
@@ -115,7 +111,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     return this.userRole() === 'Student';
   }
 
-  // ── Card expand/collapse ──────────────────────────────────────
 
   toggleItem(id: string): void {
     const s = new Set(this.expandedIds());
@@ -168,7 +163,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     return this.expandedIds().has(id);
   }
 
-  // ── Form builder ──────────────────────────────────────────────
 
   private buildForm(): void {
     this.assignmentForm = this.fb.group({
@@ -189,7 +183,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   get allowLateValue(): boolean { return !!this.assignmentForm.get('allowLateSubmission')?.value; }
   get checkPlagiarismValue(): boolean { return !!this.assignmentForm.get('checkPlagiarism')?.value; }
 
-  // ── Open Create modal ─────────────────────────────────────────
 
   openCreateModal(): void {
     this.isEditMode.set(false);
@@ -206,7 +199,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     this.showFormModal.set(true);
   }
 
-  // ── Open Edit modal ───────────────────────────────────────────
 
   openEditModal(item: AssignmentListItem): void {
     this.isEditMode.set(true);
@@ -248,7 +240,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
 
   closeFormModal(): void { this.showFormModal.set(false); }
 
-  // ── Attachment management ─────────────────────────────────────
 
   onNewAttachmentsSelected(event: Event): void {
     const files = Array.from((event.target as HTMLInputElement).files ?? []);
@@ -273,7 +264,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     this.classworkState.viewAssignmentAttachment(this.courseId, assignmentId, att.id, att.fileName);
   }
 
-  // ── Submit form ───────────────────────────────────────────────
 
   submitForm(): void {
     this.assignmentForm.markAllAsTouched();
@@ -347,7 +337,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Delete assignment ─────────────────────────────────────────
 
   openDeleteModal(item: AssignmentListItem): void {
     this.deletingItem.set(item);
@@ -376,7 +365,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Submit assignment (student) ───────────────────────────────
 
   openSubmitModal(item: AssignmentListItem): void {
     this.submittingItem.set(item);
@@ -425,7 +413,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Helpers ───────────────────────────────────────────────────
 
   private toDatetimeLocal(iso: string): string {
     if (!iso) return '';
@@ -459,7 +446,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     return new Date(norm) < new Date();
   }
 
-  // ── Show submissions (instructor) ─────────────────────────────────────
 
   showSubmissions(item: AssignmentListItem): void {
     this.router.navigate(['/courses', this.courseId, 'assignments', item.id, 'submissions'], {
@@ -472,7 +458,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Student submission helpers ────────────────────────────────────────
 
   getMySubmissionStatus(assignmentId: string): any {
     return this.studentSubmissions().get(assignmentId);
@@ -493,7 +478,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  // ── View my submission (student) ──────────────────────────────────
 
   currentAssignmentItem = signal<AssignmentListItem | null>(null);
 

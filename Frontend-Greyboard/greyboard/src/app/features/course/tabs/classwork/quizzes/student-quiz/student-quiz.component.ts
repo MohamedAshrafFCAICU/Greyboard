@@ -99,7 +99,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ── Timer ─────────────────────────────────────────────────────────────
 
   private startTimer(durationMinutes: number): void {
     this.timeLeft.set(durationMinutes * 60);
@@ -142,7 +141,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     return (Date.now() - this.quizLoadTime) / 1000 > grace;
   }
 
-  // ── Camera ────────────────────────────────────────────────────────────
 
   private async initCamera(): Promise<void> {
     try {
@@ -189,7 +187,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     return new Blob(this.recordedChunks, { type: this.recordedMimeType });
   }
 
-  // ── Visibility / cheat detection ──────────────────────────────────────
 
   private onVisibilityChange(): void {
     if (document.hidden) {
@@ -206,7 +203,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     setTimeout(() => window.close(), 3000);
   }
 
-  // ── Answer tracking ───────────────────────────────────────────────────
 
   setMcqAnswer(questionId: string, optionIndex: number): void {
     const map = new Map(this.answers());
@@ -228,7 +224,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     return this.answers().get(questionId)?.textAnswer ?? '';
   }
 
-  // ── Submit ────────────────────────────────────────────────────────────
 
   submitQuiz(): void {
     if (this.submitting() || this.submitted() || this.isGracePeriodExpired) return;
@@ -289,7 +284,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
       });
   }
 
-  // ── Question type helpers ─────────────────────────────────────────────
 
   isMcq(qt: any): boolean {
     return qt === QuestionType.MCQ || qt === 0 || String(qt).toLowerCase() === 'mcq';
@@ -299,7 +293,6 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     return qt === QuestionType.Written || qt === 1 || String(qt).toLowerCase() === 'written';
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────
 
   sortedQuestions(questions: QuizQuestionDetail[]): QuizQuestionDetail[] {
     return [...questions].sort((a, b) => a.orderIndex - b.orderIndex);

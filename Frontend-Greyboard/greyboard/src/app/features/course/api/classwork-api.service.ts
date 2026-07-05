@@ -125,7 +125,6 @@ export class ClassworkApiService {
     return this.http.get<GetQuizByIdResponse>(`${this.baseUrl}/${courseId}/quizzes/${quizId}`);
   }
 
-  // ── Assignment endpoints ───────────────────────────────────────────────
 
   createAssignment(courseId: string, data: {
     title: string; instructions?: string; dueDate: string; maxPoints: number;

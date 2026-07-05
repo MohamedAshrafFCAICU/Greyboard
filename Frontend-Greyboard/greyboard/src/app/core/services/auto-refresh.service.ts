@@ -28,17 +28,15 @@ export class AutoRefreshService implements OnDestroy {
   private readonly attendanceState = inject(AttendanceStateService);
   private readonly personalCalendarState = inject(PersonalCalendarStateService);
   private readonly profileService = inject(ProfileService);
-  
+
   private readonly refreshSubject = new Subject<string>();
   readonly refresh$ = this.refreshSubject.asObservable();
-  
+
   private timerSubscription?: Subscription;
   private visibilitySubscription?: Subscription;
   private pollingEnabled = false;
 
-  /**
-   * Start global background auto-refresh polling.
-   */
+  // Start global background auto-refresh polling.
   start(): void {
     if (this.pollingEnabled) return;
     this.pollingEnabled = true;

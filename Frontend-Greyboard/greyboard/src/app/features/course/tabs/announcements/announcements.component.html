@@ -180,7 +180,6 @@
 
 </div>
 
-<!-- ── Reusable comment template ─────────────────────────────────────────── -->
 <ng-template #commentTpl let-comment let-announcementId="announcementId" let-depth="depth" let-parentName="parentName" let-allowComments="allowComments">
   <div class="comment-item" [class.comment-pinned]="comment.isPinned" [class.comment-reply]="depth === 1">
 
@@ -316,7 +315,6 @@
   </div>
 </ng-template>
 
-<!-- ── Create / Edit Modal ───────────────────────────────────────────────── -->
 @if (showAnnouncementModal) {
   <div class="modal-backdrop" (click)="closeAnnouncementModal()">
     <div class="modal-box" (click)="$event.stopPropagation()">
@@ -434,7 +432,6 @@
   </div>
 }
 
-<!-- ── Delete Announcement Modal ─────────────────────────────────────────── -->
 @if (showDeleteAnnouncementModal && deletingAnnouncement) {
   <div class="modal-backdrop" (click)="closeDeleteAnnouncementModal()">
     <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
@@ -462,7 +459,6 @@
   </div>
 }
 
-<!-- ── Delete Comment Modal ───────────────────────────────────────────────── -->
 @if (showDeleteCommentModal && deletingComment) {
   <div class="modal-backdrop" (click)="closeDeleteCommentModal()">
     <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">

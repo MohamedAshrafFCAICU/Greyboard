@@ -288,7 +288,6 @@
   padding: 2rem 0;
 }
 
-/* ── Modal ── */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -524,7 +523,6 @@
   cursor: not-allowed;
 }
 
-/* ── Join Code Modal ── */
 .joincode-backdrop {
   position: fixed;
   inset: 0;
@@ -621,7 +619,6 @@
   justify-content: center;
 }
 
-/* ── Join card hover effects ── */
 .join-icon-circle {
   transition: transform 0.3s ease;
 }
@@ -654,7 +651,6 @@
   font-size: 0.8rem;
 }
 
-/* ── Join Course Modal ── */
 .join-modal-panel {
   max-width: 680px;
 }
@@ -763,12 +759,10 @@
   margin-right: 0.25rem;
 }
 
-/* ── Create Course Modal (wider) ── */
 .create-modal-panel {
   max-width: 680px;
 }
 
-/* ── Pagination ── */
 .pagination-row {
   display: flex;
   align-items: center;
@@ -810,7 +804,6 @@
   cursor: not-allowed;
 }
 
-/* ── Entry Code Panel ── */
 .entry-code-panel {
   background: #ffffff;
   border-radius: 16px;
@@ -844,7 +837,6 @@
   margin-top: 0.5rem;
 }
 
-/* ── Cover Photo Tabs ── */
 .cover-tabs {
   display: flex;
   gap: 0;
@@ -880,14 +872,12 @@
   color: #0f1117;
 }
 
-/* ── Waitlist icon ── */
 .waitlist-icon {
   font-size: 2.5rem;
   color: #d97706;
   margin-bottom: 0.25rem;
 }
 
-/* ── Form hint ── */
 .form-hint {
   font-size: 0.78rem;
   color: #9ca3af;

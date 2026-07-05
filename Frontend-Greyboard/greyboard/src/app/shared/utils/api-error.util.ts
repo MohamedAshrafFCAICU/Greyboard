@@ -1,17 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-/**
- * Maps an HTTP error response to a user-friendly, sanitized message.
- * Handles validation, business rules, conflict, unauthorized, not found, server, and network errors.
- * Never exposes stack traces or internal server details.
- */
+
 export function extractApiError(err: unknown): string {
   if (!(err instanceof HttpErrorResponse)) {
     return 'An unexpected error occurred. Please try again.';
   }
 
   const apiMessage: string | undefined = err.error?.message;
-  
+
   // Extract validation errors if present
   let validationMsg: string | undefined;
   if (err.status === 400 && err.error && typeof err.error === 'object') {

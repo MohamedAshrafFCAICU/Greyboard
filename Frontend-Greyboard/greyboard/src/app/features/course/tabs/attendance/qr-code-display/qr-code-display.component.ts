@@ -16,23 +16,7 @@ import { QRCodeModule } from 'angularx-qrcode';
 
 import { QRCodeGenerationResponse } from '../../../models/attendance.model';
 
-/**
- * QRCodeDisplayComponent
- *
- * Displays a generated QR code alongside its metadata:
- *   - The scannable QR image (via angularx-qrcode)
- *   - Topic name
- *   - 8-character generated code
- *   - Absolute expiration date/time
- *   - Live countdown timer showing remaining validity
- *   - "Generate New Code" button once the code has expired
- *
- * Events:
- *   - regenerateQR  – emits when the instructor requests a new code for the same topic
- *   - closeDisplay  – emits when the dialog should be closed
- *
- * Requirements: 1.5, 9.1, 9.2, 9.3, 9.4
- */
+
 @Component({
   selector: 'app-qr-code-display',
   standalone: true,
@@ -63,7 +47,6 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
 
   private readonly el = inject(ElementRef);
 
-  // ── Lifecycle ─────────────────────────────────────────────────
 
   ngOnInit(): void {
     this.updateCountdown();
@@ -83,7 +66,6 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
     this.previouslyFocusedElement?.focus();
   }
 
-  // ── Keyboard trap ─────────────────────────────────────────────
 
   onKeyDown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
@@ -101,7 +83,7 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
     if (focusable.length === 0) return;
 
     const first = focusable[0];
-    const last  = focusable[focusable.length - 1];
+    const last = focusable[focusable.length - 1];
 
     if (event.shiftKey) {
       if (document.activeElement === first) {
@@ -116,7 +98,6 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
     }
   }
 
-  // ── Countdown ─────────────────────────────────────────────────
 
   /** Recalculates and sets the countdown signal based on expiresAt. */
   updateCountdown(): void {
@@ -134,11 +115,7 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
     this.countdownText.set(this.formatTime(Math.floor(remaining / 1000)));
   }
 
-  /**
-   * Formats a duration in seconds as HH:MM:SS (hours omitted when zero).
-   * e.g. formatTime(90) → "01:30"
-   *      formatTime(3661) → "01:01:01"
-   */
+
   formatTime(totalSeconds: number): string {
     const h = Math.floor(totalSeconds / 3600);
     const m = Math.floor((totalSeconds % 3600) / 60);
@@ -147,7 +124,6 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
     return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
   }
 
-  /** Formats an ISO 8601 string for display, e.g. "Jun 21, 2026, 10:45:00 AM". */
   formatExpiry(iso: string): string {
     try {
       const normalized = /[Zz]$|[+-]\d{2}:\d{2}$/.test(iso) ? iso : iso + 'Z';
@@ -160,7 +136,6 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
     }
   }
 
-  // ── Actions ───────────────────────────────────────────────────
 
   onRegenerateQR(): void {
     this.regenerateQR.emit();
@@ -170,7 +145,6 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
     this.closeDisplay.emit();
   }
 
-  // ── Private ───────────────────────────────────────────────────
 
   private clearInterval(): void {
     if (this.intervalId !== null) {

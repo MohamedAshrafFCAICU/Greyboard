@@ -1,11 +1,9 @@
-<!-- ── Loading ────────────────────────────────────────────────────────── -->
 @if (loading$ | async) {
   <div class="gb-state-msg">
     <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading gradebook...
   </div>
 }
 
-<!-- ── Error ──────────────────────────────────────────────────────────── -->
 @if (error$ | async; as err) {
   <div class="gb-state-msg gb-state-error">
     <i class="fa-solid fa-circle-exclamation me-2"></i>{{ err }}
@@ -15,7 +13,6 @@
 @if (gradebook$ | async; as res) {
   @if (res.data; as data) {
 
-    <!-- ── Toolbar ──────────────────────────────────────────────────────── -->
     <div class="gb-toolbar">
       <h2 class="gb-title">Gradebook</h2>
       <div class="gb-toolbar-actions">
@@ -30,7 +27,6 @@
       </div>
     </div>
 
-    <!-- ── Empty state ─────────────────────────────────────────────────── -->
     @if (data.gradeItems.length === 0) {
       <div class="gb-empty">
         <i class="fa-solid fa-graduation-cap gb-empty-icon"></i>
@@ -39,7 +35,6 @@
       </div>
     } @else {
 
-      <!-- ── Gradebook table ─────────────────────────────────────────── -->
       <div class="gb-table-wrapper">
         <table class="gb-table">
           <thead cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="onColumnDrop($event, data.gradeItems)">
@@ -181,7 +176,6 @@
   }
 }
 
-<!-- ── Import Modal ──────────────────────────────────────────────────── -->
 @if (showImportModal()) {
   <div class="gb-modal-backdrop" (click)="closeImportModal()">
     <div class="gb-modal-box" (click)="$event.stopPropagation()">

@@ -185,7 +185,6 @@ export class PeopleComponent implements OnInit, OnDestroy {
     return `${environment.apiUrl.replace('/api', '')}/${cleanUrl}`;
   }
 
-  // ── Selection Mode Methods ──────────────────────────────────────────────────
   
   toggleWaitlistSelectionMode(): void {
     this.waitlistSelectionMode = !this.waitlistSelectionMode;
@@ -196,7 +195,6 @@ export class PeopleComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ── Multi-Select Methods ────────────────────────────────────────────────────
 
   toggleWaitlistSelection(userId: string): void {
     if (this.selectedWaitlist.has(userId)) {
@@ -214,7 +212,6 @@ export class PeopleComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ── Bulk Actions (Waitlist Only) ───────────────────────────────────────────
 
   confirmBulkAccept(): void {
     const count = this.selectedWaitlist.size;
@@ -273,7 +270,6 @@ export class PeopleComponent implements OnInit, OnDestroy {
     this.bulkActionTarget = null;
   }
 
-  // ── Single Actions ──────────────────────────────────────────────────────────
 
 
   acceptEnrollment(userId: string): void {

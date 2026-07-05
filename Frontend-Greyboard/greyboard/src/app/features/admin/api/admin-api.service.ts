@@ -74,9 +74,7 @@ export class AdminApiService {
     return newObj;
   }
 
-  // ─────────────────────────────────────────────
   // 1. Dashboard & Analytics
-  // ─────────────────────────────────────────────
 
   /** GET /api/admin/dashboard */
   getDashboard(): Observable<GetAdminDashboardResponse> {
@@ -85,9 +83,7 @@ export class AdminApiService {
     );
   }
 
-  // ─────────────────────────────────────────────
   // 2. User Management
-  // ─────────────────────────────────────────────
 
   /** GET /api/admin/users */
   getUsers(query?: AdminUsersQueryParams): Observable<GetAdminUsersResponse> {
@@ -164,9 +160,7 @@ export class AdminApiService {
     );
   }
 
-  // ─────────────────────────────────────────────
   // 3. Course Oversight
-  // ─────────────────────────────────────────────
 
   /** GET /api/admin/courses */
   getCourses(query?: AdminCoursesQueryParams): Observable<GetAdminCoursesResponse> {
@@ -212,9 +206,7 @@ export class AdminApiService {
     return this.http.delete<DeleteAdminCourseResponse>(`${this.baseUrl}/courses/${courseId}`);
   }
 
-  // ─────────────────────────────────────────────
   // 4. Audit Logs
-  // ─────────────────────────────────────────────
 
   /** GET /api/admin/audit-logs */
   getAuditLogs(query?: AuditLogsQueryParams): Observable<GetAuditLogsResponse> {
@@ -233,9 +225,7 @@ export class AdminApiService {
     );
   }
 
-  // ─────────────────────────────────────────────
   // 5. System Announcements
-  // ─────────────────────────────────────────────
 
   /** GET /api/admin/announcements — Admin only: all statuses */
   getSystemAnnouncements(): Observable<GetSystemAnnouncementsResponse> {
@@ -279,9 +269,7 @@ export class AdminApiService {
     );
   }
 
-  // ─────────────────────────────────────────────
   // 6. Storage Management
-  // ─────────────────────────────────────────────
 
   /** GET /api/admin/storage */
   getStorageBreakdown(): Observable<GetAdminStorageResponse> {

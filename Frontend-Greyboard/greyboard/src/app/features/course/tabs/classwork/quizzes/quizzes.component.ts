@@ -61,7 +61,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   userRole = signal<UserRole | null>(null);
   expandedQuizIds = signal<Set<string>>(new Set());
 
-  // ── Create / Edit modal ───────────────────────────────────────
   showFormModal   = signal(false);
   isEditMode      = signal(false);
   editingQuizId   = signal<string | null>(null);
@@ -74,7 +73,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   // Local questions state (managed separately from FormArray for flexibility)
   formQuestions = signal<QuizFormQuestion[]>([]);
 
-  // ── Delete confirm ────────────────────────────────────────────
   showDeleteModal   = signal(false);
   deletingQuiz      = signal<QuizData | null>(null);
   deleteSubmitting  = signal(false);
@@ -105,7 +103,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ── Quiz navigation ───────────────────────────────────────────────────
 
   private isSubmitted(quiz: QuizData): boolean {
     const s = (quiz.submissionStatus ?? '').toLowerCase().trim();
@@ -156,7 +153,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     return this.userRole() === 'Creator' || this.userRole() === 'Instructor';
   }
 
-  // ── Quiz card expand/collapse ─────────────────────────────────
 
   toggleQuiz(id: string): void {
     const s = new Set(this.expandedQuizIds());
@@ -168,7 +164,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     return this.expandedQuizIds().has(id);
   }
 
-  // ── Badge helpers ─────────────────────────────────────────────
 
   quizTypeBadgeClass(quizType: string): string {
     const t = quizType?.toLowerCase().trim();
@@ -186,7 +181,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     return quizType;
   }
 
-  // ── Form builder ──────────────────────────────────────────────
 
   private buildForm(): void {
     this.quizForm = this.fb.group({
@@ -226,7 +220,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ── Questions management ──────────────────────────────────────
 
   addQuestion(): void {
     const qt = this.selectedQuizType === QuizType.Written
@@ -347,7 +340,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Open Create modal ─────────────────────────────────────────
 
   openCreateModal(): void {
     this.isEditMode.set(false);
@@ -367,7 +359,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     this.showFormModal.set(true);
   }
 
-  // ── Open Edit modal ───────────────────────────────────────────
 
   openEditModal(quiz: QuizData): void {
     this.isEditMode.set(true);
@@ -468,7 +459,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     this.showFormModal.set(false);
   }
 
-  // ── Submit form ───────────────────────────────────────────────
 
   submitForm(): void {
     this.quizForm.markAllAsTouched();
@@ -615,7 +605,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Delete ────────────────────────────────────────────────────
 
   openDeleteModal(quiz: QuizData): void {
     this.deletingQuiz.set(quiz);
@@ -644,7 +633,6 @@ export class QuizzesComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Date formatting ───────────────────────────────────────────
 
   formatDate(iso: string): string {
     if (!iso) return '—';

@@ -1,11 +1,9 @@
-/* ── Layout Wrapper ──────────────────────────────────────────────────────── */
 .announcements-tab-container {
   display: flex;
   flex-direction: column;
   width: 100%;
 }
 
-/* ── Header Row ──────────────────────────────────────────────────────────── */
 .tab-header-row {
   display: flex;
   justify-content: space-between;
@@ -46,7 +44,6 @@
   background-color: #1e2230;
 }
 
-/* ── States ──────────────────────────────────────────────────────────────── */
 .announcements-loading, .announcements-empty {
   text-align: center;
   padding: 4rem 1rem;
@@ -60,7 +57,6 @@
   margin-bottom: 0.5rem;
 }
 
-/* ── Announcements Table ── */
 .announcements-table-wrapper {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -199,7 +195,6 @@
   transform: scale(1.05);
 }
 
-/* ── Pagination ──────────────────────────────────────────────────────────── */
 .announcements-pagination {
   display: flex;
   justify-content: space-between;
@@ -244,7 +239,6 @@
   font-weight: 600;
 }
 
-/* ── Modals & Form Elements ── */
 .modal-backdrop {
   position: fixed;
   top: 0;

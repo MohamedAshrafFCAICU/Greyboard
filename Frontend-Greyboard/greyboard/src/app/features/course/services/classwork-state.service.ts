@@ -155,7 +155,6 @@ export class ClassworkStateService {
       });
   }
 
-  // ── Assignment state ───────────────────────────────────────────────────
 
   private assignmentsSubject = new BehaviorSubject<GetAllAssignmentsResponse | null>(null);
   assignments$ = this.assignmentsSubject.asObservable();
@@ -309,7 +308,6 @@ export class ClassworkStateService {
     this.assignmentErrorSubject.next(null);
   }
 
-  // ── Assignment submissions state ──────────────────────────────────────
 
   private assignmentSubmissionsSubject = new BehaviorSubject<GetAssignmentSubmissionsResponse | null>(null);
   assignmentSubmissions$ = this.assignmentSubmissionsSubject.asObservable();
@@ -440,7 +438,6 @@ export class ClassworkStateService {
     this.plagiarismReportSubject.next(null);
   }
 
-  // ── Student submission status ─────────────────────────────────────────
 
   private mySubmissionSubject = new BehaviorSubject<GetMySubmissionResponse | null>(null);
   mySubmission$ = this.mySubmissionSubject.asObservable();

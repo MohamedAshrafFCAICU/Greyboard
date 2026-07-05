@@ -34,28 +34,21 @@ import {
 export class AdminStateService {
   private readonly adminApi = inject(AdminApiService);
 
-  // ── Dashboard ──
   private dashboardSubject = new BehaviorSubject<AdminDashboardData | null>(null);
 
-  // ── Users ──
   private usersSubject = new BehaviorSubject<PaginatedResult<AdminUserListItem> | null>(null);
   private selectedUserSubject = new BehaviorSubject<AdminUserDetailData | null>(null);
 
-  // ── Courses ──
   private coursesSubject = new BehaviorSubject<PaginatedResult<AdminCourseListItem> | null>(null);
   private selectedCourseSubject = new BehaviorSubject<AdminCourseListItem | null>(null);
 
-  // ── Audit Logs ──
   private auditLogsSubject = new BehaviorSubject<PaginatedResult<AuditLogItem> | null>(null);
 
-  // ── System Announcements ──
   private announcementsSubject = new BehaviorSubject<SystemAnnouncementData[]>([]);
   private activeAnnouncementsSubject = new BehaviorSubject<SystemAnnouncementData[]>([]);
 
-  // ── Storage ──
   private storageSubject = new BehaviorSubject<AdminStorageData | null>(null);
 
-  // ── Global loading / error ──
   private loadingSubject = new BehaviorSubject<boolean>(false);
   private errorSubject = new BehaviorSubject<string>('');
 
@@ -72,9 +65,7 @@ export class AdminStateService {
   loading$: Observable<boolean> = this.loadingSubject.asObservable();
   error$: Observable<string> = this.errorSubject.asObservable();
 
-  // ─────────────────────────────────────────────
   // 1. Dashboard & Analytics
-  // ─────────────────────────────────────────────
 
   loadDashboard(silent = false): void {
     if (!silent) {
@@ -99,9 +90,7 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // 2. User Management
-  // ─────────────────────────────────────────────
 
   loadUsers(query?: AdminUsersQueryParams, silent = false): void {
     if (!silent) {
@@ -404,9 +393,7 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // 3. Course Oversight
-  // ─────────────────────────────────────────────
 
   loadCourses(query?: AdminCoursesQueryParams, silent = false): void {
     if (!silent) {
@@ -564,9 +551,7 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // 4. Audit Logs
-  // ─────────────────────────────────────────────
 
   loadAuditLogs(query?: AuditLogsQueryParams, silent = false): void {
     if (!silent) {
@@ -590,9 +575,7 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // 5. System Announcements
-  // ─────────────────────────────────────────────
 
   loadSystemAnnouncements(silent = false): void {
     if (!silent) {
@@ -731,9 +714,7 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // 6. Storage Management
-  // ─────────────────────────────────────────────
 
   loadStorageBreakdown(): void {
     this.loadingSubject.next(true);
@@ -754,9 +735,7 @@ export class AdminStateService {
     });
   }
 
-  // ─────────────────────────────────────────────
   // Private Helpers
-  // ─────────────────────────────────────────────
 
   /** Patches isLockedOut on a user in the paginated list and in the selected user detail. */
   private patchUserLockedState(userId: string, isLockedOut: boolean): void {

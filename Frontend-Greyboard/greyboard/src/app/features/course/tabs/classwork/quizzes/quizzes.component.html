@@ -132,7 +132,6 @@
   }
 }
 
-<!-- ── Create / Edit Modal ──────────────────────────────────────────────── -->
 @if (showFormModal()) {
   <div class="modal-backdrop" (click)="closeFormModal()">
     <div class="modal-box" (click)="$event.stopPropagation()">
@@ -377,7 +376,6 @@
   </div>
 }
 
-<!-- ── Delete Confirm Modal ──────────────────────────────────────────────── -->
 @if (showDeleteModal() && deletingQuiz(); as quiz) {
   <div class="modal-backdrop" (click)="closeDeleteModal()">
     <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">

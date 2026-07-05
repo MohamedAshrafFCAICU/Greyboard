@@ -6,25 +6,7 @@ import { CommonModule } from '@angular/common';
 
 import { AttendanceTopic, AttendanceScan } from '../../../models/attendance.model';
 
-/**
- * AttendanceTopicItemComponent
- *
- * Displays a single attendance topic row with collapsible student list.
- * Supports expand/collapse, add student, publish grades, delete topic,
- * and remove individual scan actions via event emitters.
- *
- * Inputs:
- *   - topic        : AttendanceTopic — the topic data to display
- *   - isExpanded   : boolean         — controls expanded/collapsed state
- *   - isInstructor : boolean         — toggles instructor-only UI elements
- *
- * Outputs:
- *   - toggleExpand     : void                          — user clicked the header
- *   - addStudent       : void                          — "Add Student" clicked
- *   - publishGrades    : AttendanceTopic               — "Publish Grades" clicked
- *   - deleteTopic      : AttendanceTopic               — delete icon clicked
- *   - removeScan       : { topicId: string; scanId: string } — × on a scan clicked
- */
+
 @Component({
   selector: 'app-attendance-topic-item',
   standalone: true,
@@ -59,13 +41,11 @@ export class AttendanceTopicItemComponent implements OnChanges {
   /** Emitted when the remove-scan (×) button is clicked for a student row. */
   @Output() removeScan = new EventEmitter<{ topicId: string; scanId: string }>();
 
-  // ── Expand / Collapse ──────────────────────────────────────────
 
   onHeaderClick(): void {
     this.toggleExpand.emit();
   }
 
-  // ── Action handlers ────────────────────────────────────────────
 
   onAddStudent(event: Event): void {
     event.stopPropagation();
@@ -87,9 +67,8 @@ export class AttendanceTopicItemComponent implements OnChanges {
     this.removeScan.emit({ topicId: this.topic.id, scanId: scan.scanId });
   }
 
-  // ── Helpers ────────────────────────────────────────────────────
 
-  /** Returns up to two uppercase initials from a full name. */
+  // Returns up to two uppercase initials from a full name.
   getInitials(fullName: string): string {
     if (!fullName) return '?';
     return fullName

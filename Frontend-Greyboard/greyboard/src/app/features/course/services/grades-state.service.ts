@@ -15,7 +15,6 @@ export class GradesStateService {
 
   private readonly gradesApi = inject(GradesApiService);
 
-  // ── State streams ─────────────────────────────────────────────────────
 
   private gradebookSubject = new BehaviorSubject<GetGradebookResponse | null>(null);
   gradebook$ = this.gradebookSubject.asObservable();
@@ -29,7 +28,6 @@ export class GradesStateService {
   private successSubject = new BehaviorSubject<string | null>(null);
   success$ = this.successSubject.asObservable();
 
-  // ── Gradebook ─────────────────────────────────────────────────────────
 
   loadGradebook(courseId: string, silent = false): void {
     if (!silent) {
@@ -77,7 +75,6 @@ export class GradesStateService {
       });
   }
 
-  // ── Grade item management ─────────────────────────────────────────────
 
   reorderGradeItems(courseId: string, items: ReorderGradeItemEntry[]): void {
     this.gradesApi.reorderGradeItems(courseId, { items })
@@ -104,7 +101,6 @@ export class GradesStateService {
       });
   }
 
-  // ── Grading ───────────────────────────────────────────────────────────
 
   assignGradeByStudent(courseId: string, gradeItemId: string, studentUserId: string, score: number): void {
     this.gradesApi.assignGradeByStudent(courseId, gradeItemId, studentUserId, score)
@@ -156,7 +152,6 @@ export class GradesStateService {
       );
   }
 
-  // ── Cleanup ───────────────────────────────────────────────────────────
 
   clearGradebook(): void {
     this.gradebookSubject.next(null);

@@ -1,4 +1,3 @@
-/* ── Backdrop ──────────────────────────────────────────────────── */
 .dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -16,7 +15,6 @@
   to   { opacity: 1; }
 }
 
-/* ── Dialog Shell ──────────────────────────────────────────────── */
 .dialog-qr {
   background: #fff;
   border-radius: 12px;
@@ -39,7 +37,6 @@
   }
 }
 
-/* ── Header ────────────────────────────────────────────────────── */
 .dialog-header {
   display: flex;
   align-items: center;
@@ -58,7 +55,6 @@
   white-space: nowrap;
 }
 
-/* ── Body ──────────────────────────────────────────────────────── */
 .dialog-body {
   padding: 1.1rem;
   display: flex;
@@ -67,14 +63,12 @@
   gap: 1rem;
 }
 
-/* ── QR Code ───────────────────────────────────────────────────── */
 .qr-code-wrapper {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* ── Metadata ──────────────────────────────────────────────────── */
 .qr-info {
   width: 100%;
   display: flex;
@@ -108,7 +102,6 @@
   color: #212529;
 }
 
-/* ── Countdown ─────────────────────────────────────────────────── */
 .qr-countdown .countdown-value {
   font-size: 1.15rem;
   font-weight: 700;
@@ -120,7 +113,6 @@
   color: #c92a2a;
 }
 
-/* ── Regenerate Button ─────────────────────────────────────────── */
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -146,7 +138,6 @@
   justify-content: center;
 }
 
-/* ── Close Button ──────────────────────────────────────────────── */
 .btn-icon {
   display: inline-flex;
   align-items: center;
@@ -166,7 +157,6 @@
   color: #212529;
 }
 
-/* ── Responsive ────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .dialog-qr {
     max-width: 100%;

@@ -30,7 +30,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
   loading = false;
   allLoaded = false;
 
-  // ── Icon & color mapping ───────────────────────────────────────────────
 
   private readonly typeConfig: Record<NotificationType, { icon: string; color: string }> = {
     NewAssignment:              { icon: 'fa-solid fa-file-pen',            color: '#4f46e5' },
@@ -64,7 +63,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     return `rgba(${r}, ${g}, ${b}, 0.1)`;
   }
 
-  // ── Lifecycle ──────────────────────────────────────────────────────────
 
   ngOnInit(): void {
     this.notificationState.notifications$
@@ -98,7 +96,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     this.destroy$.complete();
   }
 
-  // ── Click outside ──────────────────────────────────────────────────────
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
@@ -109,7 +106,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     }
   }
 
-  // ── Scroll ─────────────────────────────────────────────────────────────
 
   onScroll(): void {
     if (this.loading || this.allLoaded) return;
@@ -121,7 +117,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     }
   }
 
-  // ── Click notification ─────────────────────────────────────────────────
 
   onNotificationClick(notification: NotificationResponse): void {
     if (!notification.isRead) {
@@ -141,7 +136,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     this.close.emit();
   }
 
-  // ── Relative time ──────────────────────────────────────────────────────
 
   relativeTime(dateStr: string): string {
     // If the backend sends UTC without the 'Z' suffix or offset, append 'Z' to ensure UTC parsing
@@ -165,7 +159,6 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     return new Date(normalizedDateStr).toLocaleDateString();
   }
 
-  // ── Routing ────────────────────────────────────────────────────────────
 
   private resolveRoute(n: NotificationResponse): string[] | null {
     const base = ['/courses', n.courseId];

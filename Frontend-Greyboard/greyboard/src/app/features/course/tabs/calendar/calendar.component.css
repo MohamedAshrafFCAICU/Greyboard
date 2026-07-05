@@ -1,4 +1,3 @@
-/* ── Page header ────────────────────────────────────────────────────────── */
 .cal-page-header {
   display: flex;
   align-items: center;
@@ -29,7 +28,6 @@
 }
 .btn-add-event:hover { background: #1f2937; }
 
-/* ── Error banner ───────────────────────────────────────────────────────── */
 .state-error-banner {
   background: #fee2e2;
   color: #dc2626;
@@ -41,7 +39,6 @@
   align-items: center;
 }
 
-/* ── Two-column layout ──────────────────────────────────────────────────── */
 .cal-layout {
   display: grid;
   grid-template-columns: 1fr 300px;
@@ -49,7 +46,6 @@
   align-items: start;
 }
 
-/* ── Calendar grid card ─────────────────────────────────────────────────── */
 .cal-grid-card {
   background: #fff;
   border: 1px solid #e5e7eb;
@@ -58,7 +54,6 @@
   overflow: hidden;
 }
 
-/* ── Navigation row ─────────────────────────────────────────────────────── */
 .cal-nav {
   display: flex;
   align-items: center;
@@ -102,7 +97,6 @@
 }
 .cal-today-btn:hover { background: #f3f4f6; }
 
-/* ── Loading ────────────────────────────────────────────────────────────── */
 .cal-loading {
   font-size: 0.8rem;
   color: #6b7280;
@@ -111,7 +105,6 @@
   align-items: center;
 }
 
-/* ── Weekday headers ────────────────────────────────────────────────────── */
 .cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -126,7 +119,6 @@
   padding: 0.25rem 0;
 }
 
-/* ── Calendar weeks & days ──────────────────────────────────────────────── */
 .cal-weeks {
   display: flex;
   flex-direction: column;
@@ -192,7 +184,6 @@
   font-size: 0.72rem;
 }
 
-/* ── Event dots ─────────────────────────────────────────────────────────── */
 .cal-dots {
   display: flex;
   flex-wrap: wrap;
@@ -232,7 +223,6 @@
   background-color: #cbd5e1;
 }
 
-/* ── Day panel ──────────────────────────────────────────────────────────── */
 .cal-day-panel {
   background: #fff;
   border: 1px solid #e5e7eb;
@@ -284,7 +274,6 @@
 }
 .btn-add-inline:hover { background: #f9fafb; }
 
-/* ── Day event list ─────────────────────────────────────────────────────── */
 .day-event-list {
   display: flex;
   flex-direction: column;
@@ -338,7 +327,6 @@
 .icon-edit   { color: #6b7280; }
 .icon-delete { color: #ef4444; }
 
-/* ── Event type badges ──────────────────────────────────────────────────── */
 .event-type-badge {
   display: inline-flex;
   align-items: center;
@@ -358,7 +346,6 @@
 .badge-quiz       { background: #ffedd5; color: #ea580c; }
 .badge-other      { background: #f3f4f6; color: #374151; }
 
-/* ── Day event meta ─────────────────────────────────────────────────────── */
 .day-event-meta {
   display: flex;
   flex-direction: column;
@@ -376,7 +363,6 @@
 
 .recurring-tag { color: #7c3aed; }
 
-/* ── Modal backdrop ─────────────────────────────────────────────────────── */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -427,7 +413,6 @@
   flex-direction: column;
 }
 
-/* ── Buttons ────────────────────────────────────────────────────────────── */
 .btn-submit {
   flex: 1;
   background: #111827;
@@ -486,7 +471,6 @@
 .btn-danger:hover:not(:disabled) { background: #b91c1c; }
 .btn-danger:disabled { opacity: 0.65; cursor: not-allowed; }
 
-/* ── Responsive ─────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .cal-layout { grid-template-columns: 1fr; }
   .cal-day-panel { position: static; max-height: 400px; }

@@ -1,4 +1,3 @@
-/* ── Page header ─────────────────────────────────────────────────────────── */
 .ss-page-header {
   display: flex;
   align-items: flex-start;
@@ -32,7 +31,6 @@
   margin: 0;
 }
 
-/* ── State messages ──────────────────────────────────────────────────────── */
 .ss-state-msg {
   font-size: 0.875rem;
   color: #6b7280;
@@ -40,7 +38,6 @@
 }
 .ss-state-error { color: #dc3545; }
 
-/* ── Overview card ───────────────────────────────────────────────────────── */
 .ss-overview-card {
   background: #fff;
   border: 1px solid #e5e7eb;
@@ -104,7 +101,6 @@
 .ss-icon-pending { color: #d97706; font-size: 1rem; }
 .ss-icon-wrong   { color: #dc2626; font-size: 1rem; }
 
-/* ── Submission list ─────────────────────────────────────────────────────── */
 .ss-list {
   display: flex;
   flex-direction: column;
@@ -123,7 +119,6 @@
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
 
-/* ── Avatar ──────────────────────────────────────────────────────────────── */
 .ss-avatar {
   width: 40px;
   height: 40px;
@@ -143,7 +138,6 @@
   font-size: 1rem;
 }
 
-/* ── Student info ────────────────────────────────────────────────────────── */
 .ss-student-info {
   display: flex;
   flex-direction: column;
@@ -163,14 +157,12 @@
   color: #6b7280;
 }
 
-/* ── Date ────────────────────────────────────────────────────────────────── */
 .ss-date {
   font-size: 0.8rem;
   color: #6b7280;
   white-space: nowrap;
 }
 
-/* ── Status badges ───────────────────────────────────────────────────────── */
 .ss-badge {
   font-size: 0.72rem;
   font-weight: 600;
@@ -182,7 +174,6 @@
 .ss-badge-graded  { background: #dcfce7; color: #15803d; }
 .ss-badge-pending { background: #ffedd5; color: #c2410c; }
 
-/* ── Row actions ─────────────────────────────────────────────────────────── */
 .ss-actions {
   display: flex;
   gap: 0.5rem;
@@ -218,7 +209,6 @@
 }
 .ss-btn-report:hover { background: #f9fafb; }
 
-/* ── Modal ───────────────────────────────────────────────────────────────── */
 .ss-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -276,7 +266,6 @@
   flex: 1;
 }
 
-/* ── Detail modal internals ──────────────────────────────────────────────── */
 .ss-detail-student-row {
   display: flex;
   align-items: center;
@@ -360,7 +349,6 @@
   border: 1px solid #e5e7eb;
 }
 
-/* ── MCQ options in detail ───────────────────────────────────────────────── */
 .ss-options-list {
   display: flex;
   flex-direction: column;
@@ -422,7 +410,6 @@
   color: #374151;
 }
 
-/* ── Written answer ──────────────────────────────────────────────────────── */
 .ss-written-answer {
   background: #fff;
   border: 1px solid #e5e7eb;
@@ -452,7 +439,6 @@
   line-height: 1.5;
 }
 
-/* ── Cheating report ─────────────────────────────────────────────────────── */
 .ss-report-field {
   margin-bottom: 1.25rem;
 }
@@ -513,7 +499,6 @@
 .risk-green .ss-risk-fill,
 .ss-risk-fill.risk-green  { background: #16a34a; }
 
-/* ── Report sections (Behavior / Objects) ───────────────────────────────── */
 .ss-report-section {
   margin-bottom: 1.5rem;
 }
@@ -535,7 +520,6 @@
   color: #6b7280;
 }
 
-/* ── Behavior list ──────────────────────────────────────────────────────── */
 .ss-behavior-list {
   display: flex;
   flex-direction: column;
@@ -599,7 +583,6 @@
   white-space: nowrap;
 }
 
-/* ── Detected objects / captures grid ───────────────────────────────────── */
 .ss-captures-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -694,7 +677,6 @@
   font-weight: 500;
 }
 
-/* ── Empty state for no findings ────────────────────────────────────────── */
 .ss-report-empty {
   display: flex;
   align-items: center;
@@ -736,7 +718,6 @@
   font-family: 'Courier New', monospace;
 }
 
-/* ── Grading styles ────────────────────────────────────────────────────── */
 
 .ss-publish-row {
   display: flex;

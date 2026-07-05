@@ -16,7 +16,6 @@ export class GradesApiService {
   private readonly baseUrl = `${environment.apiUrl}/course`;
   private readonly http = inject(HttpClient);
 
-  // ── Gradebook ─────────────────────────────────────────────────────────
 
   getGradebook(courseId: string): Observable<GetGradebookResponse> {
     return this.http.get<GetGradebookResponse>(
@@ -40,7 +39,6 @@ export class GradesApiService {
     );
   }
 
-  // ── Grade item management ─────────────────────────────────────────────
 
   reorderGradeItems(courseId: string, request: ReorderGradeItemsRequest): Observable<GradeActionResponse> {
     return this.http.put<GradeActionResponse>(
@@ -56,7 +54,6 @@ export class GradesApiService {
     );
   }
 
-  // ── Grading ───────────────────────────────────────────────────────────
 
   /** Cell-level grade in gradebook matrix */
   assignGradeByStudent(courseId: string, gradeItemId: string, studentUserId: string, score: number): Observable<GradeActionResponse> {

@@ -163,7 +163,6 @@ export type GetAllQuizzesResponse = ApiResponse<QuizData[]>;
 
 export type GetQuizByIdResponse = ApiResponse<QuizDetailData>;
 
-// ── Assignment models ────────────────────────────────────────────────────
 
 export interface AssignmentAttachment {
   id: string;

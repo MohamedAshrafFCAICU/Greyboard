@@ -458,7 +458,6 @@
   font-size: 0.875rem;
 }
 
-/* ── Modal Styles (matching create course form) ── */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -667,7 +666,6 @@
   cursor: not-allowed;
 }
 
-/* ── Cover Photo Tabs ── */
 .cover-tabs {
   display: flex;
   gap: 0;
@@ -703,7 +701,6 @@
   color: #0f1117;
 }
 
-/* ── Form hint ── */
 .form-hint {
   font-size: 0.78rem;
   color: #9ca3af;
