@@ -539,29 +539,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  downloadMySubmissionAttachment(attachmentId: string, fileName: string): void {
-    const sub = this.viewingSubmission();
-    if (!sub) return;
-    this.classworkState.downloadSubmissionAttachment(
-      this.courseId,
-      sub.assignmentId,
-      sub.id,
-      attachmentId,
-      fileName
-    );
-  }
-
-  viewMySubmissionAttachment(attachmentId: string, fileName: string): void {
-    const sub = this.viewingSubmission();
-    if (!sub) return;
-    this.classworkState.viewSubmissionAttachment(
-      this.courseId,
-      sub.assignmentId,
-      sub.id,
-      attachmentId,
-      fileName
-    );
-  }
 
   showDeleteConfirmation(): void {
     this.showDeleteConfirm.set(true);
