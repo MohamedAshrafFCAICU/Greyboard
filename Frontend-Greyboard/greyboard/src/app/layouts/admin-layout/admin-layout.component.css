@@ -20,7 +20,6 @@
   z-index: 200;
 }
 
-/* Brand */
 .topbar-brand {
   display: flex;
   align-items: center;
@@ -46,20 +45,17 @@
   line-height: 1.25;
 }
 
-/* Match .user-name sizing */
 .brand-title {
   font-size: 0.875rem;
   font-weight: 700;
   color: #0f1117;
 }
 
-/* Match .user-role sizing */
 .brand-sub {
   font-size: 0.72rem;
   color: #9398a5;
 }
 
-/* Logout — white outline button style matching screenshot */
 .btn-logout {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;

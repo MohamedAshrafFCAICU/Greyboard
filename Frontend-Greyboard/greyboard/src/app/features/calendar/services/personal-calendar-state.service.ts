@@ -16,10 +16,7 @@ export class PersonalCalendarStateService {
 
   private readonly personalCalendarApi = inject(PersonalCalendarApiService);
 
-  /**
-   * Holds the aggregated dashboard view (personal + all enrolled course events),
-   * sorted chronologically by startDateTime as returned by the backend.
-   */
+
   private aggregatedEventsSubject = new BehaviorSubject<AggregatedCalendarEventData[]>([]);
   private loadingSubject = new BehaviorSubject<boolean>(false);
   private errorSubject = new BehaviorSubject<string>('');
@@ -70,7 +67,6 @@ export class PersonalCalendarStateService {
     this.personalCalendarApi.createPersonalCalendarEvent(request).subscribe({
       next: (response) => {
         if (response.success && response.data) {
-          // Map new occurrences to AggregatedCalendarEventData shape and merge
           const newEntries: AggregatedCalendarEventData[] = response.data.map(e => ({
             id: e.id,
             title: e.title,
@@ -117,7 +113,6 @@ export class PersonalCalendarStateService {
         if (response.success && response.data) {
           const updated = this.aggregatedEventsSubject.value.map(e => {
             if (e.id !== eventId) return e;
-            // Patch only the fields that a personal event owns
             return {
               ...e,
               title: response.data!.title,
