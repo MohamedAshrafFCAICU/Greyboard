@@ -8,7 +8,6 @@
   margin: 0 auto;
 }
 
-/* Top Navigation Bar */
 .top-nav-bar {
   display: flex;
   justify-content: space-between;
@@ -16,7 +15,6 @@
   margin-bottom: 0.75rem;
 }
 
-/* Back Button */
 .btn-back {
   background: none;
   border: none;
@@ -33,7 +31,6 @@
   color: #0f1117;
 }
 
-/* Action Buttons Section */
 .action-buttons-section {
   display: flex;
   gap: 0.75rem;
@@ -45,7 +42,7 @@
   cursor: pointer !important;
 }
 
-/* Tab Navigation */
+
 .course-tabs {
   display: flex;
   gap: 0;
@@ -78,7 +75,6 @@
   border-bottom-color: #0f1117;
 }
 
-/* Tab Content */
 .tab-content-wrapper {
   background: #fff;
   border-radius: 0 0 12px 12px;
@@ -93,7 +89,7 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  
+
   .tab-link {
     padding: 0.875rem 1rem;
     font-size: 0.85rem;
@@ -104,7 +100,7 @@
     align-items: flex-start;
     gap: 1rem;
   }
-  
+
   .action-buttons-section {
     width: 100%;
     justify-content: flex-end;

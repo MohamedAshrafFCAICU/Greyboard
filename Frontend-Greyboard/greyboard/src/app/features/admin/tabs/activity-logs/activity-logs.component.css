@@ -85,9 +85,8 @@
   transform: translateY(-1px);
 }
 
-/* Form Controls Custom Styling */
 .form-control, .form-select {
-  background-color: #f1f3f6; /* Soft grey filter color in screenshots */
+  background-color: #f1f3f6;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
   padding: 0.45rem 0.75rem;
@@ -228,7 +227,6 @@
   white-space: nowrap;
 }
 
-/* Category Pills Colors matching screenshot */
 .log-tag {
   font-size: 0.65rem;
   font-weight: 700;
@@ -300,7 +298,6 @@
   color: #b7791f;
 }
 
-/* Icon Colors and Dim Backgrounds */
 .icon-blue { color: #3182ce; }
 .icon-purple { color: #805ad5; }
 .icon-green { color: #38a169; }
@@ -361,7 +358,7 @@
   .filter-row-top {
     grid-template-columns: 1fr;
   }
-  
+
   .filter-row-bottom {
     flex-direction: column;
     align-items: stretch;

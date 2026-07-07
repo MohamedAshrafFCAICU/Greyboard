@@ -75,8 +75,6 @@ export class AdminApiService {
   }
 
   // 1. Dashboard & Analytics
-
-  /** GET /api/admin/dashboard */
   getDashboard(): Observable<GetAdminDashboardResponse> {
     return this.http.get<GetAdminDashboardResponse>(`${this.baseUrl}/dashboard`).pipe(
       map(res => this.ensureUtcDates(res))
@@ -84,8 +82,6 @@ export class AdminApiService {
   }
 
   // 2. User Management
-
-  /** GET /api/admin/users */
   getUsers(query?: AdminUsersQueryParams): Observable<GetAdminUsersResponse> {
     let params = new HttpParams();
     if (query?.search != null) params = params.set('Search', query.search);
@@ -102,49 +98,40 @@ export class AdminApiService {
     );
   }
 
-  /** GET /api/admin/users/{userId} */
   getUserById(userId: string): Observable<GetAdminUserByIdResponse> {
     return this.http.get<GetAdminUserByIdResponse>(`${this.baseUrl}/users/${userId}`).pipe(
       map(res => this.ensureUtcDates(res))
     );
   }
 
-  /** POST /api/admin/users */
   createUser(request: CreateAdminUserRequest): Observable<CreateAdminUserResponse> {
     return this.http.post<CreateAdminUserResponse>(`${this.baseUrl}/users`, request);
   }
 
-  /** PUT /api/admin/users/{userId} */
   updateUser(userId: string, request: UpdateAdminUserRequest): Observable<UpdateAdminUserResponse> {
     return this.http.put<UpdateAdminUserResponse>(`${this.baseUrl}/users/${userId}`, request);
   }
 
-  /** POST /api/admin/users/{userId}/change-role */
   changeUserRole(userId: string, request: ChangeUserRoleRequest): Observable<ChangeUserRoleResponse> {
     return this.http.post<ChangeUserRoleResponse>(`${this.baseUrl}/users/${userId}/change-role`, request);
   }
 
-  /** POST /api/admin/users/{userId}/deactivate */
   deactivateUser(userId: string): Observable<DeactivateUserResponse> {
     return this.http.post<DeactivateUserResponse>(`${this.baseUrl}/users/${userId}/deactivate`, null);
   }
 
-  /** POST /api/admin/users/{userId}/reactivate */
   reactivateUser(userId: string): Observable<ReactivateUserResponse> {
     return this.http.post<ReactivateUserResponse>(`${this.baseUrl}/users/${userId}/reactivate`, null);
   }
 
-  /** DELETE /api/admin/users/{userId} */
   deleteUser(userId: string): Observable<DeleteAdminUserResponse> {
     return this.http.delete<DeleteAdminUserResponse>(`${this.baseUrl}/users/${userId}`);
   }
 
-  /** POST /api/admin/users/{userId}/force-password-reset */
   forcePasswordReset(userId: string): Observable<ForcePasswordResetResponse> {
     return this.http.post<ForcePasswordResetResponse>(`${this.baseUrl}/users/${userId}/force-password-reset`, null);
   }
 
-  /** POST /api/admin/users/{userId}/sessions/{sessionId}/revoke */
   revokeSession(userId: string, sessionId: string): Observable<RevokeSessionResponse> {
     return this.http.post<RevokeSessionResponse>(
       `${this.baseUrl}/users/${userId}/sessions/${sessionId}/revoke`,
@@ -152,7 +139,6 @@ export class AdminApiService {
     );
   }
 
-  /** POST /api/admin/users/{userId}/sessions/revoke-all */
   revokeAllSessions(userId: string): Observable<RevokeAllSessionsResponse> {
     return this.http.post<RevokeAllSessionsResponse>(
       `${this.baseUrl}/users/${userId}/sessions/revoke-all`,
@@ -160,9 +146,7 @@ export class AdminApiService {
     );
   }
 
-  // 3. Course Oversight
-
-  /** GET /api/admin/courses */
+  // 3. Course tabb
   getCourses(query?: AdminCoursesQueryParams): Observable<GetAdminCoursesResponse> {
     let params = new HttpParams();
     if (query?.search != null) params = params.set('Search', query.search);
@@ -179,36 +163,30 @@ export class AdminApiService {
     );
   }
 
-  /** GET /api/admin/courses/{courseId} */
   getCourseById(courseId: string): Observable<GetAdminCourseByIdResponse> {
     return this.http.get<GetAdminCourseByIdResponse>(`${this.baseUrl}/courses/${courseId}`).pipe(
       map(res => this.ensureUtcDates(res))
     );
   }
 
-  /** POST /api/admin/courses/{courseId}/archive */
   archiveCourse(courseId: string): Observable<ArchiveCourseResponse> {
     return this.http.post<ArchiveCourseResponse>(`${this.baseUrl}/courses/${courseId}/archive`, null);
   }
 
-  /** POST /api/admin/courses/{courseId}/activate */
   activateCourse(courseId: string): Observable<ActivateCourseResponse> {
     return this.http.post<ActivateCourseResponse>(`${this.baseUrl}/courses/${courseId}/activate`, null);
   }
 
-  /** POST /api/admin/courses/{courseId}/transfer */
   transferCourse(courseId: string, request: TransferCourseRequest): Observable<TransferCourseResponse> {
     return this.http.post<TransferCourseResponse>(`${this.baseUrl}/courses/${courseId}/transfer`, request);
   }
 
-  /** DELETE /api/admin/courses/{courseId} */
   deleteCourse(courseId: string): Observable<DeleteAdminCourseResponse> {
     return this.http.delete<DeleteAdminCourseResponse>(`${this.baseUrl}/courses/${courseId}`);
   }
 
-  // 4. Audit Logs
+  // 4. logs
 
-  /** GET /api/admin/audit-logs */
   getAuditLogs(query?: AuditLogsQueryParams): Observable<GetAuditLogsResponse> {
     let params = new HttpParams();
     if (query?.userId) params = params.set('UserId', query.userId);
@@ -225,33 +203,24 @@ export class AdminApiService {
     );
   }
 
-  // 5. System Announcements
-
-  /** GET /api/admin/announcements — Admin only: all statuses */
+  // 5. System Anns
   getSystemAnnouncements(): Observable<GetSystemAnnouncementsResponse> {
     return this.http.get<GetSystemAnnouncementsResponse>(`${this.baseUrl}/announcements`).pipe(
       map(res => this.ensureUtcDates(res))
     );
   }
-
-  /**
-   * GET /api/admin/announcements/active — Public route (no Admin role required).
-   * Returns unexpired announcements filtered by the current user's role.
-   */
   getActiveSystemAnnouncements(): Observable<GetActiveSystemAnnouncementsResponse> {
     return this.http.get<GetActiveSystemAnnouncementsResponse>(`${this.baseUrl}/announcements/active`).pipe(
       map(res => this.ensureUtcDates(res))
     );
   }
 
-  /** POST /api/admin/announcements */
   createSystemAnnouncement(
     request: CreateSystemAnnouncementRequest
   ): Observable<CreateSystemAnnouncementResponse> {
     return this.http.post<CreateSystemAnnouncementResponse>(`${this.baseUrl}/announcements`, request);
   }
 
-  /** PUT /api/admin/announcements/{announcementId} */
   updateSystemAnnouncement(
     announcementId: string,
     request: UpdateSystemAnnouncementRequest
@@ -262,16 +231,14 @@ export class AdminApiService {
     );
   }
 
-  /** DELETE /api/admin/announcements/{announcementId} */
   deleteSystemAnnouncement(announcementId: string): Observable<DeleteSystemAnnouncementResponse> {
     return this.http.delete<DeleteSystemAnnouncementResponse>(
       `${this.baseUrl}/announcements/${announcementId}`
     );
   }
 
-  // 6. Storage Management
+  // 6. Storage
 
-  /** GET /api/admin/storage */
   getStorageBreakdown(): Observable<GetAdminStorageResponse> {
     return this.http.get<GetAdminStorageResponse>(`${this.baseUrl}/storage`);
   }

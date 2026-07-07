@@ -120,7 +120,6 @@ export class LoginComponent implements OnInit {
         }
       });
     } catch (err: any) {
-      // Don't show error if user simply cancelled
       const msg: string = err?.message ?? '';
       if (!msg.toLowerCase().includes('cancel') && !msg.toLowerCase().includes('dismiss') && !msg.toLowerCase().includes('closed')) {
         this.errorMessage = msg || 'Google sign-in failed.';
@@ -132,8 +131,6 @@ export class LoginComponent implements OnInit {
 
 
   private navigateByRole(role: string): void {
-    // If there's a returnUrl (e.g. from confirm-email-change), use it — but not if it would
-    // land an admin on the user layout or a non-admin on the admin area.
     const hasReturnUrl = this.returnUrl && this.returnUrl !== '/profile' && this.returnUrl !== '/courses';
     if (role === 'Admin') {
       this.router.navigate(hasReturnUrl && this.returnUrl.startsWith('/admin') ? [this.returnUrl] : ['/admin']);

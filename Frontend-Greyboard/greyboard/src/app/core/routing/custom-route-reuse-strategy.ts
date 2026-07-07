@@ -19,8 +19,6 @@ export class CustomRouteReuseStrategy implements RouteReuseStrategy {
 
   shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
     if (future.routeConfig === curr.routeConfig) {
-      // If the route has parameters, compare them.
-      // If any parameter is different, do not reuse the route component.
       const futureParams = future.params;
       const currParams = curr.params;
       for (const key of Object.keys(futureParams)) {

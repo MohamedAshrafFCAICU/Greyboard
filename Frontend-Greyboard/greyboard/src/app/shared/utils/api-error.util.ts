@@ -8,7 +8,6 @@ export function extractApiError(err: unknown): string {
 
   const apiMessage: string | undefined = err.error?.message;
 
-  // Extract validation errors if present
   let validationMsg: string | undefined;
   if (err.status === 400 && err.error && typeof err.error === 'object') {
     const errors = err.error.errors;
