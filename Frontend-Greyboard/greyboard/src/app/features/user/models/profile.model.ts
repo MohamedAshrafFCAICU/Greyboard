@@ -12,7 +12,7 @@ export interface UserProfile {
   email: string;
   phoneNumber?: string | null;
   country?: string | null;
-  dateOfBirth?: string | null;
+  dateOfBirth?: string | null; // YYYY-MM-DD
   title?: string | null;
   pictureUrl?: string | null;
 }
@@ -22,7 +22,7 @@ export interface UpdateProfileRequest {
   lastName: string;
   phoneNumber?: string | null;
   country: string;
-  dateOfBirth: string;
+  dateOfBirth: string; // YYYY-MM-DD
   title?: string | null;
 }
 

@@ -26,39 +26,39 @@ export class PeopleComponent implements OnInit, OnDestroy {
 
   courseId = '';
   course: CourseInfo | null = null;
-
+  
   instructors: CourseEnrollmentItemResponse[] = [];
   students: CourseEnrollmentItemResponse[] = [];
   waitlist: WaitingListItemResponse[] = [];
-
+  
   // Counts from backend
   studentsCount = 0;
   instructorsCount = 0;
   waitlistCount = 0;
-
+  
   instructorsExpanded = true;
   waitlistExpanded = true;
   studentsExpanded = true;
-
+  
   isLoading = false;
   error: string | null = null;
 
   // Multi-select functionality (only for waitlist)
   selectedWaitlist = new Set<string>();
-
+  
   // Selection mode toggle (only for waitlist)
   waitlistSelectionMode = false;
-
+  
   // Confirmation dialog
   showConfirmDialog = false;
   confirmDialogTitle = '';
   confirmDialogMessage = '';
   memberToRemove: CourseEnrollmentItemResponse | null = null;
-
+  
   // Assign instructor dialog
   showAssignDialog = false;
   studentToPromote: CourseEnrollmentItemResponse | null = null;
-
+  
   // Bulk action dialog
   showBulkActionDialog = false;
   bulkActionTitle = '';
@@ -68,7 +68,7 @@ export class PeopleComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.courseId = this.route.parent?.snapshot.paramMap.get('id') || '';
-
+    
     this.courseState.course$.pipe(takeUntil(this.destroy$)).subscribe(course => {
       this.course = course;
       if (this.course && this.courseId && this.course.allowWaitlist) {
@@ -76,7 +76,7 @@ export class PeopleComponent implements OnInit, OnDestroy {
       }
       this.cdr.markForCheck();
     });
-
+    
     if (this.courseId) {
       this.loadEnrollments();
     }
@@ -100,11 +100,11 @@ export class PeopleComponent implements OnInit, OnDestroy {
         if (response.success && response.data) {
           // Use backend-provided student count
           this.studentsCount = response.data.numberOfStudents;
-
+          
           // Filter enrollments by role
           this.instructors = response.data.enrollments.filter(e => e.role === 'Instructor');
           this.students = response.data.enrollments.filter(e => e.role === 'Student');
-
+          
           // Compute instructor count from filtered array
           this.instructorsCount = this.instructors.length;
         }
@@ -179,11 +179,13 @@ export class PeopleComponent implements OnInit, OnDestroy {
     if (url.startsWith('http://') || url.startsWith('https://')) {
       return url;
     }
+    // Otherwise, prepend the backend URL (remove /api from environment.apiUrl)
+    // Remove leading slash from url if present to avoid double slashes
     const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
     return `${environment.apiUrl.replace('/api', '')}/${cleanUrl}`;
   }
 
-
+  
   toggleWaitlistSelectionMode(): void {
     this.waitlistSelectionMode = !this.waitlistSelectionMode;
     if (this.waitlistSelectionMode) {
@@ -348,7 +350,7 @@ export class PeopleComponent implements OnInit, OnDestroy {
 
   confirmRemoveMember(member: CourseEnrollmentItemResponse): void {
     this.memberToRemove = member;
-
+    
     if (member.role === 'Instructor') {
       this.confirmDialogTitle = 'Remove Instructor';
       this.confirmDialogMessage = 'Are you sure you want to remove this instructor from the course?';
@@ -356,7 +358,7 @@ export class PeopleComponent implements OnInit, OnDestroy {
       this.confirmDialogTitle = 'Remove Student';
       this.confirmDialogMessage = 'Are you sure you want to remove this student from the course?';
     }
-
+    
     this.showConfirmDialog = true;
   }
 

@@ -7,6 +7,7 @@
   overflow: hidden;
 }
 
+/* When cover image exists */
 .course-header-card.has-cover-image {
   background-size: cover;
   background-position: center;
@@ -16,6 +17,7 @@
   align-items: flex-end;
 }
 
+/* Overlay for better text readability */
 .cover-overlay {
   position: absolute;
   top: 0;
@@ -26,12 +28,14 @@
   z-index: 1;
 }
 
+/* Content wrapper */
 .header-content {
   position: relative;
   z-index: 2;
   width: 100%;
 }
 
+/* Adjust text colors when cover image exists */
 .course-header-card.has-cover-image .course-title,
 .course-header-card.has-cover-image .course-code,
 .course-header-card.has-cover-image .course-description,
@@ -149,6 +153,7 @@
   transform: scale(0.95);
 }
 
+/* When on cover image background */
 .course-header-card.has-cover-image .btn-copy-code:hover {
   background: rgba(255, 255, 255, 0.2);
 }
@@ -254,6 +259,7 @@
   gap: 0.75rem;
 }
 
+/* Info Dialog Sections */
 .info-section {
   margin-bottom: 1.5rem;
 }
@@ -312,6 +318,7 @@
   transform: rotate(180deg);
 }
 
+/* Settings Form */
 .field-label {
   font-size: 0.875rem;
   font-weight: 600;
@@ -355,6 +362,7 @@
 }
 
 
+/* Confirmation Dialog */
 .modal-card-small {
   max-width: 450px;
 }
@@ -366,6 +374,7 @@
   margin: 0;
 }
 
+/* Cover Image Section in Settings */
 .cover-image-section {
   display: flex;
   flex-direction: column;
@@ -383,6 +392,7 @@
   background-repeat: no-repeat;
 }
 
+/* Overlay for preview (matching the header style) */
 .image-preview-container::before {
   content: '';
   position: absolute;
@@ -474,6 +484,7 @@
   max-width: 680px;
 }
 
+/* Form elements */
 .form-group {
   margin-bottom: 1.1rem;
 }
@@ -519,6 +530,7 @@
   color: #9ca3af;
 }
 
+/* File input */
 .file-input-label {
   display: flex;
   align-items: center;
@@ -553,6 +565,7 @@
   display: none;
 }
 
+/* Checkboxes */
 .form-checkboxes {
   display: flex;
   flex-direction: column;
@@ -576,6 +589,7 @@
   cursor: pointer;
 }
 
+/* Visibility radios */
 .form-visibility {
   display: flex;
   align-items: center;
@@ -597,6 +611,7 @@
   cursor: pointer;
 }
 
+/* Errors */
 .field-error {
   display: block;
   font-size: 0.78rem;
@@ -612,6 +627,7 @@
   margin: 0 0 0.5rem;
 }
 
+/* Buttons */
 .btn-cancel {
   padding: 0.55rem 1.25rem;
   border: 1.5px solid #e5e7eb;
@@ -691,6 +707,7 @@
   margin: -0.2rem 0 0.5rem;
 }
 
+/* Image preview in settings (keep existing preview styles) */
 .image-preview-container {
   position: relative;
   width: 100%;

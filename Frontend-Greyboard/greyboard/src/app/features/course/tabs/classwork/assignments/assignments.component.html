@@ -456,11 +456,15 @@
           <div class="attachment-list">
             @for (att of submission.attachments; track att.id) {
               <div class="att-download-row" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                <div class="att-row-left" style="display: flex; align-items: center; gap: 0.5rem; flex-grow: 1;">
+                <div class="att-row-left" (click)="viewMySubmissionAttachment(att.id, att.fileName)" title="View {{ att.fileName }}" style="display: flex; align-items: center; gap: 0.5rem; flex-grow: 1; cursor: pointer;">
                   <i class="fa-solid fa-file att-icon"></i>
                   <span class="att-name">{{ att.fileName }}</span>
                   <span class="att-size">{{ formatFileSize(att.fileSize) }}</span>
+                  <i class="fa-regular fa-eye text-primary ms-1" style="font-size: 0.8rem;" title="View File"></i>
                 </div>
+                <button class="btn btn-link p-1 text-primary d-flex align-items-center" (click)="downloadMySubmissionAttachment(att.id, att.fileName)" title="Download {{ att.fileName }}" style="background: none; border: none; cursor: pointer; padding: 0.25rem;">
+                  <i class="fa-solid fa-download" style="font-size: 0.85rem;"></i>
+                </button>
               </div>
             }
           </div>

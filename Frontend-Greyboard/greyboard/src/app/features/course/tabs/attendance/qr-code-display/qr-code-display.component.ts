@@ -27,14 +27,19 @@ import { QRCodeGenerationResponse } from '../../../models/attendance.model';
 })
 export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy {
 
+  /** The QR code response data from the backend. */
   @Input({ required: true }) qrCodeData!: QRCodeGenerationResponse;
 
+  /** Emits when the instructor wants to regenerate a QR code for the same topic. */
   @Output() regenerateQR = new EventEmitter<void>();
 
+  /** Emits when the display should be closed. */
   @Output() closeDisplay = new EventEmitter<void>();
 
+  /** Human-readable countdown string, e.g. "04:32" or "01:12:05". */
   readonly countdownText = signal('');
 
+  /** True when the QR code's expiration time has passed. */
   readonly isExpired = signal(false);
 
   private intervalId: ReturnType<typeof setInterval> | null = null;
@@ -94,6 +99,7 @@ export class QRCodeDisplayComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
 
+  /** Recalculates and sets the countdown signal based on expiresAt. */
   updateCountdown(): void {
     const norm = /[Zz]$|[+-]\d{2}:\d{2}$/.test(this.qrCodeData.expiresAt) ? this.qrCodeData.expiresAt : this.qrCodeData.expiresAt + 'Z';
     const remaining = new Date(norm).getTime() - Date.now();

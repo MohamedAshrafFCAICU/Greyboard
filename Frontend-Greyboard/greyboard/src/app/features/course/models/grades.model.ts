@@ -18,7 +18,7 @@ export interface StudentGradeRow {
   studentUserId: string;
   studentIdInCourse: string;
   fullName: string;
-  grades: Record<string, number | null>;
+  grades: Record<string, number | null>;   // gradeItemId → score
   totalScore: number;
   totalPercentage: number;
 }

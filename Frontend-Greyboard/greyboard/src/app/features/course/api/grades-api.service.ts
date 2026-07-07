@@ -55,6 +55,7 @@ export class GradesApiService {
   }
 
 
+  /** Cell-level grade in gradebook matrix */
   assignGradeByStudent(courseId: string, gradeItemId: string, studentUserId: string, score: number): Observable<GradeActionResponse> {
     return this.http.put<GradeActionResponse>(
       `${this.baseUrl}/${courseId}/gradebook/grade-items/${gradeItemId}/students/${studentUserId}/grade`,
@@ -62,6 +63,7 @@ export class GradesApiService {
     );
   }
 
+  /** Grade an entire assignment or quiz submission */
   gradeSubmission(courseId: string, type: 'assignment' | 'quiz', itemId: string, submissionId: string, score: number): Observable<GradeActionResponse> {
     return this.http.put<GradeActionResponse>(
       `${this.baseUrl}/${courseId}/grades/${type}/${itemId}/submissions/${submissionId}/grade`,
@@ -69,6 +71,7 @@ export class GradesApiService {
     );
   }
 
+  /** Grade individual quiz question answer */
   gradeQuizQuestionAnswer(courseId: string, quizId: string, submissionId: string, answerId: string, score: number): Observable<GradeActionResponse> {
     return this.http.put<GradeActionResponse>(
       `${this.baseUrl}/${courseId}/quiz/${quizId}/submissions/${submissionId}/answers/${answerId}/grade`,
@@ -76,6 +79,7 @@ export class GradesApiService {
     );
   }
 
+  /** Publish grades for a specific grade item */
   publishGrades(courseId: string, type: 'assignment' | 'quiz' | 'attendance', itemId: string): Observable<GradeActionResponse> {
     return this.http.post<GradeActionResponse>(
       `${this.baseUrl}/${courseId}/grades/${type}/${itemId}/publish`,

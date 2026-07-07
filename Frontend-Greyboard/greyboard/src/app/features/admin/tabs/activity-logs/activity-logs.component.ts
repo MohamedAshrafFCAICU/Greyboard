@@ -18,10 +18,12 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private subscriptions = new Subscription();
 
+  // Observable bindings
   logsResult: PaginatedResult<AuditLogItem> | null = null;
   loading = false;
   error = '';
 
+  // Filter Bindings
   searchQuery = '';
   selectedAction = '';
   selectedEntityType = '';
@@ -29,10 +31,11 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
   fromDateQuery = '';
   toDateQuery = '';
 
-
+  // Pagination
   pageIndex = 1;
   pageSize = 50;
 
+  // Dropdown lists matching exact API enum specification
   actionTypes: string[] = [
     'Create',
     'Update',
@@ -180,6 +183,7 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
     }
   }
 
+  // Helper getters for layout ranges
   get totalCount(): number {
     return this.logsResult?.totalCount ?? 0;
   }
@@ -198,7 +202,7 @@ export class ActivityLogsComponent implements OnInit, OnDestroy {
     return end > this.totalCount ? this.totalCount : end;
   }
 
-
+  // UI styling helpers
   getEntityIconClass(entityType: string): string {
     switch (entityType?.toLowerCase()) {
       case 'user':

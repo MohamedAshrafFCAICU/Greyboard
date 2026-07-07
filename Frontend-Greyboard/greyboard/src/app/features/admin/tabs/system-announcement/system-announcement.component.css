@@ -114,6 +114,7 @@
   color: #718096;
 }
 
+/* Priority Pills */
 .priority-pill {
   font-size: 0.72rem;
   font-weight: 700;
@@ -392,6 +393,7 @@
   margin-right: 0.5rem;
 }
 
+/* Modal Actions Buttons standard */
 .btn-modal-cancel {
   background-color: #ffffff;
   border: 1px solid #cbd5e1;

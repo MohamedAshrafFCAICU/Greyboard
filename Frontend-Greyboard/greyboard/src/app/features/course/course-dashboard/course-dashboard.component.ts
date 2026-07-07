@@ -28,6 +28,7 @@ export class CourseDashboardComponent implements OnInit {
   searchQuery = signal('');
   private searchSubject = new Subject<string>();
 
+  // Create modal state
   showCreateModal = signal(false);
   isSubmitting = signal(false);
   createError = signal('');
@@ -39,6 +40,7 @@ export class CourseDashboardComponent implements OnInit {
   coverInputMode = signal<'file' | 'url'>('file');
   coverUrlTouched = signal(false);
 
+  // Join code popup state (after course creation)
   showJoinCodeModal = signal(false);
   createdCourseId = signal('');
   createdCourseName = signal('');

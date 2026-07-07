@@ -6,6 +6,7 @@
     overflow: hidden;
 }
 
+/* Sidebar — fixed, always on top of content */
 #sidebar-wrapper {
     width: 200px;
     min-width: 200px;
@@ -22,10 +23,12 @@
     overflow: hidden;
 }
 
+/* Toggled = sidebar hidden (slides off-screen) */
 #wrapper.toggled #sidebar-wrapper {
     transform: translateX(-200px);
 }
 
+/* Sidebar spacer — in flex flow, matches sidebar width so content never overflows */
 #sidebar-spacer {
     width: 200px;
     min-width: 200px;
@@ -38,6 +41,7 @@
     min-width: 0;
 }
 
+/* Page content — takes remaining space */
 #page-content-wrapper {
     flex: 1;
     display: flex;
@@ -45,6 +49,7 @@
     min-width: 0;
 }
 
+/* Brand */
 .sidebar-heading {
     height: 60px;
     min-height: 60px;
@@ -62,6 +67,7 @@
     white-space: nowrap;
 }
 
+/* Nav */
 .sidebar-nav {
     flex: 1;
     display: flex;
@@ -116,6 +122,7 @@
     color: #ffffff;
 }
 
+/* Topbar */
 .topbar {
     height: 60px;
     min-height: 60px;
@@ -143,6 +150,7 @@
     margin: 0 0.25rem;
 }
 
+/* Icon buttons */
 .btn-icon {
     background: none;
     border: none;
@@ -163,10 +171,12 @@
     color: #0f1117;
 }
 
+/* Notification trigger wrapper */
 .notif-trigger-wrapper {
     position: relative;
 }
 
+/* Notification dot */
 .notif-dot {
     position: absolute;
     top: 5px;
@@ -237,6 +247,7 @@
     white-space: nowrap;
 }
 
+/* Logout */
 .logout-btn {
     color: #0f1117;
     margin-left: 0.25rem;
@@ -247,6 +258,7 @@
     background-color: #fff5f5;
 }
 
+/* Page content */
 .page-content {
     flex: 1;
     display: flex;
@@ -257,6 +269,7 @@
     min-height: 0;
 }
 
+/* Sidebar Backdrop Overlay */
 .sidebar-backdrop {
     display: none;
     position: fixed;
@@ -266,10 +279,11 @@
     height: 100vh;
     background-color: rgba(15, 17, 23, 0.4);
     backdrop-filter: blur(2px);
-    z-index: 150;
+    z-index: 150; /* higher than topbar (99), lower than sidebar-wrapper (200) */
     transition: opacity 0.25s ease-out;
 }
 
+/* Responsive */
 @media (max-width: 768px) {
     #sidebar-wrapper { transform: translateX(-200px); }
     #wrapper.toggled #sidebar-wrapper { transform: translateX(0); }

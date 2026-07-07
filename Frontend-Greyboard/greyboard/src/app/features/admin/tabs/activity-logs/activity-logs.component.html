@@ -1,23 +1,26 @@
 <div class="logs-tab-container">
-
+  
   <div class="logs-header">
     <h2 class="logs-title">System Activity Logs</h2>
     <p class="logs-subtitle">Real-time monitoring and auditing of system activities</p>
   </div>
 
   <div class="logs-filters-grid">
-
+    
+    <!-- Row 1 -->
     <div class="filter-row-top">
+      <!-- Search Input -->
       <div class="search-input-wrap">
         <i class="fa-solid fa-magnifying-glass search-icon"></i>
-        <input
-          type="text"
-          [(ngModel)]="searchQuery"
-          (input)="onSearchInput()"
-          placeholder="Search logs..."
+        <input 
+          type="text" 
+          [(ngModel)]="searchQuery" 
+          (input)="onSearchInput()" 
+          placeholder="Search logs..." 
           class="form-control" />
       </div>
 
+      <!-- Action Types Dropdown -->
       <div class="select-input-wrap">
         <select [(ngModel)]="selectedAction" (change)="onFilterChange()" class="form-select">
           <option value="">All Action Types</option>
@@ -26,7 +29,8 @@
           }
         </select>
       </div>
-]
+
+      <!-- Entity Types Dropdown -->
       <div class="select-input-wrap">
         <select [(ngModel)]="selectedEntityType" (change)="onFilterChange()" class="form-select">
           <option value="">All Entity Types</option>
@@ -37,30 +41,34 @@
       </div>
     </div>
 
+    <!-- Row 2 -->
     <div class="filter-row-bottom">
+      <!-- User ID query -->
       <div class="user-id-input-wrap">
-        <input
-          type="text"
-          [(ngModel)]="userIdQuery"
-          (input)="onSearchInput()"
-          placeholder="User ID..."
+        <input 
+          type="text" 
+          [(ngModel)]="userIdQuery" 
+          (input)="onSearchInput()" 
+          placeholder="User ID..." 
           class="form-control" />
       </div>
 
+      <!-- Date Pickers -->
       <div class="date-range-wrap">
-        <input
-          type="date"
-          [(ngModel)]="fromDateQuery"
-          (change)="onFilterChange()"
+        <input 
+          type="date" 
+          [(ngModel)]="fromDateQuery" 
+          (change)="onFilterChange()" 
           class="form-control date-input" />
         <span class="date-separator">to</span>
-        <input
-          type="date"
-          [(ngModel)]="toDateQuery"
-          (change)="onFilterChange()"
+        <input 
+          type="date" 
+          [(ngModel)]="toDateQuery" 
+          (change)="onFilterChange()" 
           class="form-control date-input" />
       </div>
 
+      <!-- Reset Filters / Show All Button -->
       <button class="btn-reset-filters" (click)="resetFilters()" title="Clear filters & show all logs">
         <i class="fa-solid fa-rotate-left me-1"></i> Show All
       </button>
@@ -85,12 +93,13 @@
     <div class="logs-list-wrapper">
       @for (log of logsResult.items; track log.id) {
         <div class="log-card">
-
+          
           <div class="log-card-left">
+            <!-- Dynamic left circle icon -->
             <div class="log-icon-circle" [ngClass]="getEntityColorClass(log.entityType)">
               <i [class]="getEntityIconClass(log.entityType)"></i>
             </div>
-
+            
             <div class="log-card-details">
               <h4 class="log-action-name">{{ log.action }}</h4>
               <span class="log-actor">
@@ -115,18 +124,18 @@
       <div class="pagination-left">
         Showing {{ startRange }}–{{ endRange }} of {{ totalCount }}
       </div>
-
+      
       <div class="pagination-right">
-        <button
-          class="btn-page"
-          (click)="prevPage()"
+        <button 
+          class="btn-page" 
+          (click)="prevPage()" 
           [disabled]="pageIndex === 1 || loading">
           Previous
         </button>
         <span class="page-ratio">{{ pageIndex }} / {{ totalPages }}</span>
-        <button
-          class="btn-page"
-          (click)="nextPage()"
+        <button 
+          class="btn-page" 
+          (click)="nextPage()" 
           [disabled]="pageIndex === totalPages || loading">
           Next
         </button>
