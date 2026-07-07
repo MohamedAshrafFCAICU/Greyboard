@@ -18,35 +18,29 @@ export class JoinCourseComponent implements OnInit {
 
   @Output() joinSuccess = new EventEmitter<void>();
 
-  // Join card hover
   joinCardHovered = signal(false);
 
-  // Join Course modal
   showJoinModal = signal(false);
   publicCourses = signal<CourseListItemResponse[]>([]);
   publicCoursesLoading = signal(false);
   browseSearchQuery = signal('');
   private browseSearchSubject = new Subject<string>();
 
-  // Pagination
   currentPage = signal(1);
   pageSize = signal(10);
   totalCount = signal(0);
   totalPages = signal(0);
 
-  // Entry code popup (browse flow)
   showEntryCodeModal = signal(false);
   selectedPublicCourse = signal<CourseListItemResponse | null>(null);
   entryCode = signal('');
   joinError = signal('');
   isJoining = signal(false);
 
-  // Join by code (top input in join modal)
   joinByCodeValue = signal('');
   joinByCodeError = signal('');
   isJoiningByCode = signal(false);
 
-  // Student ID prompt
   showStudentIdModal = signal(false);
   studentIdValue = signal('');
   studentIdError = signal('');
@@ -54,7 +48,6 @@ export class JoinCourseComponent implements OnInit {
   pendingJoinCode = signal('');
   pendingJoinCourseId = signal('');
 
-  // Waitlist notification
   showWaitlistModal = signal(false);
   waitlistCourseName = signal('');
 

@@ -5,16 +5,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 
-/**
- * AddStudentDialogComponent
- *
- * A standalone modal dialog used by instructors to manually add a student
- * to an attendance topic by entering their course-specific student ID.
- *
- * Events:
- *   - submitRequest  – emits the validated studentIdInCourse string
- *   - closeDialog    – emits when the user clicks Cancel or the × button
- */
+
 @Component({
   selector: 'app-add-student-dialog',
   standalone: true,
@@ -25,16 +16,12 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 })
 export class AddStudentDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
-  /** When true, the submit button shows a spinner and is disabled. */
   submitting = signal(false);
 
-  /** Error message to display (e.g. API error). */
   error = signal('');
 
-  /** Emits the validated studentIdInCourse when the instructor submits. */
   @Output() submitRequest = new EventEmitter<string>();
 
-  /** Emits when the dialog should be closed. */
   @Output() closeDialog = new EventEmitter<void>();
 
   private readonly fb = inject(FormBuilder);
@@ -65,20 +52,16 @@ export class AddStudentDialogComponent implements OnInit, AfterViewInit, OnDestr
     this.previouslyFocusedElement?.focus();
   }
 
-  /** Convenience getter for template access to form controls. */
   get f() { return this.form.controls; }
 
-  /** Sets the submitting state (called by parent). */
   setSubmitting(val: boolean): void {
     this.submitting.set(val);
   }
 
-  /** Sets the error message (called by parent). */
   setError(msg: string): void {
     this.error.set(msg);
   }
 
-  /** Traps focus within the dialog and handles Escape key. */
   onKeyDown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       this.onClose();

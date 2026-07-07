@@ -16,7 +16,7 @@ import {
   providedIn: 'root'
 })
 export class CourseStateService {
-  
+
   private readonly courseApi = inject(CourseApiService);
   private readonly router = inject(Router);
 
@@ -29,8 +29,6 @@ export class CourseStateService {
   );
 
 
-  // BehaviorSubject is a state variable that remembers the latest value 
-  // and notifies all subscribers whenever it changes.
 
   private enrolledCoursesSubject = new BehaviorSubject<CourseListItemResponse[]>([]);
   enrolledCourses$: Observable<CourseListItemResponse[]> = this.enrolledCoursesSubject.asObservable();
@@ -317,17 +315,7 @@ export class CourseStateService {
   downloadModuleMaterial(courseId: string, moduleId: string, materialId: string): void {
     this.courseApi.downloadModuleMaterial(courseId, moduleId, materialId).subscribe({
       next: (blob) => {
-        // Handle the downloaded blob (e.g., save it to disk, open it in a new tab, etc.)
-        // blobToFile(blob, `material-${materialId}`).then(file => {
-        //   const url = URL.createObjectURL(file);
-        //   const a = document.createElement('a');
-        //   a.href = url;
-        //   a.download = `material-${materialId}`;
-        //   document.body.appendChild(a);
-        //   a.click();
-        //   document.body.removeChild(a);
-        //   URL.revokeObjectURL(url);
-        // });
+        // aww
       },
       error: (err) => {
         console.error('Failed to download module material:', err);

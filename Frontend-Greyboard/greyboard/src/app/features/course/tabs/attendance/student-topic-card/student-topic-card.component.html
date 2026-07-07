@@ -4,13 +4,11 @@
   [class.not-attended]="!hasAttended"
   [attr.aria-label]="topic.topicName + ': ' + (hasAttended ? 'Attended' : 'Not Attended') + ', ' + topic.totalPoints + ' points'">
 
-  <!-- Left: status icon -->
   <div class="status-icon" [class.attended]="hasAttended" [class.not-attended]="!hasAttended"
        aria-hidden="true">
     <i class="fa-solid" [class.fa-circle-check]="hasAttended" [class.fa-circle-xmark]="!hasAttended"></i>
   </div>
 
-  <!-- Middle: topic info -->
   <div class="card-info">
     <span class="card-topic-name">{{ topic.topicName }}</span>
     <span class="card-points">
@@ -19,7 +17,6 @@
     </span>
   </div>
 
-  <!-- Right: status badge -->
   <span
     class="status-badge"
     [class.badge-attended]="hasAttended"
