@@ -16,7 +16,6 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
       let sanitizedError = error;
 
       if (error instanceof HttpErrorResponse) {
-        // Skip global notification for cases handled locally, like the Student ID prompt
         const body = error.error;
         const msg = (body && typeof body === 'object') ? body.message : null;
         const isStudentIdPrompt = error.status === 422 && msg && msg.toLowerCase().includes('student id');
@@ -24,12 +23,10 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
         if (isStudentIdPrompt) {
           console.log('[ErrorInterceptor] 422 handled by page component:', msg);
         } else if (error.status !== 401 && error.status !== 403 && error.status !== 404) {
-          // Show safe messages for all other error codes
           const safeMessage = extractApiError(error);
           notif.error(safeMessage);
         }
 
-        // Sanitize error body to prevent leaking stack traces or internal server details
         if (error.error && typeof error.error === 'object') {
           const sanitizedBody = { ...error.error };
           delete sanitizedBody['stackTrace'];
@@ -49,7 +46,6 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
         console.error('[ErrorInterceptor] Client-side error:', error.message);
       }
 
-      // Re-throw sanitized error so components / services can still handle it safely.
       return throwError(() => sanitizedError);
     })
   );

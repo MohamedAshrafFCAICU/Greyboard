@@ -31,9 +31,8 @@
   width: 300px;
 }
 
-/* Form Controls Custom Styling */
 .form-control, .form-select {
-  background-color: #f1f3f6; /* Matching screenshots input colors */
+  background-color: #f1f3f6;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
   padding: 0.45rem 0.75rem;
@@ -177,7 +176,6 @@
   color: #c53030;
 }
 
-/* Visibility Pill */
 .visibility-pill {
   font-size: 0.72rem;
   font-weight: 700;
@@ -197,7 +195,6 @@
   color: #4a5568;
 }
 
-/* Table Row Actions */
 .col-actions {
   display: flex;
   align-items: center;
@@ -225,7 +222,6 @@
   transform: scale(1.05);
 }
 
-/* Deactivate/Reactivate outlines matching screenshots */
 .btn-outline-status {
   background: none;
   border-radius: 4px;
@@ -413,7 +409,6 @@
   border-color: #3b82f6;
 }
 
-/* Modal Actions Buttons standard */
 .btn-modal-cancel {
   background-color: #ffffff;
   border: 1px solid #cbd5e1;

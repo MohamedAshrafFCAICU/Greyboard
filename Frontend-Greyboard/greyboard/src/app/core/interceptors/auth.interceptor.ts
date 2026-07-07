@@ -5,7 +5,6 @@ import { catchError, filter, switchMap, take } from 'rxjs/operators';
 import { AuthService } from '../auth/auth.service';
 import { Router } from '@angular/router';
 
-// State shared across calls (module-level, not instance-level)
 let isRefreshing = false;
 const refreshSubject = new BehaviorSubject<string | null>(null);
 
@@ -49,7 +48,6 @@ function handle401(
       }),
       catchError(err => {
         isRefreshing = false;
-        // Clear storage and redirect without calling logout API to avoid loop
         ['accessToken', 'refreshToken', 'expiresAt', 'userFullName', 'email', 'role'].forEach(k => {
           localStorage.removeItem(k);
           sessionStorage.removeItem(k);
@@ -60,7 +58,6 @@ function handle401(
     );
   }
 
-  // Queue concurrent requests until refresh completes
   return refreshSubject.pipe(
     filter(token => token !== null),
     take(1),
@@ -79,7 +76,6 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const role = localStorage.getItem('role') ?? sessionStorage.getItem('role');
 
   if (role === 'Admin') {
-    // Admin is only allowed to access public routes, admin routes (/admin), and user profile routes
     const isAdminRoute = request.url.includes('/admin') || request.url.includes('/admin/');
     const isProfileRoute = [
       '/user/profile',

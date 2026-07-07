@@ -14,7 +14,6 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
 }
 
-/* Subtle left-border accent based on attendance status */
 .student-card.attended {
   border-left: 3px solid #40c057;
 }
@@ -23,7 +22,6 @@
   border-left: 3px solid #fa5252;
 }
 
-/* Status icon */
 .status-icon {
   font-size: 1.25rem;
   flex-shrink: 0;
@@ -38,7 +36,7 @@
   color: #fa5252;
 }
 
-/* Card info (name + points) */
+
 .card-info {
   display: flex;
   flex-direction: column;
@@ -69,7 +67,6 @@
   font-size: 0.7rem;
 }
 
-/* Status badge */
 .status-badge {
   display: inline-flex;
   align-items: center;

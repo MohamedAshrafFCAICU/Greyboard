@@ -20,28 +20,22 @@ import { tap, catchError } from 'rxjs/operators';
   providedIn: 'root',
 })
 export class AuthService {
-  
 
-  // CurrentUserSubject is a BehaviorSubject that holds the current user's AuthTokenData or null if not logged in
+
   private currentUserSubject = new BehaviorSubject<AuthTokenData | null>(null);
-  
-  // currentUser is an Observable that components can subscribe to in order to get updates on the current user
+
   public currentUser = this.currentUserSubject.asObservable();
 
-  // isAuthenticatedSubject is a BehaviorSubject that holds a boolean indicating whether the user is authenticated or not
   private isAuthenticatedSubject = new BehaviorSubject<boolean>(false);
-  
-  // isAuthenticated is an Observable that components can subscribe to in order to get updates on the authentication status
+
   public isAuthenticated = this.isAuthenticatedSubject.asObservable();
 
-  // Inject AuthApi for making API calls and Router for navigation
   private readonly authApi = inject(AuthApiService);
   private readonly router = inject(Router);
 
   private readonly SESSION_KEYS = ['accessToken', 'refreshToken', 'expiresAt', 'userFullName', 'email', 'role'] as const;
 
   constructor() {
-    // Check localStorage first (remember me), then sessionStorage (session only)
     const storage = localStorage.getItem('accessToken') ? localStorage : sessionStorage;
     const accessToken  = storage.getItem('accessToken');
     const refreshToken = storage.getItem('refreshToken');
@@ -56,20 +50,16 @@ export class AuthService {
     }
   }
 
-  // register is a public method that takes a RegisterRequest and calls the AuthApi to create a new account
   public register(request: RegisterRequest): Observable<RegisterResponse> {
     return this.authApi.register(request);
   }
 
-  // confirmEmail is a public method that takes a confirmation code and calls the AuthApi to confirm the user's email
   public confirmEmail(code: string): Observable<ConfirmEmailResponse> {
     return this.authApi.confirmEmail({ code });
   }
 
-  // storeSession stores auth data in localStorage (rememberMe=true) or sessionStorage (rememberMe=false)
   private storeSession(data: AuthTokenData, rememberMe: boolean): void {
     const storage = rememberMe ? localStorage : sessionStorage;
-    // Clear both storages first to avoid stale data in the other one
     this.SESSION_KEYS.forEach(key => { localStorage.removeItem(key); sessionStorage.removeItem(key); });
     storage.setItem('accessToken',  data.accessToken);
     storage.setItem('refreshToken', data.refreshToken);
@@ -79,7 +69,6 @@ export class AuthService {
     storage.setItem('role',         data.role);
   }
 
-  // login is a public method that takes a LoginRequest and calls the AuthApi to log in the user
   public login(request: LoginRequest, rememberMe = false): Observable<LoginResponse> {
     return this.authApi.login(request).pipe(
       tap(response => {
@@ -92,7 +81,6 @@ export class AuthService {
     );
   }
 
-  // refreshToken preserves whichever storage was used at login
   public refreshToken(request: RefreshTokenRequest): Observable<RefreshTokenResponse> {
     const rememberMe = !!localStorage.getItem('accessToken');
     return this.authApi.refreshToken(request).pipe(

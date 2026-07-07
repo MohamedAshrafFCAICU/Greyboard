@@ -118,7 +118,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
       s.delete(id);
     } else {
       s.add(id);
-      // Load detail for attachments if not already cached
       if (!this.detailCache().has(id)) {
         this.detailLoading.update(set => new Set(set).add(id));
         this.classworkApi.getAssignmentById(this.courseId, id).subscribe({
@@ -148,7 +147,6 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
         if (res && res.data) {
           this.studentSubmissions.update(map => new Map(map).set(assignmentId, res.data));
         } else {
-          // No submission yet
           this.studentSubmissions.update(map => new Map(map).set(assignmentId, null));
         }
         this.submissionLoading.update(set => { const s2 = new Set(set); s2.delete(assignmentId); return s2; });
@@ -400,9 +398,9 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
       if (!loading) {
         this.submitSubmitting.set(false);
         this.error$.subscribe(err => {
-          if (err) { 
-            this.submitError.set(err); 
-          } else { 
+          if (err) {
+            this.submitError.set(err);
+          } else {
             this.closeSubmitModal();
             // Reload the submission status
             this.loadStudentSubmission(item.id);
@@ -505,7 +503,7 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   canDeleteSubmission(): boolean {
     const item = this.currentAssignmentItem();
     const sub = this.viewingSubmission();
-    
+
     const isGraded = sub?.gradingStatus === 'Graded';
     if (!item || !sub || isGraded) {
       return false;
@@ -515,53 +513,24 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
     const norm = /[Zz]$|[+-]\d{2}:\d{2}$/.test(item.dueDate) ? item.dueDate : item.dueDate + 'Z';
     const dueDate = new Date(norm);
 
-    // If before due date, can delete
     if (now < dueDate) {
       return true;
     }
 
-    // If past due date and late submission is allowed
     if (item.allowLateSubmission) {
-      // Try to get the detail from cache to check late penalty duration
       const detail = this.detailCache().get(item.id);
       if (detail && detail.latePenaltyDurationDays) {
         const lateDeadline = new Date(dueDate);
         lateDeadline.setDate(lateDeadline.getDate() + detail.latePenaltyDurationDays);
-        
-        // Can delete if within late submission period
+
         return now < lateDeadline;
       }
-      // If we don't have the detail, allow deletion (backend will validate)
       return true;
     }
 
-    // Past due date and no late submission allowed
     return false;
   }
 
-  downloadMySubmissionAttachment(attachmentId: string, fileName: string): void {
-    const sub = this.viewingSubmission();
-    if (!sub) return;
-    this.classworkState.downloadSubmissionAttachment(
-      this.courseId,
-      sub.assignmentId,
-      sub.id,
-      attachmentId,
-      fileName
-    );
-  }
-
-  viewMySubmissionAttachment(attachmentId: string, fileName: string): void {
-    const sub = this.viewingSubmission();
-    if (!sub) return;
-    this.classworkState.viewSubmissionAttachment(
-      this.courseId,
-      sub.assignmentId,
-      sub.id,
-      attachmentId,
-      fileName
-    );
-  }
 
   showDeleteConfirmation(): void {
     this.showDeleteConfirm.set(true);
@@ -576,27 +545,25 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
   confirmDeleteSubmission(): void {
     const sub = this.viewingSubmission();
     if (!sub) return;
-    
+
     this.deletingSubmission.set(true);
     this.deleteSubmissionError.set('');
     this.classworkState.deleteSubmission(this.courseId, sub.assignmentId);
-    
+
     const loadingSub = this.loading$.subscribe(loading => {
       if (!loading) {
         this.deletingSubmission.set(false);
-        
-        // Check for errors
+
         this.error$.pipe(takeUntil(this.destroy$)).subscribe(err => {
           if (err) {
             this.deleteSubmissionError.set(err);
           } else {
             this.showDeleteConfirm.set(false);
             this.closeMySubmissionModal();
-            // Reload the submission status
             this.loadStudentSubmission(sub.assignmentId);
           }
         }).unsubscribe();
-        
+
         loadingSub.unsubscribe();
       }
     });
