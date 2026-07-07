@@ -1,9 +1,11 @@
+/* Container */
 .attendance-container {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
+/* Header */
 .attendance-header {
   display: flex;
   flex-direction: column;
@@ -18,6 +20,7 @@
   margin: 0;
 }
 
+/* Buttons */
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -168,6 +171,7 @@
   color: #6c757d;
 }
 
+/* Banners */
 .error-banner {
   display: flex;
   align-items: center;
@@ -219,6 +223,7 @@
   }
 }
 
+/* Empty State */
 .empty-state {
   text-align: center;
   padding: 3rem 1rem;
@@ -244,6 +249,7 @@
   margin: 0;
 }
 
+/* Topic List */
 .topic-list {
   display: flex;
   flex-direction: column;
@@ -257,6 +263,7 @@
   overflow: hidden;
 }
 
+/* Topic Header */
 .topic-header {
   display: flex;
   align-items: center;
@@ -326,6 +333,7 @@
   flex-shrink: 0;
 }
 
+/* Topic Body */
 .topic-body {
   border-top: 1px solid #e8eaed;
   padding: 0.75rem 0.9rem;
@@ -411,6 +419,7 @@
   border-top: 1px solid #f1f3f5;
 }
 
+/* Student View */
 .student-topic-card .student-topic-row {
   display: flex;
   align-items: center;
@@ -448,6 +457,7 @@
   color: #c92a2a;
 }
 
+/* Dialogs */
 .dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -535,6 +545,7 @@
   line-height: 1.5;
 }
 
+/* Forms */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -581,6 +592,7 @@
   color: #dc3545;
 }
 
+/* QR Display */
 .qr-display-body {
   align-items: center;
   text-align: center;
@@ -627,6 +639,7 @@
   color: #c92a2a;
 }
 
+/* Student topic row inside card */
 .student-topic-card .student-topic-row {
   display: flex;
   align-items: center;
@@ -644,6 +657,7 @@
 }
 
 
+/* Tablets and below */
 @media (max-width: 768px) {
   .attendance-header {
     flex-direction: row;
@@ -663,6 +677,7 @@
     font-size: 0.875rem;
   }
 
+  /* Stack meta and actions below name on narrow screens */
   .topic-meta {
     display: none;
   }
@@ -719,6 +734,7 @@
   }
 }
 
+/* Small phones */
 @media (max-width: 480px) {
   .attendance-container {
     gap: 0.5rem;
@@ -763,12 +779,14 @@
   }
 }
 
+/* Topic actions: show text label only on wider screens */
 @media (max-width: 600px) {
   .btn-publish span,
   .btn-publish {
     gap: 0;
   }
 
+  /* Hide "Publish Grades" text, keep icon only */
   .btn-publish .fa-upload ~ * {
     display: none;
   }

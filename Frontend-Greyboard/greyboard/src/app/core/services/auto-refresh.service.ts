@@ -36,14 +36,17 @@ export class AutoRefreshService implements OnDestroy {
   private visibilitySubscription?: Subscription;
   private pollingEnabled = false;
 
+  // Start global background auto-refresh polling.
   start(): void {
     if (this.pollingEnabled) return;
     this.pollingEnabled = true;
 
+    // Tick every 15 seconds
     this.timerSubscription = interval(15000).subscribe(() => {
       this.tick();
     });
 
+    // Also tick immediately when user returns to the browser tab after being away
     if (typeof document !== 'undefined') {
       this.visibilitySubscription = fromEvent(document, 'visibilitychange').subscribe(() => {
         if (!document.hidden && this.pollingEnabled) {
@@ -61,9 +64,11 @@ export class AutoRefreshService implements OnDestroy {
 
   private tick(): void {
     if (typeof document !== 'undefined' && document.hidden) {
+      // Don't poll while the browser tab is hidden/minimized
       return;
     }
 
+    // Don't poll if user is actively typing or inside an input field or modal
     if (typeof document !== 'undefined') {
       const activeEl = document.activeElement;
       if (activeEl && (
@@ -73,6 +78,7 @@ export class AutoRefreshService implements OnDestroy {
       )) {
         return;
       }
+      // Check if any Bootstrap or custom modal overlay is open
       if (document.querySelector('.modal.show') || document.querySelector('.modal-backdrop') || document.querySelector('.cdk-overlay-backdrop')) {
         return;
       }
@@ -80,39 +86,48 @@ export class AutoRefreshService implements OnDestroy {
 
     const url = this.router.url;
 
+    // Skip polling on login or auth screens
     if (url.includes('/login') || url.includes('/signup') || url.includes('/confirm') || url.includes('/reset')) {
       return;
     }
 
+    // Always silently refresh topbar notifications badge
     this.notificationState.refreshSilent();
 
+    // Trigger local listeners for URL-specific custom component refreshes
     this.refreshSubject.next(url);
 
+    // 1. Enrolled Courses Dashboard
     if (url === '/courses' || url.startsWith('/courses?')) {
       this.courseState.loadEnrolledCourses(undefined, true);
       return;
     }
 
+    // 1.1 Archived Courses Dashboard
     if (url === '/courses/archived' || url.startsWith('/courses/archived?')) {
       this.courseState.loadArchivedCourses(undefined);
       return;
     }
 
+    // 1.2 Personal Calendar
     if (url === '/calendar' || url.startsWith('/calendar?')) {
       this.personalCalendarState.loadAggregatedCalendar(undefined, true);
       return;
     }
 
+    // 1.3 User Profile
     if (url === '/profile' || url.startsWith('/profile?')) {
       this.profileService.getProfile().subscribe();
       return;
     }
 
+    // 2. Course Sub-pages (/courses/:courseId/...)
     const courseMatch = url.match(/^\/courses\/([^\/]+)(?:\/([^\/?]+))?/);
     if (courseMatch) {
       const courseId = courseMatch[1];
       const tab = courseMatch[2] || '';
 
+      // Refresh course metadata silently
       this.courseState.loadCourse(courseId, true);
 
       if (tab === 'grades') {
@@ -142,6 +157,7 @@ export class AutoRefreshService implements OnDestroy {
       return;
     }
 
+    // 3. Admin routes (/admin/...)
     if (url.startsWith('/admin')) {
       if (url.includes('/user-management') || url.includes('/users')) {
         this.adminState.loadUsers(undefined, true);

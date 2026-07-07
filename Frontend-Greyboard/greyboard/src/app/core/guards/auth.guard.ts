@@ -8,7 +8,7 @@ export const authGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   return authService.isAuthenticated.pipe(
-    take(1),
+    take(1), // take the latest value and complete
     map(isAuthenticated => {
       if (!isAuthenticated) {
         router.navigate(['/login']);

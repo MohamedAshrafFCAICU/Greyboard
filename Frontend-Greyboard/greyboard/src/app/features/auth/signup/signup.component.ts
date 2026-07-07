@@ -15,30 +15,30 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
 function dateOfBirthValidator(control: AbstractControl): ValidationErrors | null {
   const value = control.value;
   if (!value) return { required: true };
-
+  
   const selectedDate = new Date(value);
   const today = new Date();
   const minDate = new Date();
   minDate.setFullYear(today.getFullYear() - 120);
   const maxDate = new Date();
   maxDate.setFullYear(today.getFullYear() - 13);
-
+  
   if (isNaN(selectedDate.getTime())) {
     return { invalidDate: true };
   }
-
+  
   if (selectedDate > today) {
     return { futureDate: true };
   }
-
+  
   if (selectedDate < minDate) {
     return { tooOld: true };
   }
-
+  
   if (selectedDate > maxDate) {
     return { tooYoung: true };
   }
-
+  
   return null;
 }
 
@@ -51,7 +51,7 @@ function dateOfBirthValidator(control: AbstractControl): ValidationErrors | null
   styleUrl: './signup.component.css',
 })
 export class SignupComponent {
-
+  
   signupForm: FormGroup;
   isLoading = false;
   errorMessage = '';
@@ -136,7 +136,8 @@ export class SignupComponent {
       error: (err: any) => {
         this.isLoading = false;
         const body = err?.error;
-
+        
+        // Handle field-specific errors from backend
         if (body?.errors) {
           if (Array.isArray(body.errors)) {
             this.fieldErrors = body.errors;
@@ -147,8 +148,8 @@ export class SignupComponent {
               message: Array.isArray(msgs) ? (msgs as string[])[0] : String(msgs)
             }));
           }
-
-
+          
+          // Mark fields with backend errors as touched and set custom errors
           this.fieldErrors.forEach(err => {
             const control = this.signupForm.get(err.field);
             if (control) {

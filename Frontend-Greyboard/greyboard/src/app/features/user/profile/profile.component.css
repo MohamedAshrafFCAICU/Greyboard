@@ -6,6 +6,7 @@
   align-items: flex-start;
 }
 
+/* Left sidebar card */
 .profile-sidebar-card {
   width: 260px;
   min-width: 260px;
@@ -19,6 +20,7 @@
   text-align: center;
 }
 
+/* Avatar */
 .avatar-wrapper {
   position: relative;
   width: 96px;
@@ -80,6 +82,7 @@
   gap: 0.4rem;
 }
 
+/* Right main card */
 .profile-main-card {
   flex: 1;
   background: #fff;
@@ -88,6 +91,7 @@
   overflow: hidden;
 }
 
+/* Tabs */
 .profile-tabs {
   display: flex;
   border-bottom: 1px solid #e8eaed;
@@ -114,6 +118,7 @@
 
 .tab-content-area { padding: 1.75rem 1.5rem; }
 
+/* Fields */
 .field-label {
   font-size: 0.82rem;
   font-weight: 600;
@@ -141,6 +146,7 @@
   box-shadow: none;
 }
 
+/* Mini avatar in personal info */
 .mini-avatar,
 .mini-avatar-img,
 .mini-avatar-initials {
@@ -161,6 +167,7 @@
 
 .mini-avatar-img { object-fit: cover; }
 
+/* Security items */
 .security-item {
   border: 1px solid #e8eaed;
   border-radius: 10px;
@@ -191,6 +198,7 @@
 
 .chevron.rotated { transform: rotate(180deg); }
 
+/* Smooth expand panel */
 .panel-body {
   max-height: 0;
   overflow: hidden;
@@ -209,6 +217,7 @@
   .profile-sidebar-card { width: 100%; min-width: unset; }
 }
 
+/* Password Requirements */
 .password-requirements {
   background-color: #f8f9fa;
   border: 1px solid #e8eaed;

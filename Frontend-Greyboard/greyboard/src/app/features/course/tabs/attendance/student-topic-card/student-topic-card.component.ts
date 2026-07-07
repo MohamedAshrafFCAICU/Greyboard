@@ -12,6 +12,7 @@ import { ChangeDetectionStrategy } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class StudentTopicCardComponent {
+  /** The attendance topic to display. */
   @Input({ required: true }) topic!: AttendanceTopic;
 
 

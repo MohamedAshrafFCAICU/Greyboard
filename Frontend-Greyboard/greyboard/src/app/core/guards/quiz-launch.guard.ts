@@ -11,6 +11,7 @@ export const quizLaunchGuard: CanActivateFn = (route: ActivatedRouteSnapshot) =>
 
   if (hasLaunchToken) {
     sessionStorage.removeItem(launchKey);
+    // quiz_used_ stays set so the student cannot re-enter after being kicked
     return true;
   }
 
