@@ -1,0 +1,29 @@
+# for text preprocessing
+PyMuPDF
+python-docx
+spacy
+nltk
+
+# for text feature extraction
+numpy
+scipy
+scikit-learn
+sentence-transformers
+
+# fingerprinting
+datasketch
+
+# for code preprocessing
+tree-sitter>=0.23
+tree-sitter-python
+tree-sitter-java
+tree-sitter-javascript
+tree-sitter-c
+tree-sitter-cpp
+tree-sitter-c-sharp
+tree-sitter-typescript
+
+# for rabbitMQ config
+pika>=1.3.2
+
+python-dotenv

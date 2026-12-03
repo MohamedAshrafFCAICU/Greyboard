@@ -1,5 +1,21 @@
 {
-  "dependencies": {
-    "@angular/cdk": "^21.2.11"
+  "name": "greyboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Greyboard Learning Management System monorepo",
+  "scripts": {
+    "web:install": "npm --prefix apps/web install --legacy-peer-deps",
+    "web:dev": "npm --prefix apps/web start",
+    "web:build": "npm --prefix apps/web run build",
+    "web:lint": "npm --prefix apps/web run lint",
+    "web:test": "npm --prefix apps/web test",
+    "api:restore": "dotnet restore services/api/FCAI.Greyboard.API/FCAI.Greyboard.API.csproj",
+    "api:build": "dotnet build services/api/FCAI.Greyboard.API/FCAI.Greyboard.API.csproj",
+    "api:dev": "dotnet run --project services/api/FCAI.Greyboard.API",
+    "api:test": "dotnet test services/api/test/FCAI.Greyboard.Application.UnitTests/FCAI.Greyboard.Application.UnitTests.csproj && dotnet test services/api/test/FCAI.Greyboard.Architecture.Tests/FCAI.Greyboard.Architecture.Tests.csproj",
+    "docker:up": "docker compose -f infra/docker-compose.yml up -d",
+    "docker:down": "docker compose -f infra/docker-compose.yml down",
+    "docker:logs": "docker compose -f infra/docker-compose.yml logs -f",
+    "docker:build": "docker compose -f infra/docker-compose.yml build"
   }
 }

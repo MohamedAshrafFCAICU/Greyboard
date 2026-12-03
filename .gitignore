@@ -13,6 +13,6 @@
 **/logs/
 *.log
 
-Backend-Greyboard/FCAI.Greyboard.API/appsettings.json
-Backend-Greyboard/FCAI.Greyboard.API/appsettings.Development.json
+services/api/FCAI.Greyboard.API/appsettings.json
+services/api/FCAI.Greyboard.API/appsettings.Development.json
 /.vs/VSWorkspaceState.json

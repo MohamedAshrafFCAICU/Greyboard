@@ -57,7 +57,7 @@ A dedicated dashboard layout for administrators:
 The codebase follows Angular's best-practice modular architecture:
 
 ```text
-greyboard/src/app/
+apps/web/src/app/
 ├── core/                  # Core singletons, routing strategies, guards, and interceptors
 │   ├── auth/              # Authentication & SSO services
 │   ├── guards/            # Navigation guards (Auth, Admin, Quiz guards)
@@ -93,7 +93,7 @@ greyboard/src/app/
 ### Installation
 Clone the repository, navigate to the folder, and install all dependencies:
 ```bash
-cd Frontend-Greyboard/greyboard
+cd apps/web
 npm install --legacy-peer-deps
 ```
 
@@ -141,7 +141,7 @@ export const environment = {
 A multi-stage `Dockerfile` is provided for containerizing the application using Nginx.
 
 ### 1. Build the Docker Image
-From the `greyboard` directory, run:
+From the `apps/web` directory, run:
 ```bash
 docker build -t greyboard-frontend .
 ```

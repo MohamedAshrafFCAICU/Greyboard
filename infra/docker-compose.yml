@@ -52,7 +52,7 @@ services:
   # ============================================
   backend:
     build:
-      context: ./Backend-Greyboard
+      context: ../services/api
       dockerfile: Dockerfile
     image: greyboard-backend:latest
     container_name: greyboard-backend
@@ -97,7 +97,7 @@ services:
   # ============================================
   frontend:
     build:
-      context: ./Frontend-Greyboard/greyboard
+      context: ../apps/web
       dockerfile: Dockerfile
     image: greyboard-frontend:latest
     container_name: greyboard-frontend

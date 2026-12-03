@@ -217,7 +217,9 @@ git clone https://github.com/your-org/greyboard.git
 cd greyboard
 
 # Start all 6 services
-docker compose up -d
+docker compose -f infra/docker-compose.yml up -d
+# Or via the root workspace script:
+npm run docker:up
 ```
 
 This launches:
@@ -237,7 +239,7 @@ This launches:
 <summary><strong>📦 Backend Setup</strong></summary>
 
 ```bash
-cd Backend-Greyboard
+cd services/api
 
 # Restore NuGet packages
 dotnet restore
@@ -257,10 +259,10 @@ The API starts at `http://localhost:5112` with Swagger at `/swagger`.
 <summary><strong>🎨 Frontend Setup</strong></summary>
 
 ```bash
-cd Frontend-Greyboard/greyboard
+cd apps/web
 
 # Install dependencies
-npm install
+npm install --legacy-peer-deps
 
 # Start the dev server
 ng serve
@@ -323,35 +325,43 @@ The API follows RESTful conventions with a consistent response envelope:
 ```
 Greyboard/
 │
-├── 📦 docker-compose.yml              # Orchestrates all 6 services
+├── apps/
+│   └── web/                                        # Angular 18 SPA
+│       ├── src/app/
+│       │   ├── core/                               # Auth, Guards, Interceptors, Services
+│       │   ├── features/
+│       │   │   ├── auth/                           # Login, Signup, Email Confirm, Password Reset
+│       │   │   ├── course/                         # Course Hub (7 tabs)
+│       │   │   ├── admin/                          # Admin Panel (4 tabs)
+│       │   │   ├── user/                           # Profile, Settings
+│       │   │   ├── calendar/                       # Personal Calendar
+│       │   │   └── notifications/                  # Notification Popup
+│       │   ├── shared/                             # Reusable Components, Models, Utils
+│       │   └── layouts/                            # User Layout + Admin Layout shells
+│       └── Dockerfile                              # Nginx-based production build
 │
-├── 🔧 Backend-Greyboard/
-│   ├── FCAI.Greyboard.API/            # Controllers, Middleware, Program.cs
-│   ├── FCAI.Greyboard.Application/    # Service implementations, Business logic
-│   ├── FCAI.Greyboard.Application.Abstraction/  # Interfaces, DTOs, Contracts
-│   ├── FCAI.Greyboard.Domain/         # Entities, Aggregate Roots, Enums
-│   ├── FCAI.Greyboard.Infrastructure/ # Background Jobs, RabbitMQ, Email, Auth
-│   ├── FCAI.Greyboard.Infrastructure.Persistence/ # EF Core, Repos, Migrations
-│   ├── FCAI.Greyboard.DI/             # Composition Root (DI registration)
-│   ├── FCAI.Greyboard.Database/       # SQL seeds
-│   ├── test/                           # Unit + Architecture tests
-│   └── Dockerfile                      # Multi-stage production build
+├── services/
+│   ├── api/                                        # .NET 8 Clean Architecture API
+│   │   ├── FCAI.Greyboard.API/                     # Controllers, Middleware, Program.cs
+│   │   ├── FCAI.Greyboard.Application/             # Service implementations, Business logic
+│   │   ├── FCAI.Greyboard.Application.Abstraction/ # Interfaces, DTOs, Contracts
+│   │   ├── FCAI.Greyboard.Domain/                  # Entities, Aggregate Roots, Enums
+│   │   ├── FCAI.Greyboard.Infrastructure/          # Background Jobs, RabbitMQ, Email, Auth
+│   │   ├── FCAI.Greyboard.Infrastructure.Persistence/ # EF Core, Repos, Migrations
+│   │   ├── FCAI.Greyboard.DI/                      # Composition Root (DI registration)
+│   │   ├── FCAI.Greyboard.Database/                # SQL seeds
+│   │   ├── test/                                   # Unit + Architecture tests
+│   │   └── Dockerfile                              # Multi-stage production build
+│   └── ai/                                         # AI Microservice Workers (Plagiarism + ProctEngine)
 │
-├── 🎨 Frontend-Greyboard/greyboard/
-│   ├── src/app/
-│   │   ├── core/                       # Auth, Guards, Interceptors, Services
-│   │   ├── features/
-│   │   │   ├── auth/                   # Login, Signup, Email Confirm, Password Reset
-│   │   │   ├── course/                 # Course Hub (7 tabs)
-│   │   │   ├── admin/                  # Admin Panel (4 tabs)
-│   │   │   ├── user/                   # Profile, Settings
-│   │   │   ├── calendar/              # Personal Calendar
-│   │   │   └── notifications/          # Notification Popup
-│   │   ├── shared/                     # Reusable Components, Models, Utils
-│   │   └── layouts/                    # User Layout + Admin Layout shells
-│   └── Dockerfile                      # Nginx-based production build
+├── infra/
+│   └── docker-compose.yml                          # Orchestrates all 6 services
 │
-└── README.md                           # ← You are here
+├── docs/
+│   └── api-documentation-template.md               # API documentation template
+│
+├── package.json                                    # Workspace root scripts & manifest
+└── README.md                                       # ← You are here
 ```
 
 ---
@@ -389,11 +399,11 @@ graph LR
 
 ```bash
 # Run backend unit tests
-cd Backend-Greyboard
+cd services/api
 dotnet test
 
 # Run frontend tests
-cd Frontend-Greyboard/greyboard
+cd apps/web
 ng test
 ```
 
@@ -462,9 +472,9 @@ sequenceDiagram
 ## 🐳 Docker Services
 
 ```bash
-docker compose up -d    # Start everything
-docker compose down     # Stop everything
-docker compose logs -f  # Follow all logs
+docker compose -f infra/docker-compose.yml up -d    # Start everything (or: npm run docker:up)
+docker compose -f infra/docker-compose.yml down     # Stop everything (or: npm run docker:down)
+docker compose -f infra/docker-compose.yml logs -f  # Follow all logs (or: npm run docker:logs)
 ```
 
 | Container | Image | Port | Health Check |
