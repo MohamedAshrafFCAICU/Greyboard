@@ -287,7 +287,7 @@
                        [style.width.%]="report.riskScore*100"></div>
                 </div>
                 <span class="ss-risk-badge" [ngClass]="riskColorClass(report.riskScore*100)">
-                  {{ report.riskScore*100 }}/100
+                  {{ report.riskScore * 100 | number:'1.0-1' }}/100
                 </span>
               </div>
             </div>
@@ -301,7 +301,7 @@
             <!-- Confidence -->
             <div class="ss-report-field">
               <div class="ss-report-label">Confidence</div>
-              <div class="ss-report-value">{{ report.confidence*100 }}%</div>
+              <div class="ss-report-value">{{ report.confidence * 100 | number:'1.0-1' }}%</div>
             </div>
 
             <!-- Cheated status toggle -->

@@ -65,7 +65,8 @@ CODE_WEIGHTS: dict[str, float] = {
     "syntax": 0.10,
 }
 
-SUSPICIOUS_THRESHOLD = 0.50
+DEFAULT_SUSPICIOUS_THRESHOLD = 0.50
+SUSPICIOUS_THRESHOLD = DEFAULT_SUSPICIOUS_THRESHOLD
 
 SYNTAX_METRIC_WEIGHTS: dict[str, float] = {
     "ngram_f1": 0.45,
@@ -77,11 +78,28 @@ FINGERPRINT_METRIC_WEIGHTS: dict[str, float] = {
 }
 
 load_dotenv()
-RABBITMQ_HOST = os.getenv("RABBITMQ_HOST")
-RABBITMQ_PORT = int(os.getenv("RABBITMQ_PORT"))
-RABBITMQ_USER = os.getenv("RABBITMQ_USER")
-RABBITMQ_PASS = os.getenv("RABBITMQ_PASS")
-RABBITMQ_VHOST = os.getenv("RABBITMQ_VHOST")
-RABBITMQ_REQUEST_QUEUE = os.getenv("RABBITMQ_REQUEST_QUEUE")
-RABBITMQ_RESPONSE_QUEUE = os.getenv("RABBITMQ_RESPONSE_QUEUE")
-SUBMISSIONS_BASE_PATH = os.getenv("SUBMISSIONS_BASE_PATH")
+RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
+RABBITMQ_PORT = int(os.getenv("RABBITMQ_PORT") or "5672")
+RABBITMQ_USER = os.getenv("RABBITMQ_USER", "admin")
+RABBITMQ_PASS = os.getenv("RABBITMQ_PASS", "admin")
+RABBITMQ_VHOST = os.getenv("RABBITMQ_VHOST", "/")
+RABBITMQ_REQUEST_QUEUE = os.getenv("RABBITMQ_REQUEST_QUEUE", "plagiarism-check-queue")
+RABBITMQ_RESPONSE_QUEUE = os.getenv("RABBITMQ_RESPONSE_QUEUE", "plagiarism-result-queue")
+SUBMISSIONS_BASE_PATH = os.getenv("SUBMISSIONS_BASE_PATH", "")
+PLAGIARISM_API_KEY = os.getenv("PLAGIARISM_API_KEY", "")
+ALLOWED_CALLBACK_ORIGINS = [
+    origin.strip().rstrip("/").lower()
+    for origin in os.getenv("ALLOWED_CALLBACK_ORIGINS", "").split(",")
+    if origin.strip()
+]
+WEBHOOK_MAX_RETRIES = int(os.getenv("WEBHOOK_MAX_RETRIES") or "5")
+WEBHOOK_TIMEOUT_SECONDS = int(os.getenv("WEBHOOK_TIMEOUT_SECONDS") or "60")
+
+# Embedding provider: "auto" | "local" | "hf_inference" | "lightweight"
+# - "local": local PyTorch + sentence-transformers (requires ~1.5-2 GB RAM)
+# - "hf_inference": Hugging Face Inference Router API (~150 MB RAM, ideal for Render 512 MB free tier)
+# - "lightweight": pure scikit-learn 384-dim hashed n-gram cosine vectors (~120 MB RAM, zero external calls)
+EMBEDDING_PROVIDER = os.getenv("EMBEDDING_PROVIDER", "auto").strip().lower()
+HF_API_TOKEN = os.getenv("HF_API_TOKEN", "").strip()
+HF_INFERENCE_MODEL = os.getenv("HF_INFERENCE_MODEL", "sentence-transformers/all-MiniLM-L6-v2").strip()
+HF_INFERENCE_TIMEOUT_SECONDS = int(os.getenv("HF_INFERENCE_TIMEOUT_SECONDS") or "30")

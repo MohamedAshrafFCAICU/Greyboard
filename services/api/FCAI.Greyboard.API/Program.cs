@@ -52,6 +52,7 @@ try
     app.UseGreyboardMiddleware();
     app.UseGreyboardCors();
 
+    app.UseDefaultFiles();
     app.UseStaticFiles();
     app.UseHttpsRedirection();
     app.UseAuthentication();
@@ -66,6 +67,29 @@ try
     }));
 
     app.MapControllers();
+
+    app.MapFallback(context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api") ||
+            context.Request.Path.StartsWithSegments("/uploads"))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        }
+
+        var webRoot = app.Environment.WebRootPath
+            ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+        var indexPath = Path.Combine(webRoot, "index.html");
+
+        if (!File.Exists(indexPath))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        }
+
+        context.Response.ContentType = "text/html; charset=utf-8";
+        return context.Response.SendFileAsync(indexPath);
+    });
 
     app.Run();
 }

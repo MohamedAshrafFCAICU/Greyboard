@@ -1,20 +1,12 @@
-from sentence_transformers import SentenceTransformer
 import numpy as np
 
 from ._types import EmbeddingResult
+from ..embedding_backend import encode_texts
 from ...preprocessing.text_preprocessor.pipeline import PreprocessedDocument
 from config import DEFAULT_MODEL
 
-_model_cache: dict[str, SentenceTransformer]={}
-
-def _get_model(model_name: str)->SentenceTransformer:
-    if model_name not in _model_cache:
-        _model_cache[model_name]=SentenceTransformer(model_name)
-    return _model_cache[model_name]
 
 def embed_document(doc: PreprocessedDocument, model_name: str = DEFAULT_MODEL) -> EmbeddingResult:
-    model = _get_model(model_name)
-
     text = doc.clean_text
     max_tokens = 400
     overlap_tokens = 50
@@ -23,25 +15,16 @@ def embed_document(doc: PreprocessedDocument, model_name: str = DEFAULT_MODEL) -
     chunk_vectors = None
 
     if len(words) <= max_tokens:
-        vector = model.encode(
-            text,
-            normalize_embeddings=True,
-            show_progress_bar=False,
-        )
+        vector = encode_texts([text], model_name=model_name)[0]
     else:
         chunks = []
         start = 0
         while start < len(words):
-            chunk = " ".join(words[start:start + max_tokens])
+            chunk = " ".join(words[start : start + max_tokens])
             chunks.append(chunk)
             start += max_tokens - overlap_tokens
 
-        all_chunk_vectors = model.encode(
-            chunks,
-            normalize_embeddings=True,
-            show_progress_bar=False,
-            batch_size=32,
-        )
+        all_chunk_vectors = encode_texts(chunks, model_name=model_name)
         vector = all_chunk_vectors.mean(axis=0)
         norm = np.linalg.norm(vector)
         if norm > 0:

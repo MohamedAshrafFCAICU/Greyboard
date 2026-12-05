@@ -1,0 +1,28 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PORT=10000
+ENV EMBEDDING_PROVIDER=auto
+ENV NLTK_DATA=/app/nltk_data
+
+WORKDIR /app
+
+# Only p7zip-full is needed at runtime (for .rar extraction); Python 3.11 wheels exist for all deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    p7zip-full \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.render.txt .
+
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.render.txt && \
+    python -m spacy download en_core_web_sm && \
+    python -m nltk.downloader -d /app/nltk_data stopwords
+
+COPY . .
+
+EXPOSE 10000
+
+# Single uvicorn worker to stay comfortably below Render's 512 MB free-tier RAM limit
+CMD ["sh", "-c", "uvicorn api.server:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1"]

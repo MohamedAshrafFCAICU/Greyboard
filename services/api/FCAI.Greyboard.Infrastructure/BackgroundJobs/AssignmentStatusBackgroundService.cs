@@ -4,6 +4,7 @@ using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Infrastructure.SharedIntegration.Abstractions;
 using Greyboard.Infrastructure.SharedIntegration.Messages;
+using Greyboard.Infrastructure.SharedIntegration.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -175,11 +176,19 @@ public class AssignmentStatusBackgroundService : BackgroundService
         using var scope = _serviceProvider.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var enrollmentRepository = scope.ServiceProvider.GetRequiredService<ICourseEnrollmentRepository>();
-        var plagiarismProducer = scope.ServiceProvider.GetRequiredService<IProducer<PlagiarismCheckMessage>>();
+        var plagiarismDispatcher = scope.ServiceProvider.GetRequiredService<IPlagiarismCheckDispatcher>();
+        var plagiarismSettings = scope.ServiceProvider.GetRequiredService<PlagiarismServiceSettings>();
 
         _logger.LogInformation("Starting to process plagiarism checks...");
 
         var now = DateTime.UtcNow;
+
+        if (string.Equals(plagiarismSettings.Mode, "Http", StringComparison.OrdinalIgnoreCase) &&
+            plagiarismSettings.UseAsyncWebhook &&
+            plagiarismSettings.StalePendingMinutes > 0)
+        {
+            await RecoverStalePendingChecksAsync(unitOfWork, now, plagiarismSettings.StalePendingMinutes, cancellationToken);
+        }
 
         var assignments = await unitOfWork.Repository<Assignment, Guid>()
             .GetAsync(
@@ -214,7 +223,8 @@ public class AssignmentStatusBackgroundService : BackgroundService
                     assignment,
                     unitOfWork,
                     enrollmentRepository,
-                    plagiarismProducer,
+                    plagiarismDispatcher,
+                    plagiarismSettings,
                     cancellationToken);
             }
             catch (Exception ex)
@@ -228,7 +238,8 @@ public class AssignmentStatusBackgroundService : BackgroundService
         Assignment assignment,
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
-        IProducer<PlagiarismCheckMessage> plagiarismProducer,
+        IPlagiarismCheckDispatcher plagiarismDispatcher,
+        PlagiarismServiceSettings plagiarismSettings,
         CancellationToken cancellationToken)
     {
         var submissions = await unitOfWork.Repository<AssignmentSubmission, Guid>()
@@ -269,10 +280,18 @@ public class AssignmentStatusBackgroundService : BackgroundService
         {
             var studentIdInCourse = enrollmentMap.GetValueOrDefault(submission.StudentUserId);
 
-            var submissionPath = $"/uploads/courses/{assignment.CourseId}/assignments/{assignment.Id}/submissions/{submission.Id}";
+            var activeAttachments = submission.Attachments
+                .Where(a => !a.IsDeleted && !string.IsNullOrWhiteSpace(a.File.FilePath))
+                .ToList();
 
-            var fileExtension = submission.Attachments
-                .Where(a => !a.IsDeleted && !string.IsNullOrEmpty(a.File.FileExtension))
+            var filePaths = activeAttachments
+                .Select(a => a.File.FilePath)
+                .ToList();
+
+            var submissionPath = $"courses/{assignment.CourseId}/assignments/{assignment.Id}/submissions/{submission.Id}";
+
+            var fileExtension = activeAttachments
+                .Where(a => !string.IsNullOrEmpty(a.File.FileExtension))
                 .GroupBy(a => a.File.FileExtension.ToLowerInvariant())
                 .OrderByDescending(g => g.Count())
                 .Select(g => g.Key)
@@ -282,10 +301,15 @@ public class AssignmentStatusBackgroundService : BackgroundService
             {
                 SubmissionId = submission.Id,
                 Path = submissionPath,
+                FilePaths = filePaths,
                 StudentIdInCourse = studentIdInCourse,
                 FileExtension = fileExtension
             });
         }
+
+        var effectiveThreshold = assignment.PlagiarismRiskThreshold is > 0
+            ? assignment.PlagiarismRiskThreshold.Value
+            : plagiarismSettings.DefaultRiskThreshold;
 
         var message = new PlagiarismCheckMessage
         {
@@ -293,13 +317,11 @@ public class AssignmentStatusBackgroundService : BackgroundService
             SubmissionObjects = submissionObjects,
             Options = new PlagiarismCheckOptions
             {
-                RiskThreshold = assignment.PlagiarismRiskThreshold ?? 0.00m,
+                RiskThreshold = effectiveThreshold,
                 Language = "en"
             },
             RequestedAt = DateTime.UtcNow
         };
-
-        plagiarismProducer.Send(message);
 
         var assignmentToUpdate = await unitOfWork.Repository<Assignment, Guid>()
             .GetByIdForUpdateAsync(assignment.Id, cancellationToken);
@@ -310,9 +332,72 @@ public class AssignmentStatusBackgroundService : BackgroundService
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
+        var dispatched = await plagiarismDispatcher.DispatchAsync(message, cancellationToken);
+        if (!dispatched)
+        {
+            _logger.LogWarning(
+                "Plagiarism check dispatch did not succeed for assignment {AssignmentId}. Resetting status to NotSent for retry.",
+                assignment.Id);
+
+            var assignmentToReset = await unitOfWork.Repository<Assignment, Guid>()
+                .GetByIdForUpdateAsync(assignment.Id, cancellationToken);
+
+            if (assignmentToReset != null && assignmentToReset.PlagiarismCheckStatus == PlagiarismCheckStatus.Pending)
+            {
+                assignmentToReset.ResetPlagiarismCheckToNotSent();
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+
+            return;
+        }
+
         _logger.LogInformation(
-            "Sent plagiarism check request for assignment {AssignmentId} with {Count} submissions",
+            "Dispatched plagiarism check request for assignment {AssignmentId} with {Count} submissions (Mode={Mode})",
             assignment.Id,
-            submissionObjects.Count);
+            submissionObjects.Count,
+            plagiarismSettings.Mode);
+    }
+
+    private async Task RecoverStalePendingChecksAsync(
+        IUnitOfWork unitOfWork,
+        DateTime now,
+        int stalePendingMinutes,
+        CancellationToken cancellationToken)
+    {
+        var cutoff = now.AddMinutes(-stalePendingMinutes);
+        var pendingAssignments = await unitOfWork.Repository<Assignment, Guid>()
+            .GetAsync(
+                a => !a.IsDeleted &&
+                     a.CheckPlagiarism &&
+                     a.PlagiarismCheckStatus == PlagiarismCheckStatus.Pending,
+                cancellationToken);
+
+        var recoveredCount = 0;
+        foreach (var pending in pendingAssignments)
+        {
+            var lastUpdated = pending.LastModifiedOn ?? pending.CreatedOn;
+            if (lastUpdated >= cutoff)
+            {
+                continue;
+            }
+
+            var assignmentForUpdate = await unitOfWork.Repository<Assignment, Guid>()
+                .GetByIdForUpdateAsync(pending.Id, cancellationToken);
+
+            if (assignmentForUpdate != null && assignmentForUpdate.PlagiarismCheckStatus == PlagiarismCheckStatus.Pending)
+            {
+                assignmentForUpdate.ResetPlagiarismCheckToNotSent();
+                recoveredCount++;
+                _logger.LogWarning(
+                    "Assignment {AssignmentId} stayed Pending for over {Minutes} minutes without a webhook callback. Resetting to NotSent for retry.",
+                    pending.Id,
+                    stalePendingMinutes);
+            }
+        }
+
+        if (recoveredCount > 0)
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
     }
 }

@@ -4,6 +4,7 @@ public class SubmissionObject
 {
     public Guid SubmissionId { get; set; }
     public string Path { get; set; } = string.Empty;
+    public List<string> FilePaths { get; set; } = [];
     public string? StudentIdInCourse { get; set; }
     public string FileExtension { get; set; } = string.Empty;
 }

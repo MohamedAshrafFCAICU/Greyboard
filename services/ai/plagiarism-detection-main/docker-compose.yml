@@ -17,6 +17,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: plagiarism_worker
+    command: ["python", "messaging/rabbitmq_worker.py"]
     depends_on:
       - rabbitmq
     environment:

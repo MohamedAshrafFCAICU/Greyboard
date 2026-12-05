@@ -68,6 +68,7 @@ export class ArchivedCourseDashboardComponent implements OnInit, OnDestroy {
   getCoverImageUrl(url: string | null): string {
     if (!url) return '';
     if (url.startsWith('http')) return url;
-    return `${environment.apiUrl.replace('/api', '')}/${url}`;
+    const cleanUrl = url.replace(/^\/+/, '');
+    return `${environment.apiUrl.replace('/api', '')}/${cleanUrl}`;
   }
 }

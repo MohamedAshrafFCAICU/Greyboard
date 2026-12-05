@@ -110,6 +110,11 @@ public class Assignment : Entity<Guid>, IAggregateRoot
         PlagiarismCheckStatus = PlagiarismCheckStatus.Completed;
     }
 
+    public void ResetPlagiarismCheckToNotSent()
+    {
+        PlagiarismCheckStatus = PlagiarismCheckStatus.NotSent;
+    }
+
     public void UpdateDetails(
         string title,
         DateTime dueDate,

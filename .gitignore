@@ -15,4 +15,8 @@
 
 services/api/FCAI.Greyboard.API/appsettings.json
 services/api/FCAI.Greyboard.API/appsettings.Development.json
+services/api/FCAI.Greyboard.API/appsettings.Production.json
 /.vs/VSWorkspaceState.json
+
+# Deployment packages (may contain production secrets)
+deploy/

@@ -9,6 +9,7 @@ using Greyboard.Infrastructure.SharedIntegration.Consumers;
 using Greyboard.Infrastructure.SharedIntegration.Messages;
 using Greyboard.Infrastructure.SharedIntegration.Producers;
 using Greyboard.Infrastructure.SharedIntegration.RabbitMQ;
+using Greyboard.Infrastructure.SharedIntegration.Services;
 using Greyboard.Infrastructure.SharedIntegration.Settings;
 using Greyboard.Infrastructure.SharedKernel.Attachments;
 using Greyboard.Infrastructure.SharedKernel.Email;
@@ -33,6 +34,9 @@ public static class InfrastructureServiceExtensions
         var messageBrokerSettings = configuration.GetSection("MessageBrokerSettings").Get<MessageBrokerSettings>() ?? new MessageBrokerSettings();
         services.AddSingleton(messageBrokerSettings);
 
+        var plagiarismServiceSettings = configuration.GetSection("PlagiarismServiceSettings").Get<PlagiarismServiceSettings>() ?? new PlagiarismServiceSettings();
+        services.AddSingleton(plagiarismServiceSettings);
+
         services.AddScoped<ILoggingService, LoggingService>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
@@ -40,9 +44,11 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IFileUploadResolver, FileUploadResolver>();
         services.AddScoped<IExternalAuthValidator, MicrosoftAuthValidator>();
         services.AddScoped<IExternalAuthValidator, GoogleAuthValidator>();
-        services.AddScoped<ICheatingDetectionPublisher, Greyboard.Infrastructure.SharedIntegration.Services.CheatingDetectionPublisher>();
+        services.AddScoped<ICheatingDetectionPublisher, CheatingDetectionPublisher>();
 
         services.AddSingleton<IMessageBroker, RabbitMQMessageBroker>();
+        services.AddSingleton<IPlagiarismResultProcessor, PlagiarismResultProcessor>();
+        services.AddSingleton<IPlagiarismCheckDispatcher, PlagiarismCheckDispatcher>();
         services.AddSingleton<IProducer<PlagiarismCheckMessage>, PlagiarismCheckProducer>();
         services.AddSingleton<IProducer<CheatingDetectionMessage>, CheatingDetectionProducer>();
         services.AddSingleton<IConsumer, PlagiarismResultConsumer>();

@@ -3,5 +3,6 @@
 venv
 *.txt
 !requirements.txt
+!requirements.render.txt
 __pycache__
 data/

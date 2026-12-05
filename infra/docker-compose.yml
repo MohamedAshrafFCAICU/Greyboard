@@ -70,10 +70,12 @@ services:
       - CorsSettings__AllowedOrigins__0=http://localhost:4200
       - CorsSettings__AllowedOrigins__1=http://localhost
       - CorsSettings__AllowedOrigins__2=http://frontend
+      - MessageBrokerSettings__Enabled=true
       - MessageBrokerSettings__HostName=rabbitmq
       - MessageBrokerSettings__Port=5672
       - MessageBrokerSettings__UserName=admin
       - MessageBrokerSettings__Password=admin
+      - PlagiarismServiceSettings__Mode=RabbitMQ
       - FileStorageSettings__BasePath=wwwroot/uploads
       - FileStorageSettings__TempPath=wwwroot/uploads/temp
       - FileStorageSettings__BaseUrl=/uploads
@@ -113,14 +115,23 @@ services:
   # AI Service - Plagiarism Detection Worker
   # ============================================
   plagiarism-worker:
-    image: plagiarism_detection-main-worker:latest
+    build:
+      context: ../services/ai/plagiarism-detection-main
+      dockerfile: Dockerfile
+    image: greyboard-plagiarism-worker:latest
     container_name: greyboard-plagiarism-worker
-    pull_policy: never
+    command: ["python", "messaging/rabbitmq_worker.py"]
     environment:
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_PORT=5672
       - RABBITMQ_USER=admin
       - RABBITMQ_PASS=admin
+      - RABBITMQ_VHOST=/
+      - RABBITMQ_REQUEST_QUEUE=plagiarism-check-queue
+      - RABBITMQ_RESPONSE_QUEUE=plagiarism-result-queue
+      - SUBMISSIONS_BASE_PATH=/submissions
+    volumes:
+      - uploads-data:/submissions:ro
     networks:
       - greyboard-network
     depends_on:

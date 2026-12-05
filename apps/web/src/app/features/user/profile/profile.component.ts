@@ -131,7 +131,9 @@ export class ProfileComponent implements OnInit {
   get pictureUrl(): string | null {
     const url = this.profile()?.pictureUrl;
     if (!url) return null;
-    return url.startsWith('http') ? url : `${environment.apiUrl.replace('/api', '')}/${url}`;
+    if (url.startsWith('http')) return url;
+    const cleanUrl = url.replace(/^\/+/, '');
+    return `${environment.apiUrl.replace('/api', '')}/${cleanUrl}`;
   }
 
   startEdit(): void {

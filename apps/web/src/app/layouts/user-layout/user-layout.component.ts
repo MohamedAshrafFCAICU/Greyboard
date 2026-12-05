@@ -62,7 +62,9 @@ export class UserLayoutComponent implements OnInit {
   get topbarPictureUrl(): string | null {
     const url = this.profileService.currentProfile()?.pictureUrl;
     if (!url) return null;
-    return url.startsWith('http') ? url : `${environment.apiUrl.replace('/api', '')}/${url}`;
+    if (url.startsWith('http')) return url;
+    const cleanUrl = url.replace(/^\/+/, '');
+    return `${environment.apiUrl.replace('/api', '')}/${cleanUrl}`;
   }
 
   toggleSidebar(): void {
