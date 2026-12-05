@@ -6,7 +6,7 @@ export const environment = {
     version: "1.0.0:",
     apiUrl: "http://localhost:5112/api",
     mediaUrl: "http://localhost:5112",
-    googleClientId: '881548777148-9he3eq1dkelct1fm7j4o86o1pdudnk3k.apps.googleusercontent.com',
+    googleClientId: '550738067500-eep5ndpmgtqqqc1m0i0f2pj70b5dhsk2.apps.googleusercontent.com',
     microsoftClientId: 'YOUR_MICROSOFT_CLIENT_ID',
     microsoftTenantId: 'common',
 }
