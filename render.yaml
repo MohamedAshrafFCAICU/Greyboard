@@ -17,3 +17,20 @@ services:
         sync: false
       - key: ALLOWED_CALLBACK_ORIGINS
         sync: false
+
+  - type: web
+    name: greyboard-proctengine-ai
+    runtime: docker
+    plan: free
+    rootDir: services/ai/proct-engine-main
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /health
+    envVars:
+      - key: OBJECT_DETECTION_BACKEND
+        value: mediapipe
+      - key: PROCT_TARGET_FPS
+        value: "3.0"
+      - key: PROCTENGINE_API_KEY
+        sync: false
+      - key: ALLOWED_CALLBACK_ORIGINS
+        sync: false

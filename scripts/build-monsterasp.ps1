@@ -17,6 +17,8 @@ param(
     [string]$JwtSecret = "",
     [string]$PlagiarismServiceUrl = "",
     [string]$PlagiarismApiKey = "",
+    [string]$CheatingDetectionServiceUrl = "",
+    [string]$CheatingDetectionApiKey = "",
     [string]$SmtpUsername = "",
     [string]$SmtpPassword = "",
     [switch]$SkipFrontendBuild
@@ -97,6 +99,9 @@ if (Test-Path $ProdSettingsPath) {
         $cfg.EmailSettings.ClientBaseUrl = $cleanUrl
         $cfg.EmailSettings.BrandingBaseUrl = "$cleanUrl/assets/branding"
         $cfg.PlagiarismServiceSettings.CallbackUrl = "$cleanUrl/api/internal/plagiarism/callback"
+        if ($cfg.CheatingDetectionServiceSettings) {
+            $cfg.CheatingDetectionServiceSettings.CallbackUrl = "$cleanUrl/api/internal/cheating-detection/callback"
+        }
         $modified = $true
     }
     if ($JwtSecret) {
@@ -110,6 +115,15 @@ if (Test-Path $ProdSettingsPath) {
     }
     if ($PlagiarismApiKey) {
         $cfg.PlagiarismServiceSettings.ApiKey = $PlagiarismApiKey
+        $modified = $true
+    }
+    if ($CheatingDetectionServiceUrl -and $cfg.CheatingDetectionServiceSettings) {
+        $cfg.CheatingDetectionServiceSettings.Mode = "Http"
+        $cfg.CheatingDetectionServiceSettings.BaseUrl = $CheatingDetectionServiceUrl.TrimEnd("/")
+        $modified = $true
+    }
+    if ($CheatingDetectionApiKey -and $cfg.CheatingDetectionServiceSettings) {
+        $cfg.CheatingDetectionServiceSettings.ApiKey = $CheatingDetectionApiKey
         $modified = $true
     }
     if ($SmtpUsername) {

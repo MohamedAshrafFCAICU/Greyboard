@@ -8,4 +8,11 @@ public class CheatingDetectionResultMessage
     public string DetectedObjects { get; set; } = string.Empty;
     public string ReportJson { get; set; } = string.Empty;
     public DateTime ProcessedAt { get; set; }
+    public List<ViolationCapturePayload> ViolationCaptures { get; set; } = [];
+}
+
+public class ViolationCapturePayload
+{
+    public string FileName { get; set; } = string.Empty;
+    public string Base64Content { get; set; } = string.Empty;
 }

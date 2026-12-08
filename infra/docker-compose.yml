@@ -76,6 +76,7 @@ services:
       - MessageBrokerSettings__UserName=admin
       - MessageBrokerSettings__Password=admin
       - PlagiarismServiceSettings__Mode=RabbitMQ
+      - CheatingDetectionServiceSettings__Mode=RabbitMQ
       - FileStorageSettings__BasePath=wwwroot/uploads
       - FileStorageSettings__TempPath=wwwroot/uploads/temp
       - FileStorageSettings__BaseUrl=/uploads
@@ -143,16 +144,22 @@ services:
   # AI Service - ProctEngine Detector Worker
   # ============================================
   proctengine-worker:
-    image: proctengine-detector-worker:latest
+    build:
+      context: ../services/ai/proct-engine-main
+      dockerfile: Dockerfile.render
+    image: greyboard-proctengine-worker:latest
     container_name: greyboard-proctengine-worker
-    pull_policy: never
+    command: ["python", "-m", "messaging.rabbitmq_worker"]
     environment:
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_PORT=5672
       - RABBITMQ_USER=admin
       - RABBITMQ_PASS=admin
+      - RABBITMQ_VHOST=/
+      - SUBMISSIONS_BASE_PATH=/submissions
     volumes:
-      - violation-captures:/app/violation_captures
+      - uploads-data:/submissions:ro
+      - violation-captures:/app/reports/violation_captures
     networks:
       - greyboard-network
     depends_on:

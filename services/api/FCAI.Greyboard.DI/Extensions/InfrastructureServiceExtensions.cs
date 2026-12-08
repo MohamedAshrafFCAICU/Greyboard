@@ -37,6 +37,9 @@ public static class InfrastructureServiceExtensions
         var plagiarismServiceSettings = configuration.GetSection("PlagiarismServiceSettings").Get<PlagiarismServiceSettings>() ?? new PlagiarismServiceSettings();
         services.AddSingleton(plagiarismServiceSettings);
 
+        var cheatingDetectionServiceSettings = configuration.GetSection("CheatingDetectionServiceSettings").Get<CheatingDetectionServiceSettings>() ?? new CheatingDetectionServiceSettings();
+        services.AddSingleton(cheatingDetectionServiceSettings);
+
         services.AddScoped<ILoggingService, LoggingService>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
@@ -49,6 +52,8 @@ public static class InfrastructureServiceExtensions
         services.AddSingleton<IMessageBroker, RabbitMQMessageBroker>();
         services.AddSingleton<IPlagiarismResultProcessor, PlagiarismResultProcessor>();
         services.AddSingleton<IPlagiarismCheckDispatcher, PlagiarismCheckDispatcher>();
+        services.AddSingleton<ICheatingDetectionResultProcessor, CheatingDetectionResultProcessor>();
+        services.AddSingleton<CheatingDetectionDispatchQueue>();
         services.AddSingleton<IProducer<PlagiarismCheckMessage>, PlagiarismCheckProducer>();
         services.AddSingleton<IProducer<CheatingDetectionMessage>, CheatingDetectionProducer>();
         services.AddSingleton<IConsumer, PlagiarismResultConsumer>();
@@ -57,6 +62,7 @@ public static class InfrastructureServiceExtensions
         services.AddHostedService<Greyboard.Infrastructure.SharedIntegration.BackgroundServices.QuizLifecycleService>();
         services.AddHostedService<Greyboard.Infrastructure.BackgroundJobs.AssignmentStatusBackgroundService>();
         services.AddHostedService<Greyboard.Infrastructure.SharedIntegration.BackgroundServices.ConsumerHostedService>();
+        services.AddHostedService<Greyboard.Infrastructure.SharedIntegration.BackgroundServices.CheatingDetectionDispatchBackgroundService>();
         services.AddHostedService<Greyboard.Infrastructure.BackgroundJobs.NotificationBackgroundService>();
         services.AddHostedService<Greyboard.Infrastructure.BackgroundJobs.CourseArchivingBackgroundService>();
 

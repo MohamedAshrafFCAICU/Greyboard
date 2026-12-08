@@ -10,29 +10,27 @@ namespace Greyboard.Infrastructure.SharedIntegration.Services;
 public class CheatingDetectionPublisher : ICheatingDetectionPublisher
 {
     private readonly IProducer<CheatingDetectionMessage> _producer;
-    private readonly MessageBrokerSettings _settings;
+    private readonly MessageBrokerSettings _brokerSettings;
+    private readonly CheatingDetectionServiceSettings _cheatingSettings;
+    private readonly CheatingDetectionDispatchQueue _dispatchQueue;
     private readonly ILogger<CheatingDetectionPublisher> _logger;
 
     public CheatingDetectionPublisher(
         IProducer<CheatingDetectionMessage> producer,
-        MessageBrokerSettings settings,
+        MessageBrokerSettings brokerSettings,
+        CheatingDetectionServiceSettings cheatingSettings,
+        CheatingDetectionDispatchQueue dispatchQueue,
         ILogger<CheatingDetectionPublisher> logger)
     {
         _producer = producer;
-        _settings = settings;
+        _brokerSettings = brokerSettings;
+        _cheatingSettings = cheatingSettings;
+        _dispatchQueue = dispatchQueue;
         _logger = logger;
     }
 
-    public Task PublishAsync(CheatingDetectionPublishDto dto, CancellationToken cancellationToken = default)
+    public async Task PublishAsync(CheatingDetectionPublishDto dto, CancellationToken cancellationToken = default)
     {
-        if (!_settings.Enabled)
-        {
-            _logger.LogWarning(
-                "Cheating detection AI / message broker is disabled. Skipping cheating detection publish for quiz submission {SubmissionId}.",
-                dto.QuizSubmissionId);
-            return Task.CompletedTask;
-        }
-
         var message = new CheatingDetectionMessage
         {
             QuizSubmissionId = dto.QuizSubmissionId,
@@ -46,6 +44,31 @@ public class CheatingDetectionPublisher : ICheatingDetectionPublisher
             SubmittedAt = dto.SubmittedAt
         };
 
+        if (string.Equals(_cheatingSettings.Mode, "Http", StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(_cheatingSettings.BaseUrl))
+            {
+                _logger.LogWarning(
+                    "CheatingDetectionServiceSettings:BaseUrl is empty. Skipping cheating detection for quiz submission {SubmissionId}.",
+                    dto.QuizSubmissionId);
+                return;
+            }
+
+            await _dispatchQueue.EnqueueAsync(message, cancellationToken);
+            _logger.LogInformation(
+                "Queued HTTP cheating detection job for quiz submission {SubmissionId}.",
+                dto.QuizSubmissionId);
+            return;
+        }
+
+        if (!_brokerSettings.Enabled)
+        {
+            _logger.LogWarning(
+                "Cheating detection AI / message broker is disabled. Skipping cheating detection publish for quiz submission {SubmissionId}.",
+                dto.QuizSubmissionId);
+            return;
+        }
+
         try
         {
             _producer.Send(message);
@@ -57,7 +80,5 @@ public class CheatingDetectionPublisher : ICheatingDetectionPublisher
                 "Failed to publish cheating detection message for quiz submission {SubmissionId}. Submission was still saved.",
                 dto.QuizSubmissionId);
         }
-
-        return Task.CompletedTask;
     }
 }

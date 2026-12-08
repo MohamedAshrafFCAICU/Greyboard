@@ -1,0 +1,376 @@
+import argparse
+import os
+from collections import Counter
+from contextlib import ExitStack
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import cv2
+from tqdm import tqdm
+
+from models import (
+    DetectionResult,
+    GazeState,
+    ViolationEntry,
+    ViolationType,
+)
+from utils.annotation import annotate_frame
+from utils.config_loader import load_config
+from utils.pipeline_utils import build_detectors
+from utils.screenshot_capture import ScreenshotCapture
+
+FRAME_SKIP = 1
+GAZE_FRAME_SKIP = 2
+
+
+def format_time(seconds):
+    if seconds is None or seconds < 0:
+        seconds = 0
+    seconds = min(seconds, 360_000)
+    td = timedelta(seconds=seconds)
+    total_seconds = int(td.total_seconds())
+    hours, remainder = divmod(total_seconds, 3600)
+    minutes, secs = divmod(remainder, 60)
+    ms = int((seconds % 1) * 1000)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}.{ms:03d}"
+
+
+def _resolve_target_fps(preview: bool, save_output: bool, target_fps: float | None) -> float:
+    if target_fps is not None:
+        return max(0.0, float(target_fps))
+    if preview or save_output:
+        return 0.0
+    env_val = os.getenv("PROCT_TARGET_FPS", "3.0").strip()
+    try:
+        return max(0.0, float(env_val))
+    except ValueError:
+        return 3.0
+
+
+def process_video(
+    video_path,
+    config,
+    preview=False,
+    save_output=False,
+    student_info=None,
+    capture_dir: str | Path | None = None,
+    target_fps: float | None = None,
+):
+    if not os.path.isfile(video_path):
+        raise FileNotFoundError(f"Video file not found: {video_path}")
+
+    cap = cv2.VideoCapture(video_path)
+    if not cap.isOpened():
+        raise ValueError(f"Cannot open video: {video_path}")
+
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    video_fps = cap.get(cv2.CAP_PROP_FPS)
+    if not video_fps or video_fps <= 0 or video_fps > 240:
+        video_fps = 30.0
+    video_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    video_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    if total_frames <= 0 or total_frames > 1_000_000_000:
+        total_frames = 0
+    duration_sec = total_frames / video_fps if total_frames > 0 else 0.0
+
+    effective_target_fps = _resolve_target_fps(preview, save_output, target_fps)
+    if effective_target_fps > 0 and video_fps > effective_target_fps:
+        frame_step = max(1, int(round(video_fps / effective_target_fps)))
+    else:
+        frame_step = FRAME_SKIP
+
+    video_name = os.path.basename(video_path)
+    print(f"\n{'=' * 60}")
+    print("  Exam Proctoring — Video Analysis")
+    print(f"{'=' * 60}")
+    print(f"  File       : {video_name}")
+    print(f"  Resolution : {video_width}x{video_height} @ {video_fps:.1f} fps (step={frame_step})")
+    print(f"  Duration   : {format_time(duration_sec)} ({total_frames} frames)")
+    print(f"  Preview    : {'ON' if preview else 'OFF'}")
+    print(f"  Save       : {'ON' if save_output else 'OFF'}")
+    print(f"{'=' * 60}\n")
+
+    violations = []
+
+    stack = ExitStack()
+    face_detector, gaze_detector, mouth_monitor, multi_face_detector, object_detector = (
+        build_detectors(config)
+    )
+
+    # Adjust frame-based detector intervals when subsampling frames for cloud CPU speed
+    if frame_step > 1:
+        face_detector.detection_interval = 1
+        object_detector.detection_interval = 1
+        multi_face_detector.threshold = max(
+            1, int(round(config.detection.multi_face.alert_threshold / frame_step))
+        )
+
+    gaze_frame_skip = 1 if frame_step > 1 else GAZE_FRAME_SKIP
+
+    stack.enter_context(face_detector)
+    stack.enter_context(gaze_detector)
+    stack.enter_context(mouth_monitor)
+    stack.enter_context(multi_face_detector)
+    stack.enter_context(object_detector)
+
+    out_writer = None
+    output_path = None
+    if save_output:
+        output_dir = config.video.recording_path
+        os.makedirs(output_dir, exist_ok=True)
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        output_path = os.path.join(output_dir, f"analysis_{ts}.mp4")
+        fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+        out_writer = cv2.VideoWriter(output_path, fourcc, video_fps, (video_width, video_height))
+
+    submission_id = student_info.get("submission_id") if student_info else None
+    screenshot_capture = ScreenshotCapture(
+        capture_dir=capture_dir,
+        cooldown=config.alert.cooldown,
+        submission_id=submission_id,
+    )
+
+    frame_id = 0
+    processed_frames = 0
+    gaze_counter = 0
+    gaze_away_start_time = None
+    gaze_threshold_sec = float(config.detection.eyes.gaze_threshold)
+    face_absent_start_time = None
+    face_absent_threshold_sec = float(config.detection.face.face_absent_threshold)
+    last_gaze_state = GazeState()
+
+    show_pbar = preview or os.getenv("PROCT_PROGRESS_BAR", "0") == "1"
+    pbar = tqdm(
+        total=total_frames,
+        desc="  Analyzing",
+        unit="frame",
+        bar_format="{l_bar}{bar:30}{r_bar}",
+        dynamic_ncols=True,
+        disable=not show_pbar,
+    )
+
+    try:
+        while True:
+            if frame_step > 1 and frame_id % frame_step != 0:
+                grabbed = cap.grab()
+                if not grabbed:
+                    break
+                frame_id += 1
+                pbar.update(1)
+                continue
+
+            ret, frame = cap.read()
+            if not ret:
+                break
+
+            frame_id += 1
+            processed_frames += 1
+
+            pos_msec = cap.get(cv2.CAP_PROP_POS_MSEC)
+            video_time = (pos_msec / 1000.0) if (pos_msec and pos_msec > 0) else (frame_id / video_fps)
+
+            results = DetectionResult(timestamp=format_time(video_time))
+            results.face_present = face_detector.process(frame)
+
+            if gaze_counter % gaze_frame_skip == 0:
+                gaze_state = gaze_detector.process(frame)
+                last_gaze_state = gaze_state
+            else:
+                gaze_state = last_gaze_state
+            gaze_counter += 1
+
+            results.gaze_direction = gaze_state.gaze
+            results.gaze_conf = gaze_state.gaze_conf
+            results.mouth_moving = mouth_monitor.process(frame)
+            results.multiple_faces = multi_face_detector.process(frame)
+            results.objects_detected = object_detector.process(frame)
+
+            video_timestamp = format_time(video_time)
+
+            if not results.face_present:
+                if face_absent_start_time is None:
+                    face_absent_start_time = video_time
+                duration = video_time - face_absent_start_time
+                if duration >= face_absent_threshold_sec:
+                    img_path = screenshot_capture.capture(
+                        frame,
+                        ViolationType.FACE_DISAPPEARED.value,
+                        video_timestamp,
+                        video_time=video_time,
+                    )
+                    violations.append(
+                        ViolationEntry(
+                            type=ViolationType.FACE_DISAPPEARED,
+                            timestamp=video_timestamp,
+                            metadata={
+                                "duration": f"{duration:.1f} seconds",
+                                "video_time": round(video_time, 3),
+                                "image_path": img_path,
+                            },
+                        )
+                    )
+                    face_absent_start_time = None
+            elif results.multiple_faces:
+                face_absent_start_time = None
+                img_path = screenshot_capture.capture(
+                    frame,
+                    ViolationType.MULTIPLE_FACES.value,
+                    video_timestamp,
+                    video_time=video_time,
+                )
+                violations.append(
+                    ViolationEntry(
+                        type=ViolationType.MULTIPLE_FACES,
+                        timestamp=video_timestamp,
+                        metadata={"video_time": round(video_time, 3), "image_path": img_path},
+                    )
+                )
+            elif results.objects_detected:
+                face_absent_start_time = None
+                img_path = screenshot_capture.capture(
+                    frame,
+                    ViolationType.OBJECT_DETECTED.value,
+                    video_timestamp,
+                    video_time=video_time,
+                )
+                obj_meta = {
+                    "video_time": round(video_time, 3),
+                    "image_path": img_path,
+                    "objects": list(getattr(object_detector, "last_detected_objects", [])),
+                }
+                violations.append(
+                    ViolationEntry(
+                        type=ViolationType.OBJECT_DETECTED,
+                        timestamp=video_timestamp,
+                        metadata=obj_meta,
+                    )
+                )
+            elif gaze_state.gaze.is_away and gaze_state.gaze_conf >= 0.45:
+                face_absent_start_time = None
+                if gaze_away_start_time is None:
+                    gaze_away_start_time = video_time
+                duration = video_time - gaze_away_start_time
+                if duration >= gaze_threshold_sec:
+                    img_path = screenshot_capture.capture(
+                        frame,
+                        ViolationType.GAZE_AWAY.value,
+                        video_timestamp,
+                        video_time=video_time,
+                    )
+                    violations.append(
+                        ViolationEntry(
+                            type=ViolationType.GAZE_AWAY,
+                            timestamp=video_timestamp,
+                            metadata={
+                                "duration": f"{duration:.1f} seconds",
+                                "video_time": round(video_time, 3),
+                                "image_path": img_path,
+                            },
+                        )
+                    )
+                    gaze_away_start_time = None
+            else:
+                face_absent_start_time = None
+                gaze_away_start_time = None
+
+            if results.mouth_moving:
+                img_path = screenshot_capture.capture(
+                    frame,
+                    ViolationType.MOUTH_MOVING.value,
+                    video_timestamp,
+                    video_time=video_time,
+                )
+                violations.append(
+                    ViolationEntry(
+                        type=ViolationType.MOUTH_MOVING,
+                        timestamp=video_timestamp,
+                        metadata={"video_time": round(video_time, 3), "image_path": img_path},
+                    )
+                )
+
+            if preview or out_writer:
+                annotated = annotate_frame(frame, results, gaze_state)
+                if out_writer:
+                    out_writer.write(annotated)
+                if preview:
+                    cv2.imshow("Video Analysis (press Q to quit)", annotated)
+                    wait_ms = max(1, int(1000 / video_fps))
+                    if cv2.waitKey(wait_ms) & 0xFF == ord("q"):
+                        print("\n\n  Playback interrupted by user.")
+                        break
+
+            pbar.update(1)
+            if show_pbar and frame_id % 30 == 0:
+                pbar.set_postfix(time=format_time(video_time), violations=len(violations))
+
+    finally:
+        pbar.close()
+        stack.close()
+        cap.release()
+        if out_writer:
+            out_writer.release()
+        if preview:
+            cv2.destroyAllWindows()
+
+    return {
+        "violations": violations,
+        "frames_processed": processed_frames,
+        "total_frames_read": frame_id,
+        "output_path": output_path,
+        "captured_files": screenshot_capture.captured_files,
+        "object_backend": getattr(object_detector, "backend_name", "unknown"),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Process a recorded video through the exam proctoring detection pipeline.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("video", help="Path to the video file to analyze")
+    parser.add_argument("--preview", action="store_true", help="Show annotated video playback during processing")
+    parser.add_argument("--save-output", action="store_true", help="Save the annotated video to the recordings directory")
+    parser.add_argument("--student-id", default=None, help="Student ID for the report (default: VIDEO_ANALYSIS)")
+    parser.add_argument("--student-name", default=None, help="Student name for the report")
+
+    args = parser.parse_args()
+    config = load_config()
+
+    student_info = None
+    if args.student_id or args.student_name:
+        student_info = {
+            "id": args.student_id or "VIDEO_ANALYSIS",
+            "name": args.student_name or "Unknown Student",
+            "exam": f"Video: {os.path.basename(args.video)}",
+            "course": "N/A",
+        }
+
+    result = process_video(
+        video_path=args.video,
+        config=config,
+        preview=args.preview,
+        save_output=args.save_output,
+        student_info=student_info,
+    )
+
+    violations = result["violations"]
+    frames_processed = result["frames_processed"]
+    output_path = result["output_path"]
+
+    print(f"\n\n{'=' * 60}")
+    print("  Analysis Complete")
+    print(f"{'=' * 60}")
+    print(f"  Frames processed : {frames_processed}")
+    print(f"  Total violations : {len(violations)}")
+
+    counts = Counter(v.type.value for v in violations)
+    for vtype, count in counts.most_common():
+        print(f"    {vtype:25s} : {count}")
+
+    if output_path:
+        print(f"\n  Annotated video  : {output_path}")
+    print(f"{'=' * 60}\n")
+
+
+if __name__ == "__main__":
+    main()
