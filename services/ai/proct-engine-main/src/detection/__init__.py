@@ -6,7 +6,6 @@ from .gaze_detector import GazeDetector
 from .mouth_monitor import MouthMonitor
 from .multi_face import MultiFaceDetector
 from .object_detection import ObjectDetector
-from .audio_detection import AudioMonitor
 
 __all__ = [
     "BaseDetector",
@@ -17,3 +16,12 @@ __all__ = [
     "ObjectDetector",
     "AudioMonitor",
 ]
+
+
+def __getattr__(name: str):
+    # Lazy-import live-only microphone monitor (requires pyaudio, not needed for server video analysis)
+    if name == "AudioMonitor":
+        from .audio_detection import AudioMonitor
+
+        return AudioMonitor
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
