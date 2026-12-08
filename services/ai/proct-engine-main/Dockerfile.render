@@ -9,11 +9,13 @@ ENV PROCT_TARGET_FPS=3.0
 
 WORKDIR /app
 
-# Minimal runtime libs for OpenCV headless, MediaPipe, and WebM/MP4 video decoding
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Minimal runtime libs for OpenCV, MediaPipe, and WebM/MP4 video decoding
+RUN DEBIAN_FRONTEND=noninteractive apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     libgl1 \
     libglib2.0-0 \
+    libsm6 \
+    libxext6 \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -29,6 +31,9 @@ RUN mkdir -p /app/models && \
 
 COPY config/config.yaml ./config/config.yaml
 COPY src/ ./src/
+
+# Build-time verification that OpenCV, MediaPipe solutions + tasks, and FastAPI app import cleanly
+RUN python -c "import cv2, mediapipe as mp; from mediapipe.python.solutions import face_mesh; from mediapipe.tasks.python import vision; import api.server; print('Verified:', mp.__version__, cv2.__version__)"
 
 EXPOSE 10000
 

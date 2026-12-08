@@ -1,10 +1,17 @@
 # Lightweight requirements for Render Free Tier (512 MB RAM, zero PyTorch)
-# Uses MediaPipe FaceDetection, FaceMesh (gaze + mouth), Multi-Face, and MediaPipe TFLite EfficientDet-Lite0 object detection.
+# Uses MediaPipe 0.10.21 (last 0.10.x with both mp.solutions FaceDetection/FaceMesh and tasks ObjectDetector)
 
-opencv-python-headless>=4.8.0,<4.12
-mediapipe==0.10.9
-numpy>=1.24.0,<2.0.0
-protobuf>=3.11,<4
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+numpy==1.26.4
+protobuf>=4.25.3,<5
+# Pre-pin MediaPipe transitive numeric deps to numpy<2 compatible wheels for fast, conflict-free pip resolution
+jax==0.4.35
+jaxlib==0.4.35
+scipy==1.14.1
+ml-dtypes==0.5.0
+matplotlib==3.9.4
+contourpy<1.4
 pyyaml>=6.0
 tqdm>=4.66.0
 
