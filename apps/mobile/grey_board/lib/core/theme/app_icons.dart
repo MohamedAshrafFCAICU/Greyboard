@@ -1,0 +1,71 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Central semantic icon registry using Flutter's built-in Material rounded icons.
+///
+/// Zero external icon font dependencies; add app-specific icons in your own
+/// feature modules or extend this registry as needed.
+class AppIcons {
+  const AppIcons._();
+
+  // Shell Navigation, Drawer & App Bars
+  static const IconData home = Icons.home_outlined;
+  static const IconData homeFill = Icons.home_rounded;
+  static const IconData settings = Icons.settings_outlined;
+  static const IconData settingsFill = Icons.settings_rounded;
+  static const IconData profile = Icons.person_outline_rounded;
+  static const IconData profileFill = Icons.person_rounded;
+  static const IconData menu = Icons.menu_rounded;
+  static const IconData sidebarToggle = Icons.menu_rounded;
+  static const IconData moreVert = Icons.more_vert_rounded;
+  static const IconData close = Icons.close_rounded;
+  static const IconData clear = Icons.close_rounded;
+  static const IconData add = Icons.add_rounded;
+  static const IconData search = Icons.search_rounded;
+
+  // Directional Navigation & Hierarchy (auto-mirrored in RTL)
+  static const IconData chevronForward = Icons.chevron_right_rounded;
+  static const IconData chevronBack = Icons.chevron_left_rounded;
+  static const IconData arrowBack = Icons.arrow_back_rounded;
+  static const IconData arrowForward = Icons.arrow_forward_rounded;
+  static const IconData chevronRight = Icons.chevron_right_rounded;
+  static const IconData chevronLeft = Icons.chevron_left_rounded;
+  static const IconData chevronDown = Icons.keyboard_arrow_down_rounded;
+  static const IconData chevronUp = Icons.keyboard_arrow_up_rounded;
+
+  // Status, Badges & Feedback
+  static const IconData check = Icons.check_rounded;
+  static const IconData checkmarkCircle = Icons.check_circle_rounded;
+  static const IconData statusInfo = Icons.info_outline_rounded;
+  static const IconData statusWarning = Icons.warning_amber_rounded;
+  static const IconData statusError = Icons.error_outline_rounded;
+  static const IconData horizontalRule = Icons.horizontal_rule_rounded;
+  static const IconData verified = Icons.verified_rounded;
+  static const IconData sync = Icons.sync_rounded;
+  static const IconData pendingSync = Icons.access_time_rounded;
+
+  // Actions
+  static const IconData edit = Icons.edit_outlined;
+  static const IconData trash = Icons.delete_outline_rounded;
+  static const IconData refresh = Icons.refresh_rounded;
+  static const IconData logout = Icons.logout_rounded;
+
+  // Theme & Appearance
+  static const IconData appearance = Icons.palette_outlined;
+  static const IconData themeLight = Icons.light_mode_rounded;
+  static const IconData themeDarkOled = Icons.dark_mode_rounded;
+  static const IconData themeObsidianPlum = Icons.auto_awesome_rounded;
+  static const IconData themeWarmEspresso = Icons.local_cafe_rounded;
+  static const IconData themeMidnightNordic = Icons.nights_stay_rounded;
+  static const IconData globe = Icons.language_rounded;
+  static const IconData language = Icons.language_rounded;
+
+  // Security, Biometrics & Notifications
+  static const IconData shield = Icons.shield_outlined;
+  static const IconData lock = Icons.lock_outline_rounded;
+  static const IconData lockFill = Icons.lock_rounded;
+  static const IconData fingerprint = Icons.fingerprint_rounded;
+  static const IconData notifications = Icons.notifications_outlined;
+  static const IconData notificationsFill = Icons.notifications_rounded;
+  static const IconData passwordVisible = Icons.visibility_outlined;
+  static const IconData passwordHidden = Icons.visibility_off_outlined;
+}

@@ -1,0 +1,553 @@
+# GREYBOARD — FLUTTER MOBILE ARCHITECTURE & AGENT INSTRUCTION
+
+> **Scope & Authority:** This document is the single canonical engineering specification for the **Greyboard** Flutter mobile application (`apps/mobile/grey_board`, Git branch `/Flutter-App`), built on top of `flutter_starter` and targeting the existing **FCAI.Greyboard.API** (.NET Clean Architecture backend, `services/api`).
+> **Hard Boundary:** This is a **Flutter-Only** project. Do **NOT** modify `services/api`, `services/ai`, or `apps/web`. All mobile code adapts strictly to the existing backend wire contracts documented in Sections 6 and 11.
+
+---
+
+## Section 1: Locked Project Configuration
+
+| Setting | Locked Value | Notes |
+| :--- | :--- | :--- |
+| **Project Display Name** | `Greyboard` | Human-readable app name across launcher, UI, and error fallbacks |
+| **Dart Package Name** | `grey_board` | `name: grey_board` in `apps/mobile/grey_board/pubspec.yaml`; imports use `package:grey_board/...` |
+| **Org / Native Package ID** | `com.fcai.greyboard` | Android `namespace` & `applicationId`, Kotlin package, MethodChannel prefix, iOS `PRODUCT_BUNDLE_IDENTIFIER` |
+| **Backend Stack** | `ASP.NET Core` (.NET Clean Architecture, EF Core, ASP.NET Identity, FluentValidation) | Dual validation error formats (`List` + `Map`), `ClockSkew = Zero`, live DB session validation |
+| **Backend Base Path** | `/api` *(NOT `/api/v1`)* | Route quirk: `api/course/...` (singular) on most controllers, `api/courses/{courseId:guid}/...` (plural) on Quiz & ViolationCapture |
+| **Static Media Base** | Base origin without `/api` (e.g. `http://10.0.2.2:5112`) | Prepended to relative paths like `/uploads/profile-pictures/...` |
+| **Default Locale** | `en` | Supported locales: `en` (LTR) and `ar` (RTL) |
+| **Language Switcher Placement** | **Settings Only** | **NEVER** place `LanguageToggleButton` in any AppBar, Drawer header, or Shell topbar |
+| **Currency Code** | `NONE` | Academic LMS (no financial transactions) |
+| **Shell Topology** | `MODE_B_HYBRID_DESKTOP_SIDEBAR` | Mobile-only target with tablet & landscape-tablet (`>= 1024px`) permanent sidebar layouts |
+| **Storage Partition Mode** | `USER_SCOPED` | AES-256 encrypted Hive boxes suffixed `_<userId>` with mandatory **Wipe-on-Logout / Revocation / Unenroll** |
+| **Auth Mode** | `JWT_REFRESH` | Bearer JWT (15m prod / 30m dev) + 7-day rotating Refresh Token + Google (`provider: 2`) & Microsoft (`provider: 1`) OIDC SSO |
+| **Offline Strategy** | **3-Tier Security-Bounded Model B** (Online-First Writes + Encrypted SWR Read-Cache) | Plug-in A (Offline Outbox) is **REMOVED**; zero-cache for live quizzes, QR, violation captures, plagiarism raw reports, and admin |
+| **Theme Switching Rule** | **AppBar: Light <-> OLED only** (NO normal dark mode); **Settings: Signature Themes** | Light theme extracted from `apps/web` as-is; OLED derived directly from Light on `#000000` |
+
+### Active Plug-ins & Domain Modules
+
+| Module | Status | Implementation Mandate |
+| :--- | :--- | :--- |
+| **Plug-in B — Biometric App Lock** | **ACTIVE** | `AppLockCubit`, `IBiometricService`, `BiometricLockOverlay`, `BiometricLockCard`, `FlutterFragmentActivity` |
+| **Plug-in C — Local Notifications** | **ACTIVE** | `INotificationService`, `NotificationService`, `NotificationsPreferenceCard`, Android desugaring, launch intent clearing |
+| **Plug-in D — FCM Push Hook** | **ACTIVE (No-Op Safe)** | `IFcmPushService`, `FcmPushService` (degrades gracefully until Firebase native configs are provisioned) |
+| **Plug-in E — Remote Endpoint Failover** | **ACTIVE** | `RemoteEndpointService`, `FailoverInterceptor` (configured via env/manifest URL later; backend untouched) |
+| **Plug-in F — Multipart Media Upload** | **ACTIVE** | `MultipartUploadHelper`, `MediaFileValidator`, `VideoDurationReader`, `MediaLimits` (video cap raised to **500 MB**) |
+| **RBAC & Admin API Lock** | **ACTIVE** | `RbacGuard<TRole>` + `normalizePath`, Dual Role Shells (User vs Admin), Client-Side Admin API Lock |
+| **Drawer Favorites** | **ACTIVE** | `DrawerFavoritesCubit` for pinning favorite courses in the navigation drawer/sidebar |
+| **Social Auth SSO (Google + Microsoft)** | **ACTIVE** | Both `provider: 2` (Google) and `provider: 1` (Microsoft) passing OIDC ID Token JWT to `/api/auth/login/external` |
+| **Timer & Proctoring Anti-Cheat** | **ACTIVE** | Wall-clock countdown + 120s grace period, continuous camera/audio recording, `AppLifecycleNotifier` immediate termination, WakeLock |
+| **PDF Document Export** | **ACTIVE** | Pure-Dart PDF generator offloaded via `compute()` isolate + `printing` |
+| **OS Home Screen Widgets** | **ACTIVE** | `home_widget`, fail-closed `widget_is_authenticated: false`, non-exported Android `BroadcastReceiver`, 1500ms deep-link dedup |
+
+---
+
+## Section 2: Phase 0 — In-Place Customization, Rename & Strip Playbook
+
+The template already resides in `apps/mobile/grey_board` on branch `/Flutter-App`. Execute every step below in order before building Feature 1.
+
+### 2.1 Strip Disabled Plug-ins & Unused Template Code
+
+1. **Remove Plug-in A (Offline-First Outbox Engine):**
+   - **Delete files:**
+     - `lib/core/sync/pending_mutation.dart`
+     - `lib/core/sync/sync_service.dart`
+     - `lib/core/widgets/app_sync_status_badge.dart`
+   - **KEEP:** `lib/core/sync/async_lock.dart` (required by `StorageService`).
+   - **Clean references:** Remove `Optional Plug-in A` (`SyncService`) from `lib/core/di/injection_container.dart`; remove `SyncService` hooks/parameters from `lib/main.dart`, `lib/app.dart`, `lib/core/services/session_manager.dart`, `lib/core/services/storage_service.dart` (outbox/FIFO queue methods only — keep encrypted user box registry and `AsyncLock`), and `test/helpers/mocks.dart`.
+2. **Remove Guest Mode (`GUEST_MODE_ENABLED = DISABLED`):**
+   - **Delete files:**
+     - `lib/core/widgets/guest_feature_guard.dart`
+     - `lib/core/widgets/guest_locked_view.dart`
+   - **Clean references:** Remove `'guest'` Hive partition auto-opening and guest fallback paths from `StorageService`, `SessionManager`, `AppRouter`, and `injection_container.dart`. Unauthenticated users strictly land on `/login`.
+3. **Do NOT add** SignalR/WebSocket packages, gamification engines, or hierarchical Markdown tree engines.
+
+### 2.2 Rename Package, Native IDs, Channels & Configs
+
+| Area | Exact Files to Update | Mandatory Phase 0 Action |
+| :--- | :--- | :--- |
+| **Dart Package & Imports** | `pubspec.yaml`, `lib/**`, `test/**`, `tool/main_preview.dart` | Verify `name: grey_board` and update `description:` to Greyboard LMS. Replace every `package:flutter_starter/` -> `package:grey_board/` and `FlutterStarter` -> `Greyboard` across `lib/`, `test/`, and `tool/`. |
+| **Android Native** | `android/app/build.gradle.kts`, `android/app/proguard-rules.pro`, `android/app/src/main/AndroidManifest.xml`, `MainActivity.kt` | Change `namespace` and `applicationId` to `com.fcai.greyboard`. Update `proguard-rules.pro` to `-keep class com.fcai.greyboard.** { *; }`. Move `MainActivity.kt` into `android/app/src/main/kotlin/com/fcai/greyboard/MainActivity.kt`, update `package com.fcai.greyboard`, delete the old `com/ch1b1/...` directory. Update `android:label="Greyboard"` in `AndroidManifest.xml`. Keep `FlutterFragmentActivity` (required for Plug-in B). |
+| **MethodChannels & Notification Channels** | `MainActivity.kt`, `lib/core/theme/native_theme_bridge.dart`, `lib/core/services/notification_service.dart`, `lib/core/services/optional/fcm_push_service.dart` | Rename `com.ch1b1.flutter_starter/theme` -> `com.fcai.greyboard/theme`, `com.ch1b1.flutter_starter/notifications_launch` -> `com.fcai.greyboard/notifications_launch`, `flutter_starter_native_theme` -> `greyboard_native_theme`, and `flutter_starter_high_importance_channel` -> `greyboard_high_importance_channel`. |
+| **iOS Native** | `ios/Runner/Info.plist`, `ios/Runner.xcodeproj/project.pbxproj` | Set `PRODUCT_BUNDLE_IDENTIFIER` to `com.fcai.greyboard`, `CFBundleDisplayName` & `CFBundleName` to `Greyboard`. Keep `CADisableMinimumFrameDurationOnPhone = true` and `NSFaceIDUsageDescription`. Add camera/microphone usage descriptions (`NSCameraUsageDescription`, `NSMicrophoneUsageDescription`) for QR scanning and quiz proctoring. |
+| **API & Media Constants** | `lib/core/constants/api_constants.dart`, `lib/core/constants/media_limits.dart` | Update `api_constants.dart` default dev base URL to `http://10.0.2.2:5112` and base path to `/api` (remove `/api/v1`). Update `media_limits.dart`: profile picture `5 MB`, image/audio `10 MB`, quiz question image `20 MB`, docs `30 MB`, general files `50 MB`, video/proctoring `500 MB`. |
+| **Theme Engine Customization** | `lib/core/theme/{app_colors,theme,theme_state,theme_cubit,native_theme_bridge}.dart`, `lib/core/widgets/settings/appearance_card.dart` | Inspect `apps/web` CSS/theme tokens to extract Greyboard's exact **Light** palette (`#3b82f6` primary accent + slate/grey surfaces). Build **Greyboard OLED** (`#000000` pure black background + matching slate/blue surfaces/accents). **Remove `darkGray` (normal dark mode)** completely. Wire `ThemeCubit.toggleLightOled()` to the AppBar toggle so AppBar switches strictly `light <-> dark (OLED)`. Keep optional signature palettes strictly inside Settings (`AppearanceCard`). |
+| **Localization & Bilingual Fallback** | `lib/core/utils/localized_field_resolver.dart` (NEW), `lib/core/utils/dio_error_parser.dart`, `lib/core/l10n/app_en.arb`, `lib/core/l10n/app_ar.arb` | Create `LocalizedFieldResolver` (Section 9.2). Upgrade `DioErrorParser` to support both ASP.NET `List` and `Map` validation error formats and localize all error messages in EN & AR. Remove `LanguageToggleButton` from any AppBar/Shell; keep language selection strictly in Settings. |
+| **Native Splash** | `flutter_native_splash.yaml`, `assets/icons/` | Configure Greyboard light/OLED splash colors (`#FFFFFF` / `#000000`) and run `dart run flutter_native_splash:create`. **Native OS splash only — NEVER build a Flutter splash route.** |
+| **Env & Secrets** | `.env.example`, `android/key.properties.example` | Keep `.env` out of git and **NEVER** list `.env` under `pubspec.yaml` `assets:`. |
+
+### 2.3 Phase 0 Mandatory Verification Exit Gate
+
+Do **NOT** begin Feature 1 until ALL 6 commands exit with code `0` inside `apps/mobile/grey_board`:
+
+```powershell
+flutter pub get
+flutter gen-l10n
+dart format --output=none --set-exit-if-changed lib test tool
+flutter analyze
+flutter test --no-pub
+flutter build apk --debug
+```
+
+---
+
+## Section 3: Core Architectural Pillars & Tech Stack
+
+### 3.1 Toolchain & Package Baseline
+
+- **SDK Constraints:** `sdk: ^3.14.0`, `flutter: ">=3.50.0"`
+- **Core UI & Architecture:** `material_ui: ^1.11.1`, `cupertino_ui: ^1.11.7`, `cupertino_icons: ^2.0.0`, `shimmer: ^4.0.0`, `flutter_bloc: ^9.1.1`, `get_it: ^9.3.0`, `dartz: ^0.10.1`, `equatable: ^3.0.0`, `collection: ^1.19.1`
+- **Routing & Networking:** `go_router: ^18.1.4`, `dio: ^5.11.1`, `connectivity_plus: ^7.3.2`, `uuid: ^4.6.0`
+- **Persistence & Security:** `hive_ce: ^2.24.0`, `hive_ce_flutter: ^2.6.0`, `flutter_secure_storage: ^11.2.0`, `path_provider: ^2.1.6`
+- **Active Plug-ins:** `local_auth: ^3.0.2` (B), `flutter_local_notifications: ^23.0.3` + `timezone: ^0.11.2` + `flutter_timezone: ^5.1.1` (C), `firebase_core: ^5.2.0` + `firebase_messaging: ^17.1.0` (D), `image_picker: ^1.2.4` (F)
+- **Greyboard Domain Packages (Add When Feature Requires Them):**
+  - SSO & Deep Links: `google_sign_in`, `flutter_web_auth_2` (Microsoft OIDC), `app_links`
+  - Attendance QR: `mobile_scanner`, `qr_flutter`
+  - Files, Media & Export: `file_picker`, `open_filex`, `share_plus`, `pdf`, `printing`
+  - Quiz Proctoring: `camera`, `wakelock_plus`
+  - Home Widgets: `home_widget`
+
+### 3.2 Flutter 3.50 Decoupled UI Standard
+
+- Always import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart`.
+- **NEVER** import the deprecated monolithic `package:flutter/material.dart` or `package:flutter/cupertino.dart` in `lib/`, `test/`, or `tool/`.
+- Always pass `appLocalizationsDelegates` from `lib/core/l10n/l10n_extension.dart` to `MaterialApp.router`.
+
+### 3.3 Clean Architecture, Functional Errors & State Management
+
+- **Dependency Rule:** `Presentation -> Domain <- Data`. Domain is 100% pure Dart (zero Flutter, `material_ui`, `dio`, or `hive_ce` imports).
+- **Value Equality:** Always `extends Equatable` (`equatable ^3.0.0`).
+- **Functional Errors:** Strictly `dartz` `Either<Failure, T>`. Never mix `fpdart`.
+- **BLoC vs. Cubit:**
+  - Use **BLoC** for multi-event CRUD, pagination, search, request-epoch cancellation, and complex async flows (`AuthBloc`, `CoursesBloc`, `AnnouncementsBloc`, `ClassworkBloc`, `QuizRunnerBloc`, `AdminUsersBloc`, etc.).
+  - Use **Cubit** for simple preferences, toggles, and single-axis UI state (`ThemeCubit`, `LocaleCubit`, `AppLockCubit`, `DrawerFavoritesCubit`).
+- Attach `const AppBlocObserver()` strictly in `kDebugMode` inside `lib/main.dart`.
+- Use `FieldUpdate<T>` (`lib/core/utils/field_update.dart`) in `copyWith` whenever a nullable field must distinguish "omitted" from "explicitly cleared to `null`".
+
+### 3.4 Hybrid Dual-Tier DI Lifecycle (`GetIt` `sl`)
+
+Centralized in `lib/core/di/injection_container.dart`. Strict registration order:
+1. Core infrastructure (`FlutterSecureStorage`, `ITokenStorage`, `Connectivity`, `AuthEventBus`, `INetworkInfo`, `StorageService`, `ApiClient`, `SessionManager`, `AppLifecycleNotifier`, `AutoRefreshController`, `AppRouter`) + Active Plug-ins (B, C, D, E, F).
+2. Feature Data Sources (`registerLazySingleton`).
+3. Feature Repositories (`registerLazySingleton` + `SessionManager.registerHydrationReset`).
+4. Feature Use Cases (`registerLazySingleton`).
+5. State Holders:
+   - **Global Root Tier (`registerLazySingleton`):** `ThemeCubit`, `LocaleCubit`, `AppLockCubit`, `AuthBloc`, `NotificationsBloc`, `DrawerFavoritesCubit`.
+   - **Feature Screen Tier (`registerFactory`):** Standard feature BLoCs/Cubits so pushed routes get fresh state and release memory on pop.
+
+### 3.5 Encrypted Hive CE Storage & Web-Safe Platform Checks
+
+- Backed by `hive_ce` + `hive_ce_flutter` (NEVER legacy Hive v2).
+- **JSON-Only `Box<String>`:** Serialize all entities via `json.encode`/`json.decode`. **NEVER** use `@HiveType`, `HiveObject`, or binary `TypeAdapter`s.
+- **AES-256 Encryption:** `StorageService.initEncryption(secureStorage)` loads/generates a 32-byte key in `FlutterSecureStorage` (`StorageKeys.hiveEncryptionKey`), wraps boxes with `HiveAesCipher`, and automatically recreates corrupt/key-mismatched boxes.
+- **Concurrency:** Box open/close/switch/wipe operations serialize through `_lifecycleLock` (`AsyncLock`).
+- **Platform Checks:** Prefer `!kIsWeb && defaultTargetPlatform == TargetPlatform.android` over `dart:io` `Platform.isAndroid` so unit tests and cross-platform code remain safe.
+
+---
+
+## Section 4: 3-Tier Offline Security Architecture & Layer-by-Layer Protocol
+
+### 4.1 Greyboard's 3-Tier Offline Security Model
+
+Because Greyboard enforces live DB session revocation, private course enrollments, and proctored exam security, every feature MUST be classified into one of these 3 tiers:
+
+1. **Tier 1 — Zero-Cache / Online-Only (Strictly Memory-Only):**
+   - **Applies to:** Live Quiz Taking & Proctoring (`/take`), Attendance QR Generation & Scanning, Proctoring Violation Captures, Plagiarism Raw Reports, Auth/SSO/Security, Course Join/Enrollment Mutations, and the entire Admin Panel.
+   - **Rules:** Never write Tier 1 payloads to Hive or public storage. Wipe live quiz questions/answers from memory immediately on submit, exit, or backgrounding.
+2. **Tier 2 — Encrypted SWR Read-Cache + Rule 10 + Guarded Foreground Auto-Refresh (Online-First Writes):**
+   - **Applies to:** Enrolled/Archived Courses, Course Details, Announcements, Modules/Content metadata, Assignments, Quiz metadata, Grades, Attendance history, People, Personal & Course Calendars, Notifications, and User Profile.
+   - **0ms Cache & Zero-Flash Seeding:** `getCached*()` NEVER awaits `networkInfo.isConnected`. Implement `SyncCachedRepository<T>` (`getCachedSync()` returning `SyncCacheSnapshot<T>`) so BLoCs seed initial `Loaded` state synchronously in `super(...)`.
+   - **Rule 10 Fetch-Once-Per-Session Hydration:** Track hydrated scopes prefixed by active user (`'${storageService.activeUserId}::$scopeKey'`). Deduplicate concurrent fetches synchronously (`_inFlightGet = future;` before the first `await`). Abort and discard responses if `storageService.activeUserId` changed mid-flight.
+   - **Guarded 15s Foreground Auto-Refresh (`AutoRefreshController`):** Matches web's `AutoRefreshService` — silently refreshes `GET /api/notifications/{top}` and the currently visible screen every **15 seconds** and immediately on `AppLifecycleState.resumed`. Automatically pauses when backgrounded, when a text field has focus (`FocusManager.instance.primaryFocus`), or when a modal/dialog/bottom sheet is open.
+   - **Online-First Mutations:** Dispatch all Create/Update/Delete requests directly to the REST API with 0ms per-row optimistic locks (`updatingIds` / `deletingIds`), patch the local Hive cache in-place on `2xx`, and broadcast lightweight repository change streams (`deletedIds`, `updatedItems`) instead of triggering full reloads via `box.watch()`.
+3. **Tier 3 — Restricted Course Offline Security Lock:**
+   - **User-Scoped AES-256 Boxes:** All cached boxes are suffixed `_<userId>` and encrypted.
+   - **Enrollment-Diff & `403`/`404` Auto-Purge:** Whenever `GET /api/course/enrolled` succeeds (or any course endpoint returns `403`/`404`), diff cached `courseId`s against active enrollments and **immediately purge** all Hive records and app-private preview files belonging to any removed, unenrolled, or kicked course.
+   - **Mandatory Wipe-on-Logout & Session Revocation:** On explicit logout, Admin session revocation, or unrecoverable refresh failure, **delete all user-scoped Hive boxes and app-private cached preview files from disk** (do NOT preserve restricted course data on disk after logout).
+   - **Private File Previews:** Temporary material previews live strictly in `getTemporaryDirectory()/greyboard_previews/<userId>/<courseId>/` and are deleted on unenroll or logout.
+
+### 4.2 Canonical Feature Directory Structure
+
+```text
+lib/features/<feature_name>/
+├── data/
+│   ├── datasources/
+│   │   ├── <feature>_local_data_source.dart      # Hive CE Box<String> CRUD + smart merge (Tier 2 only)
+│   │   └── <feature>_remote_data_source.dart     # Dio REST calls + DioErrorParser
+│   ├── models/
+│   │   └── <feature>_model.dart                  # DTO: fromJson, fromLocalJson, toJson, toLocalJson, _schemaVersion
+│   └── repositories/
+│       └── <feature>_repository_impl.dart        # Traffic cop: 0ms cache, Rule 10, enrollment-diff purge, online writes
+├── domain/
+│   ├── entities/
+│   │   └── <feature>.dart                        # Pure Dart entity (extends Equatable)
+│   ├── repositories/
+│   │   └── i_<feature>_repository.dart           # Either<Failure, T> + resetHydration() + broadcast streams
+│   └── usecases/                                 # Single-responsibility callable classes (one call() method)
+└── presentation/
+    ├── bloc/                                     # <feature>_bloc.dart, _event.dart, _state.dart
+    ├── screens/                                  # Lean orchestrator using FeatureSubScreenShell + AdaptiveLayoutManager
+    ├── utils/                                    # <feature>_ui_helper.dart (status mappers, formatters)
+    └── widgets/
+        ├── <feature>_skeleton.dart               # Component-matched shimmer skeleton
+        ├── <feature>_card.dart                   # Atomic item card
+        ├── <feature>_editor_sheet.dart           # Modal bottom sheet using AppEditorSheet
+        └── components/                           # Mandatory 3 responsive layout files
+            ├── <feature>_mobile_layout.dart      # < 600px
+            ├── <feature>_tablet_layout.dart      # 600px–1023px
+            └── <feature>_desktop_layout.dart     # >= 1024px (landscape tablets, maxWidth: 1200)
+```
+
+### 4.3 Data, Domain & Presentation Layer Laws
+
+- **Models (DTOs):**
+  - Include `'_schemaVersion': 1` in `toLocalJson()` and strip it in `toJson()`.
+  - Parse backend booleans defensively across `bool`, `int` (`0`/`1`), and `String` (`"true"`, `"false"`, `"1"`, `"0"`).
+  - Parse UTC timestamps defensively: if a backend ISO string lacks `'Z'` or an offset (known quirk in Greyboard notifications/events), append `'Z'` before `DateTime.parse(...)` and convert to local time only in Presentation.
+  - Transmit time-of-day strings in canonical 24-hour `HH:mm` / ISO-8601 UTC; format to 12-hour localized display strictly in Presentation.
+  - Use `LocalizedFieldResolver.resolve(json, 'title', locale)` for any backend field that may gain Arabic columns (`titleAr` / `title_ar`) in the future.
+- **Local Data Source (`Box<String>`):**
+  - Collect keys to delete in `List<dynamic> keysToRemove` (Hive separates `int` and `String` key namespaces).
+  - Always skip keys starting with `'__meta_'` when iterating records.
+  - On remote list fetch, replace stale records missing from the authoritative server snapshot while preserving local-only UI metadata if needed.
+- **Repositories:**
+  - Always return `Right(List<Entity>.unmodifiable(models))` (Dart covariant list safety).
+  - Pass `forceRefresh: false` on pagination `LoadMore` and empty search-clear resets.
+- **Presentation:**
+  - Use `_loadSeq` / `_searchEpoch` integer counters to discard stale async responses.
+  - Carry `actionMessage` / `actionError` + `actionTimestamp` inside `Loaded` state so `BlocListener` -> `SnackBarUtils` shows toasts without blanking the screen.
+  - Guard `BlocListener` navigation/toasts with `if (ModalRoute.of(context)?.isCurrent != true) return;`.
+  - Wrap busy rows during online mutations in `AnimatedOpacity(opacity: isBusy ? 0.55 : 1.0)` + `IgnorePointer(ignoring: isBusy)`.
+
+---
+
+## Section 5: Networking, Authentication, Security & Multi-Scope Isolation
+
+### 5.1 Dual-Dio `ApiClient` & Interceptor Chain (`lib/core/network/`)
+
+1. **`dio` (Primary API Client):**
+   `HttpsEnforcementInterceptor` -> `CorrelationIdInterceptor` (`X-Correlation-ID` UUID + `X-Device-Id`) -> `AdminApiLockInterceptor` (NEW — enforces Client Admin API Lock) -> `AuthInterceptor` -> `FailoverInterceptor` (Plug-in E) -> `HttpLoggingInterceptor`.
+2. **`refreshDio` (Auth-Free Refresh Client):**
+   `HttpsEnforcementInterceptor` -> `CorrelationIdInterceptor` -> `HttpLoggingInterceptor`. Prevents recursive 401 refresh deadlocks.
+3. **Zero Body Logging Law:** `HttpLoggingInterceptor` logs 1-line method/path/status/duration strictly in debug mode and **NEVER** prints request bodies, response bodies, or `Authorization` headers.
+
+### 5.2 Client-Side Admin API Lock (`AdminApiLockInterceptor`)
+
+Mirroring the web frontend's `authInterceptor`, when the authenticated user's `role == 'Admin'`, block all outgoing HTTP requests **EXCEPT**:
+- `/api/admin*`
+- `/api/auth/logout`, `/api/auth/refresh-token`
+- `/api/user/profile`, `/api/user/profile/picture`, `/api/user/change-password`, `/api/user/change-email`, `/api/user/complete-profile`
+Any other request from an `Admin` session MUST be rejected immediately with a synthetic `403 Forbidden` `DioException`.
+
+### 5.3 Token Storage, `AuthInterceptor` & Live DB Session Revocation
+
+- Store `accessToken`, `refreshToken`, `expiresAt`, `userId`, `userFullName`, `email`, and `role` in `FlutterSecureStorage` (`AndroidOptions(resetOnError: true)`, `IOSOptions(accessibility: KeychainAccessibility.first_unlock)`).
+- **Single-Flight Refresh:** Concurrent `401`s await one shared `_refreshFuture` calling `POST /api/auth/refresh-token` with `{ refreshToken }`, rotating both access and refresh tokens.
+- **Guards:**
+  - Monotonic `AuthEventBus.sessionEpoch` guard (stale refresh failures from a prior session never wipe a new session).
+  - Stale-token guard (if another request already rotated the token, retry immediately).
+  - `FormData.clone()` before retrying `401` on multipart uploads.
+  - Public endpoints (`/api/auth/login`, `/api/auth/login/external`, `/api/auth/register`, `/api/auth/confirm-email`, `/api/auth/forgot-password`, `/api/auth/reset-password`, `/api/user/confirm-email-change`, `/health`) strip `Authorization`.
+  - Business `401`s (e.g. wrong current password on `/api/user/change-password`) pass through without logging out.
+  - Because `FCAI.Greyboard.API` validates `UserSessions` & `LockoutEnd` in SQL Server on every request, a failed refresh with `401`/`403` or structured revocation error (`TOKEN_REVOKED`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `USER_INACTIVE`, `ACCOUNT_LOCKED`, `AUTH_SESSION_COMPROMISED`) triggers `SessionManager.logoutAndWipe()` -> wipes all user Hive boxes & preview files -> redirects to `/login`. Transient `5xx` or offline errors NEVER log the user out.
+
+### 5.4 `SessionManager` Lifecycle (Disk-First + Wipe-on-Logout)
+
+- **`switchUserSession(newUserId)`:**
+  1. Pause `AutoRefreshController`.
+  2. Cancel scheduled local notifications (`notificationService.cancelAll()`).
+  3. Close previous user's Hive boxes and open `newUserId`'s encrypted boxes (`storageService.switchUser(newUserId)`).
+  4. Reset all registered Rule 10 hydration sets (`registerHydrationReset`).
+  5. Sync `widget_is_authenticated: true` to OS Home Widget storage.
+- **`logoutAndWipe()`:**
+  1. Best-effort `POST /api/auth/logout` with `{ refreshToken }`.
+  2. Set `widget_is_authenticated: false` and clear OS Home Widget data.
+  3. Cancel all local notifications and pause `AutoRefreshController`.
+  4. **Delete from disk** all Hive boxes belonging to `activeUserId` and delete `getTemporaryDirectory()/greyboard_previews/<userId>/`.
+  5. Clear `ITokenStorage` and reset all Rule 10 hydration sets.
+
+### 5.5 Environment, Secrets & Native Security
+
+- **Config Precedence:** `--dart-define` (`API_BASE_URL`, `REMOTE_MANIFEST_URL`, `GOOGLE_SERVER_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_TENANT_ID`) -> `!kReleaseMode` `.env` -> safe default (`http://10.0.2.2:5112`).
+- **Android Network Security:** Release enforces HTTPS-only (`cleartextTrafficPermitted="false"`); Debug allows cleartext strictly for `localhost`, `127.0.0.1`, and `10.0.2.2`.
+- **Android Hardening:** `android:allowBackup="false"`, R8 `isMinifyEnabled = true`, `isShrinkResources = true`, `-keep class com.fcai.greyboard.** { *; }`.
+
+---
+
+## Section 6: Backend API Contract, Quirks & Error Parsing (`FCAI.Greyboard.API`)
+
+### 6.1 Envelopes & Dual Validation Error Format
+
+- **Standard Envelope (`ApiResponse<T>`):** `{ statusCode, success, message, timestamp, traceId, data }`
+- **Paginated Envelope (`PaginatedResult<T>`):** `{ items, pageIndex, pageSize, totalCount, totalPages, hasPreviousPage, hasNextPage }`
+- **Dual Error Parsing (CRITICAL):**
+  - Service `ValidationException` returns `errors` as a **List**: `[{ "field": "Email", "message": "...", "attemptedValue": "..." }]`.
+  - MVC / FluentValidation auto-validation returns `ValidationProblemDetails` where `errors` is a **Map**: `{ "Email": ["msg1", "msg2"] }`.
+  - `DioErrorParser` MUST parse both shapes into `Map<String, List<String>> fieldErrors` so forms can bind inline errors directly to fields, and MUST strip `stackTrace`/`details`/`innerException`/`exception`.
+  - Suppress global error toasts for `401`, `403`, `404`, and `422` containing `'student id'` (handled inline by Join Course / forms).
+
+### 6.2 Route Prefix Quirk & Exact Multipart Field Names
+
+- **Route Prefix Quirk:**
+  - Singular `api/course/...`: Courses, Modules, Content, Announcements, Comments, People/Enrollments, Course Calendar, Assignments, Submissions, Plagiarism, Grades, Attendance.
+  - **Plural `api/courses/{courseId:guid}/...`**: **Quizzes** (`QuizController`) and **Violation Captures** (`ViolationCaptureController`).
+- **Exact Multipart `FormData` Field Names:**
+  - Profile Picture (`POST /api/user/profile/picture`): `file` (`<= 5 MB`)
+  - Course Create/Update (`POST/PUT /api/course`): `coverImage` (`<= 5 MB`) + form fields
+  - Module Content (`POST /api/course/{id}/content`): `file` (`Docs <= 30 MB`, `Img/Audio <= 10 MB`, `Video <= 500 MB`)
+  - Announcements (`POST/PUT /api/course/{id}/announcements`): `attachments` (create) | `newAttachments` + `RemoveAttachmentIds` (update)
+  - Assignments (`POST/PUT /api/course/{id}/assignments`): `attachments` (create) | `newAttachments` + `RemoveAttachmentIds` (update)
+  - Assignment Submission (`POST /api/course/{id}/assignments/{aid}/submissions`): `files` (list, `>= 1` required)
+  - Quiz Create/Update (`POST/PUT /api/courses/{id}/quizzes`): `Questions[i]...` + question image keyed by `"{orderIndex}"` (`<= 20 MB`)
+  - Quiz Submit (`POST /api/courses/{id}/quizzes/{qid}/submit`): `request.Answers[i]...` + `video` (optional `IFormFile`, `<= 500 MB`)
+  - External Gradebook Import (`POST /api/course/{id}/gradebook/external-grades`): `file` (`.xlsx`)
+- **Authenticated Violation Captures:** Never treat violation capture filenames as `/uploads/...` URLs; always fetch with Bearer auth via `GET /api/courses/{courseId}/quizzes/{quizId}/violation-captures/{fileName}` using `ResponseType.bytes`.
+
+### 6.3 Canonical Password & Validation Rules
+
+- **Password Policy (Enforce Backend Identity Rule Everywhere):** `>= 8` chars, at least 1 uppercase, 1 lowercase, 1 digit, and 1 non-alphanumeric character.
+- **SSO (`POST /api/auth/login/external`):**
+  - `provider: 1` (Microsoft) or `provider: 2` (Google).
+  - **MUST** send the **OIDC ID Token JWT** (never an OAuth access token).
+  - If response has `isNewUser == true`, route immediately to `/complete-profile`.
+- **Active System Announcements:** Backend exposes `GET /api/admin/announcements/active` (`[Authorize]`, filtered by role) — display dismissible system banners in the User Shell when active announcements exist.
+
+---
+
+## Section 7: Active Plug-in & Domain Protocols
+
+### 7.1 Shell Topology (`MODE_B_HYBRID_DESKTOP_SIDEBAR`) & Role Shells
+
+- **User Shell (`MainAppShell`):**
+  - `< 1024px` (Mobile & Portrait Tablet): Floating `GlassNavigationBar` (`Courses`, `Archived`, `Calendar`, `Profile`) + Topbar (`Notification Bell` with unread dot, `Theme Toggle` Light <-> OLED only, `Settings` icon).
+  - `>= 1024px` (Landscape Tablet): Permanent sidebar rail (`AppLayout.navigationDrawerWidth`) with `Courses`, `Archived`, `Calendar`, `Drawer Favorites` (pinned courses), and footer `Profile` / `Settings` / `Logout`.
+  - Scrollable tab bodies always apply `AppLayout.bottomShellClearance(context)`.
+- **Admin Shell (`AdminAppShell`):**
+  - Minimal topbar with `Greyboard Admin`, `Theme Toggle` (Light <-> OLED), `Settings`, and `Logout` button (no student sidebar or notification bell). Local tab switcher for the 5 Admin sections.
+
+### 7.2 Biometric App Lock (Plug-in B)
+- `AppLockCubit` enforces configurable background auto-lock (`lockTimeout`, default `15s`) and a `500ms` OS dialog dismissal grace window.
+- Root `GreyboardApp` overlays `BiometricLockOverlay` when `lockState.isLocked == true`.
+- Keep `FlutterFragmentActivity` in `MainActivity.kt` and `NSFaceIDUsageDescription` in `ios/Runner/Info.plist`.
+
+### 7.3 Local Notifications (Plug-in C) & FCM Push Hook (Plug-in D)
+- **Local Notifications:** Initialize timezone DB with UTC fallback, create `greyboard_high_importance_channel`, request OS permission post-splash, and clear stale Android launch intents via `MainActivity.kt`'s `clearLaunchNotificationIntent` MethodChannel. Schedule local reminders for personal calendar events and upcoming assignment/quiz deadlines.
+- **FCM Push Hook:** Top-level `@pragma('vm:entry-point')` background handler, zero `dart:io`, degrades cleanly into a no-op until Firebase config files are added.
+
+### 7.4 Remote Endpoint Failover (Plug-in E)
+- `RemoteEndpointService` enforces strict `https://` on manifest/fallback URLs, caches versioned endpoints in `FlutterSecureStorage`, and probes local dev servers only when `!kReleaseMode`. `FailoverInterceptor` never retries non-idempotent `POST` without an idempotency key.
+
+### 7.5 Multipart Media Upload (Plug-in F)
+- Pre-validate every picked file via `MediaFileValidator` (magic-byte header verification + `MediaLimits` caps up to 500 MB) and `VideoDurationReader` (pure-Dart MP4/MOV/WebM parser). Dispatch via `MultipartUploadHelper` (zero `dart:io`).
+
+### 7.6 Social Auth SSO — Google & Microsoft
+- Abstract both providers behind `ISocialAuthProvider` in `features/auth/domain/repositories/` so BLoCs never import `google_sign_in` or `flutter_web_auth_2` directly.
+- Register Android OAuth `CallbackActivity` separately from `MainActivity` deep links (`/confirm-email`, `/reset-password`, `/confirm-email-change`) so OAuth callbacks never collide with `GoRouter`.
+
+### 7.7 Proctored Quiz Runner & Anti-Cheat Timer
+- **One-Time Launch Guard:** Mirror web's `quizLaunchGuard` using an in-memory one-time launch token per quiz attempt.
+- **Wall-Clock Countdown:** Compute remaining time strictly from `endAtUtc.difference(DateTime.now().toUtc())` (never `Timer.periodic` tick counts). At `0`, stop camera and exit after 2s (**do NOT auto-submit**). Disable Submit after `duration + 120s` grace period.
+- **Continuous Proctoring Recording:** When `enableCheatDetection == true`, require camera + microphone permission before rendering questions; record continuous MP4 video via `camera` and upload as `video` in `FormData` on Submit.
+- **Immediate Background Termination:** Listen to root `AppLifecycleNotifier` on **all** quizzes. If `AppLifecycleState.paused` or `inactive` (app switch / notification shade / home button) fires, immediately stop recording, wipe in-memory answers, show `"Session Ended"`, and exit after 3s without submitting.
+- **WakeLock:** Enable `WakelockPlus.enable()` on quiz start and always call `WakelockPlus.disable()` in `dispose()`.
+
+### 7.8 PDF Export & OS Home Screen Widgets
+- **PDF Export:** Pure-Dart builders under `presentation/utils/<feature>_pdf_generator.dart`, executed inside `compute()` isolate, handed to `printing` / `share_plus` (for Grade Summaries, Schedules, Plagiarism/Proctoring Reports).
+- **OS Home Screen Widgets:** `home_widget` displaying "Upcoming Deadlines / Today's Schedule". Default `widget_is_authenticated: false` (fail-closed on cold install and `logoutAndWipe()`), declare Android `BroadcastReceiver` as `android:exported="false"`, 1500ms deep-link dedup, and sync active theme hex tokens on theme change.
+
+---
+
+## Section 8: Unified UI System, Custom Theme Engine & Verified Widget Catalog
+
+### 8.1 Greyboard Theme Engine (`lib/core/theme/`)
+
+- **AppBar Toggle (Strictly 2 Modes):** `SwapThemeIcon` in AppBar calls `ThemeCubit.toggleLightOled()`, switching strictly between:
+  1. **`AppThemeMode.light`:** Extracted from `apps/web` frontend styles as-is (clean light slate surfaces + `#3b82f6` primary accent).
+  2. **`AppThemeMode.dark` (OLED):** Derived directly from `light` on pure `#000000` OLED background with dark slate cards and `#3b82f6` accent.
+  - **NO normal dark mode (`darkGray` is REMOVED).**
+- **Settings-Only Signature Themes:** Additional signature palettes (`obsidianPlum`, `warmEspresso`, `midnightNordic`) remain selectable **strictly inside Settings (`AppearanceCard`)**. `SegmentedButton` in `AppearanceCard` MUST set `emptySelectionAllowed: true`.
+- **Native Splash Sync:** `NativeThemeBridge` syncs active theme over `com.fcai.greyboard/theme` to `MainActivity.kt`.
+- **Offline Typography:** Bundled `Inter` (EN), `Tajawal` (AR), and `JetBrainsMono` (`tabularFigures()`). Never add runtime network font fetching.
+
+### 8.2 Verified Core Widget Catalog (`lib/core/widgets/`)
+
+| Category | Pre-Installed Widgets |
+| :--- | :--- |
+| **Buttons & Actions** | `app_action_button.dart`, `app_floating_action_button.dart`, `swap_theme_icon.dart` *(Light <-> OLED only)* |
+| **Inputs & Selection** | `app_text_field.dart`, `app_number_field.dart`, `app_search_bar.dart`, `app_dropdown.dart`, `app_dropdown_field.dart`, `app_selection_modal.dart`, `app_popup_menu.dart`, `segmented_otp_input.dart` |
+| **Containers & Layout** | `app_content_card.dart`, `app_collapsible_section.dart`, `app_responsive_grid.dart`, `app_segmented_tabs.dart`, `glass_container.dart`, `glass_navigation_bar.dart` |
+| **Dialogs, Sheets & Feedback** | `app_dialog.dart`, `app_editor_sheet.dart`, `processing_dialog.dart`, `empty_state_indicator.dart`, `skeleton_loader.dart`, `app_refresh_indicator.dart`, `app_status_badge.dart`, `language_selection_sheet.dart` *(Settings only)* |
+| **Security & Guards** | `biometric_lock_overlay.dart`, `rbac_guard.dart` |
+| **Settings Cards** | `settings/appearance_card.dart`, `settings/biometric_lock_card.dart`, `settings/notifications_preference_card.dart` |
+
+### 8.3 Strict UI & Safe-Space Bans
+
+1. Ban raw `TextField`/`TextFormField`, ASCII-only `[0-9]`/`\d` regex formatters, and raw `int.parse`/`double.parse` on user input — use `AppTextField`, `AppNumberField`, and `ArabicNumberUtils`.
+2. Ban raw `PopupMenuButton`, `showMenu`, `DropdownButton`, `DropdownButtonFormField`, and `DropdownMenu` — use `AppPopupMenu`, `AppDropdown`, and `AppDropdownField`.
+3. Ban raw `ScaffoldMessenger.of(context).showSnackBar(...)` — use `SnackBarUtils` (root overlay, 600ms dedup).
+4. Ban raw `Scaffold` and `AppBar` inside `lib/features/` — always use `FeatureSubScreenShell` (`isStandalone: false` inside `MainAppShell`).
+5. Ban bare `SkeletonLoader()` and full-screen `CircularProgressIndicator`. Keep card borders outside `SkeletonLoader`.
+6. Always pass `useRootNavigator: true` and `isScrollControlled: true` to `showModalBottomSheet`. Use `AppLayout.bottomShellClearance`, `subScreenBottomClearance`, `bottomSafeClearance`, and `bottomSheetClearance`. Never nest `SafeArea(bottom: true)` with `bottomSheetClearance`.
+7. Set DPR-bounded `cacheWidth`/`cacheHeight` and 0ms silhouette placeholders on all network images (profile avatars, course covers, question images).
+
+---
+
+## Section 9: Localization (i18n, RTL & Arabic Fallback)
+
+### 9.1 Core i18n & RTL Rules
+
+- **Config (`l10n.yaml`):** `arb-dir: lib/core/l10n`, `template-arb-file: app_en.arb`, `output-dir: lib/core/l10n/generated`, `output-class: AppLocalizations`.
+- **Settings-Only Language Switch:** `LocaleCubit` + `LanguageSelectionSheet` live exclusively inside Settings.
+- **Directional Layout:** Strictly `EdgeInsetsDirectional`, `AlignmentDirectional`, `PositionedDirectional`, `BorderDirectional`, and `TextAlign.start`/`end`.
+- **Anti-Double-Flip Icons:** NEVER write manual RTL ternaries or `Transform.flip` on directional Material icons (`matchTextDirection: true` is built-in).
+- **Unicode LTR Isolates (`\u2066...\u2069`):** Wrap join codes, student IDs, emails, phone numbers, ISO dates, scores/percentages, and reference codes in `\u2066...\u2069` so Arabic RTL never scrambles punctuation.
+- **Arabic/Persian Numerals:** Normalize all numeric input via `ArabicNumberUtils`; format dates/relative time via `DateFormatter`.
+
+### 9.2 Bilingual Backend Column Fallback (`LocalizedFieldResolver`)
+
+Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
+- Signature: `String resolve(Map<String, dynamic> json, String baseKey, {required bool isArabic, String fallback = ''})`
+- Behavior:
+  1. When `isArabic == true`, check `json['${baseKey}Ar']`, `json['${baseKey}_ar']`, and `json['${baseKey}Arabic']` (or nested `json[baseKey]['ar']` if map).
+  2. If a non-null, non-empty trimmed string exists, return it.
+  3. Otherwise, fall back seamlessly to `json[baseKey]` (checking camelCase and PascalCase), then `fallback` — **never throwing on missing Arabic columns**.
+- **Localized Errors:** Map every HTTP status fallback, network/timeout failure, and known backend error code in `DioErrorParser` to `AppLocalizations` keys so Arabic users see natural Arabic error messages even when the backend returns English default text.
+
+---
+
+## Section 10: Feature Modules Registry & Complete Route Map
+
+### 10.1 Feature Modules Registry (Full Web Parity)
+
+| Phase | Feature Module | Status | Primary Routes | Hive Boxes (User-Scoped) | Offline Tier |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **0** | Core Bootstrap, Theme, i18n, Shell | `PENDING` | `/settings` | `settings_box` | Core |
+| **1** | `auth` (Login, Signup, Google & MS SSO, Email/Reset, Complete Profile) | `PENDING` | `/login`, `/signup`, `/confirm-email`, `/forgetpass`, `/reset-password`, `/complete-profile` | None | Tier 1 (Online-Only) |
+| **1** | `profile` (Avatar, Personal Info, Change Email/Password) | `PENDING` | `/profile`, `/change-email`, `/change-password`, `/confirm-email-change` | `profile_box` | Tier 2 (SWR) |
+| **2** | `courses` (Enrolled, Archived, Create, Join, Public Browse, Waitlist, Course Shell) | `PENDING` | `/courses`, `/courses/archived`, `/courses/:id` | `courses_box` | Tier 2 + Tier 3 Lock |
+| **2** | `calendar` (Personal Aggregated Calendar + Recurring CRUD) | `PENDING` | `/calendar` | `personal_calendar_box` | Tier 2 (SWR) |
+| **2** | `notifications` (Infinite-Scroll Feed + Deep-Link Router + 15s Poll) | `PENDING` | Sheet/Route + Deep Links | `notifications_box` | Tier 2 (SWR) |
+| **3** | `course_announcements` (Posts, Attachments, Nested Comments, Pin) | `PENDING` | `/courses/:id/announcements` | `announcements_box` | Tier 2 + Tier 3 Lock |
+| **3** | `course_content` (Modules, Materials, Drag-Reorder, 500MB Upload) | `PENDING` | `/courses/:id/content` | `course_content_box` | Tier 2 + Tier 3 Lock |
+| **3** | `course_people` (Instructors, Students, Waitlist Bulk Actions) | `PENDING` | `/courses/:id/people` | `course_people_box` | Tier 2 + Tier 3 Lock |
+| **3** | `course_calendar` (Course Events + Recurring CRUD) | `PENDING` | `/courses/:id/calendar` | `course_calendar_box` | Tier 2 + Tier 3 Lock |
+| **3** | `course_grades` (Matrix, Inline Edit, Column Reorder, `.xlsx` Import/Export) | `PENDING` | `/courses/:id/grades` | `course_grades_box` | Tier 2 + Tier 3 Lock |
+| **3** | `course_attendance` (QR Generator + Live Scanner + Manual Entry + Publish) | `PENDING` | `/courses/:id/attendance` | `course_attendance_box` (history only) | Tier 1 (QR) + Tier 2 (History) |
+| **4** | `course_assignments` (CRUD, Student Submit, Instructor Grading, Plagiarism Report) | `PENDING` | `/courses/:id/classwork`, `/courses/:id/assignments/:assignmentId/submissions` | `assignments_box` (metadata only) | Tier 2 + Tier 1 (Plagiarism Raw) |
+| **4** | `course_quizzes` (Quiz Builder, Proctored Runner, Submissions, Violation Captures) | `PENDING` | `/courses/:id/classwork`, `/courses/:id/quizzes/:quizId/take`, `/courses/:id/classwork/quizzes/:quizId/submissions` | `quizzes_box` (metadata only) | Tier 1 (Runner & Captures) |
+| **5** | `admin` (Analytics, Users/Sessions, Course Oversight, Activity Logs, System Announcements) | `PENDING` | `/admin` | None | Tier 1 (Online-Only) |
+| **5** | `home_widgets` & `pdf_export` | `PENDING` | OS Widget Deep Links | Shared Widget Prefs (Fail-Closed) | Tier 2 |
+
+### 10.2 Route Guard & Deep-Link Matrix (`AppRouter`)
+
+- **Public (Unauthenticated Only):** `/login`, `/signup`, `/confirm-email`, `/forgetpass`, `/reset-password` (authenticated `Admin` -> `/admin`; authenticated non-Admin -> `/courses`).
+- **Public (Always Accessible):** `/confirm-email-change`.
+- **Authenticated Non-Admin (`RbacGuard.normalizePath`):**
+  - Outside Shell: `/complete-profile`, `/courses/:courseId/quizzes/:quizId/take` (one-time launch guard).
+  - Inside `MainAppShell`: `/courses`, `/courses/archived`, `/calendar`, `/profile`, `/settings`, `/change-email`, `/change-password`, `/courses/:id` (tabs: `announcements`, `classwork`, `content`, `people` [Creator/Instructor only], `calendar`, `grades`, `attendance`), `/courses/:id/assignments/:assignmentId/submissions`, `/courses/:id/classwork/quizzes/:quizId/submissions`.
+- **Authenticated Admin Only:** `/admin`, `/settings` (Admin blocked from all student/course routes).
+- **Notification Deep Links:**
+  - `NewAnnouncement` -> `/courses/:courseId/announcements`
+  - `NewAssignment`, `NewQuiz`, `AssignmentDeadlineReminder`, `DeadlineExceededForGrading` -> `/courses/:courseId/classwork`
+  - `NewContent` -> `/courses/:courseId/content`
+  - `GradePublished`, `ExternalGradeAdded` -> `/courses/:courseId/grades`
+  - `AcceptedInCourse`, `AssignedAsInstructor` -> `/courses/:courseId`
+  - `StudentJoinedWaitList` -> `/courses/:courseId/people`
+  - `SystemAnnouncement` -> mark read only.
+
+---
+
+## Section 11: System Wiring Checklist & Bootstrap Sequence
+
+### 11.1 3 Mandatory Touchpoints Per Feature
+
+1. **Storage Registration:** Register any Tier 2 feature Hive box via `storageService.registerUserBox('<feature>_box')` before `openUserBoxes(...)` in `injection_container.dart`.
+2. **DI Registration (`lib/core/di/injection_container.dart`):** Strict 4-step order: Data Sources (`LazySingleton`) -> Repository (`LazySingleton` + `SessionManager.registerHydrationReset`) -> Use Cases (`LazySingleton`) -> BLoC/Cubit (`Factory` for screens, `LazySingleton` strictly for global root state).
+3. **Route Registration (`lib/core/routing/app_router.dart`):** Primary tabs use `StatefulShellBranch` + `.go(...)`; sub-screens use `.push(...)`. Update `computeRedirect(...)` with `RbacGuard.normalizePath(...)`.
+
+### 11.2 Canonical Bootstrap (`lib/main.dart`, `lib/app.dart` & `tool/main_preview.dart`)
+
+- `bootstrapApp`: `runZonedGuarded` -> `WidgetsFlutterBinding.ensureInitialized()` -> `FlutterNativeSplash.preserve` -> `installGlobalErrorHandlers` (sanitized `AppLogger.describeError`) -> `kDebugMode` `AppBlocObserver` -> `!kReleaseMode` `.env` -> concurrent 300ms `_setOptimalDisplayMode()` + `_initTimezone()` -> `di.initDependencies()` -> guarded plug-in init (`INotificationService`, `IFcmPushService`) -> **`runApp(...)` BEFORE `FlutterNativeSplash.remove()`**.
+- `GreyboardApp`: Single root `WidgetsBindingObserver` forwarding lifecycle transitions to `AppLifecycleNotifier`, `AppLockCubit`, and `AutoRefreshController`, and OS brightness to `ThemeCubit`. Clamps `textScaler` to `0.8..1.2`.
+- `tool/main_preview.dart`: `DevicePreview.enable(enabled: !kReleaseMode)` before `bootstrapApp(...)`.
+
+---
+
+## Section 12: Non-Negotiable Architecture Rules & Anti-Patterns
+
+1. **Dumb UI & Covariant List Safety:** Presentation never performs HTTP, Hive, or domain math. Repositories return `List<T>.unmodifiable(...)`. Ban `.firstWhere(..., orElse:)` (use `collection`'s `.firstWhereOrNull(...)`).
+2. **Fluid Layouts & Breakpoints:** Always use `AdaptiveLayoutManager` (`MediaQuery.sizeOf`), cap desktop/landscape-tablet at `maxWidth: 1200`, never hardcode fixed `mainAxisExtent` on variable-height cards, never double-flip directional icons.
+3. **DST-Safe Calendar Math:** Always use `DateTime(y, m, d + n)` — NEVER `date.add(Duration(days: n))`.
+4. **Cross-Feature Isolation:** Features communicate across boundaries strictly via Domain interfaces/entities — NEVER import another feature's BLoC, Cubit, or DataSource.
+5. **Testing Discipline:** `bloc_test` + `mocktail`, `package:material_ui/material_ui.dart` + `appLocalizationsDelegates`, `addTearDown(tester.pump)`, bounded `tester.pump(const Duration(milliseconds: 100))` on shimmer skeletons (never `pumpAndSettle` on infinite animations).
+
+---
+
+## Section 13: Testing Standards, Verification Gates & Platform Matrix
+
+### 13.1 Windows & Flutter 3.50 Execution Rules
+
+- Run `flutter test --no-pub` **standalone** (never concurrently with `flutter analyze` on Windows).
+- Always run `dart format --output=none --set-exit-if-changed lib test tool` (NEVER `dart format .`).
+- **Android Release Baseline:** Gradle `9.5.0`, AGP `9.3.1`, Kotlin `2.4.20`, JVM `17`, `compileSdk = 37`, `desugar_jdk_libs:2.1.4`, R8 `isMinifyEnabled = true` + `isShrinkResources = true`.
+- **Canonical Production Release Command:**
+  ```powershell
+  flutter build apk --release --obfuscate --split-debug-info=build/app/outputs/symbols
+  ```
+
+### 13.2 4 Mandatory Verification Gates (Every Feature)
+
+1. `flutter gen-l10n`
+2. `dart format --output=none --set-exit-if-changed lib test tool`
+3. `flutter analyze` (`No issues found!`)
+4. `flutter test --no-pub` (100% passing) + milestone `flutter build apk --debug`
+
+### 13.3 Platform & Integration Verification Matrix
+
+| Target / Integration | Status | Last Verified Date & Notes |
+| :--- | :--- | :--- |
+| Static Analysis & Format (`flutter analyze`, `dart format`) | `Verified` | 2026-12-12 — Phase 0: `dart format --output=none --set-exit-if-changed lib test tool` (126 files, 0 changed) & `flutter analyze` (`No issues found!`) |
+| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-12 — Phase 0: 73/73 passing standalone |
+| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-12 — Phase 0: built `build\app\outputs\flutter-apk\app-debug.apk` |
+| Android R8 Release APK (`flutter build apk --release`) | `UNVERIFIED` | Pending Phase 0 |
+| Real Android Release Signing (`android/key.properties`) | `UNVERIFIED` | Pending |
+| iOS Build & CocoaPods / SPM | `UNVERIFIED` | Pending |
+| Live HTTPS Backend Integration & Token Rotation | `UNVERIFIED` | Pending Feature 1 |
+| Google + Microsoft SSO, Biometrics, QR & Proctoring on Physical Device | `UNVERIFIED` | Pending |
+
+---
+
+## Section 14: Core Utilities Quick Reference (`lib/core/utils/`)
+
+| File Path | Purpose |
+| :--- | :--- |
+| `app_bloc_observer.dart` | Debug-only `BlocObserver` logging via `AppLogger` |
+| `app_snack_bar.dart` | Styled Liquid Glass toast card rendered by `SnackBarUtils` |
+| `arabic_number_utils.dart` | Eastern Arabic (`٠-٩`), Persian (`۰-۹`) normalization + safe `tryParseInt`/`tryParseDouble` |
+| `date_formatter.dart` | Locale-aware date/time & custom AR/EN `timeago` helpers |
+| `dio_error_parser.dart` | Dual ASP.NET (`List` + `Map`) validation & structured error parser with EN/AR `AppLocalizations` fallbacks |
+| `field_update.dart` | Explicit `FieldUpdate<T>` wrapper for nullable fields in `copyWith` |
+| `localized_field_resolver.dart` | *(Phase 0 NEW)* Dynamic Arabic backend column resolver (`*Ar` / `*_ar`) with zero-error fallback to default |
+| `logger.dart` | Debug-gated `AppLogger` + secret-redacting `AppLogger.describeError(...)` |
+| `media_file_validator.dart` | Magic-byte header & file-size validation (Plug-in F, up to 500 MB) |
+| `search_debouncer.dart` | Configurable search debouncer with `minLength` and 0ms instant clear (`""`) |
+| `snackbar_utils.dart` | Root-overlay toast dispatcher with 600ms duplicate suppression |
+| `video_duration_reader.dart` | Pure-Dart MP4/MOV/WebM duration parser (Plug-in F) |
+
+---
+
+## Section 15: Living Document Protocol — Updating `Greyboard Agent Instruction.md`
+
+### 15.1 Mandatory User Approval Gate
+
+Whenever a completed feature, bug fix, or milestone introduces a new Hive box, backend API quirk, shared core widget/utility, RBAC route, or toolchain fix:
+1. The coding agent MUST **NOT** silently edit `Greyboard Agent Instruction.md`.
+2. At the end of the feature summary, list the exact proposed updates (section + concise bullet diff) and ask: *"Approve updating `Greyboard Agent Instruction.md` with these changes?"*
+3. Apply the edits only after explicit user approval.
+
+### 15.2 Post-Feature Maintenance Checklist (In-Place Edits Only)
+
+- **Feature Modules Registry (Section 10.1):** Flip completed features from `PENDING` to `DONE` and record actual routes/boxes.
+- **Backend API Quirks (Section 6):** Document any newly discovered DTO casing, validation rule, or status-code quirks.
+- **Promoted Core Widgets/Utilities (Sections 8.2 & 14):** Add any newly promoted `lib/core/` widget or utility.
+- **Platform Verification Matrix (Section 13.3):** Update rows from `UNVERIFIED` to `Verified` with date and notes only after actually executing the command.

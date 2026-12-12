@@ -1,0 +1,154 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../auth/i_token_storage.dart';
+import 'i_notification_service.dart';
+import 'storage_service.dart';
+
+/// Orchestrates multi-user session lifecycle transitions and clean cache boundary resets.
+class SessionManager {
+  final StorageService storageService;
+  final ITokenStorage tokenStorage;
+  final INotificationService? notificationService;
+  final Future<void> Function(String refreshToken)? onRemoteLogout;
+  final Future<void> Function()? onClearHomeWidget;
+  final Future<Directory> Function() _tempDirectoryProvider;
+
+  final Set<VoidCallback> _hydrationResetCallbacks = {};
+  final Set<Future<void> Function()> _sessionDisconnectCallbacks = {};
+
+  SessionManager({
+    required this.storageService,
+    required this.tokenStorage,
+    this.notificationService,
+    this.onRemoteLogout,
+    this.onClearHomeWidget,
+    Future<Directory> Function()? tempDirectoryProvider,
+  }) : _tempDirectoryProvider = tempDirectoryProvider ?? getTemporaryDirectory;
+
+  /// Registers a repository hydration reset callback invoked during session switching.
+  void registerHydrationReset(VoidCallback callback) {
+    _hydrationResetCallbacks.add(callback);
+  }
+
+  /// Unregisters a previously registered hydration reset callback.
+  void unregisterHydrationReset(VoidCallback callback) {
+    _hydrationResetCallbacks.remove(callback);
+  }
+
+  /// Registers an async disconnect hook (e.g. pausing auto-refresh) invoked before
+  /// switching or wiping user boxes.
+  void registerDisconnectCallback(Future<void> Function() callback) {
+    _sessionDisconnectCallbacks.add(callback);
+  }
+
+  /// Unregisters a previously registered disconnect hook.
+  void unregisterDisconnectCallback(Future<void> Function() callback) {
+    _sessionDisconnectCallbacks.remove(callback);
+  }
+
+  /// Executes strict Disk-First session switching protocol.
+  Future<void> switchUserSession(String newUserId) async {
+    // 1. Invoke registered disconnect / pause hooks
+    for (final callback in _sessionDisconnectCallbacks) {
+      try {
+        await callback();
+      } catch (e) {
+        debugPrint('Error invoking session disconnect callback: $e');
+      }
+    }
+
+    // 2. Cancel scheduled local notifications for previous session
+    try {
+      await notificationService?.cancelAll();
+    } catch (_) {}
+
+    // 3. Disk-First Ordering: close previous boxes (WITHOUT .clear()) and open new boxes
+    await storageService.switchUser(newUserId);
+
+    // 4. Reset in-memory hydration flags across all registered repositories
+    for (final callback in _hydrationResetCallbacks) {
+      try {
+        callback();
+      } catch (e) {
+        debugPrint('Error invoking hydration reset callback: $e');
+      }
+    }
+  }
+
+  /// Executes Greyboard's mandatory Wipe-on-Logout / Session Revocation protocol:
+  /// 1. Best-effort remote `POST /api/auth/logout` with `{ refreshToken }`.
+  /// 2. Clear OS Home Widget state (`widget_is_authenticated: false`).
+  /// 3. Cancel local notifications and run disconnect/pause hooks.
+  /// 4. Delete all user-scoped Hive boxes and `greyboard_previews/<userId>/` from disk.
+  /// 5. Clear tokens from [ITokenStorage] and reset Rule 10 hydration flags.
+  Future<void> logoutAndWipe({String? userIdOverride}) async {
+    final targetUserId = userIdOverride ?? storageService.activeUserId;
+
+    // 1. Best-effort remote logout
+    try {
+      final refreshToken = await tokenStorage.getRefreshToken();
+      if (refreshToken != null &&
+          refreshToken.trim().isNotEmpty &&
+          onRemoteLogout != null) {
+        await onRemoteLogout!(refreshToken.trim());
+      }
+    } catch (_) {
+      // Offline or already-revoked sessions must still complete local wipe.
+    }
+
+    // 2. Clear OS Home Widget auth/data (fail-closed)
+    try {
+      await onClearHomeWidget?.call();
+    } catch (_) {}
+
+    // 3. Cancel local notifications & pause foreground services
+    try {
+      await notificationService?.cancelAll();
+    } catch (_) {}
+    for (final callback in _sessionDisconnectCallbacks) {
+      try {
+        await callback();
+      } catch (e) {
+        debugPrint('Error invoking session disconnect callback: $e');
+      }
+    }
+
+    // 4. Delete user-scoped Hive boxes & temporary file previews from disk
+    if (targetUserId.trim().isNotEmpty) {
+      await storageService.deleteUserBoxes(targetUserId);
+      await _deleteUserPreviewDirectory(targetUserId);
+    } else {
+      await storageService.closeUserBoxes();
+    }
+
+    // 5. Clear stored tokens & reset all Rule 10 hydration flags
+    await tokenStorage.clearTokens();
+    for (final callback in _hydrationResetCallbacks) {
+      try {
+        callback();
+      } catch (e) {
+        debugPrint('Error invoking hydration reset callback: $e');
+      }
+    }
+  }
+
+  Future<void> _deleteUserPreviewDirectory(String userId) async {
+    final sanitized = StorageService.sanitizeUserId(userId);
+    if (sanitized.isEmpty) return;
+    try {
+      final tempDir = await _tempDirectoryProvider();
+      final separator = Platform.pathSeparator;
+      final previewDir = Directory(
+        '${tempDir.path}${separator}greyboard_previews$separator$sanitized',
+      );
+      if (await previewDir.exists()) {
+        await previewDir.delete(recursive: true);
+      }
+    } catch (_) {
+      // Safe no-op in tests without path_provider or if directory is absent.
+    }
+  }
+}

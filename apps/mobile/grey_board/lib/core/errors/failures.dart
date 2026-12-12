@@ -1,0 +1,46 @@
+import 'package:equatable/equatable.dart';
+
+/// Domain Layer failures returned via dartz `Either<Failure, T>`.
+abstract class Failure extends Equatable {
+  final String message;
+
+  const Failure([this.message = 'An unexpected error occurred']);
+
+  @override
+  List<Object?> get props => [message];
+}
+
+class ServerFailure extends Failure {
+  final String? errorCode;
+  final int? statusCode;
+
+  const ServerFailure([super.message, this.errorCode, this.statusCode]);
+
+  @override
+  List<Object?> get props => [message, errorCode, statusCode];
+}
+
+class NotFoundFailure extends ServerFailure {
+  const NotFoundFailure([super.message]);
+}
+
+class NetworkFailure extends Failure {
+  const NetworkFailure([super.message]);
+}
+
+class CacheFailure extends Failure {
+  const CacheFailure([super.message]);
+}
+
+class AuthFailure extends Failure {
+  const AuthFailure([super.message]);
+}
+
+class ValidationFailure extends Failure {
+  final Map<String, List<String>>? fieldErrors;
+
+  const ValidationFailure(super.message, {this.fieldErrors});
+
+  @override
+  List<Object?> get props => [message, fieldErrors];
+}

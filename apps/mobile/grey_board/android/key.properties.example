@@ -1,0 +1,6 @@
+# Copy this file to android/key.properties (ignored by Git) for release signing.
+# Do NOT commit real keystore passwords or .jks/.keystore files to version control.
+storePassword=CHANGE_ME_STORE_PASSWORD
+keyPassword=CHANGE_ME_KEY_PASSWORD
+keyAlias=upload
+storeFile=../upload-keystore.jks

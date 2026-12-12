@@ -1,0 +1,35 @@
+/// Typed exceptions thrown across Data Layer components and data sources.
+class ServerException implements Exception {
+  final String message;
+  final int? statusCode;
+  final String? errorCode;
+  final Map<String, List<String>>? validationErrors;
+
+  const ServerException(
+    this.message, {
+    this.statusCode,
+    this.errorCode,
+    this.validationErrors,
+  });
+
+  @override
+  String toString() => 'ServerException($statusCode): $message';
+}
+
+class CacheException implements Exception {
+  final String message;
+
+  const CacheException(this.message);
+
+  @override
+  String toString() => 'CacheException: $message';
+}
+
+class AuthException implements Exception {
+  final String message;
+
+  const AuthException(this.message);
+
+  @override
+  String toString() => 'AuthException: $message';
+}

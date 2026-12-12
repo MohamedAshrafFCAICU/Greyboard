@@ -1,0 +1,572 @@
+import 'dart:typed_data';
+
+import 'package:equatable/equatable.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../constants/media_limits.dart';
+import 'video_duration_reader.dart';
+
+/// Semantic error codes produced by [MediaFileValidator.validateImage] before
+/// any network upload is attempted (Wave 2 single-image contract).
+enum MediaValidationErrorCode {
+  unreadable,
+  emptyFile,
+  disallowedExtension,
+  suspiciousFileName,
+  fileTooLarge,
+  invalidSignature,
+}
+
+/// Extended validation error codes for Wave 3 multi-image & video uploads.
+enum MultiMediaValidationErrorCode {
+  unreadable,
+  emptyFile,
+  disallowedExtension,
+  suspiciousFileName,
+  fileTooLarge,
+  invalidSignature,
+  videoTooLong,
+  videoDurationUnknown,
+  tooManyImages,
+  totalImagesTooLarge,
+  totalRequestTooLarge;
+
+  static MultiMediaValidationErrorCode fromImageError(
+    MediaValidationErrorCode code,
+  ) => switch (code) {
+    MediaValidationErrorCode.unreadable =>
+      MultiMediaValidationErrorCode.unreadable,
+    MediaValidationErrorCode.emptyFile =>
+      MultiMediaValidationErrorCode.emptyFile,
+    MediaValidationErrorCode.disallowedExtension =>
+      MultiMediaValidationErrorCode.disallowedExtension,
+    MediaValidationErrorCode.suspiciousFileName =>
+      MultiMediaValidationErrorCode.suspiciousFileName,
+    MediaValidationErrorCode.fileTooLarge =>
+      MultiMediaValidationErrorCode.fileTooLarge,
+    MediaValidationErrorCode.invalidSignature =>
+      MultiMediaValidationErrorCode.invalidSignature,
+  };
+}
+
+/// Immutable validation result returned by [MediaFileValidator.validateVideo].
+class VideoValidationResult extends Equatable {
+  final bool isValid;
+  final MultiMediaValidationErrorCode? errorCode;
+  final String? detectedMime;
+  final String? detectedExtension;
+  final int? sizeBytes;
+  final String? safeFileName;
+  final int? durationSeconds;
+
+  const VideoValidationResult._({
+    required this.isValid,
+    this.errorCode,
+    this.detectedMime,
+    this.detectedExtension,
+    this.sizeBytes,
+    this.safeFileName,
+    this.durationSeconds,
+  });
+
+  const VideoValidationResult.valid({
+    required String detectedMime,
+    required String detectedExtension,
+    required int sizeBytes,
+    required String safeFileName,
+    required int durationSeconds,
+  }) : this._(
+         isValid: true,
+         detectedMime: detectedMime,
+         detectedExtension: detectedExtension,
+         sizeBytes: sizeBytes,
+         safeFileName: safeFileName,
+         durationSeconds: durationSeconds,
+       );
+
+  const VideoValidationResult.invalid(
+    MultiMediaValidationErrorCode code, {
+    int? sizeBytes,
+    int? durationSeconds,
+  }) : this._(
+         isValid: false,
+         errorCode: code,
+         sizeBytes: sizeBytes,
+         durationSeconds: durationSeconds,
+       );
+
+  @override
+  List<Object?> get props => [
+    isValid,
+    errorCode,
+    detectedMime,
+    detectedExtension,
+    sizeBytes,
+    safeFileName,
+    durationSeconds,
+  ];
+}
+
+/// Immutable validation result returned by [MediaFileValidator.validateImage].
+class MediaValidationResult extends Equatable {
+  final bool isValid;
+  final MediaValidationErrorCode? errorCode;
+  final String? detectedMime;
+  final String? detectedExtension;
+  final int? sizeBytes;
+  final String? safeFileName;
+
+  const MediaValidationResult._({
+    required this.isValid,
+    this.errorCode,
+    this.detectedMime,
+    this.detectedExtension,
+    this.sizeBytes,
+    this.safeFileName,
+  });
+
+  const MediaValidationResult.valid({
+    required String detectedMime,
+    required String detectedExtension,
+    required int sizeBytes,
+    required String safeFileName,
+  }) : this._(
+         isValid: true,
+         detectedMime: detectedMime,
+         detectedExtension: detectedExtension,
+         sizeBytes: sizeBytes,
+         safeFileName: safeFileName,
+       );
+
+  const MediaValidationResult.invalid(
+    MediaValidationErrorCode code, {
+    int? sizeBytes,
+  }) : this._(isValid: false, errorCode: code, sizeBytes: sizeBytes);
+
+  @override
+  List<Object?> get props => [
+    isValid,
+    errorCode,
+    detectedMime,
+    detectedExtension,
+    sizeBytes,
+    safeFileName,
+  ];
+}
+
+/// Pure-Dart, `XFile`-based 4-tier image validator enforcing filename hygiene,
+/// extension allowlist, exact byte length bounds, and 12-byte binary magic
+/// signature verification without requiring `dart:io`.
+class MediaFileValidator {
+  const MediaFileValidator._();
+
+  /// Validates [file] in strict cheap-first order:
+  /// 1. Filename safety (non-empty, no `\0`, no `..`, no path separators,
+  ///    no dangerous inner extension like `.exe.jpg`, and outer extension in
+  ///    [MediaLimits.allowedImageExtensions]).
+  /// 2. Real byte length (`> 0` and `<= MediaLimits.maxImageBytes`).
+  /// 3. First 12 bytes magic signature (rejecting `MZ`, `\x7FELF`, `#!`, and
+  ///    requiring JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, or WebP
+  ///    `RIFF....WEBP`).
+  ///
+  /// The uploaded `detectedMime`, `detectedExtension`, and ASCII
+  /// `safeFileName = '${filePrefix}_<epochMs>.<detectedExt>'` always come from
+  /// the detected bytes rather than trusting the picked extension.
+  static Future<MediaValidationResult> validateImage(
+    XFile file, {
+    String filePrefix = 'lostfound',
+    int Function()? nowEpochMs,
+  }) async {
+    // 1. Cheap filename & extension check
+    final rawName = file.name.isNotEmpty
+        ? file.name
+        : _extractLeafName(file.path);
+    final nameError = _validateFileNameAndExtension(rawName);
+    if (nameError != null) {
+      return MediaValidationResult.invalid(nameError);
+    }
+
+    // 2. Real byte length check
+    final int length;
+    try {
+      length = await file.length();
+    } catch (_) {
+      return const MediaValidationResult.invalid(
+        MediaValidationErrorCode.unreadable,
+      );
+    }
+
+    if (length <= 0) {
+      return const MediaValidationResult.invalid(
+        MediaValidationErrorCode.emptyFile,
+        sizeBytes: 0,
+      );
+    }
+
+    if (length > MediaLimits.maxImageBytes) {
+      return MediaValidationResult.invalid(
+        MediaValidationErrorCode.fileTooLarge,
+        sizeBytes: length,
+      );
+    }
+
+    // 3. Read ONLY the first 12 bytes for magic signature verification
+    final Uint8List header;
+    try {
+      header = await _readHeaderBytes(file, MediaLimits.signatureHeaderBytes);
+    } catch (_) {
+      return const MediaValidationResult.invalid(
+        MediaValidationErrorCode.unreadable,
+      );
+    }
+
+    if (header.length < 4 || _isExecutableHeader(header)) {
+      return MediaValidationResult.invalid(
+        MediaValidationErrorCode.invalidSignature,
+        sizeBytes: length,
+      );
+    }
+
+    final detectedExt = _detectImageExtensionFromHeader(header);
+    if (detectedExt == null) {
+      return MediaValidationResult.invalid(
+        MediaValidationErrorCode.invalidSignature,
+        sizeBytes: length,
+      );
+    }
+
+    final detectedMime = MediaLimits.extensionToMimeType[detectedExt]!;
+    final epoch = (nowEpochMs ?? () => DateTime.now().millisecondsSinceEpoch)();
+    final sanitizedPrefix = filePrefix.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
+    final effectivePrefix = sanitizedPrefix.isEmpty
+        ? 'lostfound'
+        : sanitizedPrefix;
+    final safeName = '${effectivePrefix}_$epoch.$detectedExt';
+
+    return MediaValidationResult.valid(
+      detectedMime: detectedMime,
+      detectedExtension: detectedExt,
+      sizeBytes: length,
+      safeFileName: safeName,
+    );
+  }
+
+  /// Validates a video [XFile] in strict cheap-first order:
+  /// 1. Filename safety & allowed video extension (`mp4`, `mov`, `webm`).
+  /// 2. Byte length (`> 0` and `<= MediaLimits.maxVideoBytes` = `500 MB`).
+  /// 3. First 12 bytes magic signature (rejects executables, enforces ISO BMFF
+  ///    box at `4..7` for `mp4`/`mov` and EBML `1A 45 DF A3` for `webm`).
+  /// 4. Duration check (`<= 120s`) via [durationReader] (or
+  ///    [CompositeVideoDurationReader]); fails closed with
+  ///    [MultiMediaValidationErrorCode.videoDurationUnknown] if duration cannot
+  ///    be determined.
+  static Future<VideoValidationResult> validateVideo(
+    XFile file, {
+    IVideoDurationReader? durationReader,
+    String filePrefix = 're_vid',
+    int Function()? nowEpochMs,
+  }) async {
+    final rawName = file.name.isNotEmpty
+        ? file.name
+        : _extractLeafName(file.path);
+    final (nameError, claimedExt) = _validateFileNameAndExtensionWithAllowed(
+      rawName,
+      MediaLimits.allowedVideoExtensions,
+    );
+    if (nameError != null || claimedExt == null) {
+      return VideoValidationResult.invalid(
+        MultiMediaValidationErrorCode.fromImageError(
+          nameError ?? MediaValidationErrorCode.disallowedExtension,
+        ),
+      );
+    }
+
+    final int length;
+    try {
+      length = await file.length();
+    } catch (_) {
+      return const VideoValidationResult.invalid(
+        MultiMediaValidationErrorCode.unreadable,
+      );
+    }
+
+    if (length <= 0) {
+      return const VideoValidationResult.invalid(
+        MultiMediaValidationErrorCode.emptyFile,
+        sizeBytes: 0,
+      );
+    }
+
+    if (length > MediaLimits.maxVideoBytes) {
+      return VideoValidationResult.invalid(
+        MultiMediaValidationErrorCode.fileTooLarge,
+        sizeBytes: length,
+      );
+    }
+
+    final Uint8List header;
+    try {
+      header = await _readHeaderBytes(file, MediaLimits.signatureHeaderBytes);
+    } catch (_) {
+      return const VideoValidationResult.invalid(
+        MultiMediaValidationErrorCode.unreadable,
+      );
+    }
+
+    if (header.length < 8 || _isExecutableHeader(header)) {
+      return VideoValidationResult.invalid(
+        MultiMediaValidationErrorCode.invalidSignature,
+        sizeBytes: length,
+      );
+    }
+
+    final detectedExt = _detectVideoExtensionFromHeader(header, claimedExt);
+    if (detectedExt == null) {
+      return VideoValidationResult.invalid(
+        MultiMediaValidationErrorCode.invalidSignature,
+        sizeBytes: length,
+      );
+    }
+
+    final reader = durationReader ?? const CompositeVideoDurationReader();
+    final Duration? duration;
+    try {
+      duration = await reader.readDuration(file, extensionHint: detectedExt);
+    } catch (_) {
+      return VideoValidationResult.invalid(
+        MultiMediaValidationErrorCode.videoDurationUnknown,
+        sizeBytes: length,
+      );
+    }
+
+    if (duration == null || duration <= Duration.zero) {
+      return VideoValidationResult.invalid(
+        MultiMediaValidationErrorCode.videoDurationUnknown,
+        sizeBytes: length,
+      );
+    }
+
+    if (duration.inMilliseconds > MediaLimits.maxVideoDurationSeconds * 1000) {
+      return VideoValidationResult.invalid(
+        MultiMediaValidationErrorCode.videoTooLong,
+        sizeBytes: length,
+        durationSeconds: (duration.inMilliseconds / 1000.0).ceil(),
+      );
+    }
+
+    final detectedMime = MediaLimits.videoExtensionToMimeType[detectedExt]!;
+    final epoch = (nowEpochMs ?? () => DateTime.now().millisecondsSinceEpoch)();
+    final sanitizedPrefix = filePrefix.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
+    final effectivePrefix = sanitizedPrefix.isEmpty
+        ? 're_vid'
+        : sanitizedPrefix;
+    final safeName = '${effectivePrefix}_$epoch.$detectedExt';
+
+    return VideoValidationResult.valid(
+      detectedMime: detectedMime,
+      detectedExtension: detectedExt,
+      sizeBytes: length,
+      safeFileName: safeName,
+      durationSeconds: (duration.inMilliseconds / 1000.0).ceil(),
+    );
+  }
+
+  /// Validates an image batch against count (`<= 10`) and total byte budget
+  /// (`<= 25 MB`), returning a batch-level error code or `null` when valid.
+  static MultiMediaValidationErrorCode? validateImageBatchSizes(
+    List<int> imageByteLengths, {
+    int maxCount = MediaLimits.maxImagesCount,
+    int maxTotalBytes = MediaLimits.maxTotalImagesBytes,
+  }) {
+    if (imageByteLengths.length > maxCount) {
+      return MultiMediaValidationErrorCode.tooManyImages;
+    }
+    var sum = 0;
+    for (final size in imageByteLengths) {
+      if (size <= 0) return MultiMediaValidationErrorCode.emptyFile;
+      if (size > MediaLimits.maxImageBytes) {
+        return MultiMediaValidationErrorCode.fileTooLarge;
+      }
+      sum += size;
+      if (sum > maxTotalBytes) {
+        return MultiMediaValidationErrorCode.totalImagesTooLarge;
+      }
+    }
+    return null;
+  }
+
+  static String _extractLeafName(String path) {
+    if (path.isEmpty) return '';
+    final lastSlash = path.lastIndexOf('/');
+    final lastBackslash = path.lastIndexOf(r'\');
+    final idx = lastSlash > lastBackslash ? lastSlash : lastBackslash;
+    return idx >= 0 ? path.substring(idx + 1) : path;
+  }
+
+  static MediaValidationErrorCode? _validateFileNameAndExtension(
+    String fileName,
+  ) {
+    return _validateFileNameAndExtensionWithAllowed(
+      fileName,
+      MediaLimits.allowedImageExtensions,
+    ).$1;
+  }
+
+  static (MediaValidationErrorCode?, String?)
+  _validateFileNameAndExtensionWithAllowed(
+    String fileName,
+    Set<String> allowedExtensions,
+  ) {
+    final trimmed = fileName.trim();
+    if (trimmed.isEmpty ||
+        trimmed.contains('\x00') ||
+        trimmed.contains('..') ||
+        trimmed.contains('/') ||
+        trimmed.contains(r'\')) {
+      return (MediaValidationErrorCode.suspiciousFileName, null);
+    }
+
+    final lastDot = trimmed.lastIndexOf('.');
+    if (lastDot <= 0 || lastDot == trimmed.length - 1) {
+      return (MediaValidationErrorCode.disallowedExtension, null);
+    }
+
+    final ext = trimmed.substring(lastDot + 1).toLowerCase();
+    final stem = trimmed.substring(0, lastDot);
+    if (stem.trim().isEmpty) {
+      return (MediaValidationErrorCode.suspiciousFileName, null);
+    }
+
+    // Check inner extensions for double-extension spoofing (e.g. photo.exe.jpg)
+    final parts = stem.split('.');
+    if (parts.length > 1) {
+      for (final part in parts.skip(1)) {
+        final inner = part.trim().toLowerCase();
+        if (MediaLimits.dangerousInnerExtensions.contains(inner)) {
+          return (MediaValidationErrorCode.suspiciousFileName, null);
+        }
+      }
+    }
+
+    if (!allowedExtensions.contains(ext)) {
+      return (MediaValidationErrorCode.disallowedExtension, null);
+    }
+
+    return (null, ext);
+  }
+
+  static Future<Uint8List> _readHeaderBytes(XFile file, int maxBytes) async {
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in file.openRead(0, maxBytes)) {
+      builder.add(chunk);
+      if (builder.length >= maxBytes) {
+        break;
+      }
+    }
+    final bytes = builder.takeBytes();
+    if (bytes.length <= maxBytes) {
+      return bytes;
+    }
+    return Uint8List.sublistView(bytes, 0, maxBytes);
+  }
+
+  static bool _isExecutableHeader(Uint8List header) {
+    // MZ (Windows PE/DOS executable)
+    if (header.length >= 2 && header[0] == 0x4D && header[1] == 0x5A) {
+      return true;
+    }
+    // \x7FELF (Linux ELF binary)
+    if (header.length >= 4 &&
+        header[0] == 0x7F &&
+        header[1] == 0x45 &&
+        header[2] == 0x4C &&
+        header[3] == 0x46) {
+      return true;
+    }
+    // #! (Shell/script shebang)
+    if (header.length >= 2 && header[0] == 0x23 && header[1] == 0x21) {
+      return true;
+    }
+    return false;
+  }
+
+  static String? _detectImageExtensionFromHeader(Uint8List header) {
+    // JPEG: FF D8 FF
+    if (header.length >= 3 &&
+        header[0] == 0xFF &&
+        header[1] == 0xD8 &&
+        header[2] == 0xFF) {
+      return 'jpg';
+    }
+
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (header.length >= 8 &&
+        header[0] == 0x89 &&
+        header[1] == 0x50 &&
+        header[2] == 0x4E &&
+        header[3] == 0x47 &&
+        header[4] == 0x0D &&
+        header[5] == 0x0A &&
+        header[6] == 0x1A &&
+        header[7] == 0x0A) {
+      return 'png';
+    }
+
+    // WebP: 'RIFF' at 0..3 and 'WEBP' at 8..11
+    if (header.length >= 12 &&
+        header[0] == 0x52 && // R
+        header[1] == 0x49 && // I
+        header[2] == 0x46 && // F
+        header[3] == 0x46 && // F
+        header[8] == 0x57 && // W
+        header[9] == 0x45 && // E
+        header[10] == 0x42 && // B
+        header[11] == 0x50) {
+      // P
+      return 'webp';
+    }
+
+    return null;
+  }
+
+  static const Set<String> _validIsoBmffBoxes = {
+    'ftyp',
+    'moov',
+    'mdat',
+    'wide',
+    'free',
+    'skip',
+    'pnot',
+  };
+
+  static String? _detectVideoExtensionFromHeader(
+    Uint8List header,
+    String claimedExt,
+  ) {
+    if (claimedExt == 'webm') {
+      if (header.length >= 4 &&
+          header[0] == 0x1A &&
+          header[1] == 0x45 &&
+          header[2] == 0xDF &&
+          header[3] == 0xA3) {
+        return 'webm';
+      }
+      return null;
+    }
+
+    if (claimedExt == 'mp4' || claimedExt == 'mov') {
+      if (header.length < 8) return null;
+      final boxType = String.fromCharCodes(header.sublist(4, 8));
+      if (!_validIsoBmffBoxes.contains(boxType)) {
+        return null;
+      }
+      if (boxType == 'ftyp' && header.length >= 12) {
+        final majorBrand = String.fromCharCodes(header.sublist(8, 12));
+        return majorBrand == 'qt  ' ? 'mov' : 'mp4';
+      }
+      return claimedExt;
+    }
+
+    return null;
+  }
+}

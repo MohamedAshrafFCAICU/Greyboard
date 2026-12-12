@@ -1,0 +1,47 @@
+/// Centralized storage keys for Hive CE boxes, preference entries, and secure storage.
+class StorageKeys {
+  const StorageKeys._();
+
+  // ---------------------------------------------------------------------------
+  // Global Device Boxes (Opened once in StorageService.initGlobal)
+  // ---------------------------------------------------------------------------
+  static const String appPrefsBox = 'app_prefs_box';
+  static const String userProfileBox = 'user_profile_box';
+
+  // ---------------------------------------------------------------------------
+  // Global Preference Keys (Stored in app_prefs_box)
+  // ---------------------------------------------------------------------------
+  static const String themeModeKey = 'theme_mode';
+  static const String languageCodeKey = 'language_code';
+  static const String onboardingCompletedKey = 'onboarding_completed';
+  static const String biometricLockEnabledKey = 'biometric_lock_enabled';
+  static const String notificationsEnabledKey = 'notifications_enabled';
+  static const String notificationPermissionPromptedKey =
+      'notification_permission_prompted';
+  static const String fcmRegisteredTokenMetaKey = 'fcm_registered_token_meta';
+  static const String deviceIdKey = 'device_id';
+  static const String drawerFavoritesKeyPrefix = 'drawer_favorites_';
+
+  // ---------------------------------------------------------------------------
+  // Identity & Token Keys (Stored in FlutterSecureStorage / user_profile_box)
+  // ---------------------------------------------------------------------------
+  static const String cachedUserKey = 'cached_user';
+  static const String accessTokenKey = 'access_token';
+  static const String refreshTokenKey = 'refresh_token';
+  static const String hiveEncryptionKey = 'HIVE_ENCRYPTION_KEY_V1';
+
+  // ---------------------------------------------------------------------------
+  // Optional Remote Endpoint Failover Secure Storage Keys
+  // ---------------------------------------------------------------------------
+  static const String remoteEndpointBaseUrlKey =
+      'GREYBOARD_ACTIVE_API_BASE_URL';
+  static const String remoteEndpointApiKeyKey = 'GREYBOARD_ACTIVE_API_KEY';
+  static const String remoteEndpointConfigVersionKey =
+      'GREYBOARD_ACTIVE_CONFIG_VERSION';
+  static const String remoteEndpointFallbackUrlsKey =
+      'GREYBOARD_ACTIVE_FALLBACK_URLS';
+
+  /// Prefix used to identify repository metadata stored inside feature boxes.
+  /// Must be filtered out during domain data iteration.
+  static const String metaPrefix = '__meta_';
+}
