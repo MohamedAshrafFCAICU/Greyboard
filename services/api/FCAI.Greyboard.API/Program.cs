@@ -1,7 +1,10 @@
+using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using FluentValidation.AspNetCore;
 using Greyboard.API.Extensions;
 using Greyboard.DI;
 using Greyboard.DI.Extensions;
+using Greyboard.Infrastructure.SharedKernel.Email;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +28,15 @@ try
     Log.Information("Starting Greyboard LMS API");
 
     builder.Services.AddGreyboardServices(builder.Configuration);
+    if (builder.Environment.IsDevelopment())
+    {
+        // Emit OTPs and verification links to dev logs without modifying production EmailService/DI
+        builder.Services.AddScoped<EmailService>();
+        builder.Services.Replace(ServiceDescriptor.Scoped<IEmailService>(sp =>
+            new DevEmailLoggingDecorator(
+                sp.GetRequiredService<EmailService>(),
+                sp.GetRequiredService<ILogger<DevEmailLoggingDecorator>>())));
+    }
     builder.Services.AddGreyboardCors(builder.Configuration);
 
     builder.Services.AddControllers();

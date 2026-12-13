@@ -101,6 +101,24 @@ const NOISE = [
 
 const skipping = { api: false, web: false };
 
+function formatDevOtp(time, svc, msg) {
+  const fields = {};
+  for (const part of msg.slice('[DEV-OTP] '.length).split(' | ')) {
+    const idx = part.indexOf('=');
+    if (idx > 0) fields[part.slice(0, idx).trim()] = part.slice(idx + 1).trim().replace(/^"(.*)"$/, '$1');
+  }
+  const pad = ' '.repeat(13);
+  const type = fields.Type || 'Verification';
+  const lines = [
+    `${c.gray}${time}${c.reset} ${TAG[svc]} ${c.yellow}${c.bold}╭─ DEV OTP · ${type} ${'─'.repeat(Math.max(4, 44 - type.length))}${c.reset}`,
+  ];
+  if (fields.To && fields.To !== '-') lines.push(`${pad}${c.yellow}│${c.reset} ${c.dim}To  ${c.reset} ${fields.To}`);
+  if (fields.Code && fields.Code !== '-') lines.push(`${pad}${c.yellow}│${c.reset} ${c.dim}Code${c.reset} ${c.cyan}${c.bold}${fields.Code}${c.reset}`);
+  if (fields.Link && fields.Link !== '-') lines.push(`${pad}${c.yellow}│${c.reset} ${c.dim}Link${c.reset} ${c.cyan}${fields.Link}${c.reset}`);
+  lines.push(`${pad}${c.yellow}${c.bold}╰${'─'.repeat(58)}${c.reset}`);
+  return lines.join('\n');
+}
+
 function formatLine(svc, raw, verbose) {
   const line = strip(raw).replace(/\s+$/, '');
   if (!line.trim()) return null;
@@ -118,13 +136,21 @@ function formatLine(svc, raw, verbose) {
   if (m) {
     time = m[1];
     const lvl = m[2];
+    const msg = m[3];
+    if (msg.startsWith('[DEV-OTP] ')) return formatDevOtp(time, svc, msg);
     const col = { INF: c.green, WRN: c.yellow, ERR: c.red, FTL: c.red, DBG: c.gray, VRB: c.gray }[lvl];
-    body = `${col}${lvl}${c.reset} ${m[3]}`;
-    // Highlight HTTP request lines: "HTTP GET /api/x responded 200 in 12 ms"
-    body = body.replace(/\b(GET|POST|PUT|PATCH|DELETE)\b/, `${c.cyan}$1${c.reset}`)
-      .replace(/responded (2\d\d)/, `responded ${c.green}$1${c.reset}`)
-      .replace(/responded (4\d\d)/, `responded ${c.yellow}$1${c.reset}`)
-      .replace(/responded (5\d\d)/, `responded ${c.red}$1${c.reset}`);
+    if (msg.startsWith('[DEV-EMAIL] ')) {
+      body = `${c.yellow}${c.bold}DEV-EMAIL${c.reset} ${msg.slice('[DEV-EMAIL] '.length)}`;
+    } else if (/^Password reset token generated for user /.test(msg)) {
+      body = `${col}${lvl}${c.reset} ${c.yellow}${c.bold}${msg}${c.reset}`;
+    } else {
+      body = `${col}${lvl}${c.reset} ${msg}`;
+      // Highlight HTTP request lines: "HTTP GET /api/x responded 200 in 12 ms"
+      body = body.replace(/\b(GET|POST|PUT|PATCH|DELETE)\b/, `${c.cyan}$1${c.reset}`)
+        .replace(/responded (2\d\d)/, `responded ${c.green}$1${c.reset}`)
+        .replace(/responded (4\d\d)/, `responded ${c.yellow}$1${c.reset}`)
+        .replace(/responded (5\d\d)/, `responded ${c.red}$1${c.reset}`);
+    }
   } else if (/error|exception|fail/i.test(line)) {
     body = `${c.red}${line}${c.reset}`;
   } else if (/^\s+at /.test(line)) {
