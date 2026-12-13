@@ -6,8 +6,9 @@ import 'app_colors.dart';
 import 'app_typography.dart';
 import 'glass_theme.dart';
 
-/// Builds Greyboard's Light theme extracted directly from `apps/web` tokens
-/// (`#f5f6f8` canvas, `#ffffff` cards/topbar, `#0f1117` ink, `#3b82f6` accent).
+/// Builds Greyboard's monochrome Light theme extracted directly from `apps/web`
+/// tokens (`#f5f6f8` canvas, `#ffffff` cards/topbar, `#0f1117` charcoal ink
+/// & CTA buttons, `#e0e0e0`/`#e8eaed` borders, `#6c757d` muted text).
 ThemeData buildLightTheme({String languageCode = 'en'}) {
   const colorScheme = ColorScheme(
     brightness: Brightness.light,
@@ -165,8 +166,20 @@ ThemeData buildLightTheme({String languageCode = 'en'}) {
       style: TextButton.styleFrom(
         elevation: 0,
         shadowColor: Colors.transparent,
-        foregroundColor: AppColors.lightFilledButton,
+        foregroundColor: AppColors.lightTextPrimary,
       ),
+    ),
+
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return AppColors.lightFilledButton;
+        }
+        return Colors.transparent;
+      }),
+      checkColor: const WidgetStatePropertyAll(Colors.white),
+      side: const BorderSide(color: AppColors.lightTextSecondary, width: 1.5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
     ),
 
     chipTheme: ChipThemeData(
@@ -192,8 +205,10 @@ ThemeData buildLightTheme({String languageCode = 'en'}) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.lightInputFill,
-      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+      constraints: const BoxConstraints(minHeight: 52),
+      contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
       hintStyle: textTheme.bodyMedium?.copyWith(
+        fontSize: 15.0,
         color: AppColors.lightTextSecondary,
       ),
       prefixIconColor: AppColors.lightTextSecondary,

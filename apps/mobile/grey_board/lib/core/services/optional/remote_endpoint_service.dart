@@ -66,10 +66,17 @@ class RemoteEndpointService {
   }) : enableLocalProbe =
            enableLocalProbe ??
            (!kReleaseMode && (clientDio == null || localProbeDio != null)) {
-    _activeBaseUrl = ApiConstants.normalizeBaseUrl(
-      config.defaultProductionBaseUrl,
-    );
+    final defaultUrl =
+        !kReleaseMode &&
+            config.bootstrapConfigUrl == null &&
+            config.defaultProductionBaseUrl ==
+                ApiConstants.defaultProductionBaseUrl
+        ? ApiConstants.baseUrl
+        : config.defaultProductionBaseUrl;
+    _activeBaseUrl = ApiConstants.normalizeBaseUrl(defaultUrl);
     _persistedProductionBaseUrl = _activeBaseUrl;
+    _isUsingLocalOverride =
+        !kReleaseMode && ApiConstants.isLocalUrl(_activeBaseUrl);
   }
 
   /// Returns the current active base URL in memory (0ms synchronous access).
@@ -125,9 +132,22 @@ class RemoteEndpointService {
 
       if (savedUrl != null && savedUrl.trim().isNotEmpty) {
         _persistedProductionBaseUrl = ApiConstants.normalizeBaseUrl(savedUrl);
+      } else if (!kReleaseMode &&
+          config.bootstrapConfigUrl == null &&
+          config.defaultProductionBaseUrl ==
+              ApiConstants.defaultProductionBaseUrl) {
+        _persistedProductionBaseUrl = ApiConstants.normalizeBaseUrl(
+          ApiConstants.baseUrl,
+        );
       } else {
         _persistedProductionBaseUrl = ApiConstants.normalizeBaseUrl(
           config.defaultProductionBaseUrl,
+        );
+      }
+
+      if (!kReleaseMode && ApiConstants.hasConfiguredBaseUrl) {
+        _persistedProductionBaseUrl = ApiConstants.normalizeBaseUrl(
+          ApiConstants.baseUrl,
         );
       }
 
@@ -145,6 +165,8 @@ class RemoteEndpointService {
 
       _activeBaseUrl = _persistedProductionBaseUrl;
       _activeApiKey = _persistedProductionApiKey;
+      _isUsingLocalOverride =
+          !kReleaseMode && ApiConstants.isLocalUrl(_activeBaseUrl);
       _cachedVersion = savedVer != null ? (int.tryParse(savedVer) ?? 0) : 0;
 
       if (savedFallbacks != null && savedFallbacks.trim().isNotEmpty) {
@@ -224,10 +246,13 @@ class RemoteEndpointService {
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     final configuredLocalUrl = config.localBaseUrl ?? ApiConstants.localBaseUrl;
+    if (!kReleaseMode && ApiConstants.hasConfiguredBaseUrl) {
+      addCandidate(ApiConstants.baseUrl);
+    }
     if (isAndroid) {
       // On Android emulator, 10.0.2.2 reaches host localhost; localhost works via `adb reverse`.
-      addCandidate(ApiConstants.localAndroidEmulatorBaseUrl);
       addCandidate(configuredLocalUrl);
+      addCandidate(ApiConstants.localAndroidEmulatorBaseUrl);
       addCandidate(ApiConstants.localDesktopBaseUrl);
     } else {
       addCandidate(configuredLocalUrl);

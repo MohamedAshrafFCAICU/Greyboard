@@ -18,12 +18,16 @@ class MainAppShell extends StatefulWidget {
     required this.navigationShell,
     this.items,
     this.drawer,
+    this.topBarActions = const [],
+    this.sidebarFooter,
     super.key,
   });
 
   final StatefulNavigationShell navigationShell;
   final List<GlassNavigationItem>? items;
   final Widget? drawer;
+  final List<Widget> topBarActions;
+  final Widget? sidebarFooter;
 
   @override
   State<MainAppShell> createState() => _MainAppShellState();
@@ -176,6 +180,7 @@ class _MainAppShellState extends State<MainAppShell> {
               items: dockItems,
               currentIndex: currentIndex,
               onDestinationSelected: _onDestinationSelected,
+              footer: widget.sidebarFooter,
             ),
             Expanded(
               child: Column(
@@ -267,38 +272,14 @@ class _MainAppShellState extends State<MainAppShell> {
       leading: showDrawerButton
           ? Builder(
               builder: (drawerContext) {
-                return Center(
-                  child: Tooltip(
-                    message: context.l10n.sidebarMenuTooltip,
-                    child: Material(
-                      color: theme.cardColor,
-                      borderRadius: BorderRadius.circular(
-                        AppSpacing.radiusSm + 2,
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusSm + 2,
-                        ),
-                        onTap: () {
-                          Scaffold.of(drawerContext).openDrawer();
-                        },
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.radiusSm + 2,
-                            ),
-                            border: Border.all(
-                              color: theme.dividerColor,
-                              width: 1.0,
-                            ),
-                          ),
-                          child: const Icon(AppIcons.sidebarToggle, size: 20),
-                        ),
-                      ),
-                    ),
+                return IconButton(
+                  icon: Icon(
+                    AppIcons.sidebarToggle,
+                    size: 22,
+                    color: theme.colorScheme.onSurface,
                   ),
+                  tooltip: context.l10n.sidebarMenuTooltip,
+                  onPressed: () => Scaffold.of(drawerContext).openDrawer(),
                 );
               },
             )
@@ -325,9 +306,10 @@ class _MainAppShellState extends State<MainAppShell> {
           ),
         ],
       ),
-      actions: const [
-        SwapThemeIcon(),
-        SizedBox(width: AppSpacing.xs),
+      actions: [
+        ...widget.topBarActions,
+        const SwapThemeIcon(),
+        const SizedBox(width: AppSpacing.xs),
       ],
     );
   }
@@ -337,11 +319,13 @@ class _DesktopSidebar extends StatelessWidget {
   final List<GlassNavigationItem> items;
   final int currentIndex;
   final ValueChanged<int> onDestinationSelected;
+  final Widget? footer;
 
   const _DesktopSidebar({
     required this.items,
     required this.currentIndex,
     required this.onDestinationSelected,
+    this.footer,
   });
 
   @override
@@ -355,90 +339,99 @@ class _DesktopSidebar extends StatelessWidget {
           end: BorderSide(color: theme.dividerColor, width: 1.0),
         ),
       ),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.md,
-              ),
-              child: Text(
-                context.l10n.appName,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.primary,
+      child: Material(
+        color: Colors.transparent,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.md,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Divider(color: theme.dividerColor, height: 1),
-            const SizedBox(height: AppSpacing.sm),
-            Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
+                child: Text(
+                  context.l10n.appName,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: theme.colorScheme.primary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                itemCount: items.length,
-                separatorBuilder: (_, _) =>
-                    const SizedBox(height: AppSpacing.xs),
-                itemBuilder: (context, index) {
-                  final item = items[index];
-                  final isSelected = index == currentIndex;
-                  return Material(
-                    color: isSelected
-                        ? theme.colorScheme.primary.withValues(alpha: 0.14)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    child: InkWell(
+              ),
+              Divider(color: theme.dividerColor, height: 1),
+              const SizedBox(height: AppSpacing.sm),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.xs),
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    final isSelected = index == currentIndex;
+                    return Material(
+                      color: isSelected
+                          ? theme.colorScheme.primary.withValues(alpha: 0.14)
+                          : Colors.transparent,
                       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                      onTap: () => onDestinationSelected(index),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.md,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusMd,
                         ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              isSelected
-                                  ? (item.activeIcon ?? item.icon)
-                                  : item.icon,
-                              size: 20,
-                              color: isSelected
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Text(
-                                item.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurface,
+                        onTap: () => onDestinationSelected(index),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.md,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                isSelected
+                                    ? (item.activeIcon ?? item.icon)
+                                    : item.icon,
+                                size: 20,
+                                color: isSelected
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isSelected
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurface,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+              if (footer != null) ...[
+                Divider(color: theme.dividerColor, height: 1),
+                footer!,
+              ],
+            ],
+          ),
         ),
       ),
     );

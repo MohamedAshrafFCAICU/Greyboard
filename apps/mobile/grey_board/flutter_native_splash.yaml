@@ -5,9 +5,13 @@
 flutter_native_splash:
   color: "#FFFFFF"
   color_dark: "#000000"
+  image: assets/icons/greyboard_splash_logo.png
+  image_dark: assets/icons/greyboard_splash_logo_dark.png
   android_12:
     color: "#FFFFFF"
     color_dark: "#000000"
     icon_background_color: "#FFFFFF"
     icon_background_color_dark: "#000000"
+    image: assets/icons/greyboard_splash_logo.png
+    image_dark: assets/icons/greyboard_splash_logo_dark.png
   web: false

@@ -51,24 +51,23 @@ class AppActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
-    // Base variant colors
+    // Base variant colors using active ColorScheme for Light + OLED contrast
     final (variantBg, variantFg, variantBorder) = switch (variant) {
       AppButtonVariant.primary => (
-        color ?? AppColors.primary,
-        Colors.white,
+        color ?? theme.colorScheme.primary,
+        theme.colorScheme.onPrimary,
         Colors.transparent,
       ),
       AppButtonVariant.secondary => (
         color ?? theme.colorScheme.secondaryContainer,
         theme.colorScheme.onSecondaryContainer,
-        theme.colorScheme.secondary.withValues(alpha: 0.30),
+        theme.colorScheme.outline,
       ),
       AppButtonVariant.outline => (
         Colors.transparent,
-        color ?? (isDark ? AppColors.oledTextPrimary : AppColors.primary),
-        isDark ? theme.colorScheme.outline : AppColors.lightBorder,
+        color ?? theme.colorScheme.onSurface,
+        theme.colorScheme.outline,
       ),
       AppButtonVariant.danger => (
         color ?? AppColors.danger,

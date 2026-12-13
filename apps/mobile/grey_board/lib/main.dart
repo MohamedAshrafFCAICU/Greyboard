@@ -13,10 +13,14 @@ import 'package:timezone/timezone.dart' as tz;
 import 'app.dart';
 import 'core/di/injection_container.dart' as di;
 import 'core/routing/app_router.dart';
+import 'core/services/deep_link_service.dart';
 import 'core/services/i_notification_service.dart';
 import 'core/services/optional/i_fcm_push_service.dart';
 import 'core/utils/app_bloc_observer.dart';
 import 'core/utils/logger.dart';
+import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/auth/presentation/bloc/auth_event.dart';
+import 'features/auth/presentation/bloc/auth_state.dart';
 
 /// Installs release-safe global Flutter & PlatformDispatcher error handlers.
 void installGlobalErrorHandlers() {
@@ -87,6 +91,22 @@ Future<void> bootstrapApp({required Widget Function() rootBuilder}) async {
 
         await di.initDependencies();
 
+        // 0ms local-only cold-boot restoration (zero network calls) before
+        // building router or removing native splash screen.
+        if (di.sl.isRegistered<AuthBloc>()) {
+          final authBloc = di.sl<AuthBloc>();
+          if (authBloc.state.status == AuthStatus.unknown) {
+            authBloc.add(const AuthCheckRequested());
+            await authBloc.stream.firstWhere(
+              (s) => s.status != AuthStatus.unknown,
+            );
+          }
+        }
+
+        if (di.sl.isRegistered<DeepLinkService>()) {
+          await di.sl<DeepLinkService>().init();
+        }
+
         if (di.sl.isRegistered<INotificationService>()) {
           await di.sl<INotificationService>().init(
             onNotificationTap: (payload) {
@@ -103,6 +123,10 @@ Future<void> bootstrapApp({required Widget Function() rootBuilder}) async {
         }
 
         runApp(rootBuilder());
+
+        if (di.sl.isRegistered<DeepLinkService>()) {
+          di.sl<DeepLinkService>().markReadyAndFlushPending();
+        }
       } catch (e, stack) {
         AppLogger.error('Fatal bootstrap error', e, stack);
         runApp(

@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n_extension.dart';
 import '../theme/theme.dart';
@@ -25,7 +26,7 @@ class SwapThemeIcon extends StatelessWidget {
       return IconButton(
         icon: Icon(
           isDark ? AppIcons.themeDarkOled : AppIcons.themeLight,
-          color: theme.colorScheme.primary,
+          color: theme.colorScheme.onSurface,
           size: 20,
         ),
         tooltip: context.l10n.themeLightTooltip,
@@ -49,9 +50,10 @@ class SwapThemeIcon extends StatelessWidget {
         };
 
         return IconButton(
-          icon: Icon(icon, color: theme.colorScheme.primary, size: 20),
+          icon: Icon(icon, color: theme.colorScheme.onSurface, size: 20),
           tooltip: tooltip,
           onPressed: () {
+            HapticFeedback.lightImpact();
             themeCubit?.toggleLightOled();
           },
         );

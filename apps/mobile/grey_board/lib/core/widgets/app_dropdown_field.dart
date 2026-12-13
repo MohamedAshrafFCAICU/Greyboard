@@ -37,7 +37,7 @@ class AppDropdownField<T> extends StatelessWidget {
     this.validator,
     this.prefixIcon,
     this.prefixIconData,
-    this.borderRadius = 16.0,
+    this.borderRadius = 14.0,
     this.width = double.infinity,
     this.padding = const EdgeInsets.symmetric(vertical: 8),
     this.enabled = true,
@@ -92,8 +92,10 @@ class AppDropdownField<T> extends StatelessWidget {
             if (effectiveLabel != null) ...[
               Text(
                 effectiveLabel,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                style: TextStyle(
+                  fontSize: 13.0,
+                  fontWeight: FontWeight.w500,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -105,7 +107,8 @@ class AppDropdownField<T> extends StatelessWidget {
               initialValue: safeValue,
               borderRadius: BorderRadius.circular(borderRadius),
               dropdownColor: theme.cardColor,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontSize: 15.5,
                 color: theme.colorScheme.onSurface,
                 fontWeight: FontWeight.w500,
               ),
@@ -191,9 +194,10 @@ class AppDropdownField<T> extends StatelessWidget {
                 ),
                 errorBorder: errorBorder,
                 focusedErrorBorder: focusedErrorBorder,
+                constraints: const BoxConstraints(minHeight: 52),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 14,
+                  vertical: 15,
                 ),
               ),
             ),

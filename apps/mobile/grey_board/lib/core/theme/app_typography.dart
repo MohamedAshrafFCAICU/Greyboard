@@ -45,7 +45,7 @@ class AppTypography {
         fontSize: 28.0,
         fontWeight: FontWeight.w800,
         color: primaryText,
-        letterSpacing: isLatin ? -0.6 : -0.5,
+        letterSpacing: isLatin ? -0.7 : -0.5,
       ),
       headlineMedium: TextStyle(
         fontFamily: family,
@@ -53,6 +53,13 @@ class AppTypography {
         fontWeight: FontWeight.w700,
         color: primaryText,
         letterSpacing: isLatin ? -0.5 : 0.0,
+      ),
+      headlineSmall: TextStyle(
+        fontFamily: family,
+        fontSize: 24.0,
+        fontWeight: FontWeight.w800,
+        color: primaryText,
+        letterSpacing: isLatin ? -0.6 : 0.0,
       ),
       titleLarge: TextStyle(
         fontFamily: family,

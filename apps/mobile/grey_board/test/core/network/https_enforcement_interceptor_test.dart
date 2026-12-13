@@ -58,7 +58,7 @@ void main() {
       'allows http:// requests when requireHttps is false (debug mode)',
       () async {
         final adapter = _StubAdapter();
-        final dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:3001'))
+        final dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:5112'))
           ..httpClientAdapter = adapter
           ..interceptors.add(HttpsEnforcementInterceptor(requireHttps: false));
 
@@ -67,5 +67,33 @@ void main() {
         expect(adapter.called, isTrue);
       },
     );
+
+    test('allows private LAN HTTP hosts when requireHttps is false and blocks them when true', () async {
+      final debugAdapter = _StubAdapter();
+      final debugDio = Dio(BaseOptions(baseUrl: 'http://192.168.1.50:5112'))
+        ..httpClientAdapter = debugAdapter
+        ..interceptors.add(HttpsEnforcementInterceptor(requireHttps: false));
+
+      final debugResponse = await debugDio.get('/health');
+      expect(debugResponse.statusCode, 200);
+      expect(debugAdapter.called, isTrue);
+
+      final releaseAdapter = _StubAdapter();
+      final releaseDio = Dio(BaseOptions(baseUrl: 'http://192.168.1.50:5112'))
+        ..httpClientAdapter = releaseAdapter
+        ..interceptors.add(HttpsEnforcementInterceptor(requireHttps: true));
+
+      await expectLater(
+        () => releaseDio.get('/health'),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.type,
+            'type',
+            DioExceptionType.badCertificate,
+          ),
+        ),
+      );
+      expect(releaseAdapter.called, isFalse);
+    });
   });
 }

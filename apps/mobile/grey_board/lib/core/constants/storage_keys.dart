@@ -28,6 +28,15 @@ class StorageKeys {
   static const String cachedUserKey = 'cached_user';
   static const String accessTokenKey = 'access_token';
   static const String refreshTokenKey = 'refresh_token';
+  static const String userIdKey = 'auth_user_id';
+  static const String userFullNameKey = 'auth_user_full_name';
+  static const String userEmailKey = 'auth_user_email';
+  static const String userRoleKey = 'auth_user_role';
+  static const String expiresAtKey = 'auth_expires_at';
+  static const String rememberMeKey = 'auth_remember_me';
+  static const String needsProfileCompletionKey =
+      'auth_needs_profile_completion';
+  static const String ephemeralUserIdKey = 'auth_ephemeral_user_id';
   static const String hiveEncryptionKey = 'HIVE_ENCRYPTION_KEY_V1';
 
   // ---------------------------------------------------------------------------

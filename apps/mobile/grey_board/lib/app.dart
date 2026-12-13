@@ -15,6 +15,8 @@ import 'core/services/optional/i_fcm_push_service.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/theme_cubit.dart';
 import 'core/widgets/biometric_lock_overlay.dart';
+import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/auth/presentation/bloc/auth_event.dart';
 
 /// Root [GreyboardApp] widget with centralized lifecycle observation,
 /// [MultiBlocProvider], global text-scale clamping (`0.8..1.2`), theme/locale
@@ -90,6 +92,8 @@ class _GreyboardAppState extends State<GreyboardApp>
     final providers = <BlocProvider<dynamic>>[
       BlocProvider<ThemeCubit>.value(value: sl<ThemeCubit>()),
       BlocProvider<LocaleCubit>.value(value: sl<LocaleCubit>()),
+      if (sl.isRegistered<AuthBloc>())
+        BlocProvider<AuthBloc>.value(value: sl<AuthBloc>()),
       if (sl.isRegistered<AppLockCubit>())
         BlocProvider<AppLockCubit>.value(value: sl<AppLockCubit>()),
     ];
@@ -142,8 +146,21 @@ class _GreyboardAppState extends State<GreyboardApp>
                             if (!lockState.isLocked) {
                               return const SizedBox.shrink();
                             }
-                            return const Positioned.fill(
-                              child: BiometricLockOverlay(),
+                            final session = sl.isRegistered<AuthBloc>()
+                                ? sl<AuthBloc>().state.session
+                                : null;
+                            return Positioned.fill(
+                              child: BiometricLockOverlay(
+                                displayName: session?.userFullName,
+                                subtitle: session?.email,
+                                onReSignIn: sl.isRegistered<AuthBloc>()
+                                    ? () async {
+                                        sl<AuthBloc>().add(
+                                          const AuthLogoutRequested(),
+                                        );
+                                      }
+                                    : null,
+                              ),
                             );
                           },
                         ),

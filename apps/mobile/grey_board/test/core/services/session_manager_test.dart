@@ -42,7 +42,7 @@ class _InMemorySecureStorage extends Fake implements FlutterSecureStorage {
   }
 }
 
-class _InMemoryTokenStorage implements ITokenStorage {
+class _InMemoryTokenStorage extends Fake implements ITokenStorage {
   String? accessToken;
   String? refreshToken;
 

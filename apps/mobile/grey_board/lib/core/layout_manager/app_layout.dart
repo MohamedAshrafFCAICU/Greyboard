@@ -17,7 +17,7 @@ class AppLayout {
     BuildContext context, {
     double extra = 0.0,
   }) {
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     final width = MediaQuery.sizeOf(context).width;
     if (width >= 1024) {
       return 24.0 + bottomInset + extra;
@@ -30,7 +30,7 @@ class AppLayout {
     BuildContext context, {
     double base = 24.0,
   }) {
-    return base + MediaQuery.viewPaddingOf(context).bottom;
+    return base + MediaQuery.paddingOf(context).bottom;
   }
 
   /// Returns bottom clearance for modal bottom sheets containing inputs,
@@ -55,7 +55,7 @@ class AppLayout {
     bool hasFab = false,
     double extra = 0.0,
   }) {
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     final width = MediaQuery.sizeOf(context).width;
     if (hasFab && width < 600) {
       return 88.0 + bottomInset + extra;

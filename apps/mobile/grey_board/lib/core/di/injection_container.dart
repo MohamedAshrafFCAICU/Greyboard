@@ -1,21 +1,40 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../../features/auth/data/datasources/auth_remote_data_source.dart';
+import '../../features/auth/data/datasources/social_auth_provider_impl.dart';
+import '../../features/auth/data/repositories/auth_repository_impl.dart';
+import '../../features/auth/domain/repositories/i_auth_repository.dart';
+import '../../features/auth/domain/repositories/i_social_auth_provider.dart';
+import '../../features/auth/domain/usecases/complete_profile_usecase.dart';
+import '../../features/auth/domain/usecases/confirm_email_usecase.dart';
+import '../../features/auth/domain/usecases/external_login_usecase.dart';
+import '../../features/auth/domain/usecases/forgot_password_usecase.dart';
+import '../../features/auth/domain/usecases/get_profile_usecase.dart';
+import '../../features/auth/domain/usecases/login_usecase.dart';
+import '../../features/auth/domain/usecases/logout_usecase.dart';
+import '../../features/auth/domain/usecases/register_usecase.dart';
+import '../../features/auth/domain/usecases/reset_password_usecase.dart';
+import '../../features/auth/domain/usecases/restore_local_session_usecase.dart';
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../auth/app_lock_cubit.dart';
 import '../auth/i_token_storage.dart';
 import '../constants/api_constants.dart';
 import '../l10n/locale_cubit.dart';
 import '../network/api_client.dart';
 import '../network/auth_event_bus.dart';
+import '../network/auth_interceptor.dart';
 import '../network/network_info.dart';
-import '../network/optional/failover_interceptor.dart';
 import '../network/optional/multipart_upload_helper.dart';
 import '../routing/app_router.dart';
 import '../services/app_lifecycle_notifier.dart';
 import '../services/biometric_service.dart';
+import '../services/deep_link_service.dart';
 import '../services/i_notification_service.dart';
 import '../services/notification_service.dart';
 import '../services/optional/fcm_push_service.dart';
@@ -88,25 +107,26 @@ Future<void> initDependencies({
   // & `lib/core/network/optional/failover_interceptor.dart` if not needed.
   // ---------------------------------------------------------------------------
   if (!sl.isRegistered<RemoteEndpointService>()) {
+    final effectiveConfig =
+        (!kReleaseMode &&
+            remoteEndpointConfig.bootstrapConfigUrl == null &&
+            remoteEndpointConfig.localBaseUrl == null &&
+            ApiConstants.hasConfiguredBaseUrl)
+        ? RemoteEndpointConfig(
+            defaultProductionBaseUrl: ApiConstants.baseUrl,
+            localBaseUrl: ApiConstants.baseUrl,
+          )
+        : remoteEndpointConfig;
     final remoteEndpointService = RemoteEndpointService(
       secureStorage: sl<FlutterSecureStorage>(),
-      config: remoteEndpointConfig,
+      config: effectiveConfig,
       connectivity: sl<Connectivity>(),
     );
     await remoteEndpointService.init(awaitLocalProbe: false);
     sl.registerSingleton<RemoteEndpointService>(remoteEndpointService);
   }
 
-  if (!sl.isRegistered<FailoverInterceptor>()) {
-    sl.registerLazySingleton<FailoverInterceptor>(
-      () => FailoverInterceptor(
-        remoteEndpointService: sl<RemoteEndpointService>(),
-        dio: sl<ApiClient>().dio,
-      ),
-    );
-  }
-
-  // Core HTTP Client (dual-Dio + single-flight AuthInterceptor + optional failover)
+  // Core HTTP Client (dual-Dio + single-flight AuthInterceptor + single FailoverInterceptor)
   if (!sl.isRegistered<ApiClient>()) {
     final remoteEndpointService = sl.isRegistered<RemoteEndpointService>()
         ? sl<RemoteEndpointService>()
@@ -116,16 +136,9 @@ Future<void> initDependencies({
       authEventBus: sl<AuthEventBus>(),
       deviceIdProvider: () => sl<StorageService>().getDeviceId(),
       remoteEndpointService: remoteEndpointService,
+      connectivity: sl<Connectivity>(),
     );
-    if (remoteEndpointService != null) {
-      remoteEndpointService.bindDio(apiClient.dio);
-      apiClient.dio.interceptors.add(
-        FailoverInterceptor(
-          remoteEndpointService: remoteEndpointService,
-          dio: apiClient.dio,
-        ),
-      );
-    }
+    remoteEndpointService?.bindDio(apiClient.dio);
     sl.registerSingleton<ApiClient>(apiClient);
   }
 
@@ -202,6 +215,11 @@ Future<void> initDependencies({
         onRemoteLogout: (refreshToken) => sl<ApiClient>().dio.post<void>(
           ApiConstants.logout,
           data: {'refreshToken': refreshToken},
+          options: Options(
+            sendTimeout: const Duration(seconds: 4),
+            receiveTimeout: const Duration(seconds: 4),
+            extra: const {AuthInterceptor.skipAuthRefreshExtraKey: true},
+          ),
         ),
       ),
     );
@@ -229,5 +247,101 @@ Future<void> initDependencies({
     sl.registerLazySingleton<AppRouter>(() => AppRouter());
   }
 
-  // --- Register Feature Modules Below ---
+  if (!sl.isRegistered<DeepLinkService>()) {
+    sl.registerLazySingleton<DeepLinkService>(
+      () => DeepLinkService(onNavigate: AppRouter.navigateFromDeepLink),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. Feature: Authentication & Dual Role Shells
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<ISocialAuthProvider>()) {
+    sl.registerLazySingleton<ISocialAuthProvider>(
+      () => SocialAuthProviderImpl(),
+    );
+  }
+  if (!sl.isRegistered<IAuthRemoteDataSource>()) {
+    sl.registerLazySingleton<IAuthRemoteDataSource>(
+      () => AuthRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<IAuthRepository>()) {
+    sl.registerLazySingleton<IAuthRepository>(
+      () => AuthRepositoryImpl(
+        remoteDataSource: sl<IAuthRemoteDataSource>(),
+        socialAuthProvider: sl<ISocialAuthProvider>(),
+        tokenStorage: sl<ITokenStorage>(),
+        sessionManager: sl<SessionManager>(),
+        authEventBus: sl<AuthEventBus>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<RestoreLocalSessionUseCase>()) {
+    sl.registerLazySingleton<RestoreLocalSessionUseCase>(
+      () => RestoreLocalSessionUseCase(sl<IAuthRepository>()),
+    );
+  }
+  if (!sl.isRegistered<LoginUseCase>()) {
+    sl.registerLazySingleton<LoginUseCase>(
+      () => LoginUseCase(sl<IAuthRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ExternalLoginUseCase>()) {
+    sl.registerLazySingleton<ExternalLoginUseCase>(
+      () => ExternalLoginUseCase(sl<IAuthRepository>()),
+    );
+  }
+  if (!sl.isRegistered<RegisterUseCase>()) {
+    sl.registerLazySingleton<RegisterUseCase>(
+      () => RegisterUseCase(sl<IAuthRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ConfirmEmailUseCase>()) {
+    sl.registerLazySingleton<ConfirmEmailUseCase>(
+      () => ConfirmEmailUseCase(sl<IAuthRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ForgotPasswordUseCase>()) {
+    sl.registerLazySingleton<ForgotPasswordUseCase>(
+      () => ForgotPasswordUseCase(sl<IAuthRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ResetPasswordUseCase>()) {
+    sl.registerLazySingleton<ResetPasswordUseCase>(
+      () => ResetPasswordUseCase(sl<IAuthRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetProfileUseCase>()) {
+    sl.registerLazySingleton<GetProfileUseCase>(
+      () => GetProfileUseCase(sl<IAuthRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CompleteProfileUseCase>()) {
+    sl.registerLazySingleton<CompleteProfileUseCase>(
+      () => CompleteProfileUseCase(sl<IAuthRepository>()),
+    );
+  }
+  if (!sl.isRegistered<LogoutUseCase>()) {
+    sl.registerLazySingleton<LogoutUseCase>(
+      () => LogoutUseCase(sl<IAuthRepository>()),
+    );
+  }
+  if (!sl.isRegistered<AuthBloc>()) {
+    sl.registerLazySingleton<AuthBloc>(
+      () => AuthBloc(
+        restoreLocalSessionUseCase: sl<RestoreLocalSessionUseCase>(),
+        loginUseCase: sl<LoginUseCase>(),
+        externalLoginUseCase: sl<ExternalLoginUseCase>(),
+        registerUseCase: sl<RegisterUseCase>(),
+        confirmEmailUseCase: sl<ConfirmEmailUseCase>(),
+        forgotPasswordUseCase: sl<ForgotPasswordUseCase>(),
+        resetPasswordUseCase: sl<ResetPasswordUseCase>(),
+        getProfileUseCase: sl<GetProfileUseCase>(),
+        completeProfileUseCase: sl<CompleteProfileUseCase>(),
+        logoutUseCase: sl<LogoutUseCase>(),
+        authEventBus: sl<AuthEventBus>(),
+      ),
+    );
+  }
 }

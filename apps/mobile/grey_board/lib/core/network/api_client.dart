@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import '../auth/i_token_storage.dart';
 import '../constants/api_constants.dart';
 import '../services/optional/remote_endpoint_service.dart';
+import 'admin_api_lock_interceptor.dart';
 import 'auth_event_bus.dart';
 import 'auth_interceptor.dart';
 import 'correlation_id_interceptor.dart';
@@ -82,6 +83,8 @@ class ApiClient {
     _dio!.interceptors.addAll([
       HttpsEnforcementInterceptor(),
       CorrelationIdInterceptor(deviceIdProvider: deviceIdProvider),
+      AdminApiLockInterceptor(tokenStorage: tokenStorage),
+      HttpLoggingInterceptor(),
       AuthInterceptor(
         tokenStorage: tokenStorage,
         dio: _dio!,
@@ -95,7 +98,6 @@ class ApiClient {
           dio: _dio!,
           connectivity: connectivity,
         ),
-      HttpLoggingInterceptor(),
     ]);
 
     return _dio!;

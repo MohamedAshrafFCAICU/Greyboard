@@ -6,15 +6,16 @@ import 'app_colors.dart';
 import 'app_typography.dart';
 import 'glass_theme.dart';
 
-/// Builds Greyboard's OLED pure pitch-black theme derived directly from Light
-/// on `#000000` with `#0f1117` slate cards and `#3b82f6` primary accent.
+/// Builds Greyboard's monochrome OLED pure `#000000` theme derived directly
+/// from Light (`#0d0d0f`/`#141417` cards/surfaces, `#27272a` hairline borders,
+/// `#fafafa` high-contrast primary CTA with `#09090b` ink).
 ThemeData buildOledTheme({String languageCode = 'en'}) {
   const colorScheme = ColorScheme(
     brightness: Brightness.dark,
     primary: AppColors.oledFilledButton,
-    onPrimary: Colors.white,
-    secondary: Color(0xFF60A5FA),
-    onSecondary: Colors.black,
+    onPrimary: AppColors.oledOnPrimary,
+    secondary: AppColors.oledSecondary,
+    onSecondary: AppColors.oledOnPrimary,
     secondaryContainer: AppColors.oledSurfaceElevated,
     onSecondaryContainer: AppColors.oledTextPrimary,
     surface: AppColors.oledSurface,
@@ -128,10 +129,10 @@ ThemeData buildOledTheme({String languageCode = 'en'}) {
         elevation: 0,
         shadowColor: Colors.transparent,
         backgroundColor: AppColors.oledFilledButton,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.oledOnPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         textStyle: textTheme.labelLarge?.copyWith(
-          color: Colors.white,
+          color: AppColors.oledOnPrimary,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -142,10 +143,10 @@ ThemeData buildOledTheme({String languageCode = 'en'}) {
         elevation: 0,
         shadowColor: Colors.transparent,
         backgroundColor: AppColors.oledFilledButton,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.oledOnPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         textStyle: textTheme.labelLarge?.copyWith(
-          color: Colors.white,
+          color: AppColors.oledOnPrimary,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -165,8 +166,20 @@ ThemeData buildOledTheme({String languageCode = 'en'}) {
       style: TextButton.styleFrom(
         elevation: 0,
         shadowColor: Colors.transparent,
-        foregroundColor: AppColors.oledFilledButton,
+        foregroundColor: AppColors.oledTextPrimary,
       ),
+    ),
+
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return AppColors.oledFilledButton;
+        }
+        return Colors.transparent;
+      }),
+      checkColor: const WidgetStatePropertyAll(AppColors.oledOnPrimary),
+      side: const BorderSide(color: AppColors.oledTextSecondary, width: 1.5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
     ),
 
     chipTheme: ChipThemeData(
@@ -182,7 +195,7 @@ ThemeData buildOledTheme({String languageCode = 'en'}) {
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
         selectedBackgroundColor: AppColors.oledFilledButton,
-        selectedForegroundColor: Colors.white,
+        selectedForegroundColor: AppColors.oledOnPrimary,
         foregroundColor: AppColors.oledTextPrimary,
         backgroundColor: AppColors.oledSurface,
         side: const BorderSide(color: AppColors.oledBorder, width: 1.0),
@@ -192,8 +205,10 @@ ThemeData buildOledTheme({String languageCode = 'en'}) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.oledInputFill,
-      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+      constraints: const BoxConstraints(minHeight: 52),
+      contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
       hintStyle: textTheme.bodyMedium?.copyWith(
+        fontSize: 15.0,
         color: AppColors.oledTextSecondary,
       ),
       prefixIconColor: AppColors.oledTextSecondary,
@@ -257,7 +272,7 @@ ThemeData buildOledTheme({String languageCode = 'en'}) {
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return Colors.white;
+          return AppColors.oledOnPrimary;
         }
         return AppColors.oledTextSecondary;
       }),

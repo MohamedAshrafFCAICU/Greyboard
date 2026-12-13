@@ -188,6 +188,12 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get appearance;
 
+  /// No description provided for @appearanceAndLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance & Language'**
+  String get appearanceAndLanguage;
+
   /// No description provided for @themeMode.
   ///
   /// In en, this message translates to:
@@ -335,7 +341,7 @@ abstract class AppLocalizations {
   /// No description provided for @invalidCredentialsError.
   ///
   /// In en, this message translates to:
-  /// **'Invalid email or password. Please try again.'**
+  /// **'Invalid username or password. Please try again.'**
   String get invalidCredentialsError;
 
   /// No description provided for @forbiddenError.
@@ -613,6 +619,852 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading...'**
   String get loading;
+
+  /// No description provided for @navCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses'**
+  String get navCourses;
+
+  /// No description provided for @navArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get navArchived;
+
+  /// No description provided for @navCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get navCalendar;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// No description provided for @navAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get navAdmin;
+
+  /// No description provided for @logout.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout'**
+  String get logout;
+
+  /// No description provided for @logoutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get logoutConfirmTitle;
+
+  /// No description provided for @logoutConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This will end your current session and clear local offline data on this device.'**
+  String get logoutConfirmMessage;
+
+  /// No description provided for @adminShellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Greyboard Admin'**
+  String get adminShellTitle;
+
+  /// No description provided for @adminShellSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'System Management'**
+  String get adminShellSubtitle;
+
+  /// No description provided for @adminPlaceholderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Workspace'**
+  String get adminPlaceholderTitle;
+
+  /// No description provided for @adminPlaceholderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics, user sessions, course oversight, activity logs, and system announcements will be built in Stage 2 Feature 5.'**
+  String get adminPlaceholderSubtitle;
+
+  /// No description provided for @coursesPlaceholderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Courses'**
+  String get coursesPlaceholderTitle;
+
+  /// No description provided for @coursesPlaceholderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled courses, join/create flows, and course workspaces will appear here in Feature 2.'**
+  String get coursesPlaceholderSubtitle;
+
+  /// No description provided for @archivedPlaceholderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived Courses'**
+  String get archivedPlaceholderTitle;
+
+  /// No description provided for @archivedPlaceholderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived courses and completed terms will appear here in Feature 2.'**
+  String get archivedPlaceholderSubtitle;
+
+  /// No description provided for @calendarPlaceholderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Calendar'**
+  String get calendarPlaceholderTitle;
+
+  /// No description provided for @calendarPlaceholderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Aggregated course deadlines and personal events will appear here in Feature 2.'**
+  String get calendarPlaceholderSubtitle;
+
+  /// No description provided for @profilePlaceholderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full profile editing, avatar upload, and email/password management will appear here in Feature 2.'**
+  String get profilePlaceholderSubtitle;
+
+  /// No description provided for @openSettingsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get openSettingsAction;
+
+  /// No description provided for @accountSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountSectionTitle;
+
+  /// No description provided for @signedInAsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as'**
+  String get signedInAsLabel;
+
+  /// No description provided for @roleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get roleLabel;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your account'**
+  String get signInTitle;
+
+  /// No description provided for @signInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back to Greyboard LMS'**
+  String get signInSubtitle;
+
+  /// No description provided for @usernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get usernameLabel;
+
+  /// No description provided for @usernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your username'**
+  String get usernameHint;
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// No description provided for @passwordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get passwordHint;
+
+  /// No description provided for @rememberMeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember me'**
+  String get rememberMeLabel;
+
+  /// No description provided for @forgotPasswordLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPasswordLink;
+
+  /// No description provided for @signingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in...'**
+  String get signingIn;
+
+  /// No description provided for @orContinueWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Or continue with'**
+  String get orContinueWith;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @continueWithMicrosoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Microsoft'**
+  String get continueWithMicrosoft;
+
+  /// No description provided for @noAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get noAccountPrompt;
+
+  /// No description provided for @signUpAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Up'**
+  String get signUpAction;
+
+  /// No description provided for @haveCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Have a confirmation or reset code?'**
+  String get haveCodeAction;
+
+  /// No description provided for @createAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get createAccountTitle;
+
+  /// No description provided for @createAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Greyboard and start learning'**
+  String get createAccountSubtitle;
+
+  /// No description provided for @firstNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'First Name'**
+  String get firstNameLabel;
+
+  /// No description provided for @lastNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Name'**
+  String get lastNameLabel;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Address'**
+  String get emailLabel;
+
+  /// No description provided for @confirmPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Password'**
+  String get confirmPasswordLabel;
+
+  /// No description provided for @titleOptionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (Optional)'**
+  String get titleOptionalLabel;
+
+  /// No description provided for @titleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Student, TA, Dr.'**
+  String get titleHint;
+
+  /// No description provided for @phoneOptionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number (Optional)'**
+  String get phoneOptionalLabel;
+
+  /// No description provided for @phoneCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get phoneCodeLabel;
+
+  /// No description provided for @phoneNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1012345678'**
+  String get phoneNumberHint;
+
+  /// No description provided for @dateOfBirthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of Birth'**
+  String get dateOfBirthLabel;
+
+  /// No description provided for @selectDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date (YYYY-MM-DD)'**
+  String get selectDateHint;
+
+  /// No description provided for @countryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Country of Residence'**
+  String get countryLabel;
+
+  /// No description provided for @selectCountryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a country'**
+  String get selectCountryHint;
+
+  /// No description provided for @createAccountAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Account'**
+  String get createAccountAction;
+
+  /// No description provided for @creatingAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating account...'**
+  String get creatingAccount;
+
+  /// No description provided for @alreadyHaveAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get alreadyHaveAccountPrompt;
+
+  /// No description provided for @checkYourEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get checkYourEmailTitle;
+
+  /// No description provided for @registrationSuccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a confirmation link to ⁦{email}⁩. Open the link or paste the code below to activate your account.'**
+  String registrationSuccessBody(String email);
+
+  /// No description provided for @enterConfirmationCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Confirmation Code'**
+  String get enterConfirmationCodeAction;
+
+  /// No description provided for @backToLoginAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Login'**
+  String get backToLoginAction;
+
+  /// No description provided for @passwordRequirementsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password requirements'**
+  String get passwordRequirementsTitle;
+
+  /// No description provided for @passwordRuleMinLength.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get passwordRuleMinLength;
+
+  /// No description provided for @passwordRuleUppercase.
+  ///
+  /// In en, this message translates to:
+  /// **'One uppercase letter (A-Z)'**
+  String get passwordRuleUppercase;
+
+  /// No description provided for @passwordRuleLowercase.
+  ///
+  /// In en, this message translates to:
+  /// **'One lowercase letter (a-z)'**
+  String get passwordRuleLowercase;
+
+  /// No description provided for @passwordRuleDigit.
+  ///
+  /// In en, this message translates to:
+  /// **'One number (0-9)'**
+  String get passwordRuleDigit;
+
+  /// No description provided for @passwordRuleSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'One special character'**
+  String get passwordRuleSpecial;
+
+  /// No description provided for @confirmEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Email'**
+  String get confirmEmailTitle;
+
+  /// No description provided for @confirmEmailChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Email Change'**
+  String get confirmEmailChangeTitle;
+
+  /// No description provided for @verifyingEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying your email...'**
+  String get verifyingEmail;
+
+  /// No description provided for @emailConfirmedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Confirmed'**
+  String get emailConfirmedTitle;
+
+  /// No description provided for @emailChangeConfirmedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Address Updated'**
+  String get emailChangeConfirmedTitle;
+
+  /// No description provided for @confirmationFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation Failed'**
+  String get confirmationFailedTitle;
+
+  /// No description provided for @redirectingToLoginIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirecting to login in {seconds}s...'**
+  String redirectingToLoginIn(int seconds);
+
+  /// No description provided for @pasteCodeInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the confirmation code from your email link below.'**
+  String get pasteCodeInstruction;
+
+  /// No description provided for @verificationCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification Code'**
+  String get verificationCodeLabel;
+
+  /// No description provided for @verificationCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste code from email link'**
+  String get verificationCodeHint;
+
+  /// No description provided for @pasteFromClipboardTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste from clipboard'**
+  String get pasteFromClipboardTooltip;
+
+  /// No description provided for @verifyCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify Code'**
+  String get verifyCodeAction;
+
+  /// No description provided for @forgotPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get forgotPasswordTitle;
+
+  /// No description provided for @forgotPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address and we\'ll send you a link to reset your password.'**
+  String get forgotPasswordSubtitle;
+
+  /// No description provided for @sendResetLinkAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Reset Link'**
+  String get sendResetLinkAction;
+
+  /// No description provided for @sendingResetLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending...'**
+  String get sendingResetLink;
+
+  /// No description provided for @resetEmailSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a password reset link to ⁦{email}⁩.'**
+  String resetEmailSentBody(String email);
+
+  /// No description provided for @didntReceiveEmailPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t receive the email? Check your spam folder or try again.'**
+  String get didntReceiveEmailPrompt;
+
+  /// No description provided for @tryAnotherEmailAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another email'**
+  String get tryAnotherEmailAction;
+
+  /// No description provided for @haveResetCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a reset code'**
+  String get haveResetCodeAction;
+
+  /// No description provided for @resetPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set new password'**
+  String get resetPasswordTitle;
+
+  /// No description provided for @resetPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a strong password for your account.'**
+  String get resetPasswordSubtitle;
+
+  /// No description provided for @newPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New Password'**
+  String get newPasswordLabel;
+
+  /// No description provided for @confirmNewPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm New Password'**
+  String get confirmNewPasswordLabel;
+
+  /// No description provided for @resetPasswordAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Password'**
+  String get resetPasswordAction;
+
+  /// No description provided for @resettingPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Resetting...'**
+  String get resettingPassword;
+
+  /// No description provided for @passwordResetSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed successfully'**
+  String get passwordResetSuccessTitle;
+
+  /// No description provided for @completeProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Your Profile'**
+  String get completeProfileTitle;
+
+  /// No description provided for @completeProfileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A few more details to finish setting up your account'**
+  String get completeProfileSubtitle;
+
+  /// No description provided for @completeProfileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Profile'**
+  String get completeProfileAction;
+
+  /// No description provided for @completingProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Completing...'**
+  String get completingProfile;
+
+  /// No description provided for @checkingProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your profile...'**
+  String get checkingProfile;
+
+  /// No description provided for @useAnotherAccountAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out & use another account'**
+  String get useAnotherAccountAction;
+
+  /// No description provided for @validationFirstNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'First name is required.'**
+  String get validationFirstNameRequired;
+
+  /// No description provided for @validationLastNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name is required.'**
+  String get validationLastNameRequired;
+
+  /// No description provided for @validationNameMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Must not exceed 100 characters.'**
+  String get validationNameMax;
+
+  /// No description provided for @validationUsernameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Username is required.'**
+  String get validationUsernameRequired;
+
+  /// No description provided for @validationUsernameRules.
+  ///
+  /// In en, this message translates to:
+  /// **'3–50 characters: letters, numbers, and underscores only.'**
+  String get validationUsernameRules;
+
+  /// No description provided for @validationEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address is required.'**
+  String get validationEmailRequired;
+
+  /// No description provided for @validationEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email address.'**
+  String get validationEmailInvalid;
+
+  /// No description provided for @validationPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Password is required.'**
+  String get validationPasswordRequired;
+
+  /// No description provided for @validationPasswordPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must satisfy all 5 requirements below.'**
+  String get validationPasswordPolicy;
+
+  /// No description provided for @validationConfirmPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your password.'**
+  String get validationConfirmPasswordRequired;
+
+  /// No description provided for @validationPasswordsMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match.'**
+  String get validationPasswordsMismatch;
+
+  /// No description provided for @validationPhoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 6–14 digits without spaces.'**
+  String get validationPhoneInvalid;
+
+  /// No description provided for @validationDobRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth is required.'**
+  String get validationDobRequired;
+
+  /// No description provided for @validationDobTooYoung.
+  ///
+  /// In en, this message translates to:
+  /// **'You must be at least 13 years old.'**
+  String get validationDobTooYoung;
+
+  /// No description provided for @validationDobInvalidRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a valid date of birth.'**
+  String get validationDobInvalidRange;
+
+  /// No description provided for @validationCountryRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Country of residence is required.'**
+  String get validationCountryRequired;
+
+  /// No description provided for @validationCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code is required.'**
+  String get validationCodeRequired;
+
+  /// No description provided for @firstNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Omar'**
+  String get firstNameHint;
+
+  /// No description provided for @lastNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Hassan'**
+  String get lastNameHint;
+
+  /// No description provided for @emailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'you@example.com'**
+  String get emailHint;
+
+  /// No description provided for @confirmPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enter your password'**
+  String get confirmPasswordHint;
+
+  /// No description provided for @newPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a strong password'**
+  String get newPasswordHint;
+
+  /// No description provided for @confirmNewPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enter new password'**
+  String get confirmNewPasswordHint;
+
+  /// No description provided for @passwordStrengthWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak'**
+  String get passwordStrengthWeak;
+
+  /// No description provided for @passwordStrengthFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get passwordStrengthFair;
+
+  /// No description provided for @passwordStrengthGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get passwordStrengthGood;
+
+  /// No description provided for @passwordStrengthStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get passwordStrengthStrong;
+
+  /// No description provided for @passwordChipMinLength.
+  ///
+  /// In en, this message translates to:
+  /// **'8+ chars'**
+  String get passwordChipMinLength;
+
+  /// No description provided for @passwordChipUppercase.
+  ///
+  /// In en, this message translates to:
+  /// **'A-Z'**
+  String get passwordChipUppercase;
+
+  /// No description provided for @passwordChipLowercase.
+  ///
+  /// In en, this message translates to:
+  /// **'a-z'**
+  String get passwordChipLowercase;
+
+  /// No description provided for @passwordChipDigit.
+  ///
+  /// In en, this message translates to:
+  /// **'0-9'**
+  String get passwordChipDigit;
+
+  /// No description provided for @passwordChipSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbol'**
+  String get passwordChipSpecial;
+
+  /// No description provided for @emailNotConfirmedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email isn\'t confirmed yet. Enter your confirmation code to activate your account.'**
+  String get emailNotConfirmedToast;
+
+  /// No description provided for @confirmYourAccountAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email'**
+  String get confirmYourAccountAction;
+
+  /// No description provided for @unverifiedAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Account not activated yet?'**
+  String get unverifiedAccountPrompt;
+
+  /// No description provided for @ssoGoogleShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Google'**
+  String get ssoGoogleShort;
+
+  /// No description provided for @ssoMicrosoftShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft'**
+  String get ssoMicrosoftShort;
+
+  /// No description provided for @signupStepIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String signupStepIndicator(int current, int total);
+
+  /// No description provided for @signupStep1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Account credentials'**
+  String get signupStep1Title;
+
+  /// No description provided for @signupStep2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details'**
+  String get signupStep2Title;
+
+  /// No description provided for @continueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueAction;
+
+  /// No description provided for @backStepAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous step'**
+  String get backStepAction;
 }
 
 class _AppLocalizationsDelegate

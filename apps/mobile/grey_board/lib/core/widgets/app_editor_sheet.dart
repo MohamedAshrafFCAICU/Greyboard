@@ -43,68 +43,75 @@ class AppEditorSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final size = MediaQuery.sizeOf(context);
-    final maxHeight = size.height * 0.9;
+    final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final topPadding = MediaQuery.viewPaddingOf(context).top;
+    final rawMaxHeight = (size.height - viewInsetsBottom - topPadding) * 0.9;
+    final maxHeight = rawMaxHeight < 180.0 ? 180.0 : rawMaxHeight;
     final isTablet = size.width >= 600;
+    final bottomClearance = viewInsetsBottom > 0
+        ? AppSpacing.md
+        : AppLayout.bottomSafeClearance(context, base: AppSpacing.md);
 
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: maxHeight,
-          maxWidth: isTablet ? 600 : double.infinity,
-        ),
-        decoration: BoxDecoration(
-          color: theme.scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppSpacing.radiusGlass),
+    return Padding(
+      padding: EdgeInsets.only(top: topPadding, bottom: viewInsetsBottom),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Container(
+          constraints: BoxConstraints(
+            maxHeight: maxHeight,
+            maxWidth: isTablet ? 600 : double.infinity,
           ),
-        ),
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: AppLayout.bottomSheetClearance(context, extra: 0),
+          decoration: BoxDecoration(
+            color: theme.scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppSpacing.radiusGlass),
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Drag handle
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.black12,
-                  borderRadius: BorderRadius.circular(2),
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottomClearance),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Drag handle
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white24 : Colors.black12,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.xs,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(AppIcons.clear, size: 20),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(AppIcons.clear, size: 20),
+                        onPressed: () => Navigator.of(context).pop(),
                       ),
-                    ),
-                    ?trailing,
-                  ],
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      ?trailing,
+                    ],
+                  ),
                 ),
-              ),
-              const Divider(height: 1),
-              Flexible(child: child),
-            ],
+                const Divider(height: 1),
+                Flexible(child: child),
+              ],
+            ),
           ),
         ),
       ),

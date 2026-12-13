@@ -300,11 +300,7 @@ class _BiometricLockOverlayState extends State<BiometricLockOverlay> {
                           // Primary Action: Unlock with Biometrics or Device PIN
                           AppActionButton(
                             label: context.l10n.unlockWithBiometrics,
-                            leadingIcon: const Icon(
-                              AppIcons.fingerprint,
-                              size: 20,
-                              color: Colors.white,
-                            ),
+                            icon: AppIcons.fingerprint,
                             onTap: _unlock,
                           ),
 
@@ -321,7 +317,7 @@ class _BiometricLockOverlayState extends State<BiometricLockOverlay> {
                               child: Text(
                                 context.l10n.accountReSignInUnlock,
                                 style: theme.textTheme.labelMedium?.copyWith(
-                                  color: AppColors.primary,
+                                  color: theme.colorScheme.primary,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

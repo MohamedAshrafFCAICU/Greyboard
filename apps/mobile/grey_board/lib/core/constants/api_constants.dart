@@ -18,6 +18,24 @@ class ApiConstants {
   static const String _defineServerApiKey = String.fromEnvironment(
     'SERVER_API_KEY',
   );
+  static const String _defineGoogleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+  );
+  static const String _defineGoogleClientId = String.fromEnvironment(
+    'GOOGLE_CLIENT_ID',
+  );
+  static const String _defineMicrosoftClientId = String.fromEnvironment(
+    'MICROSOFT_CLIENT_ID',
+  );
+  static const String _defineMicrosoftTenantId = String.fromEnvironment(
+    'MICROSOFT_TENANT_ID',
+  );
+  static const String _defineMicrosoftRedirectUri = String.fromEnvironment(
+    'MICROSOFT_REDIRECT_URI',
+  );
+  static const String _defineDeepLinkHost = String.fromEnvironment(
+    'DEEP_LINK_HOST',
+  );
 
   static String? _readConfig(String key, String compileTimeValue) {
     if (compileTimeValue.trim().isNotEmpty) {
@@ -42,10 +60,14 @@ class ApiConstants {
   /// Fast local development server health probe defaults (used by optional RemoteEndpointService).
   static const String healthEndpointPath = '/health';
   static const Duration bootstrapTimeout = Duration(seconds: 3);
-  static const Duration localProbeTimeout = Duration(milliseconds: 500);
+  static const Duration localProbeTimeout = Duration(milliseconds: 1500);
   static const String localDesktopBaseUrl = 'http://localhost:5112';
   static const String localLoopbackBaseUrl = 'http://127.0.0.1:5112';
   static const String localAndroidEmulatorBaseUrl = 'http://10.0.2.2:5112';
+
+  /// Whether `API_BASE_URL` was explicitly provided via `--dart-define` or `.env`.
+  static bool get hasConfiguredBaseUrl =>
+      _readConfig('API_BASE_URL', _defineApiBaseUrl) != null;
 
   static String get baseUrl {
     final isAndroid =
@@ -82,14 +104,68 @@ class ApiConstants {
         _readConfig('SERVER_API_KEY', _defineServerApiKey);
   }
 
-  /// Returns true if [url] points to a local development host (localhost/loopback/emulator).
+  /// Web/Server OAuth Client ID for Google Sign-In ID token minting.
+  static String? get googleServerClientId =>
+      _readConfig('GOOGLE_SERVER_CLIENT_ID', _defineGoogleServerClientId);
+
+  /// Optional platform-specific Google OAuth Client ID (e.g. iOS).
+  static String? get googleClientId =>
+      _readConfig('GOOGLE_CLIENT_ID', _defineGoogleClientId);
+
+  /// Microsoft Entra ID Application (Client) ID for OIDC PKCE login.
+  static String? get microsoftClientId =>
+      _readConfig('MICROSOFT_CLIENT_ID', _defineMicrosoftClientId);
+
+  /// Microsoft Entra ID tenant (`common`, `organizations`, `consumers`, or GUID).
+  static String get microsoftTenantId =>
+      _readConfig('MICROSOFT_TENANT_ID', _defineMicrosoftTenantId) ?? 'common';
+
+  /// OAuth custom-scheme redirect URI registered for `flutter_web_auth_2`.
+  static String get microsoftRedirectUri =>
+      _readConfig('MICROSOFT_REDIRECT_URI', _defineMicrosoftRedirectUri) ??
+      'com.fcai.greyboard://auth';
+
+  /// Verified App Links / Universal Links host for email action links.
+  static String get deepLinkHost =>
+      _readConfig('DEEP_LINK_HOST', _defineDeepLinkHost) ?? 'greyboard.com';
+
+  /// Returns true if [host] is a loopback, emulator, or private RFC-1918 LAN host.
+  static bool isPrivateOrLocalHost(String? host) {
+    final normalized = host?.trim().toLowerCase() ?? '';
+    if (normalized.isEmpty) return false;
+    if (normalized == 'localhost' ||
+        normalized == '127.0.0.1' ||
+        normalized == '10.0.2.2' ||
+        normalized == '10.0.3.2') {
+      return true;
+    }
+    final parts = normalized.split('.');
+    if (parts.length != 4) return false;
+    final a = int.tryParse(parts[0]);
+    final b = int.tryParse(parts[1]);
+    final c = int.tryParse(parts[2]);
+    final d = int.tryParse(parts[3]);
+    if (a == null || b == null || c == null || d == null) return false;
+    if (a < 0 ||
+        a > 255 ||
+        b < 0 ||
+        b > 255 ||
+        c < 0 ||
+        c > 255 ||
+        d < 0 ||
+        d > 255) {
+      return false;
+    }
+    if (a == 10) return true;
+    if (a == 172 && b >= 16 && b <= 31) return true;
+    if (a == 192 && b == 168) return true;
+    return false;
+  }
+
+  /// Returns true if [url] points to a local development or private LAN host.
   static bool isLocalUrl(String url) {
     final uri = Uri.tryParse(url.trim());
-    final host = uri?.host.toLowerCase();
-    return host == 'localhost' ||
-        host == '127.0.0.1' ||
-        host == '10.0.2.2' ||
-        host == '10.0.3.2';
+    return isPrivateOrLocalHost(uri?.host);
   }
 
   /// Normalizes an API base URL by trimming whitespace, trailing slashes, and trailing `/api`.
@@ -127,6 +203,8 @@ class ApiConstants {
   static const String forgotPassword = '$prefix/auth/forgot-password';
   static const String resetPassword = '$prefix/auth/reset-password';
   static const String logout = '$prefix/auth/logout';
+  static const String userProfile = '$prefix/user/profile';
+  static const String completeProfile = '$prefix/user/complete-profile';
   static const String confirmEmailChange = '$prefix/user/confirm-email-change';
 
   /// Resolves a potentially relative media/asset path against [baseUrl].

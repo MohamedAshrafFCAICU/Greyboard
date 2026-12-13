@@ -42,6 +42,10 @@ class BiometricLockCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           onTap: !hardwareAvailable ? notifyUnsupported : null,
           child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.xs,
+            ),
             leading: Container(
               width: 36,
               height: 36,
@@ -57,17 +61,17 @@ class BiometricLockCard extends StatelessWidget {
                 color: theme.colorScheme.primary,
               ),
             ),
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
+            title: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: 4,
               children: [
-                Flexible(
-                  child: Text(
-                    context.l10n.biometricLockTitle,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                Text(
+                  context.l10n.biometricLockTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(width: AppSpacing.sm),
                 AppStatusBadge(
                   label: !hardwareAvailable
                       ? context.l10n.statusUnavailable
@@ -87,13 +91,16 @@ class BiometricLockCard extends StatelessWidget {
                 ),
               ],
             ),
-            subtitle: Text(
-              !hardwareAvailable
-                  ? context.l10n.biometricNotSupported
-                  : context.l10n.biometricLockDescription,
-              style: TextStyle(
-                fontSize: 12,
-                color: theme.textTheme.bodySmall?.color,
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                !hardwareAvailable
+                    ? context.l10n.biometricNotSupported
+                    : context.l10n.biometricLockDescription,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: theme.textTheme.bodySmall?.color,
+                ),
               ),
             ),
             trailing: !hardwareAvailable

@@ -29,6 +29,7 @@ class _RefreshOutcome {
 class AuthInterceptor extends Interceptor {
   static const String authRetriedExtraKey = 'kAuthRetried';
   static const String hostSwitchRetriedExtraKey = 'kHostSwitchRetried';
+  static const String skipAuthRefreshExtraKey = 'skipAuthRefresh';
   static const Duration defaultRateLimitCooldown = Duration(seconds: 15);
 
   /// Default public authentication endpoints that skip token injection and
@@ -60,6 +61,8 @@ class AuthInterceptor extends Interceptor {
     'TOKEN_REVOKED',
     'TOKEN_EXPIRED',
     'INVALID_TOKEN',
+    'SESSION_EXPIRED',
+    'UNAUTHORIZED',
     'INVALID_INPUT',
     'USER_INACTIVE',
     'ACCOUNT_LOCKED',
@@ -237,6 +240,10 @@ class AuthInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     if (err.response?.statusCode != 401) {
+      return handler.next(err);
+    }
+
+    if (err.requestOptions.extra[skipAuthRefreshExtraKey] == true) {
       return handler.next(err);
     }
 
@@ -470,13 +477,18 @@ class AuthInterceptor extends Interceptor {
         return const _RefreshOutcome.transientFailure();
       }
 
-      final errorCode = e is DioException
-          ? DioErrorParser.extractErrorCode(e.response?.data)
-          : null;
+      final responseData = e is DioException ? e.response?.data : null;
+      final errorCode = DioErrorParser.extractRefreshErrorCode(responseData);
+      final isStructuredDotNetAuthRejection = _isDotNetJsonRejection(
+        statusCode: statusCode,
+        data: responseData,
+      );
       final isExplicitAuthRejection =
-          (statusCode == 401 || statusCode == 403) &&
-          errorCode != null &&
-          hardLogoutRefreshErrorCodes.contains(errorCode);
+          ((statusCode == 401 || statusCode == 403) &&
+              ((errorCode != null &&
+                      hardLogoutRefreshErrorCodes.contains(errorCode)) ||
+                  isStructuredDotNetAuthRejection)) ||
+          (statusCode == 404 && isStructuredDotNetAuthRejection);
 
       if (isExplicitAuthRejection) {
         final latestBaseUrl = remoteEndpointService?.activeBaseUrl;
@@ -488,9 +500,18 @@ class AuthInterceptor extends Interceptor {
           return const _RefreshOutcome.transientFailure();
         }
 
+        final messageLower = (responseData is Map)
+            ? (responseData['message'] ?? responseData['Message'] ?? '')
+                  .toString()
+                  .toLowerCase()
+            : '';
         final reason = errorCode == DioErrorParser.authSessionCompromisedCode
             ? UnauthorizedReason.sessionCompromised
-            : (errorCode == 'USER_INACTIVE' || errorCode == 'ACCOUNT_LOCKED')
+            : (errorCode == 'USER_INACTIVE' ||
+                  errorCode == 'ACCOUNT_LOCKED' ||
+                  statusCode == 404 ||
+                  messageLower.contains('locked') ||
+                  messageLower.contains('inactive'))
             ? UnauthorizedReason.accountRevoked
             : UnauthorizedReason.sessionExpired;
 
@@ -506,5 +527,29 @@ class AuthInterceptor extends Interceptor {
 
       return const _RefreshOutcome.transientFailure();
     }
+  }
+
+  /// Identifies genuine `.NET` `ExceptionHandlerMiddleware` JSON error envelopes
+  /// (`ApiResponse` / `ApiExceptionResponse`) vs. non-JSON/HTML WAF or proxy
+  /// responses so production `401` rejections without `details`/`code` still
+  /// trigger session wipe while transient proxy HTML errors do not.
+  bool _isDotNetJsonRejection({int? statusCode, dynamic data}) {
+    if (statusCode != 401 && statusCode != 403 && statusCode != 404) {
+      return false;
+    }
+    if (data is! Map) return false;
+    final map = Map<String, dynamic>.from(data);
+    final rawStatus = map['statusCode'] ?? map['StatusCode'];
+    final rawSuccess = map['success'] ?? map['Success'];
+    final hasTraceId =
+        (map['traceId'] ?? map['TraceId'])?.toString().trim().isNotEmpty ??
+        false;
+    final hasMessage =
+        (map['message'] ?? map['Message'])?.toString().trim().isNotEmpty ??
+        false;
+
+    if (rawStatus == statusCode && rawSuccess == false) return true;
+    if (hasTraceId && hasMessage) return true;
+    return false;
   }
 }

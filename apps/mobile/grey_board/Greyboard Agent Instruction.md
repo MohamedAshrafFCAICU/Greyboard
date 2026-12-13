@@ -71,7 +71,7 @@ The template already resides in `apps/mobile/grey_board` on branch `/Flutter-App
 | **MethodChannels & Notification Channels** | `MainActivity.kt`, `lib/core/theme/native_theme_bridge.dart`, `lib/core/services/notification_service.dart`, `lib/core/services/optional/fcm_push_service.dart` | Rename `com.ch1b1.flutter_starter/theme` -> `com.fcai.greyboard/theme`, `com.ch1b1.flutter_starter/notifications_launch` -> `com.fcai.greyboard/notifications_launch`, `flutter_starter_native_theme` -> `greyboard_native_theme`, and `flutter_starter_high_importance_channel` -> `greyboard_high_importance_channel`. |
 | **iOS Native** | `ios/Runner/Info.plist`, `ios/Runner.xcodeproj/project.pbxproj` | Set `PRODUCT_BUNDLE_IDENTIFIER` to `com.fcai.greyboard`, `CFBundleDisplayName` & `CFBundleName` to `Greyboard`. Keep `CADisableMinimumFrameDurationOnPhone = true` and `NSFaceIDUsageDescription`. Add camera/microphone usage descriptions (`NSCameraUsageDescription`, `NSMicrophoneUsageDescription`) for QR scanning and quiz proctoring. |
 | **API & Media Constants** | `lib/core/constants/api_constants.dart`, `lib/core/constants/media_limits.dart` | Update `api_constants.dart` default dev base URL to `http://10.0.2.2:5112` and base path to `/api` (remove `/api/v1`). Update `media_limits.dart`: profile picture `5 MB`, image/audio `10 MB`, quiz question image `20 MB`, docs `30 MB`, general files `50 MB`, video/proctoring `500 MB`. |
-| **Theme Engine Customization** | `lib/core/theme/{app_colors,theme,theme_state,theme_cubit,native_theme_bridge}.dart`, `lib/core/widgets/settings/appearance_card.dart` | Inspect `apps/web` CSS/theme tokens to extract Greyboard's exact **Light** palette (`#3b82f6` primary accent + slate/grey surfaces). Build **Greyboard OLED** (`#000000` pure black background + matching slate/blue surfaces/accents). **Remove `darkGray` (normal dark mode)** completely. Wire `ThemeCubit.toggleLightOled()` to the AppBar toggle so AppBar switches strictly `light <-> dark (OLED)`. Keep optional signature palettes strictly inside Settings (`AppearanceCard`). |
+| **Theme Engine Customization** | `lib/core/theme/{app_colors,theme,theme_state,theme_cubit,native_theme_bridge}.dart`, `lib/core/widgets/settings/appearance_card.dart` | Monochrome palette aligned with `apps/web` (`#0F1117` Light primary, `#F5F6F8` canvas, `#FFFFFF` cards/inputs; derived `#000000` OLED with `#FAFAFA`/`#09090B` primary CTA; zero `#3B82F6` brand accent). **Remove `darkGray` (normal dark mode)** completely. Wire `ThemeCubit.toggleLightOled()` to the AppBar toggle so AppBar switches strictly `light <-> dark (OLED)`. Keep optional signature palettes collapsible inside Settings (`AppearanceCard`). |
 | **Localization & Bilingual Fallback** | `lib/core/utils/localized_field_resolver.dart` (NEW), `lib/core/utils/dio_error_parser.dart`, `lib/core/l10n/app_en.arb`, `lib/core/l10n/app_ar.arb` | Create `LocalizedFieldResolver` (Section 9.2). Upgrade `DioErrorParser` to support both ASP.NET `List` and `Map` validation error formats and localize all error messages in EN & AR. Remove `LanguageToggleButton` from any AppBar/Shell; keep language selection strictly in Settings. |
 | **Native Splash** | `flutter_native_splash.yaml`, `assets/icons/` | Configure Greyboard light/OLED splash colors (`#FFFFFF` / `#000000`) and run `dart run flutter_native_splash:create`. **Native OS splash only — NEVER build a Flutter splash route.** |
 | **Env & Secrets** | `.env.example`, `android/key.properties.example` | Keep `.env` out of git and **NEVER** list `.env` under `pubspec.yaml` `assets:`. |
@@ -226,18 +226,18 @@ lib/features/<feature_name>/
 ### 5.1 Dual-Dio `ApiClient` & Interceptor Chain (`lib/core/network/`)
 
 1. **`dio` (Primary API Client):**
-   `HttpsEnforcementInterceptor` -> `CorrelationIdInterceptor` (`X-Correlation-ID` UUID + `X-Device-Id`) -> `AdminApiLockInterceptor` (NEW — enforces Client Admin API Lock) -> `AuthInterceptor` -> `FailoverInterceptor` (Plug-in E) -> `HttpLoggingInterceptor`.
+   `HttpsEnforcementInterceptor` -> `CorrelationIdInterceptor` (`X-Correlation-ID` UUID + `X-Device-Id`) -> `AdminApiLockInterceptor` (with `callFollowingErrorInterceptor: true`) -> `HttpLoggingInterceptor` -> `AuthInterceptor` -> `FailoverInterceptor` (Plug-in E).
 2. **`refreshDio` (Auth-Free Refresh Client):**
    `HttpsEnforcementInterceptor` -> `CorrelationIdInterceptor` -> `HttpLoggingInterceptor`. Prevents recursive 401 refresh deadlocks.
-3. **Zero Body Logging Law:** `HttpLoggingInterceptor` logs 1-line method/path/status/duration strictly in debug mode and **NEVER** prints request bodies, response bodies, or `Authorization` headers.
+3. **Secret-Redacted 1-Line Debug API Logging Law:** `HttpLoggingInterceptor` logs strictly in `kDebugMode` via `debugPrintSynchronously` in 1-line `[API] METHOD /path -> STATUS (duration)` format plus a concise `[API]   ↳ Reason: <sanitized message> | Fields: [...]` line on non-`2xx`/errors, redacting sensitive query params/tokens (`code`, `token`, `refreshToken`, `password`, `secret`, `key`, Bearer JWTs) and **NEVER** printing request bodies, response bodies, `attemptedValue`, or `Authorization` headers.
 
 ### 5.2 Client-Side Admin API Lock (`AdminApiLockInterceptor`)
 
-Mirroring the web frontend's `authInterceptor`, when the authenticated user's `role == 'Admin'`, block all outgoing HTTP requests **EXCEPT**:
-- `/api/admin*`
-- `/api/auth/logout`, `/api/auth/refresh-token`
-- `/api/user/profile`, `/api/user/profile/picture`, `/api/user/change-password`, `/api/user/change-email`, `/api/user/complete-profile`
-Any other request from an `Admin` session MUST be rejected immediately with a synthetic `403 Forbidden` `DioException`.
+Mirroring the web frontend's `authInterceptor`, when the authenticated user's `role == 'Admin'` (matched case-insensitively across `String` and `List` JWT role claims via `JwtClaimsDecoder` on `RbacGuard.normalizePath`), block all outgoing HTTP requests **EXCEPT**:
+- `/api/admin` or `/api/admin/...`
+- `/health`, `/api/auth/...`
+- `/api/user/profile`, `/api/user/profile/picture`, `/api/user/change-password`, `/api/user/change-email`, `/api/user/complete-profile`, `/api/user/confirm-email-change`
+Any other request from an `Admin` session MUST be rejected immediately with a synthetic `403 Forbidden` `DioException` (forwarding to `HttpLoggingInterceptor` via `callFollowingErrorInterceptor: true`).
 
 ### 5.3 Token Storage, `AuthInterceptor` & Live DB Session Revocation
 
@@ -306,6 +306,11 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 ### 6.3 Canonical Password & Validation Rules
 
 - **Password Policy (Enforce Backend Identity Rule Everywhere):** `>= 8` chars, at least 1 uppercase, 1 lowercase, 1 digit, and 1 non-alphanumeric character.
+- **Backend Auth & Refresh Quirks Verified (`FCAI.Greyboard.API`):**
+  - `.NET` `ExceptionHandlerMiddleware` returns structured Production error envelopes on `401`/`403`/`404` (`TOKEN_REVOKED`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `USER_INACTIVE`, `ACCOUNT_LOCKED`, `AUTH_SESSION_COMPROMISED`) vs. expanded ProblemDetails/Exception messages in Development; `AuthInterceptor` classifies all `401`/`403` and explicit revocation codes on `/api/auth/refresh-token` as hard logout (`logoutAndWipe()`), while keeping `5xx`/network offline non-destructive.
+  - `POST /api/auth/logout` passes `extra: {'skipAuthRefresh': true}` with a short timeout and advances `AuthEventBus.advanceSessionEpoch()` before wipe.
+  - `"Invalid username or password."` is mapped cleanly to localized EN/AR credentials error copy via `DioErrorParser`.
+  - Unverified account login (`400`, `EmailNotConfirmed`) is detected in the Data layer and mapped to `EmailNotConfirmedFailure` / `EmailNotConfirmedException` so `AuthBloc` prompts navigation to `/confirm-email`. Note: the backend has no `resend-confirmation-email` endpoint yet; in local dev, 32-char GUID confirmation/reset codes are logged via `DevEmailLoggingDecorator` as `[DEV-OTP]`.
 - **SSO (`POST /api/auth/login/external`):**
   - `provider: 1` (Microsoft) or `provider: 2` (Google).
   - **MUST** send the **OIDC ID Token JWT** (never an OAuth access token).
@@ -319,11 +324,11 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 ### 7.1 Shell Topology (`MODE_B_HYBRID_DESKTOP_SIDEBAR`) & Role Shells
 
 - **User Shell (`MainAppShell`):**
-  - `< 1024px` (Mobile & Portrait Tablet): Floating `GlassNavigationBar` (`Courses`, `Archived`, `Calendar`, `Profile`) + Topbar (`Notification Bell` with unread dot, `Theme Toggle` Light <-> OLED only, `Settings` icon).
-  - `>= 1024px` (Landscape Tablet): Permanent sidebar rail (`AppLayout.navigationDrawerWidth`) with `Courses`, `Archived`, `Calendar`, `Drawer Favorites` (pinned courses), and footer `Profile` / `Settings` / `Logout`.
-  - Scrollable tab bodies always apply `AppLayout.bottomShellClearance(context)`.
+  - `< 1024px` (Mobile & Portrait Tablet): Floating `GlassNavigationBar` (`Courses`, `Archived`, `Calendar`, `Profile`) + transparent-chrome Topbar (`Notification Bell`, `Theme Toggle` Light <-> OLED only — no Settings gear icon; Settings lives directly inside `Profile`).
+  - `>= 1024px` (Landscape Tablet): Permanent sidebar rail (`AppLayout.navigationDrawerWidth`) with `Courses`, `Archived`, `Calendar`, `Profile`, `Drawer Favorites` (pinned courses), and footer `Logout` (no redundant Settings tile).
+  - Scrollable tab bodies (including `ProfilePlaceholderScreen`) always apply `AppLayout.bottomShellClearance(context)`.
 - **Admin Shell (`AdminAppShell`):**
-  - Minimal topbar with `Greyboard Admin`, `Theme Toggle` (Light <-> OLED), `Settings`, and `Logout` button (no student sidebar or notification bell). Local tab switcher for the 5 Admin sections.
+  - Minimal topbar with `Greyboard Admin`, `Theme Toggle` (Light <-> OLED), `Settings` (retains access to `/settings` + `PreferencesSectionGroup`), and `Logout` button (no student sidebar or notification bell). Local tab switcher for the 5 Admin sections.
 
 ### 7.2 Biometric App Lock (Plug-in B)
 - `AppLockCubit` enforces configurable background auto-lock (`lockTimeout`, default `15s`) and a `500ms` OS dialog dismissal grace window.
@@ -335,7 +340,7 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 - **FCM Push Hook:** Top-level `@pragma('vm:entry-point')` background handler, zero `dart:io`, degrades cleanly into a no-op until Firebase config files are added.
 
 ### 7.4 Remote Endpoint Failover (Plug-in E)
-- `RemoteEndpointService` enforces strict `https://` on manifest/fallback URLs, caches versioned endpoints in `FlutterSecureStorage`, and probes local dev servers only when `!kReleaseMode`. `FailoverInterceptor` never retries non-idempotent `POST` without an idempotency key.
+- `RemoteEndpointService` enforces strict `https://` on manifest/fallback URLs, caches versioned endpoints in `FlutterSecureStorage`, probes `GET /health` cleanly, and defaults `!kReleaseMode` dev builds (when `.env`/`API_BASE_URL` are unset) to `http://10.0.2.2:5112` on Android (`http://localhost:5112` on iOS/desktop). `FailoverInterceptor` never retries non-idempotent `POST` without an idempotency key.
 
 ### 7.5 Multipart Media Upload (Plug-in F)
 - Pre-validate every picked file via `MediaFileValidator` (magic-byte header verification + `MediaLimits` caps up to 500 MB) and `VideoDurationReader` (pure-Dart MP4/MOV/WebM parser). Dispatch via `MultipartUploadHelper` (zero `dart:io`).
@@ -359,26 +364,28 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 
 ## Section 8: Unified UI System, Custom Theme Engine & Verified Widget Catalog
 
-### 8.1 Greyboard Theme Engine (`lib/core/theme/`)
+### 8.1 Greyboard Theme Engine & Form Ergonomics (`lib/core/theme/`, `lib/core/widgets/`)
 
 - **AppBar Toggle (Strictly 2 Modes):** `SwapThemeIcon` in AppBar calls `ThemeCubit.toggleLightOled()`, switching strictly between:
-  1. **`AppThemeMode.light`:** Extracted from `apps/web` frontend styles as-is (clean light slate surfaces + `#3b82f6` primary accent).
-  2. **`AppThemeMode.dark` (OLED):** Derived directly from `light` on pure `#000000` OLED background with dark slate cards and `#3b82f6` accent.
+  1. **`AppThemeMode.light`:** Authentic monochrome palette extracted from `apps/web` (`#0F1117` charcoal primary, `#F5F6F8` canvas, `#FFFFFF` cards/inputs, `#E2E5EA` hairline borders — zero `#3B82F6` brand accent).
+  2. **`AppThemeMode.dark` (OLED):** Derived directly from `light` on pure `#000000` OLED canvas (`#0D0D0F`/`#141417` cards, `#111114` inputs, `#27272A` hairline borders, crisp `#FAFAFA` primary CTA with `#09090B` `onPrimary` ink).
   - **NO normal dark mode (`darkGray` is REMOVED).**
-- **Settings-Only Signature Themes:** Additional signature palettes (`obsidianPlum`, `warmEspresso`, `midnightNordic`) remain selectable **strictly inside Settings (`AppearanceCard`)**. `SegmentedButton` in `AppearanceCard` MUST set `emptySelectionAllowed: true`.
-- **Native Splash Sync:** `NativeThemeBridge` syncs active theme over `com.fcai.greyboard/theme` to `MainActivity.kt`.
+- **Settings-Only Signature Themes & Language Switch:** Signature palettes (`obsidianPlum`, `warmEspresso`, `midnightNordic`) remain collapsible inside `AppearanceCard` (empty-selection `Light`/`OLED` `SegmentedButton`), paired with an inline 2-option `SegmentedButton` (`English` | `العربية`).
+- **Global Form Ergonomics & Transparent Chrome:** Standard non-compact inputs (`AppTextField`, `AppNumberField`, `AppDropdown`, `AppDropdownField`) enforce `52–54dp` touch height, `14dp` radius, `15.5sp` text, `13sp w500` calm labels, and native `AutofillGroup` / keyboard `Next` & `Done` traversal. Shell back buttons use transparent `IconButton` chrome matching `SwapThemeIcon`.
+- **Native Splash Sync & TODO:** `NativeThemeBridge` syncs active theme over `com.fcai.greyboard/theme` to `MainActivity.kt`. **TODO:** Verify Android 12+ circular splash-icon safe-zone cropping on physical hardware once the final production Greyboard logo replaces the temporary web favicon.
 - **Offline Typography:** Bundled `Inter` (EN), `Tajawal` (AR), and `JetBrainsMono` (`tabularFigures()`). Never add runtime network font fetching.
 
 ### 8.2 Verified Core Widget Catalog (`lib/core/widgets/`)
 
 | Category | Pre-Installed Widgets |
 | :--- | :--- |
-| **Buttons & Actions** | `app_action_button.dart`, `app_floating_action_button.dart`, `swap_theme_icon.dart` *(Light <-> OLED only)* |
+| **Buttons & Actions** | `app_action_button.dart`, `app_floating_action_button.dart`, `app_inline_link.dart` (`Text.rich`), `swap_theme_icon.dart` *(Light <-> OLED only)* |
+| **Branding & Assets** | `core/constants/app_assets.dart`, `app_brand_logo.dart` |
 | **Inputs & Selection** | `app_text_field.dart`, `app_number_field.dart`, `app_search_bar.dart`, `app_dropdown.dart`, `app_dropdown_field.dart`, `app_selection_modal.dart`, `app_popup_menu.dart`, `segmented_otp_input.dart` |
 | **Containers & Layout** | `app_content_card.dart`, `app_collapsible_section.dart`, `app_responsive_grid.dart`, `app_segmented_tabs.dart`, `glass_container.dart`, `glass_navigation_bar.dart` |
-| **Dialogs, Sheets & Feedback** | `app_dialog.dart`, `app_editor_sheet.dart`, `processing_dialog.dart`, `empty_state_indicator.dart`, `skeleton_loader.dart`, `app_refresh_indicator.dart`, `app_status_badge.dart`, `language_selection_sheet.dart` *(Settings only)* |
+| **Dialogs, Sheets & Feedback** | `app_dialog.dart`, `app_editor_sheet.dart`, `processing_dialog.dart`, `empty_state_indicator.dart`, `skeleton_loader.dart`, `app_refresh_indicator.dart`, `app_status_badge.dart` |
 | **Security & Guards** | `biometric_lock_overlay.dart`, `rbac_guard.dart` |
-| **Settings Cards** | `settings/appearance_card.dart`, `settings/biometric_lock_card.dart`, `settings/notifications_preference_card.dart` |
+| **Settings Cards** | `settings/preferences_section_group.dart`, `settings/appearance_card.dart` *(collapsible palettes + inline EN/AR toggle; `language_selection_sheet.dart` removed)*, `settings/biometric_lock_card.dart`, `settings/notifications_preference_card.dart` |
 
 ### 8.3 Strict UI & Safe-Space Bans
 
@@ -397,7 +404,7 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 ### 9.1 Core i18n & RTL Rules
 
 - **Config (`l10n.yaml`):** `arb-dir: lib/core/l10n`, `template-arb-file: app_en.arb`, `output-dir: lib/core/l10n/generated`, `output-class: AppLocalizations`.
-- **Settings-Only Language Switch:** `LocaleCubit` + `LanguageSelectionSheet` live exclusively inside Settings.
+- **Settings-Only Language Switch:** `LocaleCubit` + `AppearanceCard`'s inline `English` | `العربية` `SegmentedButton` live exclusively inside Settings (`PreferencesSectionGroup`, embedded in User `Profile` and Admin `/settings`).
 - **Directional Layout:** Strictly `EdgeInsetsDirectional`, `AlignmentDirectional`, `PositionedDirectional`, `BorderDirectional`, and `TextAlign.start`/`end`.
 - **Anti-Double-Flip Icons:** NEVER write manual RTL ternaries or `Transform.flip` on directional Material icons (`matchTextDirection: true` is built-in).
 - **Unicode LTR Isolates (`\u2066...\u2069`):** Wrap join codes, student IDs, emails, phone numbers, ISO dates, scores/percentages, and reference codes in `\u2066...\u2069` so Arabic RTL never scrambles punctuation.
@@ -421,8 +428,8 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 
 | Phase | Feature Module | Status | Primary Routes | Hive Boxes (User-Scoped) | Offline Tier |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **0** | Core Bootstrap, Theme, i18n, Shell | `PENDING` | `/settings` | `settings_box` | Core |
-| **1** | `auth` (Login, Signup, Google & MS SSO, Email/Reset, Complete Profile) | `PENDING` | `/login`, `/signup`, `/confirm-email`, `/forgetpass`, `/reset-password`, `/complete-profile` | None | Tier 1 (Online-Only) |
+| **0** | Core Bootstrap, Theme, i18n, Shell | `DONE` | `/settings` | `settings_box` | Core |
+| **1** | `auth` (Login, 2-step Signup, Google & MS SSO, Email/Reset, Complete Profile, Deep Links, Dual Role Shells & Admin API Lock) | `Implemented` | `/login`, `/signup`, `/confirm-email`, `/forgetpass`, `/reset-password`, `/confirm-email-change`, `/complete-profile`, `/courses`, `/courses/archived`, `/calendar`, `/profile`, `/settings`, `/admin` *(tabs/profile editing placeholders -> Feature 2)* | None | Tier 1 (Online-Only) |
 | **1** | `profile` (Avatar, Personal Info, Change Email/Password) | `PENDING` | `/profile`, `/change-email`, `/change-password`, `/confirm-email-change` | `profile_box` | Tier 2 (SWR) |
 | **2** | `courses` (Enrolled, Archived, Create, Join, Public Browse, Waitlist, Course Shell) | `PENDING` | `/courses`, `/courses/archived`, `/courses/:id` | `courses_box` | Tier 2 + Tier 3 Lock |
 | **2** | `calendar` (Personal Aggregated Calendar + Recurring CRUD) | `PENDING` | `/calendar` | `personal_calendar_box` | Tier 2 (SWR) |
@@ -489,7 +496,7 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 
 - Run `flutter test --no-pub` **standalone** (never concurrently with `flutter analyze` on Windows).
 - Always run `dart format --output=none --set-exit-if-changed lib test tool` (NEVER `dart format .`).
-- **Android Release Baseline:** Gradle `9.5.0`, AGP `9.3.1`, Kotlin `2.4.20`, JVM `17`, `compileSdk = 37`, `desugar_jdk_libs:2.1.4`, R8 `isMinifyEnabled = true` + `isShrinkResources = true`.
+- **Android Release Baseline:** Gradle `9.5.0`, AGP `9.3.1`, Built-in Kotlin (`android.builtInKotlin=true`, `android.newDsl=false`, legacy Kotlin Gradle Plugin removed — zero KGP warnings), JVM `17`, `compileSdk = 37`, `desugar_jdk_libs:2.1.4`, R8 `isMinifyEnabled = true` + `isShrinkResources = true`.
 - **Canonical Production Release Command:**
   ```powershell
   flutter build apk --release --obfuscate --split-debug-info=build/app/outputs/symbols
@@ -506,13 +513,13 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 
 | Target / Integration | Status | Last Verified Date & Notes |
 | :--- | :--- | :--- |
-| Static Analysis & Format (`flutter analyze`, `dart format`) | `Verified` | 2026-12-12 — Phase 0: `dart format --output=none --set-exit-if-changed lib test tool` (126 files, 0 changed) & `flutter analyze` (`No issues found!`) |
-| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-12 — Phase 0: 73/73 passing standalone |
-| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-12 — Phase 0: built `build\app\outputs\flutter-apk\app-debug.apk` |
+| Static Analysis & Format (`flutter analyze`, `dart format`) | `Verified` | 2026-12-13 — Feature 1 Wrap-Up: `dart format --output=none --set-exit-if-changed lib test tool` (191 files, 0 changed) & `flutter analyze` (`No issues found!`) |
+| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-13 — Feature 1 Wrap-Up: 135/135 passing standalone |
+| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-13 — Feature 1 Wrap-Up: built `build\app\outputs\flutter-apk\app-debug.apk` (zero Built-in Kotlin warnings) |
 | Android R8 Release APK (`flutter build apk --release`) | `UNVERIFIED` | Pending Phase 0 |
 | Real Android Release Signing (`android/key.properties`) | `UNVERIFIED` | Pending |
 | iOS Build & CocoaPods / SPM | `UNVERIFIED` | Pending |
-| Live HTTPS Backend Integration & Token Rotation | `UNVERIFIED` | Pending Feature 1 |
+| Local `.NET` Dev API Auth (Login / Logout) | `Verified` | 2026-12-13 — Feature 1: local `.NET` API login/logout verified; HTTPS production & token rotation pending physical deployment |
 | Google + Microsoft SSO, Biometrics, QR & Proctoring on Physical Device | `UNVERIFIED` | Pending |
 
 ---
@@ -527,12 +534,16 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | `date_formatter.dart` | Locale-aware date/time & custom AR/EN `timeago` helpers |
 | `dio_error_parser.dart` | Dual ASP.NET (`List` + `Map`) validation & structured error parser with EN/AR `AppLocalizations` fallbacks |
 | `field_update.dart` | Explicit `FieldUpdate<T>` wrapper for nullable fields in `copyWith` |
+| `jwt_claims_decoder.dart` | *(Feature 1 NEW)* Pure-Dart JWT payload claim extraction (`uid` & case-insensitive `role`) |
 | `localized_field_resolver.dart` | *(Phase 0 NEW)* Dynamic Arabic backend column resolver (`*Ar` / `*_ar`) with zero-error fallback to default |
 | `logger.dart` | Debug-gated `AppLogger` + secret-redacting `AppLogger.describeError(...)` |
 | `media_file_validator.dart` | Magic-byte header & file-size validation (Plug-in F, up to 500 MB) |
 | `search_debouncer.dart` | Configurable search debouncer with `minLength` and 0ms instant clear (`""`) |
 | `snackbar_utils.dart` | Root-overlay toast dispatcher with 600ms duplicate suppression |
 | `video_duration_reader.dart` | Pure-Dart MP4/MOV/WebM duration parser (Plug-in F) |
+| `core/network/admin_api_lock_interceptor.dart` | *(Feature 1 NEW)* Client-side Admin API Lock rejecting disallowed non-admin/user endpoints with synthetic `403` |
+| `core/services/deep_link_service.dart` | *(Feature 1 NEW)* Cold/warm `app_links` handler with `1500ms` dedup & OAuth callback separation |
+| `core/errors/failures.dart` & `exceptions.dart` | Includes `EmailNotConfirmedFailure` / `EmailNotConfirmedException` for unverified login detection |
 
 ---
 

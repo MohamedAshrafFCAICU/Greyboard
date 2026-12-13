@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,15 +7,46 @@ import '../../l10n/locale_cubit.dart';
 import '../../theme/theme.dart';
 import '../../theme/theme_cubit.dart';
 import '../app_content_card.dart';
-import '../language_selection_sheet.dart';
 
-class AppearanceCard extends StatelessWidget {
+/// Card for switching Light <-> OLED, collapsible Signature Palettes, and
+/// inline English / Arabic language selection.
+class AppearanceCard extends StatefulWidget {
   const AppearanceCard({super.key});
+
+  @override
+  State<AppearanceCard> createState() => _AppearanceCardState();
+}
+
+class _AppearanceCardState extends State<AppearanceCard> {
+  bool _palettesExpanded = false;
+
+  String _signatureName(AppLocalizations l10n, AppThemeMode mode) {
+    return switch (mode) {
+      AppThemeMode.obsidianPlum => l10n.themeObsidianPlum,
+      AppThemeMode.warmEspresso => l10n.themeWarmEspresso,
+      AppThemeMode.midnightNordic => l10n.themeMidnightNordic,
+      AppThemeMode.light || AppThemeMode.dark => l10n.profileExclusive,
+    };
+  }
+
+  void _togglePalettes() {
+    HapticFeedback.lightImpact();
+    setState(() => _palettesExpanded = !_palettesExpanded);
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
+    final segmentedStyle = SegmentedButton.styleFrom(
+      selectedBackgroundColor: theme.colorScheme.primary,
+      selectedForegroundColor: theme.colorScheme.onPrimary,
+      foregroundColor: theme.colorScheme.onSurface,
+      textStyle: theme.textTheme.bodySmall?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+    );
 
     return AppContentCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -31,7 +63,7 @@ class AppearanceCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  '${l10n.appearance} & ${l10n.language}',
+                  l10n.appearanceAndLanguage,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -58,7 +90,10 @@ class AppearanceCard extends StatelessWidget {
                   return TextButton.icon(
                     onPressed: isSystem
                         ? null
-                        : () => cubit.followSystemTheme(),
+                        : () {
+                            HapticFeedback.lightImpact();
+                            cubit.followSystemTheme();
+                          },
                     icon: Icon(
                       isSystem ? AppIcons.check : AppIcons.refresh,
                       size: 14,
@@ -81,12 +116,20 @@ class AppearanceCard extends StatelessWidget {
                 segments: <ButtonSegment<AppThemeMode>>[
                   ButtonSegment<AppThemeMode>(
                     value: AppThemeMode.light,
-                    label: Text(l10n.themeLight),
+                    label: Text(
+                      l10n.themeLight,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     icon: const Icon(AppIcons.themeLight),
                   ),
                   ButtonSegment<AppThemeMode>(
                     value: AppThemeMode.dark,
-                    label: Text(l10n.themeDarkOled),
+                    label: Text(
+                      l10n.themeDarkOled,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     icon: const Icon(AppIcons.themeDarkOled),
                   ),
                 ],
@@ -95,116 +138,185 @@ class AppearanceCard extends StatelessWidget {
                     : <AppThemeMode>{},
                 onSelectionChanged: (Set<AppThemeMode> newSelection) {
                   if (newSelection.isNotEmpty) {
+                    HapticFeedback.lightImpact();
                     context.read<ThemeCubit>().setTheme(newSelection.first);
                   }
                 },
-                style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: theme.colorScheme.primary,
-                  selectedForegroundColor: theme.colorScheme.onPrimary,
-                  foregroundColor: theme.colorScheme.onSurface,
-                  textStyle: theme.textTheme.bodySmall,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                ),
+                style: segmentedStyle,
               );
             },
           ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Text(
-                l10n.signaturePalettes,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  l10n.profileExclusive,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 10,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           BlocBuilder<ThemeCubit, ThemeState>(
             builder: (context, themeState) {
+              final hasActiveSignature = !themeState.themeType.isCore;
+              final badgeLabel = hasActiveSignature
+                  ? _signatureName(l10n, themeState.themeType)
+                  : l10n.profileExclusive;
+
               return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _SignaturePaletteCard(
-                    mode: AppThemeMode.obsidianPlum,
-                    title: l10n.themeObsidianPlum,
-                    description: l10n.themeObsidianPlumDesc,
-                    icon: AppIcons.themeObsidianPlum,
-                    colorRamp: const [
-                      AppColors.obsidianPlumStep1,
-                      AppColors.obsidianPlumStep2,
-                      AppColors.obsidianPlumStep3,
-                      AppColors.obsidianPlumStep4,
-                      AppColors.obsidianPlumStep5,
-                      AppColors.obsidianPlumStep6,
-                    ],
-                    isSelected:
-                        themeState.themeType == AppThemeMode.obsidianPlum,
-                    onTap: () => context.read<ThemeCubit>().setTheme(
-                      AppThemeMode.obsidianPlum,
+                  Semantics(
+                    button: true,
+                    expanded: _palettesExpanded,
+                    label: l10n.signaturePalettes,
+                    child: InkWell(
+                      key: const Key('signature_palettes_header'),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                      onTap: _togglePalettes,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: [
+                                  Text(
+                                    l10n.signaturePalettes,
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: theme
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.primary
+                                          .withValues(
+                                            alpha: hasActiveSignature
+                                                ? 0.22
+                                                : 0.12,
+                                          ),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      badgeLabel,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: theme.colorScheme.primary,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 10,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            AnimatedRotation(
+                              turns: _palettesExpanded ? 0.5 : 0.0,
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              child: Icon(
+                                AppIcons.chevronDown,
+                                size: 20,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  _SignaturePaletteCard(
-                    mode: AppThemeMode.warmEspresso,
-                    title: l10n.themeWarmEspresso,
-                    description: l10n.themeWarmEspressoDesc,
-                    icon: AppIcons.themeWarmEspresso,
-                    colorRamp: const [
-                      AppColors.warmEspressoStep1,
-                      AppColors.warmEspressoStep2,
-                      AppColors.warmEspressoStep3,
-                      AppColors.warmEspressoStep4,
-                      AppColors.warmEspressoStep5,
-                      AppColors.warmEspressoStep6,
-                    ],
-                    isSelected:
-                        themeState.themeType == AppThemeMode.warmEspresso,
-                    onTap: () => context.read<ThemeCubit>().setTheme(
-                      AppThemeMode.warmEspresso,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  _SignaturePaletteCard(
-                    mode: AppThemeMode.midnightNordic,
-                    title: l10n.themeMidnightNordic,
-                    description: l10n.themeMidnightNordicDesc,
-                    icon: AppIcons.themeMidnightNordic,
-                    colorRamp: const [
-                      AppColors.midnightNordicStep1,
-                      AppColors.midnightNordicStep2,
-                      AppColors.midnightNordicStep3,
-                      AppColors.midnightNordicStep4,
-                      AppColors.midnightNordicStep5,
-                      AppColors.midnightNordicStep6,
-                    ],
-                    isSelected:
-                        themeState.themeType == AppThemeMode.midnightNordic,
-                    onTap: () => context.read<ThemeCubit>().setTheme(
-                      AppThemeMode.midnightNordic,
-                    ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: _palettesExpanded
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Column(
+                              children: [
+                                _SignaturePaletteCard(
+                                  mode: AppThemeMode.obsidianPlum,
+                                  title: l10n.themeObsidianPlum,
+                                  description: l10n.themeObsidianPlumDesc,
+                                  icon: AppIcons.themeObsidianPlum,
+                                  colorRamp: const [
+                                    AppColors.obsidianPlumStep1,
+                                    AppColors.obsidianPlumStep2,
+                                    AppColors.obsidianPlumStep3,
+                                    AppColors.obsidianPlumStep4,
+                                    AppColors.obsidianPlumStep5,
+                                    AppColors.obsidianPlumStep6,
+                                  ],
+                                  isSelected:
+                                      themeState.themeType ==
+                                      AppThemeMode.obsidianPlum,
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    context.read<ThemeCubit>().setTheme(
+                                      AppThemeMode.obsidianPlum,
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: 10),
+                                _SignaturePaletteCard(
+                                  mode: AppThemeMode.warmEspresso,
+                                  title: l10n.themeWarmEspresso,
+                                  description: l10n.themeWarmEspressoDesc,
+                                  icon: AppIcons.themeWarmEspresso,
+                                  colorRamp: const [
+                                    AppColors.warmEspressoStep1,
+                                    AppColors.warmEspressoStep2,
+                                    AppColors.warmEspressoStep3,
+                                    AppColors.warmEspressoStep4,
+                                    AppColors.warmEspressoStep5,
+                                    AppColors.warmEspressoStep6,
+                                  ],
+                                  isSelected:
+                                      themeState.themeType ==
+                                      AppThemeMode.warmEspresso,
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    context.read<ThemeCubit>().setTheme(
+                                      AppThemeMode.warmEspresso,
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: 10),
+                                _SignaturePaletteCard(
+                                  mode: AppThemeMode.midnightNordic,
+                                  title: l10n.themeMidnightNordic,
+                                  description: l10n.themeMidnightNordicDesc,
+                                  icon: AppIcons.themeMidnightNordic,
+                                  colorRamp: const [
+                                    AppColors.midnightNordicStep1,
+                                    AppColors.midnightNordicStep2,
+                                    AppColors.midnightNordicStep3,
+                                    AppColors.midnightNordicStep4,
+                                    AppColors.midnightNordicStep5,
+                                    AppColors.midnightNordicStep6,
+                                  ],
+                                  isSelected:
+                                      themeState.themeType ==
+                                      AppThemeMode.midnightNordic,
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    context.read<ThemeCubit>().setTheme(
+                                      AppThemeMode.midnightNordic,
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                 ],
               );
             },
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Text(
             l10n.language,
             style: theme.textTheme.labelMedium?.copyWith(
@@ -216,57 +328,37 @@ class AppearanceCard extends StatelessWidget {
           BlocBuilder<LanguageCubit, Locale>(
             builder: (context, locale) {
               final currentLang = AppLanguage.fromCode(locale.languageCode);
-              return Material(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.35,
-                ),
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => LanguageSelectionSheet.show(context),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16.0,
-                      vertical: 12.0,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          AppIcons.language,
-                          size: 20,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                currentLang.nativeName,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              if (currentLang.nativeName !=
-                                  currentLang.englishName)
-                                Text(
-                                  currentLang.englishName,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          AppIcons.chevronRight,
-                          size: 18,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ],
+              return SegmentedButton<AppLanguage>(
+                key: const Key('language_segmented_button'),
+                segments: <ButtonSegment<AppLanguage>>[
+                  ButtonSegment<AppLanguage>(
+                    value: AppLanguage.english,
+                    label: Text(
+                      AppLanguage.english.nativeName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
+                  ButtonSegment<AppLanguage>(
+                    value: AppLanguage.arabic,
+                    label: Text(
+                      AppLanguage.arabic.nativeName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+                selected: <AppLanguage>{currentLang},
+                onSelectionChanged: (Set<AppLanguage> newSelection) {
+                  if (newSelection.isNotEmpty) {
+                    final selected = newSelection.first;
+                    if (selected != currentLang) {
+                      HapticFeedback.lightImpact();
+                      context.read<LocaleCubit>().setLanguage(selected.code);
+                    }
+                  }
+                },
+                style: segmentedStyle,
               );
             },
           ),

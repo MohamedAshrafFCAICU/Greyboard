@@ -55,6 +55,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appearance => 'المظهر';
 
   @override
+  String get appearanceAndLanguage => 'المظهر واللغة';
+
+  @override
   String get themeMode => 'وضع المظهر';
 
   @override
@@ -133,7 +136,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get invalidCredentialsError =>
-      'البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.';
+      'اسم المستخدم أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.';
 
   @override
   String get forbiddenError => 'ليس لديك صلاحية لتنفيذ هذا الإجراء.';
@@ -290,4 +293,447 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get loading => 'جاري التحميل...';
+
+  @override
+  String get navCourses => 'المقررات';
+
+  @override
+  String get navArchived => 'المؤرشفة';
+
+  @override
+  String get navCalendar => 'التقويم';
+
+  @override
+  String get navProfile => 'الملف الشخصي';
+
+  @override
+  String get navAdmin => 'الإدارة';
+
+  @override
+  String get logout => 'تسجيل الخروج';
+
+  @override
+  String get logoutConfirmTitle => 'تسجيل الخروج؟';
+
+  @override
+  String get logoutConfirmMessage =>
+      'سيؤدي هذا إلى إنهاء جلستك الحالية ومسح البيانات المحلية غير المتصلة من هذا الجهاز.';
+
+  @override
+  String get adminShellTitle => 'إدارة جرايبورد';
+
+  @override
+  String get adminShellSubtitle => 'إدارة النظام';
+
+  @override
+  String get adminPlaceholderTitle => 'مساحة عمل المشرف';
+
+  @override
+  String get adminPlaceholderSubtitle =>
+      'سيتم بناء التحليلات وجلسات المستخدمين وإدارة المقررات وسجلات النشاط وإعلانات النظام في الميزة الخامسة من المرحلة الثانية.';
+
+  @override
+  String get coursesPlaceholderTitle => 'مقرراتي';
+
+  @override
+  String get coursesPlaceholderSubtitle =>
+      'ستظهر المقررات المسجلة ومسارات الانضمام والإنشاء هنا في الميزة الثانية.';
+
+  @override
+  String get archivedPlaceholderTitle => 'المقررات المؤرشفة';
+
+  @override
+  String get archivedPlaceholderSubtitle =>
+      'ستظهر المقررات المؤرشفة والفصول المكتملة هنا في الميزة الثانية.';
+
+  @override
+  String get calendarPlaceholderTitle => 'التقويم الشخصي';
+
+  @override
+  String get calendarPlaceholderSubtitle =>
+      'ستظهر المواعيد النهائية للمقررات والأحداث الشخصية هنا في الميزة الثانية.';
+
+  @override
+  String get profilePlaceholderSubtitle =>
+      'سيظهر تعديل الملف الشخصي الكامل والصورة وإدارة البريد وكلمة المرور هنا في الميزة الثانية.';
+
+  @override
+  String get openSettingsAction => 'فتح الإعدادات';
+
+  @override
+  String get accountSectionTitle => 'الحساب';
+
+  @override
+  String get signedInAsLabel => 'تم تسجيل الدخول باسم';
+
+  @override
+  String get roleLabel => 'الدور';
+
+  @override
+  String get signInTitle => 'تسجيل الدخول إلى حسابك';
+
+  @override
+  String get signInSubtitle => 'مرحباً بعودتك إلى نظام جرايبورد';
+
+  @override
+  String get usernameLabel => 'اسم المستخدم';
+
+  @override
+  String get usernameHint => 'أدخل اسم المستخدم';
+
+  @override
+  String get passwordLabel => 'كلمة المرور';
+
+  @override
+  String get passwordHint => 'أدخل كلمة المرور';
+
+  @override
+  String get rememberMeLabel => 'تذكرني';
+
+  @override
+  String get forgotPasswordLink => 'نسيت كلمة المرور؟';
+
+  @override
+  String get signingIn => 'جاري تسجيل الدخول...';
+
+  @override
+  String get orContinueWith => 'أو المتابعة باستخدام';
+
+  @override
+  String get continueWithGoogle => 'المتابعة عبر Google';
+
+  @override
+  String get continueWithMicrosoft => 'المتابعة عبر Microsoft';
+
+  @override
+  String get noAccountPrompt => 'ليس لديك حساب؟';
+
+  @override
+  String get signUpAction => 'إنشاء حساب';
+
+  @override
+  String get haveCodeAction => 'لديك رمز تأكيد أو إعادة تعيين؟';
+
+  @override
+  String get createAccountTitle => 'إنشاء حساب جديد';
+
+  @override
+  String get createAccountSubtitle => 'انضم إلى جرايبورد وابدأ التعلم';
+
+  @override
+  String get firstNameLabel => 'الاسم الأول';
+
+  @override
+  String get lastNameLabel => 'اسم العائلة';
+
+  @override
+  String get emailLabel => 'البريد الإلكتروني';
+
+  @override
+  String get confirmPasswordLabel => 'تأكيد كلمة المرور';
+
+  @override
+  String get titleOptionalLabel => 'اللقب العلمي (اختياري)';
+
+  @override
+  String get titleHint => 'مثال: طالب، معيد، دكتور';
+
+  @override
+  String get phoneOptionalLabel => 'رقم الهاتف (اختياري)';
+
+  @override
+  String get phoneCodeLabel => 'الرمز';
+
+  @override
+  String get phoneNumberHint => '1012345678';
+
+  @override
+  String get dateOfBirthLabel => 'تاريخ الميلاد';
+
+  @override
+  String get selectDateHint => 'اختر التاريخ (YYYY-MM-DD)';
+
+  @override
+  String get countryLabel => 'بلد الإقامة';
+
+  @override
+  String get selectCountryHint => 'اختر الدولة';
+
+  @override
+  String get createAccountAction => 'إنشاء حساب';
+
+  @override
+  String get creatingAccount => 'جاري إنشاء الحساب...';
+
+  @override
+  String get alreadyHaveAccountPrompt => 'لديك حساب بالفعل؟';
+
+  @override
+  String get checkYourEmailTitle => 'تحقق من بريدك الإلكتروني';
+
+  @override
+  String registrationSuccessBody(String email) {
+    return 'أرسلنا رابط تأكيد إلى ⁦$email⁩. افتح الرابط أو الصق الرمز أدناه لتفعيل حسابك.';
+  }
+
+  @override
+  String get enterConfirmationCodeAction => 'إدخال رمز التأكيد';
+
+  @override
+  String get backToLoginAction => 'العودة لتسجيل الدخول';
+
+  @override
+  String get passwordRequirementsTitle => 'متطلبات كلمة المرور';
+
+  @override
+  String get passwordRuleMinLength => '8 أحرف على الأقل';
+
+  @override
+  String get passwordRuleUppercase => 'حرف كبير واحد على الأقل (A-Z)';
+
+  @override
+  String get passwordRuleLowercase => 'حرف صغير واحد على الأقل (a-z)';
+
+  @override
+  String get passwordRuleDigit => 'رقم واحد على الأقل (0-9)';
+
+  @override
+  String get passwordRuleSpecial => 'رمز خاص واحد على الأقل';
+
+  @override
+  String get confirmEmailTitle => 'تأكيد البريد الإلكتروني';
+
+  @override
+  String get confirmEmailChangeTitle => 'تأكيد تغيير البريد الإلكتروني';
+
+  @override
+  String get verifyingEmail => 'جاري التحقق من بريدك الإلكتروني...';
+
+  @override
+  String get emailConfirmedTitle => 'تم تأكيد البريد الإلكتروني';
+
+  @override
+  String get emailChangeConfirmedTitle => 'تم تحديث البريد الإلكتروني';
+
+  @override
+  String get confirmationFailedTitle => 'فشل التأكيد';
+
+  @override
+  String redirectingToLoginIn(int seconds) {
+    return 'سيتم توجيهك لتسجيل الدخول خلال ⁦$seconds⁩ ثوانٍ...';
+  }
+
+  @override
+  String get pasteCodeInstruction =>
+      'الصق رمز التأكيد من رسالة البريد الإلكتروني أدناه.';
+
+  @override
+  String get verificationCodeLabel => 'رمز التحقق';
+
+  @override
+  String get verificationCodeHint => 'الصق الرمز من رابط البريد';
+
+  @override
+  String get pasteFromClipboardTooltip => 'لصق من الحافظة';
+
+  @override
+  String get verifyCodeAction => 'تحقق من الرمز';
+
+  @override
+  String get forgotPasswordTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get forgotPasswordSubtitle =>
+      'أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة تعيين كلمة المرور.';
+
+  @override
+  String get sendResetLinkAction => 'إرسال رابط إعادة التعيين';
+
+  @override
+  String get sendingResetLink => 'جاري الإرسال...';
+
+  @override
+  String resetEmailSentBody(String email) {
+    return 'أرسلنا رابط إعادة تعيين كلمة المرور إلى ⁦$email⁩.';
+  }
+
+  @override
+  String get didntReceiveEmailPrompt =>
+      'لم تصلك الرسالة؟ تحقق من مجلد الرسائل غير المرغوب فيها أو حاول مجدداً.';
+
+  @override
+  String get tryAnotherEmailAction => 'تجربة بريد إلكتروني آخر';
+
+  @override
+  String get haveResetCodeAction => 'لدي رمز إعادة تعيين';
+
+  @override
+  String get resetPasswordTitle => 'تعيين كلمة مرور جديدة';
+
+  @override
+  String get resetPasswordSubtitle => 'اختر كلمة مرور قوية لحسابك.';
+
+  @override
+  String get newPasswordLabel => 'كلمة المرور الجديدة';
+
+  @override
+  String get confirmNewPasswordLabel => 'تأكيد كلمة المرور الجديدة';
+
+  @override
+  String get resetPasswordAction => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get resettingPassword => 'جاري إعادة التعيين...';
+
+  @override
+  String get passwordResetSuccessTitle => 'تم تغيير كلمة المرور بنجاح';
+
+  @override
+  String get completeProfileTitle => 'إكمال الملف الشخصي';
+
+  @override
+  String get completeProfileSubtitle => 'بضع تفاصيل إضافية لإعداد حسابك';
+
+  @override
+  String get completeProfileAction => 'إكمال الملف الشخصي';
+
+  @override
+  String get completingProfile => 'جاري الإكمال...';
+
+  @override
+  String get checkingProfile => 'جاري التحقق من ملفك الشخصي...';
+
+  @override
+  String get useAnotherAccountAction => 'تسجيل الخروج واستخدام حساب آخر';
+
+  @override
+  String get validationFirstNameRequired => 'الاسم الأول مطلوب.';
+
+  @override
+  String get validationLastNameRequired => 'اسم العائلة مطلوب.';
+
+  @override
+  String get validationNameMax => 'يجب ألا يتجاوز 100 حرف.';
+
+  @override
+  String get validationUsernameRequired => 'اسم المستخدم مطلوب.';
+
+  @override
+  String get validationUsernameRules =>
+      'من 3 إلى 50 حرفاً: أحرف إنجليزية وأرقام وشرطة سفلية فقط.';
+
+  @override
+  String get validationEmailRequired => 'البريد الإلكتروني مطلوب.';
+
+  @override
+  String get validationEmailInvalid => 'يرجى إدخال بريد إلكتروني صحيح.';
+
+  @override
+  String get validationPasswordRequired => 'كلمة المرور مطلوبة.';
+
+  @override
+  String get validationPasswordPolicy =>
+      'يجب أن تستوفي كلمة المرور جميع المتطلبات الخمسة أدناه.';
+
+  @override
+  String get validationConfirmPasswordRequired => 'يرجى تأكيد كلمة المرور.';
+
+  @override
+  String get validationPasswordsMismatch => 'كلمتا المرور غير متطابقتين.';
+
+  @override
+  String get validationPhoneInvalid => 'أدخل من 6 إلى 14 رقماً بدون مسافات.';
+
+  @override
+  String get validationDobRequired => 'تاريخ الميلاد مطلوب.';
+
+  @override
+  String get validationDobTooYoung => 'يجب أن يكون عمرك 13 عاماً على الأقل.';
+
+  @override
+  String get validationDobInvalidRange => 'يرجى اختيار تاريخ ميلاد صحيح.';
+
+  @override
+  String get validationCountryRequired => 'بلد الإقامة مطلوب.';
+
+  @override
+  String get validationCodeRequired => 'رمز التحقق مطلوب.';
+
+  @override
+  String get firstNameHint => 'مثال: عمر';
+
+  @override
+  String get lastNameHint => 'مثال: حسن';
+
+  @override
+  String get emailHint => 'you@example.com';
+
+  @override
+  String get confirmPasswordHint => 'أعد إدخال كلمة المرور';
+
+  @override
+  String get newPasswordHint => 'أنشئ كلمة مرور قوية';
+
+  @override
+  String get confirmNewPasswordHint => 'أعد إدخال كلمة المرور الجديدة';
+
+  @override
+  String get passwordStrengthWeak => 'ضعيفة';
+
+  @override
+  String get passwordStrengthFair => 'متوسطة';
+
+  @override
+  String get passwordStrengthGood => 'جيدة';
+
+  @override
+  String get passwordStrengthStrong => 'قوية';
+
+  @override
+  String get passwordChipMinLength => '8+ أحرف';
+
+  @override
+  String get passwordChipUppercase => 'حرف كبير';
+
+  @override
+  String get passwordChipLowercase => 'حرف صغير';
+
+  @override
+  String get passwordChipDigit => 'رقم';
+
+  @override
+  String get passwordChipSpecial => 'رمز خاص';
+
+  @override
+  String get emailNotConfirmedToast =>
+      'لم يتم تأكيد بريدك الإلكتروني بعد. أدخل رمز التأكيد لتفعيل حسابك.';
+
+  @override
+  String get confirmYourAccountAction => 'تأكيد بريدك الإلكتروني';
+
+  @override
+  String get unverifiedAccountPrompt => 'لم يتم تفعيل الحساب بعد؟';
+
+  @override
+  String get ssoGoogleShort => 'Google';
+
+  @override
+  String get ssoMicrosoftShort => 'Microsoft';
+
+  @override
+  String signupStepIndicator(int current, int total) {
+    return 'الخطوة $current من $total';
+  }
+
+  @override
+  String get signupStep1Title => 'بيانات الحساب';
+
+  @override
+  String get signupStep2Title => 'البيانات الشخصية';
+
+  @override
+  String get continueAction => 'متابعة';
+
+  @override
+  String get backStepAction => 'الخطوة السابقة';
 }

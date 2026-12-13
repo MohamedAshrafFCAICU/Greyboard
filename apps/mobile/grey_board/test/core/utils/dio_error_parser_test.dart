@@ -130,6 +130,20 @@ void main() {
         DioErrorParser.parseMessage(locked, l10n: ar),
         ar.accountLockedError,
       );
+
+      final invalidLogin = _dioError(
+        statusCode: 401,
+        path: '/api/auth/login',
+        data: {'message': 'Invalid username or password.'},
+      );
+      expect(
+        DioErrorParser.parseMessage(invalidLogin, l10n: en),
+        en.invalidCredentialsError,
+      );
+      expect(
+        DioErrorParser.parseMessage(invalidLogin, l10n: ar),
+        ar.invalidCredentialsError,
+      );
     });
   });
 }

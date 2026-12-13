@@ -64,11 +64,11 @@ class AppDropdown<T> extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13.0,
-              fontWeight: FontWeight.w600,
-              color: primaryText,
+              fontWeight: FontWeight.w500,
+              color: primaryText.withValues(alpha: 0.85),
             ),
           ),
-          const SizedBox(height: AppSpacing.xs + 2),
+          const SizedBox(height: AppSpacing.sm),
         ],
         Opacity(
           opacity: enabled ? 1.0 : 0.6,
@@ -89,15 +89,16 @@ class AppDropdown<T> extends StatelessWidget {
                       onChanged(result);
                     }
                   },
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            borderRadius: BorderRadius.circular(14.0),
             child: Container(
+              constraints: const BoxConstraints(minHeight: 52.0),
               padding: const EdgeInsetsDirectional.symmetric(
                 horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm + 4,
+                vertical: 14.0,
               ),
               decoration: BoxDecoration(
                 color: fill,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                borderRadius: BorderRadius.circular(14.0),
                 border: Border.all(color: border),
               ),
               child: Row(
@@ -107,7 +108,7 @@ class AppDropdown<T> extends StatelessWidget {
                     child: Text(
                       selectedItem?.label ?? hintText,
                       style: TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 15.5,
                         color: selectedItem != null
                             ? primaryText
                             : secondaryText,

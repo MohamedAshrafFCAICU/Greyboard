@@ -1,32 +1,73 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/home/presentation/screens/home_placeholder_screen.dart';
+import '../../features/admin/presentation/screens/admin_placeholder_screen.dart';
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_event.dart';
+import '../../features/auth/presentation/bloc/auth_state.dart';
+import '../../features/auth/presentation/screens/complete_profile_screen.dart';
+import '../../features/auth/presentation/screens/confirm_email_screen.dart';
+import '../../features/auth/presentation/screens/forgot_password_screen.dart';
+import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/reset_password_screen.dart';
+import '../../features/auth/presentation/screens/signup_screen.dart';
+import '../../features/home/presentation/screens/profile_placeholder_screen.dart';
 import '../../features/home/presentation/screens/settings_placeholder_screen.dart';
+import '../../features/home/presentation/screens/user_tab_placeholders.dart';
+import '../di/injection_container.dart';
+import '../l10n/l10n_extension.dart';
+import '../shell/admin_app_shell.dart';
 import '../shell/main_app_shell.dart';
+import '../theme/theme.dart';
+import '../utils/snackbar_utils.dart';
+import '../widgets/app_dialog.dart';
+import '../widgets/glass_navigation_bar.dart';
 import '../widgets/rbac_guard.dart';
+import 'go_router_refresh_stream.dart';
 
-/// Application routing hub backed by [GoRouter].
-///
-/// Features:
-/// - Testable [createRouter] factory alongside the default singleton [router].
-/// - 2-tab [StatefulShellRoute.indexedStack] (`/home` & `/settings`).
-/// - Pure static [computeRedirect] hook with [RbacGuard.normalizePath]
-///   path-traversal defense.
-/// - Safe `onException` fallback to `/home` for unknown deep links.
-/// - Debounced [navigateFromNotificationRoute] for OS notification taps.
+/// Application routing hub backed by [GoRouter] with RBAC path-traversal
+/// normalization, Dual Role Shells (`MainAppShell` & `AdminAppShell`),
+/// auth/onboarding guards, and debounced notification/deep-link navigation.
 class AppRouter {
-  static const String homePath = '/home';
+  static const String loginPath = '/login';
+  static const String signupPath = '/signup';
+  static const String confirmEmailPath = '/confirm-email';
+  static const String forgotPasswordPath = '/forgetpass';
+  static const String forgotPasswordAliasPath = '/forgot-password';
+  static const String resetPasswordPath = '/reset-password';
+  static const String confirmEmailChangePath = '/confirm-email-change';
+  static const String completeProfilePath = '/complete-profile';
+  static const String coursesPath = '/courses';
+  static const String archivedCoursesPath = '/courses/archived';
+  static const String calendarPath = '/calendar';
+  static const String profilePath = '/profile';
   static const String settingsPath = '/settings';
+  static const String adminPath = '/admin';
+
+  // Legacy alias kept for core tests referencing `homePath`.
+  static const String homePath = coursesPath;
+
+  static const Set<String> publicAuthOnlyPaths = {
+    loginPath,
+    signupPath,
+    confirmEmailPath,
+    forgotPasswordPath,
+    forgotPasswordAliasPath,
+    resetPasswordPath,
+  };
 
   static final GlobalKey<NavigatorState> rootNavigatorKey =
       GlobalKey<NavigatorState>(debugLabel: 'root');
 
   static GoRouter? _router;
+  static GoRouterRefreshStream? _refreshListenable;
   static DateTime? _lastDeepLinkAt;
   static String? _lastDeepLinkTarget;
 
-  static GoRouter get router => _router ??= createRouter();
+  static GoRouter get router => _router ??= createRouter(
+    authBloc: sl.isRegistered<AuthBloc>() ? sl<AuthBloc>() : null,
+  );
 
   /// Replaces the active singleton router (useful in widget/integration tests).
   @visibleForTesting
@@ -34,96 +75,403 @@ class AppRouter {
     _router = customRouter;
   }
 
-  /// Pure redirect evaluator that normalizes paths defensively before running
-  /// any auth or RBAC checks. Extend this function when adding auth routes.
+  /// Pure redirect evaluator normalizing paths via [RbacGuard.normalizePath]
+  /// before checking auth status, profile-completion gate, and Admin isolation.
   static String? computeRedirect({
     required String rawPath,
-    bool isAuthenticated = true,
-    Set<String> protectedPrefixes = const {},
-    String loginPath = '/login',
+    AuthStatus authStatus = AuthStatus.unauthenticated,
+    bool isAdmin = false,
   }) {
-    final normalized = RbacGuard.normalizePath(rawPath);
-    if (normalized == '/') {
-      return homePath;
+    final normalized = RbacGuard.normalizePath(rawPath).toLowerCase();
+
+    // Always accessible regardless of authentication state.
+    if (normalized == confirmEmailChangePath) {
+      return null;
     }
-    if (!isAuthenticated &&
-        protectedPrefixes.any(
-          (prefix) => normalized == prefix || normalized.startsWith('$prefix/'),
-        )) {
+
+    if (authStatus == AuthStatus.unknown) {
+      return normalized == loginPath ? null : loginPath;
+    }
+
+    final isAuthed =
+        authStatus == AuthStatus.authenticated ||
+        authStatus == AuthStatus.needsProfileCompletion;
+    final needsCompletion =
+        authStatus == AuthStatus.needsProfileCompletion && !isAdmin;
+
+    if (normalized == '/') {
+      if (!isAuthed) return loginPath;
+      if (needsCompletion) return completeProfilePath;
+      return isAdmin ? adminPath : coursesPath;
+    }
+
+    if (publicAuthOnlyPaths.contains(normalized)) {
+      if (!isAuthed) return null;
+      if (needsCompletion) return completeProfilePath;
+      return isAdmin ? adminPath : coursesPath;
+    }
+
+    if (normalized == completeProfilePath) {
+      if (!isAuthed) return loginPath;
+      if (isAdmin) return adminPath;
+      if (!needsCompletion) return coursesPath;
+      return null;
+    }
+
+    // All remaining routes require authentication.
+    if (!isAuthed) {
       return loginPath;
     }
+
+    if (needsCompletion) {
+      return completeProfilePath;
+    }
+
+    final isAdminRoute =
+        normalized == adminPath || normalized.startsWith('$adminPath/');
+    if (isAdmin) {
+      if (isAdminRoute || normalized == settingsPath) {
+        return null;
+      }
+      return adminPath;
+    }
+
+    if (isAdminRoute) {
+      return coursesPath;
+    }
+
     return null;
   }
 
   /// Creates a configured [GoRouter] instance.
   static GoRouter createRouter({
-    String initialLocation = homePath,
+    AuthBloc? authBloc,
+    String? initialLocation,
     Listenable? refreshListenable,
     GlobalKey<NavigatorState>? navigatorKey,
-    WidgetBuilder? homeBuilder,
+    WidgetBuilder? coursesBuilder,
+    WidgetBuilder? archivedBuilder,
+    WidgetBuilder? calendarBuilder,
+    WidgetBuilder? profileBuilder,
     WidgetBuilder? settingsBuilder,
+    WidgetBuilder? adminBuilder,
     List<RouteBase> extraRoutes = const [],
   }) {
+    Listenable? effectiveRefresh = refreshListenable;
+    if (effectiveRefresh == null && authBloc != null) {
+      _refreshListenable?.dispose();
+      _refreshListenable = GoRouterRefreshStream(authBloc.stream);
+      effectiveRefresh = _refreshListenable;
+    }
+
+    String defaultInitial() {
+      if (authBloc == null) return loginPath;
+      return switch (authBloc.state.status) {
+        AuthStatus.authenticated =>
+          authBloc.state.isAdmin ? adminPath : coursesPath,
+        AuthStatus.needsProfileCompletion =>
+          authBloc.state.isAdmin ? adminPath : completeProfilePath,
+        AuthStatus.unauthenticated || AuthStatus.unknown => loginPath,
+      };
+    }
+
     return GoRouter(
       navigatorKey: navigatorKey ?? rootNavigatorKey,
-      initialLocation: initialLocation,
-      refreshListenable: refreshListenable,
-      redirect: (_, state) => computeRedirect(rawPath: state.uri.path),
+      initialLocation: initialLocation ?? defaultInitial(),
+      refreshListenable: effectiveRefresh,
+      redirect: (_, state) {
+        final currentStatus =
+            authBloc?.state.status ?? AuthStatus.unauthenticated;
+        final currentAdmin = authBloc?.state.isAdmin ?? false;
+        return computeRedirect(
+          rawPath: state.uri.path,
+          authStatus: currentStatus,
+          isAdmin: currentAdmin,
+        );
+      },
       onException: (_, state, router) {
         debugPrint('AppRouter: Unknown route "${state.uri}", falling back.');
-        router.go(homePath);
+        final fallback = (authBloc?.state.isAuthenticated ?? false)
+            ? ((authBloc?.state.isAdmin ?? false) ? adminPath : coursesPath)
+            : loginPath;
+        router.go(fallback);
       },
       routes: [
+        GoRoute(
+          path: loginPath,
+          name: 'login',
+          builder: (context, state) =>
+              LoginScreen(infoMessage: state.uri.queryParameters['info']),
+        ),
+        GoRoute(
+          path: signupPath,
+          name: 'signup',
+          builder: (context, state) => const SignupScreen(),
+        ),
+        GoRoute(
+          path: confirmEmailPath,
+          name: 'confirmEmail',
+          builder: (context, state) => ConfirmEmailScreen(
+            initialCode: state.uri.queryParameters['code'],
+            mode: ConfirmEmailMode.registration,
+          ),
+        ),
+        GoRoute(
+          path: forgotPasswordPath,
+          name: 'forgetpass',
+          builder: (context, state) => const ForgotPasswordScreen(),
+        ),
+        GoRoute(
+          path: forgotPasswordAliasPath,
+          name: 'forgotPassword',
+          builder: (context, state) => const ForgotPasswordScreen(),
+        ),
+        GoRoute(
+          path: resetPasswordPath,
+          name: 'resetPassword',
+          builder: (context, state) => ResetPasswordScreen(
+            initialCode: state.uri.queryParameters['code'],
+          ),
+        ),
+        GoRoute(
+          path: confirmEmailChangePath,
+          name: 'confirmEmailChange',
+          builder: (context, state) => ConfirmEmailScreen(
+            initialCode: state.uri.queryParameters['code'],
+            mode: ConfirmEmailMode.emailChange,
+          ),
+        ),
+        GoRoute(
+          path: completeProfilePath,
+          name: 'completeProfile',
+          builder: (context, state) => const CompleteProfileScreen(),
+        ),
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) {
-            return MainAppShell(navigationShell: navigationShell);
+            return _UserRoleShellWrapper(navigationShell: navigationShell);
           },
           branches: [
             StatefulShellBranch(
               routes: [
                 GoRoute(
-                  path: homePath,
-                  name: 'home',
+                  path: coursesPath,
+                  name: 'courses',
                   builder: (context, state) =>
-                      homeBuilder?.call(context) ??
-                      const HomePlaceholderScreen(),
+                      coursesBuilder?.call(context) ??
+                      const CoursesPlaceholderScreen(),
                 ),
               ],
             ),
             StatefulShellBranch(
               routes: [
                 GoRoute(
-                  path: settingsPath,
-                  name: 'settings',
+                  path: archivedCoursesPath,
+                  name: 'archivedCourses',
                   builder: (context, state) =>
-                      settingsBuilder?.call(context) ??
-                      const SettingsPlaceholderScreen(),
+                      archivedBuilder?.call(context) ??
+                      const ArchivedCoursesPlaceholderScreen(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: calendarPath,
+                  name: 'calendar',
+                  builder: (context, state) =>
+                      calendarBuilder?.call(context) ??
+                      const CalendarPlaceholderScreen(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: profilePath,
+                  name: 'profile',
+                  builder: (context, state) =>
+                      profileBuilder?.call(context) ??
+                      const ProfilePlaceholderScreen(),
                 ),
               ],
             ),
           ],
+        ),
+        ShellRoute(
+          builder: (context, state, child) {
+            return _AdminRoleShellWrapper(child: child);
+          },
+          routes: [
+            GoRoute(
+              path: adminPath,
+              name: 'admin',
+              builder: (context, state) =>
+                  adminBuilder?.call(context) ?? const AdminPlaceholderScreen(),
+            ),
+          ],
+        ),
+        GoRoute(
+          path: settingsPath,
+          name: 'settings',
+          builder: (context, state) =>
+              settingsBuilder?.call(context) ??
+              const SettingsPlaceholderScreen(isStandalone: true),
         ),
         ...extraRoutes,
       ],
     );
   }
 
-  /// Safely navigates to a route payload carried by a local or push notification,
-  /// with path normalization and 600ms duplicate-tap debouncing.
-  static void navigateFromNotificationRoute(String? rawRoute) {
+  /// Safely navigates to a route payload carried by a local/push notification
+  /// or incoming deep link, preserving query parameters and debouncing 1500ms.
+  static void navigateFromDeepLink(String? rawRoute) {
     final trimmed = rawRoute?.trim();
     if (trimmed == null || trimmed.isEmpty) return;
 
-    final normalized = RbacGuard.normalizePath(trimmed);
+    final parsed = Uri.tryParse(trimmed);
+    final normalizedPath = RbacGuard.normalizePath(parsed?.path ?? trimmed)
+        .toLowerCase();
+    final target = (parsed != null && parsed.hasQuery)
+        ? Uri(
+            path: normalizedPath,
+            queryParameters: parsed.queryParameters,
+          ).toString()
+        : normalizedPath;
+
     final now = DateTime.now();
-    if (_lastDeepLinkTarget == normalized &&
+    if (_lastDeepLinkTarget == target &&
         _lastDeepLinkAt != null &&
-        now.difference(_lastDeepLinkAt!) < const Duration(milliseconds: 600)) {
+        now.difference(_lastDeepLinkAt!) < const Duration(milliseconds: 1500)) {
       return;
     }
-    _lastDeepLinkTarget = normalized;
+    _lastDeepLinkTarget = target;
     _lastDeepLinkAt = now;
 
-    router.go(normalized);
+    router.go(target);
+  }
+
+  /// Backwards-compatible alias for notification deep-link calls.
+  static void navigateFromNotificationRoute(String? rawRoute) =>
+      navigateFromDeepLink(rawRoute);
+}
+
+class _UserRoleShellWrapper extends StatelessWidget {
+  final StatefulNavigationShell navigationShell;
+
+  const _UserRoleShellWrapper({required this.navigationShell});
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final l10n = context.l10n;
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: l10n.logoutConfirmTitle,
+      message: l10n.logoutConfirmMessage,
+      confirmLabel: l10n.logout,
+      cancelLabel: l10n.cancel,
+      isDestructive: true,
+      icon: AppIcons.logout,
+    );
+    if (confirmed && context.mounted) {
+      context.read<AuthBloc>().add(const AuthLogoutRequested());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+
+    final navItems = [
+      GlassNavigationItem(
+        icon: AppIcons.courses,
+        activeIcon: AppIcons.coursesFill,
+        label: l10n.navCourses,
+      ),
+      GlassNavigationItem(
+        icon: AppIcons.archived,
+        activeIcon: AppIcons.archivedFill,
+        label: l10n.navArchived,
+      ),
+      GlassNavigationItem(
+        icon: AppIcons.calendar,
+        activeIcon: AppIcons.calendarFill,
+        label: l10n.navCalendar,
+      ),
+      GlassNavigationItem(
+        icon: AppIcons.profile,
+        activeIcon: AppIcons.profileFill,
+        label: l10n.navProfile,
+      ),
+    ];
+
+    return MainAppShell(
+      navigationShell: navigationShell,
+      items: navItems,
+      topBarActions: [
+        IconButton(
+          icon: const Icon(AppIcons.notifications, size: 20),
+          tooltip: l10n.notifications,
+          onPressed: () {
+            SnackBarUtils.showInfo(context, l10n.notifications);
+          },
+        ),
+      ],
+      sidebarFooter: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListTile(
+              dense: true,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              leading: Icon(
+                AppIcons.logout,
+                size: 18,
+                color: theme.colorScheme.error,
+              ),
+              title: Text(
+                l10n.logout,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+              onTap: () => _confirmLogout(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminRoleShellWrapper extends StatelessWidget {
+  final Widget child;
+
+  const _AdminRoleShellWrapper({required this.child});
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final l10n = context.l10n;
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: l10n.logoutConfirmTitle,
+      message: l10n.logoutConfirmMessage,
+      confirmLabel: l10n.logout,
+      cancelLabel: l10n.cancel,
+      isDestructive: true,
+      icon: AppIcons.logout,
+    );
+    if (confirmed && context.mounted) {
+      context.read<AuthBloc>().add(const AuthLogoutRequested());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AdminAppShell(
+      onSettingsTap: () => context.push(AppRouter.settingsPath),
+      onLogoutTap: () => _confirmLogout(context),
+      child: child,
+    );
   }
 }

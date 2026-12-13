@@ -55,6 +55,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearance => 'Appearance';
 
   @override
+  String get appearanceAndLanguage => 'Appearance & Language';
+
+  @override
   String get themeMode => 'Theme Mode';
 
   @override
@@ -135,7 +138,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invalidCredentialsError =>
-      'Invalid email or password. Please try again.';
+      'Invalid username or password. Please try again.';
 
   @override
   String get forbiddenError =>
@@ -297,4 +300,451 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loading => 'Loading...';
+
+  @override
+  String get navCourses => 'Courses';
+
+  @override
+  String get navArchived => 'Archived';
+
+  @override
+  String get navCalendar => 'Calendar';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get navAdmin => 'Admin';
+
+  @override
+  String get logout => 'Logout';
+
+  @override
+  String get logoutConfirmTitle => 'Sign out?';
+
+  @override
+  String get logoutConfirmMessage =>
+      'This will end your current session and clear local offline data on this device.';
+
+  @override
+  String get adminShellTitle => 'Greyboard Admin';
+
+  @override
+  String get adminShellSubtitle => 'System Management';
+
+  @override
+  String get adminPlaceholderTitle => 'Admin Workspace';
+
+  @override
+  String get adminPlaceholderSubtitle =>
+      'Analytics, user sessions, course oversight, activity logs, and system announcements will be built in Stage 2 Feature 5.';
+
+  @override
+  String get coursesPlaceholderTitle => 'My Courses';
+
+  @override
+  String get coursesPlaceholderSubtitle =>
+      'Enrolled courses, join/create flows, and course workspaces will appear here in Feature 2.';
+
+  @override
+  String get archivedPlaceholderTitle => 'Archived Courses';
+
+  @override
+  String get archivedPlaceholderSubtitle =>
+      'Archived courses and completed terms will appear here in Feature 2.';
+
+  @override
+  String get calendarPlaceholderTitle => 'Personal Calendar';
+
+  @override
+  String get calendarPlaceholderSubtitle =>
+      'Aggregated course deadlines and personal events will appear here in Feature 2.';
+
+  @override
+  String get profilePlaceholderSubtitle =>
+      'Full profile editing, avatar upload, and email/password management will appear here in Feature 2.';
+
+  @override
+  String get openSettingsAction => 'Open Settings';
+
+  @override
+  String get accountSectionTitle => 'Account';
+
+  @override
+  String get signedInAsLabel => 'Signed in as';
+
+  @override
+  String get roleLabel => 'Role';
+
+  @override
+  String get signInTitle => 'Sign in to your account';
+
+  @override
+  String get signInSubtitle => 'Welcome back to Greyboard LMS';
+
+  @override
+  String get usernameLabel => 'Username';
+
+  @override
+  String get usernameHint => 'Enter your username';
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String get passwordHint => 'Enter your password';
+
+  @override
+  String get rememberMeLabel => 'Remember me';
+
+  @override
+  String get forgotPasswordLink => 'Forgot password?';
+
+  @override
+  String get signingIn => 'Signing in...';
+
+  @override
+  String get orContinueWith => 'Or continue with';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get continueWithMicrosoft => 'Continue with Microsoft';
+
+  @override
+  String get noAccountPrompt => 'Don\'t have an account?';
+
+  @override
+  String get signUpAction => 'Sign Up';
+
+  @override
+  String get haveCodeAction => 'Have a confirmation or reset code?';
+
+  @override
+  String get createAccountTitle => 'Create your account';
+
+  @override
+  String get createAccountSubtitle => 'Join Greyboard and start learning';
+
+  @override
+  String get firstNameLabel => 'First Name';
+
+  @override
+  String get lastNameLabel => 'Last Name';
+
+  @override
+  String get emailLabel => 'Email Address';
+
+  @override
+  String get confirmPasswordLabel => 'Confirm Password';
+
+  @override
+  String get titleOptionalLabel => 'Title (Optional)';
+
+  @override
+  String get titleHint => 'e.g., Student, TA, Dr.';
+
+  @override
+  String get phoneOptionalLabel => 'Phone Number (Optional)';
+
+  @override
+  String get phoneCodeLabel => 'Code';
+
+  @override
+  String get phoneNumberHint => '1012345678';
+
+  @override
+  String get dateOfBirthLabel => 'Date of Birth';
+
+  @override
+  String get selectDateHint => 'Select date (YYYY-MM-DD)';
+
+  @override
+  String get countryLabel => 'Country of Residence';
+
+  @override
+  String get selectCountryHint => 'Select a country';
+
+  @override
+  String get createAccountAction => 'Create Account';
+
+  @override
+  String get creatingAccount => 'Creating account...';
+
+  @override
+  String get alreadyHaveAccountPrompt => 'Already have an account?';
+
+  @override
+  String get checkYourEmailTitle => 'Check your email';
+
+  @override
+  String registrationSuccessBody(String email) {
+    return 'We sent a confirmation link to ⁦$email⁩. Open the link or paste the code below to activate your account.';
+  }
+
+  @override
+  String get enterConfirmationCodeAction => 'Enter Confirmation Code';
+
+  @override
+  String get backToLoginAction => 'Back to Login';
+
+  @override
+  String get passwordRequirementsTitle => 'Password requirements';
+
+  @override
+  String get passwordRuleMinLength => 'At least 8 characters';
+
+  @override
+  String get passwordRuleUppercase => 'One uppercase letter (A-Z)';
+
+  @override
+  String get passwordRuleLowercase => 'One lowercase letter (a-z)';
+
+  @override
+  String get passwordRuleDigit => 'One number (0-9)';
+
+  @override
+  String get passwordRuleSpecial => 'One special character';
+
+  @override
+  String get confirmEmailTitle => 'Confirm Email';
+
+  @override
+  String get confirmEmailChangeTitle => 'Confirm Email Change';
+
+  @override
+  String get verifyingEmail => 'Verifying your email...';
+
+  @override
+  String get emailConfirmedTitle => 'Email Confirmed';
+
+  @override
+  String get emailChangeConfirmedTitle => 'Email Address Updated';
+
+  @override
+  String get confirmationFailedTitle => 'Confirmation Failed';
+
+  @override
+  String redirectingToLoginIn(int seconds) {
+    return 'Redirecting to login in ${seconds}s...';
+  }
+
+  @override
+  String get pasteCodeInstruction =>
+      'Paste the confirmation code from your email link below.';
+
+  @override
+  String get verificationCodeLabel => 'Verification Code';
+
+  @override
+  String get verificationCodeHint => 'Paste code from email link';
+
+  @override
+  String get pasteFromClipboardTooltip => 'Paste from clipboard';
+
+  @override
+  String get verifyCodeAction => 'Verify Code';
+
+  @override
+  String get forgotPasswordTitle => 'Reset your password';
+
+  @override
+  String get forgotPasswordSubtitle =>
+      'Enter your email address and we\'ll send you a link to reset your password.';
+
+  @override
+  String get sendResetLinkAction => 'Send Reset Link';
+
+  @override
+  String get sendingResetLink => 'Sending...';
+
+  @override
+  String resetEmailSentBody(String email) {
+    return 'We sent a password reset link to ⁦$email⁩.';
+  }
+
+  @override
+  String get didntReceiveEmailPrompt =>
+      'Didn\'t receive the email? Check your spam folder or try again.';
+
+  @override
+  String get tryAnotherEmailAction => 'Try another email';
+
+  @override
+  String get haveResetCodeAction => 'I have a reset code';
+
+  @override
+  String get resetPasswordTitle => 'Set new password';
+
+  @override
+  String get resetPasswordSubtitle =>
+      'Choose a strong password for your account.';
+
+  @override
+  String get newPasswordLabel => 'New Password';
+
+  @override
+  String get confirmNewPasswordLabel => 'Confirm New Password';
+
+  @override
+  String get resetPasswordAction => 'Reset Password';
+
+  @override
+  String get resettingPassword => 'Resetting...';
+
+  @override
+  String get passwordResetSuccessTitle => 'Password changed successfully';
+
+  @override
+  String get completeProfileTitle => 'Complete Your Profile';
+
+  @override
+  String get completeProfileSubtitle =>
+      'A few more details to finish setting up your account';
+
+  @override
+  String get completeProfileAction => 'Complete Profile';
+
+  @override
+  String get completingProfile => 'Completing...';
+
+  @override
+  String get checkingProfile => 'Checking your profile...';
+
+  @override
+  String get useAnotherAccountAction => 'Sign out & use another account';
+
+  @override
+  String get validationFirstNameRequired => 'First name is required.';
+
+  @override
+  String get validationLastNameRequired => 'Last name is required.';
+
+  @override
+  String get validationNameMax => 'Must not exceed 100 characters.';
+
+  @override
+  String get validationUsernameRequired => 'Username is required.';
+
+  @override
+  String get validationUsernameRules =>
+      '3–50 characters: letters, numbers, and underscores only.';
+
+  @override
+  String get validationEmailRequired => 'Email address is required.';
+
+  @override
+  String get validationEmailInvalid => 'Please enter a valid email address.';
+
+  @override
+  String get validationPasswordRequired => 'Password is required.';
+
+  @override
+  String get validationPasswordPolicy =>
+      'Password must satisfy all 5 requirements below.';
+
+  @override
+  String get validationConfirmPasswordRequired =>
+      'Please confirm your password.';
+
+  @override
+  String get validationPasswordsMismatch => 'Passwords do not match.';
+
+  @override
+  String get validationPhoneInvalid => 'Enter 6–14 digits without spaces.';
+
+  @override
+  String get validationDobRequired => 'Date of birth is required.';
+
+  @override
+  String get validationDobTooYoung => 'You must be at least 13 years old.';
+
+  @override
+  String get validationDobInvalidRange =>
+      'Please select a valid date of birth.';
+
+  @override
+  String get validationCountryRequired => 'Country of residence is required.';
+
+  @override
+  String get validationCodeRequired => 'Verification code is required.';
+
+  @override
+  String get firstNameHint => 'e.g. Omar';
+
+  @override
+  String get lastNameHint => 'e.g. Hassan';
+
+  @override
+  String get emailHint => 'you@example.com';
+
+  @override
+  String get confirmPasswordHint => 'Re-enter your password';
+
+  @override
+  String get newPasswordHint => 'Create a strong password';
+
+  @override
+  String get confirmNewPasswordHint => 'Re-enter new password';
+
+  @override
+  String get passwordStrengthWeak => 'Weak';
+
+  @override
+  String get passwordStrengthFair => 'Fair';
+
+  @override
+  String get passwordStrengthGood => 'Good';
+
+  @override
+  String get passwordStrengthStrong => 'Strong';
+
+  @override
+  String get passwordChipMinLength => '8+ chars';
+
+  @override
+  String get passwordChipUppercase => 'A-Z';
+
+  @override
+  String get passwordChipLowercase => 'a-z';
+
+  @override
+  String get passwordChipDigit => '0-9';
+
+  @override
+  String get passwordChipSpecial => 'Symbol';
+
+  @override
+  String get emailNotConfirmedToast =>
+      'Your email isn\'t confirmed yet. Enter your confirmation code to activate your account.';
+
+  @override
+  String get confirmYourAccountAction => 'Confirm your email';
+
+  @override
+  String get unverifiedAccountPrompt => 'Account not activated yet?';
+
+  @override
+  String get ssoGoogleShort => 'Google';
+
+  @override
+  String get ssoMicrosoftShort => 'Microsoft';
+
+  @override
+  String signupStepIndicator(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get signupStep1Title => 'Account credentials';
+
+  @override
+  String get signupStep2Title => 'Personal details';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String get backStepAction => 'Previous step';
 }

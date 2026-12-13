@@ -1,3 +1,5 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/app.dart';
 import 'package:grey_board/core/di/injection_container.dart';
 import 'package:grey_board/core/l10n/locale_cubit.dart';
@@ -5,8 +7,13 @@ import 'package:grey_board/core/routing/app_router.dart';
 import 'package:grey_board/core/services/storage_service.dart';
 import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/core/theme/theme_cubit.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:grey_board/features/auth/domain/entities/auth_session.dart';
+import 'package:grey_board/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:grey_board/features/auth/presentation/bloc/auth_event.dart';
+import 'package:grey_board/features/auth/presentation/bloc/auth_state.dart';
+import 'package:grey_board/features/home/presentation/screens/profile_placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
 
 class _InMemoryStarterStorage extends Fake implements StorageService {
   String? _theme;
@@ -46,10 +53,18 @@ class _NoopNativeThemeBridge extends NativeThemeBridge {
   Future<void> syncThemeMode(String mode) async {}
 }
 
+class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
+    implements AuthBloc {}
+
 void main() {
   late _InMemoryStarterStorage storage;
   late ThemeCubit themeCubit;
   late LocaleCubit localeCubit;
+  late _MockAuthBloc authBloc;
+
+  setUpAll(() {
+    registerFallbackValue(const AuthFeedbackCleared());
+  });
 
   setUp(() async {
     await sl.reset();
@@ -59,10 +74,24 @@ void main() {
       nativeThemeBridge: const _NoopNativeThemeBridge(),
     );
     localeCubit = LocaleCubit(storageService: storage);
+    authBloc = _MockAuthBloc();
+    when(() => authBloc.state).thenReturn(
+      const AuthState(
+        status: AuthStatus.authenticated,
+        session: AuthSession(
+          userId: 'u-1',
+          userFullName: 'Student One',
+          email: 's1@fcai.edu.eg',
+          role: 'User',
+        ),
+      ),
+    );
+    when(() => authBloc.stream).thenAnswer((_) => const Stream.empty());
 
     sl.registerSingleton<StorageService>(storage);
     sl.registerSingleton<ThemeCubit>(themeCubit);
     sl.registerSingleton<LocaleCubit>(localeCubit);
+    sl.registerSingleton<AuthBloc>(authBloc);
   });
 
   tearDown(() async {
@@ -72,39 +101,69 @@ void main() {
   });
 
   testWidgets(
-    'GreyboardApp renders Home & Settings showcase cleanly in English (LTR) and Arabic (RTL)',
+    'GreyboardApp renders User Shell without AppBar Settings gear & embeds Settings in Profile in EN and AR',
     (tester) async {
       final router = AppRouter.createRouter(
+        authBloc: authBloc,
         navigatorKey: GlobalKey<NavigatorState>(),
       );
 
       await tester.pumpWidget(GreyboardApp(router: router));
       await tester.pumpAndSettle();
 
-      // Verify English LTR Home tab
+      // Verify English LTR Courses tab & no Settings gear icon in User AppBar.
       expect(
         Directionality.of(tester.element(find.byType(Scaffold).first)),
         equals(TextDirection.ltr),
       );
-      expect(find.text('Home'), findsWidgets);
+      expect(find.text('Courses'), findsWidgets);
+      expect(find.byIcon(AppIcons.notifications), findsOneWidget);
+      expect(find.byIcon(AppIcons.settings), findsNothing);
 
-      // Navigate to Settings tab and verify AppearanceCard renders Light <-> OLED + signature palettes
-      router.go(AppRouter.settingsPath);
+      // Navigate via Profile tab and verify embedded AppearanceCard & inline language switch.
+      await tester.tap(find.byIcon(AppIcons.profile));
       await tester.pumpAndSettle();
+      expect(find.byType(ProfilePlaceholderScreen), findsOneWidget);
+      expect(find.text('Open Settings'), findsNothing);
       expect(find.text('Light'), findsOneWidget);
       expect(find.text('OLED'), findsOneWidget);
       expect(find.text('Dark Gray'), findsNothing);
+      // Signature palettes collapsed initially.
+      expect(find.text('Obsidian Plum'), findsNothing);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('signature_palettes_header')),
+      );
+      await tester.tap(find.byKey(const Key('signature_palettes_header')));
+      await tester.pumpAndSettle();
       expect(find.text('Obsidian Plum'), findsOneWidget);
       expect(find.text('Warm Espresso'), findsOneWidget);
       expect(find.text('Midnight Nordic'), findsOneWidget);
 
-      // Switch to Arabic (RTL) and verify directionality + localized Settings
-      localeCubit.setLocale('ar');
+      // Switch to Arabic (RTL) directly via inline segmented control.
+      final profileScrollable = find.descendant(
+        of: find.byType(ProfilePlaceholderScreen),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('language_segmented_button')),
+        200,
+        scrollable: profileScrollable,
+      );
+      await tester.drag(profileScrollable, const Offset(0, -160));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('العربية'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
       expect(
         Directionality.of(tester.element(find.byType(Scaffold).first)),
         equals(TextDirection.rtl),
       );
+      expect(find.text('المظهر واللغة'), findsOneWidget);
+
+      // Verify standalone /settings route still works for Admin continuity.
+      router.go(AppRouter.settingsPath);
+      await tester.pumpAndSettle();
       expect(find.text('الإعدادات'), findsWidgets);
     },
   );

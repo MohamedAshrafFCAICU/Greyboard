@@ -10,6 +10,14 @@ class AppIcons {
   // Shell Navigation, Drawer & App Bars
   static const IconData home = Icons.home_outlined;
   static const IconData homeFill = Icons.home_rounded;
+  static const IconData courses = Icons.menu_book_outlined;
+  static const IconData coursesFill = Icons.menu_book_rounded;
+  static const IconData archived = Icons.inventory_2_outlined;
+  static const IconData archivedFill = Icons.inventory_2_rounded;
+  static const IconData calendar = Icons.calendar_today_outlined;
+  static const IconData calendarFill = Icons.calendar_today_rounded;
+  static const IconData admin = Icons.admin_panel_settings_outlined;
+  static const IconData adminFill = Icons.admin_panel_settings_rounded;
   static const IconData settings = Icons.settings_outlined;
   static const IconData settingsFill = Icons.settings_rounded;
   static const IconData profile = Icons.person_outline_rounded;
@@ -21,6 +29,15 @@ class AppIcons {
   static const IconData clear = Icons.close_rounded;
   static const IconData add = Icons.add_rounded;
   static const IconData search = Icons.search_rounded;
+
+  // Auth, Identity & Form Inputs
+  static const IconData email = Icons.mail_outline_rounded;
+  static const IconData phone = Icons.phone_outlined;
+  static const IconData badge = Icons.badge_outlined;
+  static const IconData public = Icons.public_rounded;
+  static const IconData key = Icons.key_rounded;
+  static const IconData checkCircleOutline = Icons.check_circle_outline_rounded;
+  static const IconData copy = Icons.content_paste_rounded;
 
   // Directional Navigation & Hierarchy (auto-mirrored in RTL)
   static const IconData chevronForward = Icons.chevron_right_rounded;

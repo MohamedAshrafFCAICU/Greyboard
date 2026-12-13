@@ -8,22 +8,39 @@ import '../theme/app_spacing.dart';
 import '../widgets/glass_container.dart';
 import '../widgets/swap_theme_icon.dart';
 
-/// Clean authentication container with Liquid Glass styling and soft keyboard clearance.
+/// Clean authentication container with transparent AppBar chrome and soft keyboard clearance.
 class AuthAppShell extends StatelessWidget {
   const AuthAppShell({
     required this.child,
     super.key,
     this.title,
     this.showBackButton = true,
+    this.onBack,
+    this.maxWidth = 480,
+    this.useGlassCard = true,
+    this.centerOnMobile = false,
+    this.scrollController,
   });
 
   final Widget child;
   final String? title;
   final bool showBackButton;
+  final VoidCallback? onBack;
+  final double maxWidth;
+  final bool useGlassCard;
+  final bool centerOnMobile;
+  final ScrollController? scrollController;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final showCard = useGlassCard && !isMobile;
+    final topPad = isMobile ? AppSpacing.sm : AppSpacing.md;
+    final bottomPad = AppLayout.bottomSafeClearance(context);
+    final canNavigateBack =
+        onBack != null ||
+        (GoRouter.maybeOf(context)?.canPop() ?? Navigator.of(context).canPop());
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -31,41 +48,27 @@ class AuthAppShell extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leadingWidth: 56,
-        leading: showBackButton && context.canPop()
-            ? Center(
-                child: Tooltip(
-                  message: context.l10n.backButtonTooltip,
-                  child: Material(
-                    color: theme.cardColor,
-                    borderRadius: BorderRadius.circular(
-                      AppSpacing.radiusSm + 2,
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(
-                        AppSpacing.radiusSm + 2,
-                      ),
-                      onTap: () => context.pop(),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
-                            AppSpacing.radiusSm + 2,
-                          ),
-                          border: Border.all(
-                            color: theme.dividerColor,
-                            width: 1.0,
-                          ),
-                        ),
-                        child: const Icon(AppIcons.arrowBack, size: 20),
-                      ),
-                    ),
-                  ),
-                ),
+        leading: showBackButton && canNavigateBack
+            ? IconButton(
+                icon: const Icon(AppIcons.arrowBack, size: 22),
+                color: theme.colorScheme.onSurface,
+                tooltip: context.l10n.backButtonTooltip,
+                onPressed: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  if (onBack != null) {
+                    onBack!();
+                    return;
+                  }
+                  final router = GoRouter.maybeOf(context);
+                  if (router != null && router.canPop()) {
+                    router.pop();
+                  } else if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  }
+                },
               )
             : null,
-        title: title != null
+        title: !isMobile && title != null
             ? Text(
                 title!,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -79,22 +82,41 @@ class AuthAppShell extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
-                top: AppSpacing.md,
-                bottom: AppLayout.bottomSafeClearance(context),
+        top: true,
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final minInnerHeight = (constraints.maxHeight - topPad - bottomPad)
+                .clamp(0.0, double.infinity);
+
+            return SingleChildScrollView(
+              controller: scrollController,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsetsDirectional.only(
+                start: AppSpacing.lg,
+                end: AppSpacing.lg,
+                top: topPad,
+                bottom: bottomPad,
               ),
-              child: GlassContainer(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: child,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: minInnerHeight),
+                child: Align(
+                  alignment: (!isMobile || centerOnMobile)
+                      ? Alignment.center
+                      : Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxWidth),
+                    child: showCard
+                        ? GlassContainer(
+                            padding: const EdgeInsets.all(AppSpacing.xl),
+                            child: child,
+                          )
+                        : child,
+                  ),
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

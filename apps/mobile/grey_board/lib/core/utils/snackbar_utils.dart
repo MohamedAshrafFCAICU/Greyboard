@@ -193,13 +193,13 @@ class SnackBarUtils {
   static Color _getFallbackBackgroundColor(SnackBarType type) {
     switch (type) {
       case SnackBarType.success:
-        return const Color(0xFF16A34A);
+        return const Color(0xFF198754);
       case SnackBarType.error:
-        return const Color(0xFFDC2626);
+        return const Color(0xFFDC3545);
       case SnackBarType.warning:
         return const Color(0xFFD97706);
       case SnackBarType.info:
-        return const Color(0xFF2563EB);
+        return const Color(0xFF18181B);
     }
   }
 }
@@ -288,26 +288,26 @@ class _GlobalOverlayToastBannerState extends State<_GlobalOverlayToastBanner>
   Color _getBackgroundColor() {
     switch (widget.type) {
       case SnackBarType.success:
-        return const Color(0xFF16A34A);
+        return const Color(0xFF198754);
       case SnackBarType.error:
-        return const Color(0xFFDC2626);
+        return const Color(0xFFDC3545);
       case SnackBarType.warning:
         return const Color(0xFFD97706);
       case SnackBarType.info:
-        return const Color(0xFF2563EB);
+        return const Color(0xFF18181B);
     }
   }
 
   Color _getBorderColor() {
     switch (widget.type) {
       case SnackBarType.success:
-        return const Color(0xFF22C55E).withValues(alpha: 0.7);
+        return const Color(0xFF22C55E).withValues(alpha: 0.65);
       case SnackBarType.error:
-        return const Color(0xFFEF4444).withValues(alpha: 0.7);
+        return const Color(0xFFEF4444).withValues(alpha: 0.65);
       case SnackBarType.warning:
-        return const Color(0xFFF59E0B).withValues(alpha: 0.7);
+        return const Color(0xFFF59E0B).withValues(alpha: 0.65);
       case SnackBarType.info:
-        return const Color(0xFF3B82F6).withValues(alpha: 0.7);
+        return const Color(0xFF3F3F46).withValues(alpha: 0.85);
     }
   }
 

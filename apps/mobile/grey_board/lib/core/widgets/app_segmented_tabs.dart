@@ -18,9 +18,9 @@ class AppSegmentedTabItem<T> {
   });
 }
 
-/// Shared horizontal segmented control inheriting the global secondary
-/// sky-blue accent (`colorScheme.secondaryContainer` / `onSecondaryContainer`
-/// / `secondary`) across Light, Dark Gray, and OLED themes.
+/// Shared horizontal segmented control inheriting the active theme's
+/// `colorScheme.secondaryContainer` / `onSecondaryContainer` / `secondary`
+/// tokens across Light and OLED themes.
 class AppSegmentedTabs<T> extends StatelessWidget {
   final T activeValue;
   final List<AppSegmentedTabItem<T>> items;

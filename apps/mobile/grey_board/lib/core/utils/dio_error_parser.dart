@@ -244,6 +244,17 @@ class DioErrorParser {
     return _asMachineCode(nested?.toString());
   }
 
+  /// Extracts a machine error code for refresh-token classification, including
+  /// `.NET` Development `details`/`Details` (`ExceptionHandlerMiddleware`),
+  /// without exposing `details` to UI-facing error messages.
+  static String? extractRefreshErrorCode(dynamic data) {
+    final direct = extractErrorCode(data);
+    if (direct != null) return direct;
+    if (data is! Map) return null;
+    final rawDetails = data['details'] ?? data['Details'];
+    return _asMachineCode(rawDetails?.toString());
+  }
+
   /// Returns true when [response] carries [authSessionCompromisedCode].
   static bool isSessionCompromisedResponse(Response<dynamic>? response) {
     return extractErrorCode(response?.data) == authSessionCompromisedCode;
@@ -431,8 +442,10 @@ class DioErrorParser {
 
     // 4. Friendly auth / permission / status mappings with EN/AR l10n fallbacks
     if (statusCode == 401 && e.requestOptions.path.contains('/auth/login')) {
+      final msgLower = extractedMessage?.trim().toLowerCase();
       if (_isGenericBackendMessage(extractedMessage) ||
-          extractedMessage == 'Invalid credentials.') {
+          msgLower == 'invalid credentials.' ||
+          msgLower == 'invalid username or password.') {
         return l10n?.invalidCredentialsError ?? invalidCredentialsMessage;
       }
     }

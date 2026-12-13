@@ -2,21 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 /// Central color palette tokens for Greyboard.
 ///
-/// Light tokens are extracted directly from `apps/web` CSS stylesheets
-/// (`#f5f6f8` canvas, `#ffffff` cards/topbar/sidebar, `#0f1117` ink,
-/// `#3b82f6` primary accent, `#e5e7eb`/`#e8eaed` borders).
-/// OLED tokens are derived directly from Greyboard's Light palette on pure
-/// `#000000` black.
+/// Light tokens are extracted directly from `apps/web` monochrome stylesheets
+/// (`#f5f6f8` canvas, `#ffffff` cards/topbar/sidebar/inputs, `#0f1117` charcoal
+/// ink & primary CTA, `#e2e5ea`/`#e8eaed` hairline borders, `#6c757d` muted text).
+/// OLED tokens are derived directly from Light on pure `#000000` black with
+/// `#0d0d0f`/`#141417` surfaces, `#111114` inputs, and `#fafafa` crisp CTA (`#09090b` ink).
 class AppColors {
   const AppColors._();
 
   // -------------------------
-  // CORE BRAND ACCENT / STATUS PALETTE
+  // CORE MONOCHROME BRAND & NEUTRAL PALETTE
   // -------------------------
-  static const Color primary = Color(0xFF3B82F6);
-  static const Color primaryDark = Color(0xFF2563EB);
-  static const Color primaryIndigo = Color(0xFF2563EB);
-  static const Color secondary = Color(0xFF0F1117);
+  static const Color primary = Color(0xFF0F1117);
+  static const Color primaryDark = Color(0xFF09090B);
+  static const Color primaryIndigo = Color(0xFF18181B);
+  static const Color secondary = Color(0xFF27272A);
 
   static const Color accentPurple = Color(0xFF7C3AED);
   static const Color accentRose = Color(0xFFE11D48);
@@ -26,22 +26,22 @@ class AppColors {
   // -------------------------
   // FUNCTIONAL STATUS COLORS (Extracted from apps/web)
   // -------------------------
-  static const Color success = Color(0xFF16A34A);
+  static const Color success = Color(0xFF198754);
   static const Color successLight = Color(0xFFD1FAE5);
-  static const Color danger = Color(0xFFDC2626);
+  static const Color danger = Color(0xFFDC3545);
   static const Color dangerLight = Color(0xFFFEE2E2);
   static const Color warning = Color(0xFFD97706);
   static const Color warningLight = Color(0xFFFEF3C7);
-  static const Color info = Color(0xFF3B82F6);
-  static const Color infoLight = Color(0xFFDBEAFE);
+  static const Color info = Color(0xFF27272A);
+  static const Color infoLight = Color(0xFFF4F4F5);
 
   // -------------------------
-  // BRAND GRADIENTS
+  // BRAND GRADIENTS (Monochrome Charcoal)
   // -------------------------
   static const LinearGradient brandGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF3B82F6), Color(0xFF2563EB)],
+    colors: [Color(0xFF0F1117), Color(0xFF27272A)],
   );
 
   static const LinearGradient timerGradient = LinearGradient(
@@ -58,27 +58,29 @@ class AppColors {
   static const Color lightCard = Color(0xFFFFFFFF);
   static const Color lightSurface = Color(0xFFF3F4F6);
   static const Color lightSurfaceElevated = Color(0xFFF1F3F6);
-  static const Color lightFilledButton = Color(0xFF3B82F6);
+  static const Color lightFilledButton = Color(0xFF0F1117);
   static const Color lightTextPrimary = Color(0xFF0F1117);
-  static const Color lightTextSecondary = Color(0xFF6B7280);
+  static const Color lightTextSecondary = Color(0xFF6C757D);
   static const Color lightDivider = Color(0xFFE8EAED);
-  static const Color lightBorder = Color(0xFFE5E7EB);
-  static const Color lightInputFill = Color(0xFFF9FAFB);
+  static const Color lightBorder = Color(0xFFE2E5EA);
+  static const Color lightInputFill = Colors.white;
 
   // -------------------------
   // GREYBOARD OLED THEME COLORS (Derived from Light on Pure #000000)
   // -------------------------
   static const Color oledBackground = Colors.black;
   static const Color oledSidebar = Colors.black;
-  static const Color oledCard = Color(0xFF0F1117);
-  static const Color oledSurface = Color(0xFF161A23);
-  static const Color oledSurfaceElevated = Color(0xFF1E2430);
-  static const Color oledFilledButton = Color(0xFF3B82F6);
-  static const Color oledTextPrimary = Color(0xFFF8FAFC);
-  static const Color oledTextSecondary = Color(0xFF94A3B8);
-  static const Color oledDivider = Color(0xFF1F2937);
-  static const Color oledBorder = Color(0xFF1F2937);
-  static const Color oledInputFill = Color(0xFF111827);
+  static const Color oledCard = Color(0xFF0D0D0F);
+  static const Color oledSurface = Color(0xFF141417);
+  static const Color oledSurfaceElevated = Color(0xFF1C1C21);
+  static const Color oledFilledButton = Color(0xFFFAFAFA);
+  static const Color oledOnPrimary = Color(0xFF09090B);
+  static const Color oledSecondary = Color(0xFFD4D4D8);
+  static const Color oledTextPrimary = Color(0xFFFAFAFA);
+  static const Color oledTextSecondary = Color(0xFFA1A1AA);
+  static const Color oledDivider = Color(0xFF1F1F23);
+  static const Color oledBorder = Color(0xFF27272A);
+  static const Color oledInputFill = Color(0xFF111114);
 
   // -------------------------
   // SIGNATURE PALETTE 1: OBSIDIAN PLUM

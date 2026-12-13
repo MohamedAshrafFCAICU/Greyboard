@@ -36,6 +36,10 @@ class AuthFailure extends Failure {
   const AuthFailure([super.message]);
 }
 
+class AuthCancelledFailure extends Failure {
+  const AuthCancelledFailure([super.message = 'Sign-in cancelled']);
+}
+
 class ValidationFailure extends Failure {
   final Map<String, List<String>>? fieldErrors;
 
@@ -43,4 +47,10 @@ class ValidationFailure extends Failure {
 
   @override
   List<Object?> get props => [message, fieldErrors];
+}
+
+class EmailNotConfirmedFailure extends Failure {
+  const EmailNotConfirmedFailure([
+    super.message = 'Please confirm your email address before signing in.',
+  ]);
 }

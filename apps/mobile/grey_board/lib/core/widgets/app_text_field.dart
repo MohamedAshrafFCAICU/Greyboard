@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme.dart';
 
-/// Reusable text field with 80dp bottom scrollPadding for IME clearance (Rule 3.4).
+/// Reusable text field with 52–54dp ergonomics, 80dp bottom scrollPadding
+/// for IME clearance (Rule 3.4), and multiline expansion support.
 class AppTextField extends StatelessWidget {
   final String? label;
   final String? hintText;
@@ -13,12 +14,20 @@ class AppTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onFieldSubmitted;
+  final VoidCallback? onEditingComplete;
   final FormFieldValidator<String>? validator;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final int maxLines;
+  final int? minLines;
   final bool readOnly;
+  final bool enabled;
+  final bool autofocus;
+  final String? errorText;
+  final Iterable<String>? autofillHints;
   final VoidCallback? onTap;
+  final TextStyle? textStyle;
 
   const AppTextField({
     super.key,
@@ -31,12 +40,20 @@ class AppTextField extends StatelessWidget {
     this.textInputAction,
     this.onChanged,
     this.onSubmitted,
+    this.onFieldSubmitted,
+    this.onEditingComplete,
     this.validator,
     this.prefixIcon,
     this.suffixIcon,
     this.maxLines = 1,
+    this.minLines,
     this.readOnly = false,
+    this.enabled = true,
+    this.autofocus = false,
+    this.errorText,
+    this.autofillHints,
     this.onTap,
+    this.textStyle,
   });
 
   @override
@@ -67,6 +84,15 @@ class AppTextField extends StatelessWidget {
       focusedBorderColor = theme.colorScheme.primary;
     }
 
+    final radius = BorderRadius.circular(14.0);
+    final effectiveStyle =
+        textStyle ??
+        theme.textTheme.bodyLarge?.copyWith(
+          fontSize: 15.5,
+          fontWeight: FontWeight.w500,
+          color: theme.colorScheme.onSurface,
+        );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -78,48 +104,79 @@ class AppTextField extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13.0,
-              fontWeight: FontWeight.w600,
-              color: labelColor,
+              fontWeight: FontWeight.w500,
+              color: labelColor.withValues(alpha: 0.85),
             ),
           ),
-          const SizedBox(height: AppSpacing.xs + 2),
+          const SizedBox(height: AppSpacing.sm),
         ],
         TextFormField(
           controller: controller,
           focusNode: focusNode,
+          style: effectiveStyle,
           obscureText: obscureText,
           keyboardType: keyboardType,
           textInputAction: textInputAction,
           onChanged: onChanged,
-          onFieldSubmitted: onSubmitted,
+          onFieldSubmitted: onFieldSubmitted ?? onSubmitted,
+          onEditingComplete: onEditingComplete,
           validator: validator,
           readOnly: readOnly,
+          enabled: enabled,
+          autofocus: autofocus,
+          autofillHints: autofillHints,
           onTap: onTap,
           onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           maxLines: maxLines,
+          minLines: minLines,
+          textAlignVertical: maxLines == 1
+              ? TextAlignVertical.center
+              : TextAlignVertical.top,
           // Rule 3.4 Mandated IME bottom clearance
           scrollPadding: const EdgeInsets.only(bottom: 80.0, top: 20.0),
           decoration: InputDecoration(
             filled: true,
             fillColor: fill,
             hintText: hintText,
+            errorText: errorText,
+            errorMaxLines: 2,
             prefixIcon: prefixIcon,
             suffixIcon: suffixIcon,
+            constraints: const BoxConstraints(minHeight: 52.0),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 44.0,
+              minHeight: 52.0,
+            ),
+            suffixIconConstraints: const BoxConstraints(
+              minWidth: 44.0,
+              minHeight: 52.0,
+            ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm + 4,
+              vertical: 15.0,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              borderRadius: radius,
               borderSide: BorderSide(color: border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              borderRadius: radius,
               borderSide: BorderSide(color: border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              borderRadius: radius,
               borderSide: BorderSide(color: focusedBorderColor, width: 1.5),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: radius,
+              borderSide: BorderSide(color: theme.colorScheme.error),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: radius,
+              borderSide: BorderSide(
+                color: theme.colorScheme.error,
+                width: 1.5,
+              ),
             ),
           ),
         ),

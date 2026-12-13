@@ -1,0 +1,116 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:grey_board/core/routing/app_router.dart';
+import 'package:grey_board/features/auth/presentation/bloc/auth_state.dart';
+
+void main() {
+  group('AppRouter.computeRedirect', () {
+    test('blocks unauthenticated access to protected routes and allows public auth routes', () {
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/courses',
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/admin/../courses',
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/confirm-email',
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        isNull,
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/confirm-email-change',
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        isNull,
+      );
+    });
+
+    test('forces incomplete SSO users to /complete-profile and keeps /confirm-email-change open', () {
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/courses',
+          authStatus: AuthStatus.needsProfileCompletion,
+        ),
+        equals('/complete-profile'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/complete-profile',
+          authStatus: AuthStatus.needsProfileCompletion,
+        ),
+        isNull,
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/confirm-email-change',
+          authStatus: AuthStatus.needsProfileCompletion,
+        ),
+        isNull,
+      );
+    });
+
+    test('isolates Admin strictly to /admin and /settings, defending against path traversal', () {
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/courses',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/admin/../courses',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/admin',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        isNull,
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/settings',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('blocks non-Admin users from /admin', () {
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/admin',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        equals('/courses'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/login',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        equals('/courses'),
+      );
+    });
+  });
+}

@@ -126,7 +126,7 @@ class AppNumberField extends StatelessWidget {
     this.isRequired = true,
     this.maxLength,
     this.width = double.infinity,
-    this.borderRadius = 16,
+    this.borderRadius = 14,
     this.padding = const EdgeInsets.symmetric(vertical: 8),
     this.compact = false,
     this.enabled = true,
@@ -258,7 +258,7 @@ class AppNumberField extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final effectivePadding = compact ? EdgeInsets.zero : padding;
-    final effectiveRadius = compact && borderRadius == 16 ? 12.0 : borderRadius;
+    final effectiveRadius = compact && borderRadius == 14 ? 12.0 : borderRadius;
 
     final baseBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(effectiveRadius),
@@ -291,8 +291,10 @@ class AppNumberField extends StatelessWidget {
             if (label != null) ...[
               Text(
                 label!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                style: TextStyle(
+                  fontSize: 13.0,
+                  fontWeight: FontWeight.w500,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -307,6 +309,11 @@ class AppNumberField extends StatelessWidget {
               enabled: enabled,
               readOnly: readOnly,
               showCursor: !readOnly,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontSize: compact ? 14.0 : 15.5,
+                fontWeight: FontWeight.w500,
+                color: theme.colorScheme.onSurface,
+              ),
               autovalidateMode: autovalidateMode,
               textInputAction: textInputAction,
               onFieldSubmitted: onFieldSubmitted,
@@ -332,9 +339,12 @@ class AppNumberField extends StatelessWidget {
                 hintText: hint,
                 helperText: helperText,
                 isDense: compact,
+                constraints: compact
+                    ? null
+                    : const BoxConstraints(minHeight: 52),
                 contentPadding: compact
                     ? const EdgeInsets.symmetric(horizontal: 12, vertical: 12)
-                    : null,
+                    : const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
                 prefixIcon: prefixIcon != null
                     ? Icon(prefixIcon, size: compact ? 18 : 20)
                     : null,

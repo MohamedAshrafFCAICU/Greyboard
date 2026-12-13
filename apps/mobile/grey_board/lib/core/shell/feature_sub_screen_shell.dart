@@ -181,7 +181,7 @@ class FeatureSubScreenShell extends StatelessWidget {
         title: resolvedTitle,
         actions: effectiveActions.isEmpty ? null : effectiveActions,
       ),
-      body: body,
+      body: SafeArea(top: true, bottom: false, child: body),
     );
   }
 }

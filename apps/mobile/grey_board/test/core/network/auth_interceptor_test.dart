@@ -7,7 +7,7 @@ import 'package:grey_board/core/network/auth_event_bus.dart';
 import 'package:grey_board/core/network/auth_interceptor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _InMemoryTokenStorage implements ITokenStorage {
+class _InMemoryTokenStorage extends Fake implements ITokenStorage {
   String? accessToken;
   String? refreshToken;
   int clearCalls = 0;
@@ -317,6 +317,166 @@ void main() {
         AuthInterceptor.parseRetryAfterCooldown(responseWithRetryAfter('999')),
         equals(const Duration(seconds: 60)),
       );
+    });
+
+    test(
+      'skipAuthRefresh extra bypasses 401 refresh interception on logout',
+      () async {
+        final tokens = _InMemoryTokenStorage(
+          accessToken: 'expired-token',
+          refreshToken: 'refresh-1',
+        );
+        final bus = AuthEventBus();
+        addTearDown(bus.dispose);
+
+        var refreshCalls = 0;
+        final refreshDio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+          ..httpClientAdapter = _CallbackAdapter((_) async {
+            refreshCalls++;
+            return _jsonResponse({}, 200);
+          });
+
+        final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+        dio.httpClientAdapter = _CallbackAdapter((_) async {
+          return _jsonResponse({'message': 'Session invalid'}, 401);
+        });
+        dio.interceptors.add(
+          AuthInterceptor(
+            tokenStorage: tokens,
+            dio: dio,
+            refreshDio: refreshDio,
+            authEventBus: bus,
+          ),
+        );
+
+        await expectLater(
+          dio.post<void>(
+            '/api/auth/logout',
+            data: {'refreshToken': 'refresh-1'},
+            options: Options(
+              extra: const {AuthInterceptor.skipAuthRefreshExtraKey: true},
+            ),
+          ),
+          throwsA(isA<DioException>()),
+        );
+        expect(refreshCalls, equals(0));
+      },
+    );
+
+    test('triggers hard logout on Production .NET 401 JSON envelope without details/code', () async {
+      final tokens = _InMemoryTokenStorage(
+        accessToken: 'old-token',
+        refreshToken: 'revoked-refresh',
+      );
+      final bus = AuthEventBus();
+      addTearDown(bus.dispose);
+
+      final reasons = <UnauthorizedReason>[];
+      final sub = bus.onUnauthorized.listen(reasons.add);
+      addTearDown(sub.cancel);
+
+      final refreshDio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+        ..httpClientAdapter = _CallbackAdapter((_) async {
+          return _jsonResponse({
+            'statusCode': 401,
+            'success': false,
+            'message': 'Authentication token is invalid.',
+            'traceId': '00-abc-123-00',
+          }, 401);
+        });
+
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+      dio.httpClientAdapter = _CallbackAdapter((_) async {
+        return _jsonResponse({'message': 'Unauthorized'}, 401);
+      });
+      dio.interceptors.add(
+        AuthInterceptor(
+          tokenStorage: tokens,
+          dio: dio,
+          refreshDio: refreshDio,
+          authEventBus: bus,
+        ),
+      );
+
+      await expectLater(
+        dio.get<dynamic>('/api/course/enrolled'),
+        throwsA(isA<DioException>()),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      expect(tokens.clearCalls, equals(1));
+      expect(reasons, equals([UnauthorizedReason.sessionExpired]));
+    });
+
+    test('triggers hard logout on Development .NET details: SESSION_EXPIRED and preserves tokens on HTML 401', () async {
+      final tokens = _InMemoryTokenStorage(
+        accessToken: 'old-token',
+        refreshToken: 'refresh-1',
+      );
+      final bus = AuthEventBus();
+      addTearDown(bus.dispose);
+
+      // 1. HTML WAF 401 stays transientFailure (tokens preserved)
+      final htmlRefreshDio =
+          Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+            ..httpClientAdapter = _CallbackAdapter((_) async {
+              return ResponseBody.fromString(
+                '<html><body>Gateway Auth Error</body></html>',
+                401,
+                headers: {
+                  Headers.contentTypeHeader: ['text/html'],
+                },
+              );
+            });
+
+      final dio1 = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+      dio1.httpClientAdapter = _CallbackAdapter((_) async {
+        return _jsonResponse({'message': 'Unauthorized'}, 401);
+      });
+      dio1.interceptors.add(
+        AuthInterceptor(
+          tokenStorage: tokens,
+          dio: dio1,
+          refreshDio: htmlRefreshDio,
+          authEventBus: bus,
+        ),
+      );
+
+      await expectLater(
+        dio1.get<dynamic>('/api/course/enrolled'),
+        throwsA(isA<DioException>()),
+      );
+      expect(tokens.clearCalls, equals(0));
+      expect(tokens.refreshToken, equals('refresh-1'));
+
+      // 2. Dev .NET details: SESSION_EXPIRED wipes tokens
+      final devRefreshDio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+        ..httpClientAdapter = _CallbackAdapter((_) async {
+          return _jsonResponse({
+            'statusCode': 401,
+            'success': false,
+            'message': 'Your session has expired. Please log in again.',
+            'details': 'SESSION_EXPIRED',
+          }, 401);
+        });
+      final dio2 = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+      dio2.httpClientAdapter = _CallbackAdapter((_) async {
+        return _jsonResponse({'message': 'Unauthorized'}, 401);
+      });
+      dio2.interceptors.add(
+        AuthInterceptor(
+          tokenStorage: tokens,
+          dio: dio2,
+          refreshDio: devRefreshDio,
+          authEventBus: bus,
+        ),
+      );
+
+      await expectLater(
+        dio2.get<dynamic>('/api/course/enrolled'),
+        throwsA(isA<DioException>()),
+      );
+      expect(tokens.clearCalls, equals(1));
     });
   });
 }

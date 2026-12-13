@@ -1,86 +1,85 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/auth/app_lock_cubit.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/layout_manager/app_layout.dart';
-import '../../../../core/services/i_notification_service.dart';
-import '../../../../core/services/storage_service.dart';
+import '../../../../core/shell/feature_sub_screen_shell.dart';
 import '../../../../core/theme/theme.dart';
-import '../../../../core/widgets/settings/appearance_card.dart';
-import '../../../../core/widgets/settings/biometric_lock_card.dart';
-import '../../../../core/widgets/settings/notifications_preference_card.dart';
+import '../../../../core/widgets/app_action_button.dart';
+import '../../../../core/widgets/app_dialog.dart';
+import '../../../../core/widgets/settings/preferences_section_group.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 
-/// Starter settings showcase wiring the 6-theme [AppearanceCard],
-/// [BiometricLockCard] (Plug-in B), and [NotificationsPreferenceCard] (Plug-in C).
-///
-/// Each optional plug-in card is guarded with `sl.isRegistered<...>()` so
-/// deleting an unused plug-in never breaks this screen.
-class SettingsPlaceholderScreen extends StatefulWidget {
-  const SettingsPlaceholderScreen({super.key});
+/// Standalone settings screen used primarily by Admin `/settings` route,
+/// composing [PreferencesSectionGroup] and an authenticated Logout action.
+class SettingsPlaceholderScreen extends StatelessWidget {
+  final bool isStandalone;
 
-  @override
-  State<SettingsPlaceholderScreen> createState() =>
-      _SettingsPlaceholderScreenState();
-}
+  const SettingsPlaceholderScreen({this.isStandalone = false, super.key});
 
-class _SettingsPlaceholderScreenState extends State<SettingsPlaceholderScreen> {
-  late bool _notificationsEnabled;
-
-  @override
-  void initState() {
-    super.initState();
-    _notificationsEnabled = sl.isRegistered<StorageService>()
-        ? sl<StorageService>().areNotificationsEnabled()
-        : true;
-  }
-
-  Future<bool> _handleNotificationsToggle(bool nextValue) async {
-    if (nextValue && sl.isRegistered<INotificationService>()) {
-      final granted = await sl<INotificationService>().requestPermission();
-      if (!granted) {
-        return false;
-      }
+  Future<void> _confirmLogout(BuildContext context) async {
+    final l10n = context.l10n;
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: l10n.logoutConfirmTitle,
+      message: l10n.logoutConfirmMessage,
+      confirmLabel: l10n.logout,
+      cancelLabel: l10n.cancel,
+      isDestructive: true,
+      icon: AppIcons.logout,
+    );
+    if (confirmed && context.mounted) {
+      context.read<AuthBloc>().add(const AuthLogoutRequested());
     }
-    if (sl.isRegistered<StorageService>()) {
-      await sl<StorageService>().setNotificationsEnabled(nextValue);
-    }
-    if (mounted) {
-      setState(() => _notificationsEnabled = nextValue);
-    }
-    return true;
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasBiometricLock = sl.isRegistered<AppLockCubit>();
-    final notificationService = sl.isRegistered<INotificationService>()
-        ? sl<INotificationService>()
-        : null;
+    final hasAuthBloc = sl.isRegistered<AuthBloc>();
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
+    final listBody = ListView(
+      padding: EdgeInsetsDirectional.fromSTEB(
         AppSpacing.lg,
         AppSpacing.sm,
         AppSpacing.lg,
-        AppLayout.bottomShellClearance(context),
+        isStandalone
+            ? AppLayout.subScreenBottomClearance(context)
+            : AppLayout.bottomShellClearance(context),
       ),
       children: [
-        const AppearanceCard(),
-        if (hasBiometricLock) ...[
-          const SizedBox(height: AppSpacing.md),
-          const BiometricLockCard(),
-        ],
-        if (notificationService != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          NotificationsPreferenceCard(
-            isEnabled: _notificationsEnabled,
-            notificationService: notificationService,
-            onToggle: _handleNotificationsToggle,
-            onOpenSettings: () =>
-                notificationService.openNotificationSettings(),
+        const PreferencesSectionGroup(),
+        if (hasAuthBloc)
+          BlocBuilder<AuthBloc, AuthState>(
+            bloc: sl<AuthBloc>(),
+            builder: (context, authState) {
+              if (!authState.isAuthenticated) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.lg),
+                child: AppActionButton(
+                  label: context.l10n.logout,
+                  icon: AppIcons.logout,
+                  variant: AppButtonVariant.danger,
+                  isLoading: authState.isSubmitting,
+                  onPressed: authState.isSubmitting
+                      ? null
+                      : () => _confirmLogout(context),
+                ),
+              );
+            },
           ),
-        ],
       ],
+    );
+
+    return FeatureSubScreenShell(
+      isStandalone: isStandalone,
+      title: context.l10n.navSettings,
+      titleIcon: AppIcons.settingsFill,
+      body: listBody,
     );
   }
 }

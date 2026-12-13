@@ -33,3 +33,10 @@ class AuthException implements Exception {
   @override
   String toString() => 'AuthException: $message';
 }
+
+class EmailNotConfirmedException extends ServerException {
+  const EmailNotConfirmedException([
+    super.message =
+        'Email is not confirmed. Please confirm your email before logging in.',
+  ]) : super(statusCode: 400, errorCode: 'EMAIL_NOT_CONFIRMED');
+}
