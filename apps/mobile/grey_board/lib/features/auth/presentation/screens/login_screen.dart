@@ -174,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     enabled: !state.isSubmitting,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.username],
-                    prefixIcon: const Icon(AppIcons.profile, size: 18),
+                    prefixIcon: const Icon(AppIcons.profileFill, size: 18),
                     errorText: state.firstFieldError('username'),
                     onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
                     validator: (val) => AuthConstants.validateUsername(

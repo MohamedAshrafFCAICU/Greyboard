@@ -199,7 +199,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     enabled: !state.isSubmitting,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.newUsername],
-                    prefixIcon: const Icon(AppIcons.profile, size: 18),
+                    prefixIcon: const Icon(AppIcons.profileFill, size: 18),
                     errorText: isOrigin
                         ? state.firstFieldError('username')
                         : null,
@@ -327,7 +327,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                           child: Row(
                             children: [
                               Icon(
-                                AppIcons.calendar,
+                                AppIcons.calendarFill,
                                 size: 18,
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),

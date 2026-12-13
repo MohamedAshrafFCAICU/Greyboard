@@ -22,9 +22,24 @@ import '../../features/auth/domain/usecases/register_usecase.dart';
 import '../../features/auth/domain/usecases/reset_password_usecase.dart';
 import '../../features/auth/domain/usecases/restore_local_session_usecase.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/profile/data/datasources/profile_local_data_source.dart';
+import '../../features/profile/data/datasources/profile_remote_data_source.dart';
+import '../../features/profile/data/repositories/profile_repository_impl.dart';
+import '../../features/profile/domain/repositories/i_profile_repository.dart';
+import '../../features/profile/domain/usecases/change_email_usecase.dart';
+import '../../features/profile/domain/usecases/change_password_usecase.dart';
+import '../../features/profile/domain/usecases/delete_profile_picture_usecase.dart';
+import '../../features/profile/domain/usecases/get_cached_profile_usecase.dart';
+import '../../features/profile/domain/usecases/get_user_profile_usecase.dart';
+import '../../features/profile/domain/usecases/update_profile_usecase.dart';
+import '../../features/profile/domain/usecases/upload_profile_picture_usecase.dart';
+import '../../features/profile/presentation/bloc/account_security_cubit.dart';
+import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import '../auth/app_lock_cubit.dart';
 import '../auth/i_token_storage.dart';
+import '../auth/profile_session_sync_bus.dart';
 import '../constants/api_constants.dart';
+import '../constants/storage_keys.dart';
 import '../l10n/locale_cubit.dart';
 import '../network/api_client.dart';
 import '../network/auth_event_bus.dart';
@@ -43,6 +58,7 @@ import '../services/optional/remote_endpoint_service.dart';
 import '../services/session_manager.dart';
 import '../services/storage_service.dart';
 import '../theme/theme_cubit.dart';
+import '../utils/media_url_resolver.dart';
 
 final sl = GetIt.instance;
 
@@ -80,6 +96,12 @@ Future<void> initDependencies({
     sl.registerLazySingleton<AuthEventBus>(() => AuthEventBus());
   }
 
+  if (!sl.isRegistered<ProfileSessionSyncBus>()) {
+    sl.registerLazySingleton<ProfileSessionSyncBus>(
+      () => ProfileSessionSyncBus(),
+    );
+  }
+
   if (!sl.isRegistered<INetworkInfo>()) {
     sl.registerLazySingleton<INetworkInfo>(
       () => NetworkInfoImpl(sl<Connectivity>()),
@@ -95,6 +117,7 @@ Future<void> initDependencies({
     bypassEncryptionForTest: bypassHiveEncryption,
   );
   await storageService.initGlobal();
+  storageService.registerUserBox(StorageKeys.profileBox);
   // User-scoped Hive boxes open strictly after authenticated sign-in via
   // SessionManager.switchUserSession(userId) (Guest Mode is disabled).
   if (!sl.isRegistered<StorageService>()) {
@@ -124,6 +147,16 @@ Future<void> initDependencies({
     );
     await remoteEndpointService.init(awaitLocalProbe: false);
     sl.registerSingleton<RemoteEndpointService>(remoteEndpointService);
+  }
+
+  if (!sl.isRegistered<MediaUrlResolver>()) {
+    sl.registerLazySingleton<MediaUrlResolver>(
+      () => MediaUrlResolver(
+        remoteEndpointService: sl.isRegistered<RemoteEndpointService>()
+            ? sl<RemoteEndpointService>()
+            : null,
+      ),
+    );
   }
 
   // Core HTTP Client (dual-Dio + single-flight AuthInterceptor + single FailoverInterceptor)
@@ -341,6 +374,91 @@ Future<void> initDependencies({
         completeProfileUseCase: sl<CompleteProfileUseCase>(),
         logoutUseCase: sl<LogoutUseCase>(),
         authEventBus: sl<AuthEventBus>(),
+        profileSessionSyncBus: sl<ProfileSessionSyncBus>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. Feature: User Profile, Avatar & Account Security
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<IProfileLocalDataSource>()) {
+    sl.registerLazySingleton<IProfileLocalDataSource>(
+      () => ProfileLocalDataSourceImpl(storageService: sl<StorageService>()),
+    );
+  }
+  if (!sl.isRegistered<IProfileRemoteDataSource>()) {
+    sl.registerLazySingleton<IProfileRemoteDataSource>(
+      () => ProfileRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<IProfileRepository>()) {
+    sl.registerLazySingleton<IProfileRepository>(
+      () => ProfileRepositoryImpl(
+        localDataSource: sl<IProfileLocalDataSource>(),
+        remoteDataSource: sl<IProfileRemoteDataSource>(),
+        storageService: sl<StorageService>(),
+        tokenStorage: sl<ITokenStorage>(),
+        profileSessionSyncBus: sl<ProfileSessionSyncBus>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<IProfileRepository>().resetHydration(),
+    );
+  }
+  if (!sl.isRegistered<GetCachedProfileUseCase>()) {
+    sl.registerLazySingleton<GetCachedProfileUseCase>(
+      () => GetCachedProfileUseCase(sl<IProfileRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetUserProfileUseCase>()) {
+    sl.registerLazySingleton<GetUserProfileUseCase>(
+      () => GetUserProfileUseCase(sl<IProfileRepository>()),
+    );
+  }
+  if (!sl.isRegistered<UpdateProfileUseCase>()) {
+    sl.registerLazySingleton<UpdateProfileUseCase>(
+      () => UpdateProfileUseCase(sl<IProfileRepository>()),
+    );
+  }
+  if (!sl.isRegistered<UploadProfilePictureUseCase>()) {
+    sl.registerLazySingleton<UploadProfilePictureUseCase>(
+      () => UploadProfilePictureUseCase(sl<IProfileRepository>()),
+    );
+  }
+  if (!sl.isRegistered<DeleteProfilePictureUseCase>()) {
+    sl.registerLazySingleton<DeleteProfilePictureUseCase>(
+      () => DeleteProfilePictureUseCase(sl<IProfileRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ChangeEmailUseCase>()) {
+    sl.registerLazySingleton<ChangeEmailUseCase>(
+      () => ChangeEmailUseCase(sl<IProfileRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ChangePasswordUseCase>()) {
+    sl.registerLazySingleton<ChangePasswordUseCase>(
+      () => ChangePasswordUseCase(sl<IProfileRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ProfileBloc>()) {
+    sl.registerFactory<ProfileBloc>(
+      () => ProfileBloc(
+        repository: sl<IProfileRepository>(),
+        getUserProfileUseCase: sl<GetUserProfileUseCase>(),
+        updateProfileUseCase: sl<UpdateProfileUseCase>(),
+        uploadProfilePictureUseCase: sl<UploadProfilePictureUseCase>(),
+        deleteProfilePictureUseCase: sl<DeleteProfilePictureUseCase>(),
+        profileSessionSyncBus: sl<ProfileSessionSyncBus>(),
+        mediaUrlResolver: sl<MediaUrlResolver>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<AccountSecurityCubit>()) {
+    sl.registerFactory<AccountSecurityCubit>(
+      () => AccountSecurityCubit(
+        changeEmailUseCase: sl<ChangeEmailUseCase>(),
+        changePasswordUseCase: sl<ChangePasswordUseCase>(),
       ),
     );
   }

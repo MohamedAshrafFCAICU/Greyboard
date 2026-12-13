@@ -116,3 +116,20 @@ class AuthUnauthorizedReceived extends AuthEvent {
 class AuthFeedbackCleared extends AuthEvent {
   const AuthFeedbackCleared();
 }
+
+class AuthSessionProfileSynced extends AuthEvent {
+  final String userId;
+  final String fullName;
+  final String email;
+  final String? pictureUrl;
+
+  const AuthSessionProfileSynced({
+    required this.userId,
+    required this.fullName,
+    required this.email,
+    this.pictureUrl,
+  });
+
+  @override
+  List<Object?> get props => [userId, fullName, email, pictureUrl];
+}

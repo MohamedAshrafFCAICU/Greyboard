@@ -102,7 +102,7 @@ class AuthAppShell extends StatelessWidget {
                 constraints: BoxConstraints(minHeight: minInnerHeight),
                 child: Align(
                   alignment: (!isMobile || centerOnMobile)
-                      ? Alignment.center
+                      ? AppLayout.opticalCenterAlignment
                       : Alignment.topCenter,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: maxWidth),

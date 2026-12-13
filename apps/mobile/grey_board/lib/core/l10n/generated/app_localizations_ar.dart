@@ -736,4 +736,146 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get backStepAction => 'الخطوة السابقة';
+
+  @override
+  String get profileTitle => 'الملف الشخصي';
+
+  @override
+  String get personalInfoSectionTitle => 'البيانات الشخصية';
+
+  @override
+  String get editProfileAction => 'تعديل';
+
+  @override
+  String get editProfileTitle => 'تعديل الملف الشخصي';
+
+  @override
+  String get saveChangesAction => 'حفظ التغييرات';
+
+  @override
+  String get savingChanges => 'جاري الحفظ...';
+
+  @override
+  String get profileUpdatedToast => 'تم تحديث الملف الشخصي بنجاح.';
+
+  @override
+  String get avatarUploadSuccessToast => 'تم تحديث صورة الملف الشخصي.';
+
+  @override
+  String get avatarDeleteSuccessToast => 'تمت إزالة صورة الملف الشخصي.';
+
+  @override
+  String get avatarSheetTitle => 'صورة الملف الشخصي';
+
+  @override
+  String get chooseFromGalleryAction => 'اختيار من المعرض';
+
+  @override
+  String get takePhotoAction => 'التقاط صورة';
+
+  @override
+  String get removePhotoAction => 'إزالة الصورة';
+
+  @override
+  String get removePhotoConfirmTitle => 'إزالة صورة الملف الشخصي؟';
+
+  @override
+  String get removePhotoConfirmMessage =>
+      'سيتم عرض الأحرف الأولى من اسمك بدلاً من الصورة.';
+
+  @override
+  String get changeAvatarTooltip => 'تغيير صورة الملف الشخصي';
+
+  @override
+  String get accountSecurityTitle => 'أمان الحساب';
+
+  @override
+  String get changeEmailTitle => 'تغيير البريد الإلكتروني';
+
+  @override
+  String get changeEmailSubtitle => 'تحديث البريد الإلكتروني المرتبط بحسابك';
+
+  @override
+  String get changeEmailDescription =>
+      'أدخل بريدك الإلكتروني الجديد. سنرسل رابطاً ورمز تحقق لتأكيده.';
+
+  @override
+  String get newEmailLabel => 'البريد الإلكتروني الجديد';
+
+  @override
+  String get sendVerificationEmailAction => 'إرسال رسالة التحقق';
+
+  @override
+  String get sendingVerificationEmail => 'جاري الإرسال...';
+
+  @override
+  String get verificationEmailSentTitle => 'تم إرسال رسالة التحقق';
+
+  @override
+  String verificationEmailSentBody(String email) {
+    return 'تحقق من بريدك ⁦$email⁩ لفتح رابط التأكيد، أو الصق رمز التحقق الآن.';
+  }
+
+  @override
+  String get enterEmailChangeCodeAction => 'إدخال رمز التأكيد';
+
+  @override
+  String get changePasswordTitle => 'تغيير كلمة المرور';
+
+  @override
+  String get changePasswordSubtitle =>
+      'قم بتحديث كلمة المرور للحفاظ على أمان حسابك';
+
+  @override
+  String get changePasswordDescription =>
+      'أدخل كلمة المرور الحالية واختر كلمة مرور جديدة قوية.';
+
+  @override
+  String get currentPasswordLabel => 'كلمة المرور الحالية';
+
+  @override
+  String get currentPasswordHint => 'أدخل كلمة المرور الحالية';
+
+  @override
+  String get updatePasswordAction => 'تحديث كلمة المرور';
+
+  @override
+  String get updatingPassword => 'جاري التحديث...';
+
+  @override
+  String get passwordChangedToast => 'تم تغيير كلمة المرور بنجاح.';
+
+  @override
+  String get doneAction => 'تم';
+
+  @override
+  String get validationCurrentPasswordRequired => 'كلمة المرور الحالية مطلوبة.';
+
+  @override
+  String get validationNewPasswordSameAsCurrent =>
+      'يجب أن تختلف كلمة المرور الجديدة عن الحالية.';
+
+  @override
+  String get notSetLabel => 'غير محدد';
+
+  @override
+  String get phoneLabel => 'رقم الهاتف';
+
+  @override
+  String get titleLabel => 'اللقب العلمي';
+
+  @override
+  String get profileLoadErrorTitle => 'تعذر تحميل الملف الشخصي';
+
+  @override
+  String get mediaErrorTooLarge =>
+      'يتجاوز حجم الصورة الحد الأقصى ⁦5 MB⁩. يرجى اختيار صورة أصغر.';
+
+  @override
+  String get mediaErrorInvalidFormat =>
+      'ملف صورة غير صالح أو غير مدعوم. يرجى اختيار صورة ⁦JPG⁩ أو ⁦PNG⁩ أو ⁦WebP⁩.';
+
+  @override
+  String get mediaErrorUnreadable =>
+      'تعذر قراءة الصورة المحددة. يرجى تجربة صورة أخرى.';
 }

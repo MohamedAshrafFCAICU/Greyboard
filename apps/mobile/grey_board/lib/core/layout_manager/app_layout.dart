@@ -8,6 +8,10 @@ class AppLayout {
   static const double cardRadius = 18.0;
   static const double navigationDrawerWidth = 304.0;
 
+  /// Lifts centered short screens to optical center (`41%` slack above /
+  /// `59%` below), compensating for top system status bar + `AppBar` chrome.
+  static const Alignment opticalCenterAlignment = Alignment(0, -0.18);
+
   /// Returns the reactive bottom clearance required for scrollable views and lists
   /// to clear navigation chrome.
   ///

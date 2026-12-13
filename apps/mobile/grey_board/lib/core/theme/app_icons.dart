@@ -31,13 +31,15 @@ class AppIcons {
   static const IconData search = Icons.search_rounded;
 
   // Auth, Identity & Form Inputs
-  static const IconData email = Icons.mail_outline_rounded;
-  static const IconData phone = Icons.phone_outlined;
-  static const IconData badge = Icons.badge_outlined;
+  static const IconData email = Icons.mail_rounded;
+  static const IconData phone = Icons.phone_rounded;
+  static const IconData badge = Icons.badge_rounded;
   static const IconData public = Icons.public_rounded;
   static const IconData key = Icons.key_rounded;
   static const IconData checkCircleOutline = Icons.check_circle_outline_rounded;
   static const IconData copy = Icons.content_paste_rounded;
+  static const IconData camera = Icons.photo_camera_rounded;
+  static const IconData photoLibrary = Icons.photo_library_rounded;
 
   // Directional Navigation & Hierarchy (auto-mirrored in RTL)
   static const IconData chevronForward = Icons.chevron_right_rounded;
@@ -52,22 +54,22 @@ class AppIcons {
   // Status, Badges & Feedback
   static const IconData check = Icons.check_rounded;
   static const IconData checkmarkCircle = Icons.check_circle_rounded;
-  static const IconData statusInfo = Icons.info_outline_rounded;
-  static const IconData statusWarning = Icons.warning_amber_rounded;
-  static const IconData statusError = Icons.error_outline_rounded;
+  static const IconData statusInfo = Icons.info_rounded;
+  static const IconData statusWarning = Icons.warning_rounded;
+  static const IconData statusError = Icons.error_rounded;
   static const IconData horizontalRule = Icons.horizontal_rule_rounded;
   static const IconData verified = Icons.verified_rounded;
   static const IconData sync = Icons.sync_rounded;
   static const IconData pendingSync = Icons.access_time_rounded;
 
   // Actions
-  static const IconData edit = Icons.edit_outlined;
-  static const IconData trash = Icons.delete_outline_rounded;
+  static const IconData edit = Icons.edit_rounded;
+  static const IconData trash = Icons.delete_rounded;
   static const IconData refresh = Icons.refresh_rounded;
   static const IconData logout = Icons.logout_rounded;
 
   // Theme & Appearance
-  static const IconData appearance = Icons.palette_outlined;
+  static const IconData appearance = Icons.palette_rounded;
   static const IconData themeLight = Icons.light_mode_rounded;
   static const IconData themeDarkOled = Icons.dark_mode_rounded;
   static const IconData themeObsidianPlum = Icons.auto_awesome_rounded;
@@ -77,12 +79,12 @@ class AppIcons {
   static const IconData language = Icons.language_rounded;
 
   // Security, Biometrics & Notifications
-  static const IconData shield = Icons.shield_outlined;
-  static const IconData lock = Icons.lock_outline_rounded;
+  static const IconData shield = Icons.shield_rounded;
+  static const IconData lock = Icons.lock_rounded;
   static const IconData lockFill = Icons.lock_rounded;
   static const IconData fingerprint = Icons.fingerprint_rounded;
   static const IconData notifications = Icons.notifications_outlined;
   static const IconData notificationsFill = Icons.notifications_rounded;
-  static const IconData passwordVisible = Icons.visibility_outlined;
-  static const IconData passwordHidden = Icons.visibility_off_outlined;
+  static const IconData passwordVisible = Icons.visibility_rounded;
+  static const IconData passwordHidden = Icons.visibility_off_rounded;
 }

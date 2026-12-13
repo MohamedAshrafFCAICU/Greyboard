@@ -7,8 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/di/injection_container.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/l10n/locale_cubit.dart';
+import 'package:grey_board/core/layout_manager/app_layout.dart';
 import 'package:grey_board/core/routing/app_router.dart';
 import 'package:grey_board/core/services/storage_service.dart';
+import 'package:grey_board/core/shell/auth_app_shell.dart';
 import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/core/theme/theme_cubit.dart';
 import 'package:grey_board/core/widgets/app_action_button.dart';
@@ -554,6 +556,58 @@ void main() {
         expect(find.text('Greyboard Admin'), findsOneWidget);
         expect(find.byIcon(AppIcons.settings), findsOneWidget);
         expect(find.text('Archived'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'LoginScreen uses opticalCenterAlignment on mobile while SignupScreen remains top-aligned',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          wrapWithApp(const LoginScreen(), size: const Size(390, 844)),
+        );
+        await tester.pumpAndSettle();
+
+        final loginAlignFinder = find
+            .descendant(
+              of: find.byType(AuthAppShell),
+              matching: find.byType(Align),
+            )
+            .first;
+        expect(
+          tester.widget<Align>(loginAlignFinder).alignment,
+          equals(AppLayout.opticalCenterAlignment),
+        );
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          wrapWithApp(const SignupScreen(), size: const Size(390, 844)),
+        );
+        await tester.pumpAndSettle();
+
+        final signupAlignFinder = find
+            .descendant(
+              of: find.byType(AuthAppShell),
+              matching: find.byType(Align),
+            )
+            .first;
+        expect(
+          tester.widget<Align>(signupAlignFinder).alignment,
+          equals(Alignment.topCenter),
+        );
+        expect(tester.takeException(), isNull);
+
+        for (final size in const [Size(768, 1024), Size(1280, 900)]) {
+          tester.view.physicalSize = size;
+          await tester.pumpWidget(
+            wrapWithApp(const SignupScreen(), size: size),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
       },
     );
   });

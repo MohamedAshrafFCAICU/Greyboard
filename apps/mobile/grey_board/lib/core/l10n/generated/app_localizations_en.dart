@@ -747,4 +747,148 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backStepAction => 'Previous step';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get personalInfoSectionTitle => 'Personal Information';
+
+  @override
+  String get editProfileAction => 'Edit';
+
+  @override
+  String get editProfileTitle => 'Edit Profile';
+
+  @override
+  String get saveChangesAction => 'Save Changes';
+
+  @override
+  String get savingChanges => 'Saving...';
+
+  @override
+  String get profileUpdatedToast => 'Profile updated successfully.';
+
+  @override
+  String get avatarUploadSuccessToast => 'Profile photo updated.';
+
+  @override
+  String get avatarDeleteSuccessToast => 'Profile photo removed.';
+
+  @override
+  String get avatarSheetTitle => 'Profile Photo';
+
+  @override
+  String get chooseFromGalleryAction => 'Choose from Gallery';
+
+  @override
+  String get takePhotoAction => 'Take a Photo';
+
+  @override
+  String get removePhotoAction => 'Remove Photo';
+
+  @override
+  String get removePhotoConfirmTitle => 'Remove profile photo?';
+
+  @override
+  String get removePhotoConfirmMessage =>
+      'Your profile will revert to your initials avatar.';
+
+  @override
+  String get changeAvatarTooltip => 'Change profile photo';
+
+  @override
+  String get accountSecurityTitle => 'Account Security';
+
+  @override
+  String get changeEmailTitle => 'Change Email';
+
+  @override
+  String get changeEmailSubtitle =>
+      'Update the email address linked to your account';
+
+  @override
+  String get changeEmailDescription =>
+      'Enter your new email address. We\'ll send a verification link and code to confirm it.';
+
+  @override
+  String get newEmailLabel => 'New Email Address';
+
+  @override
+  String get sendVerificationEmailAction => 'Send Verification Email';
+
+  @override
+  String get sendingVerificationEmail => 'Sending...';
+
+  @override
+  String get verificationEmailSentTitle => 'Verification email sent';
+
+  @override
+  String verificationEmailSentBody(String email) {
+    return 'Check ⁦$email⁩ for your confirmation link, or paste the verification code now.';
+  }
+
+  @override
+  String get enterEmailChangeCodeAction => 'Enter Confirmation Code';
+
+  @override
+  String get changePasswordTitle => 'Change Password';
+
+  @override
+  String get changePasswordSubtitle =>
+      'Update your password to keep your account secure';
+
+  @override
+  String get changePasswordDescription =>
+      'Enter your current password and choose a strong new password.';
+
+  @override
+  String get currentPasswordLabel => 'Current Password';
+
+  @override
+  String get currentPasswordHint => 'Enter current password';
+
+  @override
+  String get updatePasswordAction => 'Update Password';
+
+  @override
+  String get updatingPassword => 'Updating...';
+
+  @override
+  String get passwordChangedToast => 'Your password has been changed.';
+
+  @override
+  String get doneAction => 'Done';
+
+  @override
+  String get validationCurrentPasswordRequired =>
+      'Current password is required.';
+
+  @override
+  String get validationNewPasswordSameAsCurrent =>
+      'New password must differ from current password.';
+
+  @override
+  String get notSetLabel => 'Not set';
+
+  @override
+  String get phoneLabel => 'Phone Number';
+
+  @override
+  String get titleLabel => 'Title';
+
+  @override
+  String get profileLoadErrorTitle => 'Couldn\'t load profile';
+
+  @override
+  String get mediaErrorTooLarge =>
+      'Image exceeds the 5 MB limit. Please choose a smaller photo.';
+
+  @override
+  String get mediaErrorInvalidFormat =>
+      'Unsupported or invalid image file. Please select a JPG, PNG, or WebP photo.';
+
+  @override
+  String get mediaErrorUnreadable =>
+      'Unable to read the selected photo. Please try another image.';
 }

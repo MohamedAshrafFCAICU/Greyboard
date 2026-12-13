@@ -11,7 +11,11 @@ import 'package:grey_board/features/auth/domain/entities/auth_session.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_event.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_state.dart';
-import 'package:grey_board/features/home/presentation/screens/profile_placeholder_screen.dart';
+import 'package:grey_board/features/profile/domain/entities/user_profile.dart';
+import 'package:grey_board/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:grey_board/features/profile/presentation/bloc/profile_event.dart';
+import 'package:grey_board/features/profile/presentation/bloc/profile_state.dart';
+import 'package:grey_board/features/profile/presentation/screens/profile_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -56,14 +60,19 @@ class _NoopNativeThemeBridge extends NativeThemeBridge {
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
 
+class _MockProfileBloc extends MockBloc<ProfileEvent, ProfileState>
+    implements ProfileBloc {}
+
 void main() {
   late _InMemoryStarterStorage storage;
   late ThemeCubit themeCubit;
   late LocaleCubit localeCubit;
   late _MockAuthBloc authBloc;
+  late _MockProfileBloc profileBloc;
 
   setUpAll(() {
     registerFallbackValue(const AuthFeedbackCleared());
+    registerFallbackValue(const ProfileLoadRequested());
   });
 
   setUp(() async {
@@ -75,6 +84,8 @@ void main() {
     );
     localeCubit = LocaleCubit(storageService: storage);
     authBloc = _MockAuthBloc();
+    profileBloc = _MockProfileBloc();
+
     when(() => authBloc.state).thenReturn(
       const AuthState(
         status: AuthStatus.authenticated,
@@ -88,10 +99,25 @@ void main() {
     );
     when(() => authBloc.stream).thenAnswer((_) => const Stream.empty());
 
+    when(() => profileBloc.state).thenReturn(
+      const ProfileState(
+        status: ProfileStatus.loaded,
+        profile: UserProfile(
+          userId: 'u-1',
+          firstName: 'Student',
+          lastName: 'One',
+          email: 's1@fcai.edu.eg',
+          country: 'Egypt',
+        ),
+      ),
+    );
+    when(() => profileBloc.stream).thenAnswer((_) => const Stream.empty());
+
     sl.registerSingleton<StorageService>(storage);
     sl.registerSingleton<ThemeCubit>(themeCubit);
     sl.registerSingleton<LocaleCubit>(localeCubit);
     sl.registerSingleton<AuthBloc>(authBloc);
+    sl.registerFactory<ProfileBloc>(() => profileBloc);
   });
 
   tearDown(() async {
@@ -123,7 +149,7 @@ void main() {
       // Navigate via Profile tab and verify embedded AppearanceCard & inline language switch.
       await tester.tap(find.byIcon(AppIcons.profile));
       await tester.pumpAndSettle();
-      expect(find.byType(ProfilePlaceholderScreen), findsOneWidget);
+      expect(find.byType(ProfileScreen), findsOneWidget);
       expect(find.text('Open Settings'), findsNothing);
       expect(find.text('Light'), findsOneWidget);
       expect(find.text('OLED'), findsOneWidget);
@@ -142,7 +168,7 @@ void main() {
 
       // Switch to Arabic (RTL) directly via inline segmented control.
       final profileScrollable = find.descendant(
-        of: find.byType(ProfilePlaceholderScreen),
+        of: find.byType(ProfileScreen),
         matching: find.byType(Scrollable),
       );
       await tester.scrollUntilVisible(

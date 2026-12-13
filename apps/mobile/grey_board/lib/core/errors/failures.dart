@@ -54,3 +54,21 @@ class EmailNotConfirmedFailure extends Failure {
     super.message = 'Please confirm your email address before signing in.',
   ]);
 }
+
+enum MediaInputErrorCode {
+  unreadable,
+  emptyFile,
+  disallowedExtension,
+  suspiciousFileName,
+  fileTooLarge,
+  invalidSignature,
+}
+
+class MediaInputFailure extends Failure {
+  final MediaInputErrorCode code;
+
+  const MediaInputFailure(this.code, [super.message = 'Invalid media file']);
+
+  @override
+  List<Object?> get props => [message, code];
+}

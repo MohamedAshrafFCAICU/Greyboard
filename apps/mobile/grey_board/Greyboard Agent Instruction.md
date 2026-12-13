@@ -229,7 +229,7 @@ lib/features/<feature_name>/
    `HttpsEnforcementInterceptor` -> `CorrelationIdInterceptor` (`X-Correlation-ID` UUID + `X-Device-Id`) -> `AdminApiLockInterceptor` (with `callFollowingErrorInterceptor: true`) -> `HttpLoggingInterceptor` -> `AuthInterceptor` -> `FailoverInterceptor` (Plug-in E).
 2. **`refreshDio` (Auth-Free Refresh Client):**
    `HttpsEnforcementInterceptor` -> `CorrelationIdInterceptor` -> `HttpLoggingInterceptor`. Prevents recursive 401 refresh deadlocks.
-3. **Secret-Redacted 1-Line Debug API Logging Law:** `HttpLoggingInterceptor` logs strictly in `kDebugMode` via `debugPrintSynchronously` in 1-line `[API] METHOD /path -> STATUS (duration)` format plus a concise `[API]   ↳ Reason: <sanitized message> | Fields: [...]` line on non-`2xx`/errors, redacting sensitive query params/tokens (`code`, `token`, `refreshToken`, `password`, `secret`, `key`, Bearer JWTs) and **NEVER** printing request bodies, response bodies, `attemptedValue`, or `Authorization` headers.
+3. **Secret-Redacted 1-Line Debug API Logging Law:** `HttpLoggingInterceptor` logs strictly in `kDebugMode` via `debugPrintSynchronously` in 1-line `[API] METHOD /path -> STATUS (duration)` format prefixed with `✅` (`2xx`), `↪️` (`3xx`), or `❌` (`4xx`/`5xx`/transport error), plus `[API]   ↳ Reason: <sanitized message> | Fields: [...]` on non-`2xx`/errors, redacting sensitive query params/tokens (`code`, `token`, `refreshToken`, `password`, `secret`, `key`, Bearer JWTs) and **NEVER** printing request bodies, response bodies, `attemptedValue`, or `Authorization` headers.
 
 ### 5.2 Client-Side Admin API Lock (`AdminApiLockInterceptor`)
 
@@ -248,7 +248,7 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
   - Stale-token guard (if another request already rotated the token, retry immediately).
   - `FormData.clone()` before retrying `401` on multipart uploads.
   - Public endpoints (`/api/auth/login`, `/api/auth/login/external`, `/api/auth/register`, `/api/auth/confirm-email`, `/api/auth/forgot-password`, `/api/auth/reset-password`, `/api/user/confirm-email-change`, `/health`) strip `Authorization`.
-  - Business `401`s (e.g. wrong current password on `/api/user/change-password`) pass through without logging out.
+  - Business `401`s (e.g. wrong current password on `/api/user/change-password` when body carries a business password message) pass through without logging out, never bypassing `hardExpired` session revocation.
   - Because `FCAI.Greyboard.API` validates `UserSessions` & `LockoutEnd` in SQL Server on every request, a failed refresh with `401`/`403` or structured revocation error (`TOKEN_REVOKED`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `USER_INACTIVE`, `ACCOUNT_LOCKED`, `AUTH_SESSION_COMPROMISED`) triggers `SessionManager.logoutAndWipe()` -> wipes all user Hive boxes & preview files -> redirects to `/login`. Transient `5xx` or offline errors NEVER log the user out.
 
 ### 5.4 `SessionManager` Lifecycle (Disk-First + Wipe-on-Logout)
@@ -379,11 +379,11 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 
 | Category | Pre-Installed Widgets |
 | :--- | :--- |
-| **Buttons & Actions** | `app_action_button.dart`, `app_floating_action_button.dart`, `app_inline_link.dart` (`Text.rich`), `swap_theme_icon.dart` *(Light <-> OLED only)* |
-| **Branding & Assets** | `core/constants/app_assets.dart`, `app_brand_logo.dart` |
-| **Inputs & Selection** | `app_text_field.dart`, `app_number_field.dart`, `app_search_bar.dart`, `app_dropdown.dart`, `app_dropdown_field.dart`, `app_selection_modal.dart`, `app_popup_menu.dart`, `segmented_otp_input.dart` |
-| **Containers & Layout** | `app_content_card.dart`, `app_collapsible_section.dart`, `app_responsive_grid.dart`, `app_segmented_tabs.dart`, `glass_container.dart`, `glass_navigation_bar.dart` |
-| **Dialogs, Sheets & Feedback** | `app_dialog.dart`, `app_editor_sheet.dart`, `processing_dialog.dart`, `empty_state_indicator.dart`, `skeleton_loader.dart`, `app_refresh_indicator.dart`, `app_status_badge.dart` |
+| **Buttons & Actions** | `app_action_button.dart` *(incl. `AppButtonVariant.tonalDanger`)*, `app_floating_action_button.dart`, `app_inline_link.dart` (`Text.rich`), `swap_theme_icon.dart` *(Light <-> OLED only)* |
+| **Branding & Badges** | `core/constants/app_assets.dart`, `app_brand_logo.dart`, `app_header_badge.dart` (`AppHeaderBadge`) |
+| **Inputs & Selection** | `app_text_field.dart`, `app_number_field.dart`, `app_search_bar.dart`, `app_dropdown.dart`, `app_dropdown_field.dart`, `app_selection_modal.dart`, `app_popup_menu.dart`, `segmented_otp_input.dart`, `password_requirements_checklist.dart` |
+| **Containers & Layout** | `app_content_card.dart`, `app_collapsible_section.dart`, `app_responsive_grid.dart`, `app_segmented_tabs.dart`, `glass_container.dart`, `glass_navigation_bar.dart`, `FeatureSubScreenShell` *(`centerContent`, `hideMobileTitle`)* |
+| **Dialogs, Sheets & Feedback** | `app_dialog.dart`, `app_modal_bottom_sheet.dart` *(`showAppModalBottomSheet` / `AppBottomSheetSurface`)*, `app_editor_sheet.dart`, `processing_dialog.dart`, `empty_state_indicator.dart`, `skeleton_loader.dart`, `app_refresh_indicator.dart`, `app_status_badge.dart` |
 | **Security & Guards** | `biometric_lock_overlay.dart`, `rbac_guard.dart` |
 | **Settings Cards** | `settings/preferences_section_group.dart`, `settings/appearance_card.dart` *(collapsible palettes + inline EN/AR toggle; `language_selection_sheet.dart` removed)*, `settings/biometric_lock_card.dart`, `settings/notifications_preference_card.dart` |
 
@@ -394,8 +394,10 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 3. Ban raw `ScaffoldMessenger.of(context).showSnackBar(...)` — use `SnackBarUtils` (root overlay, 600ms dedup).
 4. Ban raw `Scaffold` and `AppBar` inside `lib/features/` — always use `FeatureSubScreenShell` (`isStandalone: false` inside `MainAppShell`).
 5. Ban bare `SkeletonLoader()` and full-screen `CircularProgressIndicator`. Keep card borders outside `SkeletonLoader`.
-6. Always pass `useRootNavigator: true` and `isScrollControlled: true` to `showModalBottomSheet`. Use `AppLayout.bottomShellClearance`, `subScreenBottomClearance`, `bottomSafeClearance`, and `bottomSheetClearance`. Never nest `SafeArea(bottom: true)` with `bottomSheetClearance`.
+6. Always open modal bottom sheets via `showAppModalBottomSheet` + `AppBottomSheetSurface` (`useRootNavigator: true`, `isScrollControlled: true`, `useSafeArea: true`, capped `600dp` width on `>= 600px`) — ban `Align(heightFactor: null)` or top safe-area padding inside `BottomSheet` builders so `ModalBarrier` always receives scrim taps. Use `AppLayout.bottomShellClearance`, `subScreenBottomClearance`, `bottomSafeClearance`, and `bottomSheetClearance`. Never nest `SafeArea(bottom: true)` with `bottomSheetClearance`.
 7. Set DPR-bounded `cacheWidth`/`cacheHeight` and 0ms silhouette placeholders on all network images (profile avatars, course covers, question images).
+8. **Centered Short Action/Verification Screens:** Short single-task, verification, and confirmation screens MUST align via `AppLayout.opticalCenterAlignment` (`Alignment(0, -0.18)`) using `FeatureSubScreenShell(centerContent: true, hideMobileTitle: true)` or `AuthAppShell(centerOnMobile: true)` with `AppHeaderBadge` and keyboard-safe scroll containers (`SignupScreen` and tall forms keep `Alignment.topCenter`).
+9. **Unified Icons:** All UI icons MUST use `AppIcons.*` (`*_rounded` solid glyphs for non-navigation forms/cards/actions; `*`/`*Fill` pairs reserved strictly for active/inactive navigation destinations); raw `Icons.*` / `CupertinoIcons.*` outside `app_icons.dart` are banned.
 
 ---
 
@@ -429,8 +431,8 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | Phase | Feature Module | Status | Primary Routes | Hive Boxes (User-Scoped) | Offline Tier |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **0** | Core Bootstrap, Theme, i18n, Shell | `DONE` | `/settings` | `settings_box` | Core |
-| **1** | `auth` (Login, 2-step Signup, Google & MS SSO, Email/Reset, Complete Profile, Deep Links, Dual Role Shells & Admin API Lock) | `Implemented` | `/login`, `/signup`, `/confirm-email`, `/forgetpass`, `/reset-password`, `/confirm-email-change`, `/complete-profile`, `/courses`, `/courses/archived`, `/calendar`, `/profile`, `/settings`, `/admin` *(tabs/profile editing placeholders -> Feature 2)* | None | Tier 1 (Online-Only) |
-| **1** | `profile` (Avatar, Personal Info, Change Email/Password) | `PENDING` | `/profile`, `/change-email`, `/change-password`, `/confirm-email-change` | `profile_box` | Tier 2 (SWR) |
+| **1** | `auth` (Login, 2-step Signup, Google & MS SSO, Email/Reset, Complete Profile, Deep Links, Dual Role Shells & Admin API Lock) | `DONE` | `/login`, `/signup`, `/confirm-email`, `/forgetpass`, `/reset-password`, `/confirm-email-change`, `/complete-profile`, `/courses`, `/courses/archived`, `/calendar`, `/profile`, `/settings`, `/admin` | None | Tier 1 (Online-Only) |
+| **1–2** | `profile` (Avatar Upload/Delete, Personal Info, Account Security, Post-Boot Hydration `_AuthenticatedSessionHydrator`, Embedded Preferences & Identity Card Logout) | `DONE` | `/profile`, `/change-email`, `/change-password`, `/confirm-email-change` *(User & Admin)* | `profile_box` | Tier 2 (SWR) |
 | **2** | `courses` (Enrolled, Archived, Create, Join, Public Browse, Waitlist, Course Shell) | `PENDING` | `/courses`, `/courses/archived`, `/courses/:id` | `courses_box` | Tier 2 + Tier 3 Lock |
 | **2** | `calendar` (Personal Aggregated Calendar + Recurring CRUD) | `PENDING` | `/calendar` | `personal_calendar_box` | Tier 2 (SWR) |
 | **2** | `notifications` (Infinite-Scroll Feed + Deep-Link Router + 15s Poll) | `PENDING` | Sheet/Route + Deep Links | `notifications_box` | Tier 2 (SWR) |
@@ -452,7 +454,7 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 - **Authenticated Non-Admin (`RbacGuard.normalizePath`):**
   - Outside Shell: `/complete-profile`, `/courses/:courseId/quizzes/:quizId/take` (one-time launch guard).
   - Inside `MainAppShell`: `/courses`, `/courses/archived`, `/calendar`, `/profile`, `/settings`, `/change-email`, `/change-password`, `/courses/:id` (tabs: `announcements`, `classwork`, `content`, `people` [Creator/Instructor only], `calendar`, `grades`, `attendance`), `/courses/:id/assignments/:assignmentId/submissions`, `/courses/:id/classwork/quizzes/:quizId/submissions`.
-- **Authenticated Admin Only:** `/admin`, `/settings` (Admin blocked from all student/course routes).
+- **Authenticated Admin Only:** `/admin`, `/settings` *(plus shared `/change-email` and `/change-password`; Admin blocked from all student/course routes)*.
 - **Notification Deep Links:**
   - `NewAnnouncement` -> `/courses/:courseId/announcements`
   - `NewAssignment`, `NewQuiz`, `AssignmentDeadlineReminder`, `DeadlineExceededForGrading` -> `/courses/:courseId/classwork`
@@ -513,9 +515,9 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 
 | Target / Integration | Status | Last Verified Date & Notes |
 | :--- | :--- | :--- |
-| Static Analysis & Format (`flutter analyze`, `dart format`) | `Verified` | 2026-12-13 — Feature 1 Wrap-Up: `dart format --output=none --set-exit-if-changed lib test tool` (191 files, 0 changed) & `flutter analyze` (`No issues found!`) |
-| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-13 — Feature 1 Wrap-Up: 135/135 passing standalone |
-| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-13 — Feature 1 Wrap-Up: built `build\app\outputs\flutter-apk\app-debug.apk` (zero Built-in Kotlin warnings) |
+| Static Analysis, Format & UI Guards (`flutter analyze`, `dart format`, static grep) | `Verified` | 2026-12-13 — Feature 2 + Polish: `dart format --output=none --set-exit-if-changed lib test tool` (232 files, 0 changed), `flutter analyze` (`No issues found!`), static guards (`0` raw `Icons.*`/`CupertinoIcons.*`, `0` raw `showModalBottomSheet`) |
+| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-13 — Feature 2 + Polish: 168/168 passing standalone |
+| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-13 — Feature 2 + Polish: built `build\app\outputs\flutter-apk\app-debug.apk` |
 | Android R8 Release APK (`flutter build apk --release`) | `UNVERIFIED` | Pending Phase 0 |
 | Real Android Release Signing (`android/key.properties`) | `UNVERIFIED` | Pending |
 | iOS Build & CocoaPods / SPM | `UNVERIFIED` | Pending |
@@ -537,10 +539,15 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | `jwt_claims_decoder.dart` | *(Feature 1 NEW)* Pure-Dart JWT payload claim extraction (`uid` & case-insensitive `role`) |
 | `localized_field_resolver.dart` | *(Phase 0 NEW)* Dynamic Arabic backend column resolver (`*Ar` / `*_ar`) with zero-error fallback to default |
 | `logger.dart` | Debug-gated `AppLogger` + secret-redacting `AppLogger.describeError(...)` |
-| `media_file_validator.dart` | Magic-byte header & file-size validation (Plug-in F, up to 500 MB) |
+| `media_file_validator.dart` | Magic-byte header & file-size validation (Plug-in F, up to 500 MB; 5 MB profile avatar cap) |
+| `media_url_resolver.dart` | *(Feature 2 NEW)* Resolves relative `/uploads/...` media paths against active origin & appends cache-bust query versions |
 | `search_debouncer.dart` | Configurable search debouncer with `minLength` and 0ms instant clear (`""`) |
 | `snackbar_utils.dart` | Root-overlay toast dispatcher with 600ms duplicate suppression |
 | `video_duration_reader.dart` | Pure-Dart MP4/MOV/WebM duration parser (Plug-in F) |
+| `core/auth/profile_session_sync_bus.dart` | *(Feature 2 NEW)* Domain-level profile-to-session broadcast bus syncing `AuthSession` name/email/avatar updates |
+| `core/constants/country_dial_constants.dart` | *(Feature 2 NEW)* Shared 197-country list, 27 dial-code presets, `splitE164Phone`, DOB (`13..120y`) & email/title validators |
+| `core/domain/password_policy_status.dart` & `core/widgets/password_requirements_checklist.dart` | *(Feature 2 NEW)* Promoted canonical 5-rule password policy & checklist shared across `auth` and `profile` |
+| `core/layout_manager/app_layout.dart` | Includes `opticalCenterAlignment = Alignment(0, -0.18)` and safe-area / keyboard clearance helpers |
 | `core/network/admin_api_lock_interceptor.dart` | *(Feature 1 NEW)* Client-side Admin API Lock rejecting disallowed non-admin/user endpoints with synthetic `403` |
 | `core/services/deep_link_service.dart` | *(Feature 1 NEW)* Cold/warm `app_links` handler with `1500ms` dedup & OAuth callback separation |
 | `core/errors/failures.dart` & `exceptions.dart` | Includes `EmailNotConfirmedFailure` / `EmailNotConfirmedException` for unverified login detection |

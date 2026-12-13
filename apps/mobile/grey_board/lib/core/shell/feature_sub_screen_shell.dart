@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:grey_board/core/l10n/l10n_extension.dart';
+import 'package:grey_board/core/layout_manager/app_layout.dart';
 import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/core/widgets/swap_theme_icon.dart';
 
@@ -23,6 +24,8 @@ class FeatureSubScreenShell extends StatelessWidget {
     this.showBackButton = true,
     this.onBack,
     this.isStandalone = true,
+    this.centerContent = false,
+    this.hideMobileTitle = false,
     this.elevation,
     this.resizeToAvoidBottomInset,
     this.floatingActionButton,
@@ -39,6 +42,8 @@ class FeatureSubScreenShell extends StatelessWidget {
   final bool showBackButton;
   final VoidCallback? onBack;
   final bool isStandalone;
+  final bool centerContent;
+  final bool hideMobileTitle;
   final double? elevation;
   final bool? resizeToAvoidBottomInset;
   final Widget? floatingActionButton;
@@ -159,6 +164,40 @@ class FeatureSubScreenShell extends StatelessWidget {
               .toList(growable: false)
         : resolvedActions;
 
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final effectiveTitle = (hideMobileTitle && isMobile) ? null : resolvedTitle;
+    final topPad = isMobile ? AppSpacing.md : AppSpacing.xl;
+
+    final Widget resolvedBody = centerContent
+        ? LayoutBuilder(
+            builder: (ctx, constraints) {
+              final bottomPad = AppLayout.subScreenBottomClearance(ctx);
+              final minInnerHeight =
+                  (constraints.maxHeight - topPad - bottomPad).clamp(
+                    0.0,
+                    double.infinity,
+                  );
+              return SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.lg,
+                  topPad,
+                  AppSpacing.lg,
+                  bottomPad,
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: minInnerHeight),
+                  child: Align(
+                    alignment: AppLayout.opticalCenterAlignment,
+                    child: body,
+                  ),
+                ),
+              );
+            },
+          )
+        : body;
+
     return Scaffold(
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       floatingActionButton: floatingActionButton,
@@ -178,10 +217,10 @@ class FeatureSubScreenShell extends StatelessWidget {
                 onPressed: () => _handleBack(context),
               )
             : null,
-        title: resolvedTitle,
+        title: effectiveTitle,
         actions: effectiveActions.isEmpty ? null : effectiveActions,
       ),
-      body: SafeArea(top: true, bottom: false, child: body),
+      body: SafeArea(top: true, bottom: false, child: resolvedBody),
     );
   }
 }

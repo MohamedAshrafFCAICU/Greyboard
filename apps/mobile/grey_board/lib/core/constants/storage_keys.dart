@@ -9,6 +9,12 @@ class StorageKeys {
   static const String userProfileBox = 'user_profile_box';
 
   // ---------------------------------------------------------------------------
+  // User-Scoped Feature Boxes (Registered in StorageService)
+  // ---------------------------------------------------------------------------
+  static const String profileBox = 'profile_box';
+  static const String profileRecordKey = 'current_profile';
+
+  // ---------------------------------------------------------------------------
   // Global Preference Keys (Stored in app_prefs_box)
   // ---------------------------------------------------------------------------
   static const String themeModeKey = 'theme_mode';

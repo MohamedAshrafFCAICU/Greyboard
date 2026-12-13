@@ -204,6 +204,9 @@ class ApiConstants {
   static const String resetPassword = '$prefix/auth/reset-password';
   static const String logout = '$prefix/auth/logout';
   static const String userProfile = '$prefix/user/profile';
+  static const String userProfilePicture = '$prefix/user/profile/picture';
+  static const String changeEmail = '$prefix/user/change-email';
+  static const String changePassword = '$prefix/user/change-password';
   static const String completeProfile = '$prefix/user/complete-profile';
   static const String confirmEmailChange = '$prefix/user/confirm-email-change';
 

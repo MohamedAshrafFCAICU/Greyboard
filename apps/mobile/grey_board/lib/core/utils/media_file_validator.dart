@@ -175,6 +175,7 @@ class MediaFileValidator {
   static Future<MediaValidationResult> validateImage(
     XFile file, {
     String filePrefix = 'lostfound',
+    int maxBytes = MediaLimits.maxImageBytes,
     int Function()? nowEpochMs,
   }) async {
     // 1. Cheap filename & extension check
@@ -203,7 +204,7 @@ class MediaFileValidator {
       );
     }
 
-    if (length > MediaLimits.maxImageBytes) {
+    if (length > maxBytes) {
       return MediaValidationResult.invalid(
         MediaValidationErrorCode.fileTooLarge,
         sizeBytes: length,

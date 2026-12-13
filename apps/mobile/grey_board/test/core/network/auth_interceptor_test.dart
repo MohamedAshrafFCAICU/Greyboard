@@ -478,5 +478,85 @@ void main() {
       );
       expect(tokens.clearCalls, equals(1));
     });
+
+    test('passes through /api/user/change-password business 401 without refresh or logout, while still refreshing expired JWT 401s', () async {
+      final tokens = _InMemoryTokenStorage(
+        accessToken: 'valid-token',
+        refreshToken: 'refresh-1',
+      );
+      final bus = AuthEventBus();
+      addTearDown(bus.dispose);
+
+      var refreshCalls = 0;
+      final refreshDio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+        ..httpClientAdapter = _CallbackAdapter((_) async {
+          refreshCalls++;
+          return _jsonResponse({
+            'statusCode': 401,
+            'success': false,
+            'details': 'TOKEN_REVOKED',
+            'message': 'Session revoked',
+          }, 401);
+        });
+
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+      dio.httpClientAdapter = _CallbackAdapter((options) async {
+        if (options.path.contains('/user/change-password')) {
+          return _jsonResponse({
+            'statusCode': 401,
+            'success': false,
+            'message': 'The current password is incorrect.',
+          }, 401);
+        }
+        return _jsonResponse({
+          'statusCode': 401,
+          'success': false,
+          'details': 'TOKEN_EXPIRED',
+          'message': 'Token expired',
+        }, 401);
+      });
+      dio.interceptors.add(
+        AuthInterceptor(
+          tokenStorage: tokens,
+          dio: dio,
+          refreshDio: refreshDio,
+          authEventBus: bus,
+        ),
+      );
+
+      // Business 401 on /api/user/change-password never refreshes or wipes tokens.
+      await expectLater(
+        dio.post<dynamic>('/api/user/change-password', data: {}),
+        throwsA(isA<DioException>()),
+      );
+      expect(refreshCalls, equals(0));
+      expect(tokens.clearCalls, equals(0));
+
+      // Actual expired JWT 401 on /api/user/change-password (without business message) still triggers refresh -> hard logout on revocation.
+      final dioExpired = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
+      dioExpired.httpClientAdapter = _CallbackAdapter((_) async {
+        return _jsonResponse({
+          'statusCode': 401,
+          'success': false,
+          'details': 'TOKEN_REVOKED',
+          'message': 'Authentication failed.',
+        }, 401);
+      });
+      dioExpired.interceptors.add(
+        AuthInterceptor(
+          tokenStorage: tokens,
+          dio: dioExpired,
+          refreshDio: refreshDio,
+          authEventBus: bus,
+        ),
+      );
+
+      await expectLater(
+        dioExpired.post<dynamic>('/api/user/change-password', data: {}),
+        throwsA(isA<DioException>()),
+      );
+      expect(refreshCalls, equals(1));
+      expect(tokens.clearCalls, equals(1));
+    });
   });
 }

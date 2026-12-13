@@ -49,6 +49,7 @@ class MultipartUploadHelper {
     XFile? imageFile,
     String fileFieldName = 'image',
     String filePrefix = 'upload',
+    int maxBytes = MediaLimits.maxImageBytes,
     int Function()? nowEpochMs,
   }) async {
     final formData = FormData();
@@ -58,6 +59,7 @@ class MultipartUploadHelper {
       final validation = await MediaFileValidator.validateImage(
         imageFile,
         filePrefix: filePrefix,
+        maxBytes: maxBytes,
         nowEpochMs: nowEpochMs,
       );
       if (!validation.isValid) {
@@ -79,7 +81,7 @@ class MultipartUploadHelper {
           MediaValidationFailure(MediaValidationErrorCode.emptyFile),
         );
       }
-      if (bytes.length > MediaLimits.maxImageBytes) {
+      if (bytes.length > maxBytes) {
         return const Left(
           MediaValidationFailure(MediaValidationErrorCode.fileTooLarge),
         );
@@ -109,6 +111,7 @@ class MultipartUploadHelper {
     XFile? imageFile,
     String fileFieldName = 'image',
     String filePrefix = 'upload',
+    int maxBytes = MediaLimits.maxImageBytes,
     ProgressCallback? onSendProgress,
     CancelToken? cancelToken,
     int Function()? nowEpochMs,
@@ -120,6 +123,7 @@ class MultipartUploadHelper {
     imageFile: imageFile,
     fileFieldName: fileFieldName,
     filePrefix: filePrefix,
+    maxBytes: maxBytes,
     onSendProgress: onSendProgress,
     cancelToken: cancelToken,
     nowEpochMs: nowEpochMs,
@@ -134,6 +138,7 @@ class MultipartUploadHelper {
     XFile? imageFile,
     String fileFieldName = 'image',
     String filePrefix = 'upload',
+    int maxBytes = MediaLimits.maxImageBytes,
     ProgressCallback? onSendProgress,
     CancelToken? cancelToken,
     int Function()? nowEpochMs,
@@ -145,6 +150,7 @@ class MultipartUploadHelper {
     imageFile: imageFile,
     fileFieldName: fileFieldName,
     filePrefix: filePrefix,
+    maxBytes: maxBytes,
     onSendProgress: onSendProgress,
     cancelToken: cancelToken,
     nowEpochMs: nowEpochMs,
@@ -158,6 +164,7 @@ class MultipartUploadHelper {
     XFile? imageFile,
     required String fileFieldName,
     required String filePrefix,
+    required int maxBytes,
     ProgressCallback? onSendProgress,
     CancelToken? cancelToken,
     int Function()? nowEpochMs,
@@ -167,6 +174,7 @@ class MultipartUploadHelper {
       imageFile: imageFile,
       fileFieldName: fileFieldName,
       filePrefix: filePrefix,
+      maxBytes: maxBytes,
       nowEpochMs: nowEpochMs,
     );
 

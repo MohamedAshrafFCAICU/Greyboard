@@ -112,5 +112,62 @@ void main() {
         equals('/courses'),
       );
     });
+
+    test('permits /change-email and /change-password for both authenticated non-Admin and Admin users while keeping /profile blocked for Admin', () {
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/change-email',
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/change-password',
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/change-email',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        isNull,
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/change-password',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        isNull,
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/change-email',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        isNull,
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/change-password',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        isNull,
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/profile',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+    });
   });
 }

@@ -16,6 +16,7 @@ import 'core/routing/app_router.dart';
 import 'core/services/deep_link_service.dart';
 import 'core/services/i_notification_service.dart';
 import 'core/services/optional/i_fcm_push_service.dart';
+import 'core/theme/app_icons.dart';
 import 'core/utils/app_bloc_observer.dart';
 import 'core/utils/logger.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
@@ -177,7 +178,7 @@ class BootstrapErrorApp extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline_rounded, size: 56),
+                    const Icon(AppIcons.statusError, size: 56),
                     const SizedBox(height: 16),
                     Text(
                       isArabic

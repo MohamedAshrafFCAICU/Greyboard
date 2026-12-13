@@ -71,7 +71,7 @@ void main() {
       final line = capturedLogs.single;
       expect(
         line,
-        matches(r'^\[API\] POST /api/auth/login -> 200 OK \(\d+ms\)$'),
+        matches(r'^✅ \[API\] POST /api/auth/login -> 200 OK \(\d+ms\)$'),
       );
       expect(line, isNot(contains('SuperSecretPassword1!')));
       expect(line, isNot(contains('secret-jwt-value')));
@@ -101,10 +101,29 @@ void main() {
       expect(
         capturedLogs[0],
         matches(
-          r'^\[API\] POST /api/auth/login -> 401 Unauthorized \(\d+ms\)$',
+          r'^❌ \[API\] POST /api/auth/login -> 401 Unauthorized \(\d+ms\)$',
         ),
       );
       expect(capturedLogs[1], startsWith('[API]   ↳ Reason:'));
+    });
+
+    test('logs single-line ↪️ marker on 3xx responses', () async {
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.greyboard.test'))
+        ..httpClientAdapter = _StubAdapter(
+          (_) async => ResponseBody.fromString('', 304),
+        )
+        ..interceptors.add(HttpLoggingInterceptor());
+
+      final response = await dio.get<void>(
+        '/api/courses',
+        options: Options(validateStatus: (status) => status == 304),
+      );
+      expect(response.statusCode, equals(304));
+      expect(capturedLogs, hasLength(1));
+      expect(
+        capturedLogs.single,
+        matches(r'^↪️ \[API\] GET /api/courses -> 304 Not Modified \(\d+ms\)$'),
+      );
     });
 
     test('logs validation field names only and redacts query codes, JWTs, hex tokens, and attempted values', () async {
@@ -176,7 +195,7 @@ void main() {
       expect(capturedLogs, hasLength(2));
       expect(
         capturedLogs[0],
-        matches(r'^\[API\] GET /health -> ERROR connectionError \(\d+ms\)$'),
+        matches(r'^❌ \[API\] GET /health -> ERROR connectionError \(\d+ms\)$'),
       );
       expect(capturedLogs[1], startsWith('[API]   ↳ Reason: connectionError'));
     });
@@ -201,7 +220,7 @@ void main() {
       expect(
         capturedLogs[0],
         matches(
-          r'^\[API\] GET /api/courses -> ERROR badCertificate \(\d+ms\)$',
+          r'^❌ \[API\] GET /api/courses -> ERROR badCertificate \(\d+ms\)$',
         ),
       );
 
@@ -214,7 +233,7 @@ void main() {
       expect(capturedLogs, hasLength(2));
       expect(
         capturedLogs[0],
-        matches(r'^\[API\] GET /api/courses -> 403 Forbidden \(\d+ms\)$'),
+        matches(r'^❌ \[API\] GET /api/courses -> 403 Forbidden \(\d+ms\)$'),
       );
     });
 

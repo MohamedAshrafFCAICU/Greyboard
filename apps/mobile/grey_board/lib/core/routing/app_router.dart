@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,9 +14,12 @@ import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
-import '../../features/home/presentation/screens/profile_placeholder_screen.dart';
 import '../../features/home/presentation/screens/settings_placeholder_screen.dart';
 import '../../features/home/presentation/screens/user_tab_placeholders.dart';
+import '../../features/profile/domain/usecases/get_user_profile_usecase.dart';
+import '../../features/profile/presentation/screens/change_email_screen.dart';
+import '../../features/profile/presentation/screens/change_password_screen.dart';
+import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../di/injection_container.dart';
 import '../l10n/l10n_extension.dart';
 import '../shell/admin_app_shell.dart';
@@ -42,6 +47,8 @@ class AppRouter {
   static const String archivedCoursesPath = '/courses/archived';
   static const String calendarPath = '/calendar';
   static const String profilePath = '/profile';
+  static const String changeEmailPath = '/change-email';
+  static const String changePasswordPath = '/change-password';
   static const String settingsPath = '/settings';
   static const String adminPath = '/admin';
 
@@ -130,7 +137,10 @@ class AppRouter {
     final isAdminRoute =
         normalized == adminPath || normalized.startsWith('$adminPath/');
     if (isAdmin) {
-      if (isAdminRoute || normalized == settingsPath) {
+      if (isAdminRoute ||
+          normalized == settingsPath ||
+          normalized == changeEmailPath ||
+          normalized == changePasswordPath) {
         return null;
       }
       return adminPath;
@@ -290,8 +300,7 @@ class AppRouter {
                   path: profilePath,
                   name: 'profile',
                   builder: (context, state) =>
-                      profileBuilder?.call(context) ??
-                      const ProfilePlaceholderScreen(),
+                      profileBuilder?.call(context) ?? const ProfileScreen(),
                 ),
               ],
             ),
@@ -316,6 +325,16 @@ class AppRouter {
           builder: (context, state) =>
               settingsBuilder?.call(context) ??
               const SettingsPlaceholderScreen(isStandalone: true),
+        ),
+        GoRoute(
+          path: changeEmailPath,
+          name: 'changeEmail',
+          builder: (context, state) => const ChangeEmailScreen(),
+        ),
+        GoRoute(
+          path: changePasswordPath,
+          name: 'changePassword',
+          builder: (context, state) => const ChangePasswordScreen(),
         ),
         ...extraRoutes,
       ],
@@ -404,41 +423,43 @@ class _UserRoleShellWrapper extends StatelessWidget {
       ),
     ];
 
-    return MainAppShell(
-      navigationShell: navigationShell,
-      items: navItems,
-      topBarActions: [
-        IconButton(
-          icon: const Icon(AppIcons.notifications, size: 20),
-          tooltip: l10n.notifications,
-          onPressed: () {
-            SnackBarUtils.showInfo(context, l10n.notifications);
-          },
-        ),
-      ],
-      sidebarFooter: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListTile(
-              dense: true,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+    return _SessionHydratorScope(
+      child: MainAppShell(
+        navigationShell: navigationShell,
+        items: navItems,
+        topBarActions: [
+          IconButton(
+            icon: const Icon(AppIcons.notifications, size: 20),
+            tooltip: l10n.notifications,
+            onPressed: () {
+              SnackBarUtils.showInfo(context, l10n.notifications);
+            },
+          ),
+        ],
+        sidebarFooter: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                dense: true,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                ),
+                leading: Icon(
+                  AppIcons.logout,
+                  size: 18,
+                  color: theme.colorScheme.error,
+                ),
+                title: Text(
+                  l10n.logout,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                onTap: () => _confirmLogout(context),
               ),
-              leading: Icon(
-                AppIcons.logout,
-                size: 18,
-                color: theme.colorScheme.error,
-              ),
-              title: Text(
-                l10n.logout,
-                style: TextStyle(color: theme.colorScheme.error),
-              ),
-              onTap: () => _confirmLogout(context),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -468,10 +489,86 @@ class _AdminRoleShellWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AdminAppShell(
-      onSettingsTap: () => context.push(AppRouter.settingsPath),
-      onLogoutTap: () => _confirmLogout(context),
-      child: child,
+    return _SessionHydratorScope(
+      child: AdminAppShell(
+        onSettingsTap: () => context.push(AppRouter.settingsPath),
+        onLogoutTap: () => _confirmLogout(context),
+        child: child,
+      ),
     );
   }
+}
+
+class _SessionHydratorScope extends StatelessWidget {
+  final Widget child;
+
+  const _SessionHydratorScope({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    AuthBloc? authBloc;
+    try {
+      authBloc = context.read<AuthBloc>();
+    } catch (_) {
+      authBloc = sl.isRegistered<AuthBloc>() ? sl<AuthBloc>() : null;
+    }
+    if (authBloc == null) {
+      return child;
+    }
+
+    return BlocSelector<AuthBloc, AuthState, String?>(
+      bloc: authBloc,
+      selector: (state) => state.session?.userId,
+      builder: (_, userId) =>
+          _AuthenticatedSessionHydrator(userId: userId, child: child),
+    );
+  }
+}
+
+/// Triggers non-blocking post-boot profile hydration once per authenticated
+/// `userId` shell entry so web edits sync and `.NET` `OnTokenValidated`
+/// checks revoked/locked accounts promptly without delaying cold boot.
+class _AuthenticatedSessionHydrator extends StatefulWidget {
+  final String? userId;
+  final Widget child;
+
+  const _AuthenticatedSessionHydrator({
+    required this.userId,
+    required this.child,
+  });
+
+  @override
+  State<_AuthenticatedSessionHydrator> createState() =>
+      _AuthenticatedSessionHydratorState();
+}
+
+class _AuthenticatedSessionHydratorState
+    extends State<_AuthenticatedSessionHydrator> {
+  String? _lastHydratedUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _hydrateIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AuthenticatedSessionHydrator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.userId != oldWidget.userId) {
+      _hydrateIfNeeded();
+    }
+  }
+
+  void _hydrateIfNeeded() {
+    final uid = widget.userId?.trim() ?? '';
+    if (uid.isEmpty || uid == _lastHydratedUserId) return;
+    _lastHydratedUserId = uid;
+    if (sl.isRegistered<GetUserProfileUseCase>()) {
+      unawaited(sl<GetUserProfileUseCase>()(forceRefresh: false));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

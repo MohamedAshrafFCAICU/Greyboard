@@ -115,6 +115,13 @@ class HttpLoggingInterceptor extends Interceptor {
     };
   }
 
+  static String _statusGlyph(int? status) {
+    if (status == null) return '❌';
+    if (status >= 200 && status < 300) return '✅';
+    if (status >= 300 && status < 400) return '↪️';
+    return '❌';
+  }
+
   static String _buildDiagnosticLine({
     required String reason,
     Iterable<String> fields = const [],
@@ -150,8 +157,9 @@ class HttpLoggingInterceptor extends Interceptor {
       final method = response.requestOptions.method.toUpperCase();
       final target = _formatTargetPath(response.requestOptions.uri);
       final status = response.statusCode ?? 0;
+      final glyph = _statusGlyph(status);
       final reason = _reasonPhrase(status, response.statusMessage);
-      _emit('[API] $method $target -> $status $reason (${elapsed}ms)');
+      _emit('$glyph [API] $method $target -> $status $reason (${elapsed}ms)');
 
       if (status >= 400) {
         final syntheticError = DioException(
@@ -179,8 +187,9 @@ class HttpLoggingInterceptor extends Interceptor {
       final target = _formatTargetPath(err.requestOptions.uri);
       final status = err.response?.statusCode;
       if (status != null) {
+        final glyph = _statusGlyph(status);
         final reason = _reasonPhrase(status, err.response?.statusMessage);
-        _emit('[API] $method $target -> $status $reason (${elapsed}ms)');
+        _emit('$glyph [API] $method $target -> $status $reason (${elapsed}ms)');
         final parsed = DioErrorParser.parse(err);
         _emit(
           _buildDiagnosticLine(
@@ -189,7 +198,9 @@ class HttpLoggingInterceptor extends Interceptor {
           ),
         );
       } else {
-        _emit('[API] $method $target -> ERROR ${err.type.name} (${elapsed}ms)');
+        _emit(
+          '❌ [API] $method $target -> ERROR ${err.type.name} (${elapsed}ms)',
+        );
         final rawDetail = err.message?.trim();
         final reasonText = (rawDetail != null && rawDetail.isNotEmpty)
             ? '${err.type.name} ($rawDetail)'

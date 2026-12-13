@@ -476,7 +476,7 @@ class _SignaturePaletteCard extends StatelessWidget {
                     ),
                     child: isSelected
                         ? Icon(
-                            Icons.check,
+                            AppIcons.check,
                             size: 14,
                             color: theme.colorScheme.onPrimary,
                           )

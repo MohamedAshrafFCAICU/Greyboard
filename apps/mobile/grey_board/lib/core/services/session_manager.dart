@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../auth/i_token_storage.dart';
@@ -124,8 +125,14 @@ class SessionManager {
       await storageService.closeUserBoxes();
     }
 
-    // 5. Clear stored tokens & reset all Rule 10 hydration flags
+    // 5. Clear stored tokens, reset Rule 10 hydration flags & clear image cache
     await tokenStorage.clearTokens();
+    try {
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+    } catch (_) {
+      // Safe no-op in pure-Dart unit tests without a Flutter binding.
+    }
     for (final callback in _hydrationResetCallbacks) {
       try {
         callback();

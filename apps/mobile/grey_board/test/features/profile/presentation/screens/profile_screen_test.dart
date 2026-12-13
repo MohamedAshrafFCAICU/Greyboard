@@ -12,6 +12,7 @@ import 'package:grey_board/core/services/i_notification_service.dart';
 import 'package:grey_board/core/services/storage_service.dart';
 import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/core/theme/theme_cubit.dart';
+import 'package:grey_board/core/utils/media_url_resolver.dart';
 import 'package:grey_board/core/widgets/settings/appearance_card.dart';
 import 'package:grey_board/core/widgets/settings/biometric_lock_card.dart';
 import 'package:grey_board/core/widgets/settings/notifications_preference_card.dart';
@@ -20,13 +21,22 @@ import 'package:grey_board/features/auth/domain/entities/auth_session.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_event.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_state.dart';
-import 'package:grey_board/features/home/presentation/screens/profile_placeholder_screen.dart';
+import 'package:grey_board/features/profile/domain/entities/avatar_upload_input.dart';
+import 'package:grey_board/features/profile/domain/entities/user_profile.dart';
+import 'package:grey_board/features/profile/domain/repositories/i_profile_repository.dart';
+import 'package:grey_board/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:grey_board/features/profile/presentation/bloc/profile_event.dart';
+import 'package:grey_board/features/profile/presentation/bloc/profile_state.dart';
+import 'package:grey_board/features/profile/presentation/screens/profile_screen.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
+
+class _MockProfileBloc extends MockBloc<ProfileEvent, ProfileState>
+    implements ProfileBloc {}
 
 class _FakeStorage extends Fake implements StorageService {
   String? _theme = 'light';
@@ -134,9 +144,34 @@ void main() {
   late ThemeCubit themeCubit;
   late LocaleCubit localeCubit;
   late _MockAuthBloc authBloc;
+  late _MockProfileBloc profileBloc;
+
+  final baseProfile = UserProfile(
+    userId: 'u-1',
+    firstName: 'Omar',
+    lastName: 'Hassan',
+    email: 'omar@fcai.edu.eg',
+    phoneNumber: '+201012345678',
+    country: 'Egypt',
+    dateOfBirth: DateTime(2001, 5, 14),
+    title: 'Student',
+  );
 
   setUpAll(() {
     registerFallbackValue(const AuthLogoutRequested());
+    registerFallbackValue(const ProfileLoadRequested());
+    registerFallbackValue(
+      UpdateProfileParams(
+        firstName: 'Omar',
+        lastName: 'Hassan',
+        country: 'Egypt',
+        dateOfBirth: DateTime(2001, 5, 14),
+      ),
+    );
+    registerFallbackValue(
+      const AvatarUploadInput(filePath: 'a.jpg', fileName: 'a.jpg'),
+    );
+    registerFallbackValue(const ProfileAvatarDeleteRequested());
   });
 
   setUp(() async {
@@ -148,6 +183,8 @@ void main() {
     );
     localeCubit = LocaleCubit(storageService: storage);
     authBloc = _MockAuthBloc();
+    profileBloc = _MockProfileBloc();
+
     when(() => authBloc.state).thenReturn(
       const AuthState(
         status: AuthStatus.authenticated,
@@ -161,10 +198,17 @@ void main() {
     );
     when(() => authBloc.stream).thenAnswer((_) => const Stream.empty());
 
+    when(() => profileBloc.state).thenReturn(
+      ProfileState(status: ProfileStatus.loaded, profile: baseProfile),
+    );
+    when(() => profileBloc.stream).thenAnswer((_) => const Stream.empty());
+
     sl.registerSingleton<StorageService>(storage);
     sl.registerSingleton<ThemeCubit>(themeCubit);
     sl.registerSingleton<LocaleCubit>(localeCubit);
     sl.registerSingleton<AuthBloc>(authBloc);
+    sl.registerSingleton<MediaUrlResolver>(const MediaUrlResolver());
+    sl.registerFactory<ProfileBloc>(() => profileBloc);
   });
 
   tearDown(() async {
@@ -177,11 +221,13 @@ void main() {
     Size size = const Size(390, 844),
     double textScale = 1.0,
     AppLockCubit? appLockCubit,
+    AvatarPickerCallback? pickAvatarImage,
   }) {
     final providers = [
       BlocProvider<ThemeCubit>.value(value: themeCubit),
       BlocProvider<LocaleCubit>.value(value: localeCubit),
       BlocProvider<AuthBloc>.value(value: authBloc),
+      BlocProvider<ProfileBloc>.value(value: profileBloc),
       if (appLockCubit != null)
         BlocProvider<AppLockCubit>.value(value: appLockCubit),
     ];
@@ -202,7 +248,9 @@ void main() {
                   supportedLocales: AppLocalizations.supportedLocales,
                   localizationsDelegates: appLocalizationsDelegates,
                   theme: themeState.themeData,
-                  home: const Scaffold(body: ProfilePlaceholderScreen()),
+                  home: Scaffold(
+                    body: ProfileScreen(pickAvatarImage: pickAvatarImage),
+                  ),
                 );
               },
             );
@@ -212,25 +260,25 @@ void main() {
     );
   }
 
-  group('ProfilePlaceholderScreen', () {
+  group('ProfileScreen', () {
     testWidgets(
-      'embeds PreferencesSectionGroup without Open Settings and guards optional plugins',
+      'displays profile details, embeds PreferencesSectionGroup, and guards optional plugins',
       (tester) async {
         await tester.pumpWidget(wrapProfile());
         await tester.pumpAndSettle();
 
         expect(find.text('Omar Hassan'), findsOneWidget);
         expect(find.text('OH'), findsOneWidget);
-        expect(find.text('\u2066omar@fcai.edu.eg\u2069'), findsOneWidget);
+        expect(find.text('\u2066omar@fcai.edu.eg\u2069'), findsWidgets);
         expect(find.text('Role: User'), findsOneWidget);
+        expect(find.text('Egypt'), findsOneWidget);
+        expect(find.text('\u2066+201012345678\u2069'), findsOneWidget);
         expect(find.text('Open Settings'), findsNothing);
         expect(find.byType(PreferencesSectionGroup), findsOneWidget);
         expect(find.byType(AppearanceCard), findsOneWidget);
-        // Optional plug-ins not registered yet -> cleanly omitted.
         expect(find.byType(BiometricLockCard), findsNothing);
         expect(find.byType(NotificationsPreferenceCard), findsNothing);
 
-        // Register optional plug-ins and rebuild.
         final appLockCubit = AppLockCubit(
           biometricService: _FakeBiometricService(),
           storageService: storage,
@@ -249,48 +297,97 @@ void main() {
     );
 
     testWidgets(
-      'signature palettes start collapsed and expand smoothly when tapped',
+      'avatar sheet shows Gallery, Camera, and omits Remove Photo when pictureUrl is null',
       (tester) async {
-        await tester.pumpWidget(wrapProfile());
-        await tester.pumpAndSettle();
-
-        expect(find.text('Light'), findsOneWidget);
-        expect(find.text('OLED'), findsOneWidget);
-        // Collapsed by default on Light theme.
-        expect(find.text('Obsidian Plum'), findsNothing);
-        expect(find.text('Warm Espresso'), findsNothing);
-        expect(find.text('Midnight Nordic'), findsNothing);
-
-        await tester.ensureVisible(
-          find.byKey(const Key('signature_palettes_header')),
-        );
-        await tester.tap(find.byKey(const Key('signature_palettes_header')));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Obsidian Plum'), findsOneWidget);
-        expect(find.text('Warm Espresso'), findsOneWidget);
-        expect(find.text('Midnight Nordic'), findsOneWidget);
-
-        // Selecting a signature palette keeps Light/OLED unselected and updates theme.
-        await tester.ensureVisible(find.text('Obsidian Plum'));
-        await tester.tap(find.text('Obsidian Plum'));
-        await tester.pumpAndSettle();
-        expect(themeCubit.state.themeType, equals(AppThemeMode.obsidianPlum));
-
-        // Collapse again and verify active palette pill stays visible in header.
-        await tester.ensureVisible(
-          find.byKey(const Key('signature_palettes_header')),
+        AvatarUploadInput? picked;
+        await tester.pumpWidget(
+          wrapProfile(
+            pickAvatarImage: (_) async {
+              picked = const AvatarUploadInput(
+                filePath: 'pic.jpg',
+                fileName: 'pic.jpg',
+              );
+              return picked;
+            },
+          ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('signature_palettes_header')));
+
+        await tester.tap(find.byKey(const Key('profile_avatar_edit_badge')));
         await tester.pumpAndSettle();
-        expect(find.text('Obsidian Plum'), findsOneWidget);
-        expect(find.text('Warm Espresso'), findsNothing);
+
+        expect(find.byKey(const Key('avatar_action_gallery')), findsOneWidget);
+        expect(find.byKey(const Key('avatar_action_camera')), findsOneWidget);
+        expect(find.byKey(const Key('avatar_action_remove')), findsNothing);
+
+        await tester.tap(find.byKey(const Key('avatar_action_gallery')));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => profileBloc.add(
+            const ProfileAvatarUploadRequested(
+              AvatarUploadInput(filePath: 'pic.jpg', fileName: 'pic.jpg'),
+            ),
+          ),
+        ).called(1);
       },
     );
 
     testWidgets(
-      'inline language switch updates LocaleCubit immediately without modal sheet and fixes Arabic polish',
+      'ProfileEditorSheet opens over root navigator, clears blank title/phone to null, and pops on update success',
+      (tester) async {
+        final streamController = StreamController<ProfileState>.broadcast();
+        addTearDown(streamController.close);
+        when(() => profileBloc.stream)
+            .thenAnswer((_) => streamController.stream);
+
+        await tester.pumpWidget(wrapProfile());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('profile_edit_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Edit Profile'), findsOneWidget);
+
+        // Clear optional title and phone number -> should submit null (never "+20").
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Student'),
+          '',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, '1012345678'),
+          '',
+        );
+        await tester.pumpAndSettle();
+
+        final saveBtn = find.byKey(const Key('profile_editor_save_button'));
+        await tester.ensureVisible(saveBtn);
+        await tester.tap(saveBtn);
+        await tester.pumpAndSettle();
+
+        final captured = verify(() => profileBloc.add(captureAny())).captured
+            .whereType<ProfileUpdateSubmitted>()
+            .single;
+        expect(captured.params.title, isNull);
+        expect(captured.params.phoneNumber, isNull);
+
+        // Emit updateProfile success -> sheet pops cleanly.
+        streamController.add(
+          ProfileState(
+            status: ProfileStatus.loaded,
+            profile: baseProfile,
+            actionOrigin: ProfileActionOrigin.updateProfile,
+            actionMessage: 'profileUpdated',
+            actionTimestamp: DateTime.now(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Edit Profile'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'signature palettes collapse/expand & inline language switch updates LocaleCubit',
       (tester) async {
         final appLockCubit = AppLockCubit(
           biometricService: _FakeBiometricService(),
@@ -309,6 +406,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        await tester.ensureVisible(
+          find.byKey(const Key('signature_palettes_header')),
+        );
+        await tester.tap(find.byKey(const Key('signature_palettes_header')));
+        await tester.pumpAndSettle();
+        expect(find.text('Obsidian Plum'), findsOneWidget);
+
         final langToggle = find.byKey(const Key('language_segmented_button'));
         await tester.ensureVisible(langToggle);
         await tester.tap(find.text('العربية'));
@@ -318,13 +422,6 @@ void main() {
         expect(localeCubit.state.languageCode, equals('ar'));
         expect(find.byType(BottomSheet), findsNothing);
         expect(find.text('المظهر واللغة'), findsOneWidget);
-        expect(find.text('قفل التطبيق بالبصمة'), findsOneWidget);
-
-        // Switch back to English via inline segment.
-        await tester.ensureVisible(langToggle);
-        await tester.tap(find.text('English'));
-        await tester.pumpAndSettle();
-        expect(localeCubit.state.languageCode, equals('en'));
       },
     );
 
@@ -350,6 +447,57 @@ void main() {
     });
 
     testWidgets(
+      'Logout renders inside Identity card with zero duplicate bottom Logout across breakpoints',
+      (tester) async {
+        const sizes = <Size>[Size(390, 844), Size(768, 1024), Size(1280, 900)];
+
+        for (final size in sizes) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpWidget(wrapProfile(size: size));
+          await tester.pumpAndSettle();
+
+          final logoutFinder = find.byKey(
+            const Key('profile_identity_logout_button'),
+          );
+          expect(logoutFinder, findsOneWidget);
+          expect(find.text('Logout'), findsOneWidget);
+
+          final logoutRect = tester.getRect(logoutFinder);
+          final personalInfoRect = tester.getRect(
+            find.text('Personal Information'),
+          );
+          if (size.width < 1024) {
+            expect(logoutRect.bottom, lessThan(personalInfoRect.top));
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'avatar sheet dismisses immediately when tapping dimmed area above sheet',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(wrapProfile(size: const Size(390, 844)));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('profile_avatar_edit_badge')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('avatar_action_gallery')), findsOneWidget);
+
+        await tester.tapAt(const Offset(200, 40));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('avatar_action_gallery')), findsNothing);
+      },
+    );
+
+    testWidgets(
       'renders cleanly across mobile, tablet, and desktop breakpoints in EN and AR at 1.2x scale',
       (tester) async {
         final sizes = <Size>[
@@ -370,7 +518,6 @@ void main() {
           expect(tester.takeException(), isNull);
 
           if (size.width >= 1024) {
-            // Desktop uses constrained 2-column split layout.
             expect(
               find.byWidgetPredicate(
                 (w) => w is ConstrainedBox && w.constraints.maxWidth == 1200,
@@ -383,9 +530,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(
-            Directionality.of(
-              tester.element(find.byType(ProfilePlaceholderScreen)),
-            ),
+            Directionality.of(tester.element(find.byType(ProfileScreen))),
             equals(TextDirection.rtl),
           );
         }

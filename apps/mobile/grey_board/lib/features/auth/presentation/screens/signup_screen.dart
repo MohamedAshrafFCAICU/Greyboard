@@ -417,7 +417,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         enabled: !state.isSubmitting,
                         textInputAction: TextInputAction.next,
                         autofillHints: const [AutofillHints.newUsername],
-                        prefixIcon: const Icon(AppIcons.profile, size: 18),
+                        prefixIcon: const Icon(AppIcons.profileFill, size: 18),
                         errorText: isOrigin
                             ? _firstStepError(state, const [
                                 'username',
@@ -1010,7 +1010,7 @@ class _DobPickerField extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  AppIcons.calendar,
+                  AppIcons.calendarFill,
                   size: 18,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

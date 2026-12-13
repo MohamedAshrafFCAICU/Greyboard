@@ -1,11 +1,14 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/field_update.dart';
+
 /// Authenticated user session summary held in memory by [AuthBloc].
 class AuthSession extends Equatable {
   final String userId;
   final String userFullName;
   final String email;
   final String role;
+  final String? pictureUrl;
   final DateTime? expiresAt;
   final bool isNewUser;
 
@@ -14,6 +17,7 @@ class AuthSession extends Equatable {
     required this.userFullName,
     required this.email,
     required this.role,
+    this.pictureUrl,
     this.expiresAt,
     this.isNewUser = false,
   });
@@ -25,6 +29,7 @@ class AuthSession extends Equatable {
     String? userFullName,
     String? email,
     String? role,
+    FieldUpdate<String?>? pictureUrl,
     DateTime? expiresAt,
     bool? isNewUser,
   }) {
@@ -33,6 +38,7 @@ class AuthSession extends Equatable {
       userFullName: userFullName ?? this.userFullName,
       email: email ?? this.email,
       role: role ?? this.role,
+      pictureUrl: pictureUrl != null ? pictureUrl.value : this.pictureUrl,
       expiresAt: expiresAt ?? this.expiresAt,
       isNewUser: isNewUser ?? this.isNewUser,
     );
@@ -44,6 +50,7 @@ class AuthSession extends Equatable {
     userFullName,
     email,
     role,
+    pictureUrl,
     expiresAt,
     isNewUser,
   ];

@@ -1465,6 +1465,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Previous step'**
   String get backStepAction;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @personalInfoSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Information'**
+  String get personalInfoSectionTitle;
+
+  /// No description provided for @editProfileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editProfileAction;
+
+  /// No description provided for @editProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Profile'**
+  String get editProfileTitle;
+
+  /// No description provided for @saveChangesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get saveChangesAction;
+
+  /// No description provided for @savingChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get savingChanges;
+
+  /// No description provided for @profileUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated successfully.'**
+  String get profileUpdatedToast;
+
+  /// No description provided for @avatarUploadSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo updated.'**
+  String get avatarUploadSuccessToast;
+
+  /// No description provided for @avatarDeleteSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo removed.'**
+  String get avatarDeleteSuccessToast;
+
+  /// No description provided for @avatarSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile Photo'**
+  String get avatarSheetTitle;
+
+  /// No description provided for @chooseFromGalleryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from Gallery'**
+  String get chooseFromGalleryAction;
+
+  /// No description provided for @takePhotoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a Photo'**
+  String get takePhotoAction;
+
+  /// No description provided for @removePhotoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Photo'**
+  String get removePhotoAction;
+
+  /// No description provided for @removePhotoConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove profile photo?'**
+  String get removePhotoConfirmTitle;
+
+  /// No description provided for @removePhotoConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile will revert to your initials avatar.'**
+  String get removePhotoConfirmMessage;
+
+  /// No description provided for @changeAvatarTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change profile photo'**
+  String get changeAvatarTooltip;
+
+  /// No description provided for @accountSecurityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Security'**
+  String get accountSecurityTitle;
+
+  /// No description provided for @changeEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Email'**
+  String get changeEmailTitle;
+
+  /// No description provided for @changeEmailSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the email address linked to your account'**
+  String get changeEmailSubtitle;
+
+  /// No description provided for @changeEmailDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your new email address. We\'ll send a verification link and code to confirm it.'**
+  String get changeEmailDescription;
+
+  /// No description provided for @newEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New Email Address'**
+  String get newEmailLabel;
+
+  /// No description provided for @sendVerificationEmailAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Verification Email'**
+  String get sendVerificationEmailAction;
+
+  /// No description provided for @sendingVerificationEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending...'**
+  String get sendingVerificationEmail;
+
+  /// No description provided for @verificationEmailSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification email sent'**
+  String get verificationEmailSentTitle;
+
+  /// No description provided for @verificationEmailSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check ⁦{email}⁩ for your confirmation link, or paste the verification code now.'**
+  String verificationEmailSentBody(String email);
+
+  /// No description provided for @enterEmailChangeCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Confirmation Code'**
+  String get enterEmailChangeCodeAction;
+
+  /// No description provided for @changePasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Password'**
+  String get changePasswordTitle;
+
+  /// No description provided for @changePasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update your password to keep your account secure'**
+  String get changePasswordSubtitle;
+
+  /// No description provided for @changePasswordDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current password and choose a strong new password.'**
+  String get changePasswordDescription;
+
+  /// No description provided for @currentPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Password'**
+  String get currentPasswordLabel;
+
+  /// No description provided for @currentPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter current password'**
+  String get currentPasswordHint;
+
+  /// No description provided for @updatePasswordAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Password'**
+  String get updatePasswordAction;
+
+  /// No description provided for @updatingPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating...'**
+  String get updatingPassword;
+
+  /// No description provided for @passwordChangedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password has been changed.'**
+  String get passwordChangedToast;
+
+  /// No description provided for @doneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get doneAction;
+
+  /// No description provided for @validationCurrentPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password is required.'**
+  String get validationCurrentPasswordRequired;
+
+  /// No description provided for @validationNewPasswordSameAsCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'New password must differ from current password.'**
+  String get validationNewPasswordSameAsCurrent;
+
+  /// No description provided for @notSetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSetLabel;
+
+  /// No description provided for @phoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number'**
+  String get phoneLabel;
+
+  /// No description provided for @titleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get titleLabel;
+
+  /// No description provided for @profileLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load profile'**
+  String get profileLoadErrorTitle;
+
+  /// No description provided for @mediaErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Image exceeds the 5 MB limit. Please choose a smaller photo.'**
+  String get mediaErrorTooLarge;
+
+  /// No description provided for @mediaErrorInvalidFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported or invalid image file. Please select a JPG, PNG, or WebP photo.'**
+  String get mediaErrorInvalidFormat;
+
+  /// No description provided for @mediaErrorUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to read the selected photo. Please try another image.'**
+  String get mediaErrorUnreadable;
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/auth/profile_session_sync_bus.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/auth_event_bus.dart';
 import '../../../../core/utils/field_update.dart';
@@ -31,8 +32,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final CompleteProfileUseCase completeProfileUseCase;
   final LogoutUseCase logoutUseCase;
   final AuthEventBus authEventBus;
+  final ProfileSessionSyncBus? profileSessionSyncBus;
 
   StreamSubscription<UnauthorizedReason>? _unauthorizedSub;
+  StreamSubscription<ProfileIdentitySyncEvent>? _profileSyncSub;
   bool _isWipingSession = false;
 
   AuthBloc({
@@ -47,6 +50,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required this.completeProfileUseCase,
     required this.logoutUseCase,
     required this.authEventBus,
+    this.profileSessionSyncBus,
   }) : super(const AuthState()) {
     on<AuthCheckRequested>(_onAuthCheckRequested);
     on<AuthLoginSubmitted>(_onLoginSubmitted);
@@ -60,9 +64,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLogoutRequested>(_onLogoutRequested);
     on<AuthUnauthorizedReceived>(_onUnauthorizedReceived);
     on<AuthFeedbackCleared>(_onFeedbackCleared);
+    on<AuthSessionProfileSynced>(_onSessionProfileSynced);
 
     _unauthorizedSub = authEventBus.onUnauthorized.listen((reason) {
       add(AuthUnauthorizedReceived(reasonCode: reason.name));
+    });
+    _profileSyncSub = profileSessionSyncBus?.stream.listen((syncEvent) {
+      add(
+        AuthSessionProfileSynced(
+          userId: syncEvent.userId,
+          fullName: syncEvent.fullName,
+          email: syncEvent.email,
+          pictureUrl: syncEvent.pictureUrl,
+        ),
+      );
     });
   }
 
@@ -231,9 +246,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       isEmailChange: event.isEmailChange,
     );
 
-    result.fold(
-      (failure) => _emitFailure(emit, failure, origin),
-      (msg) => emit(
+    result.fold((failure) => _emitFailure(emit, failure, origin), (msg) {
+      if (event.isEmailChange && state.isAuthenticated) {
+        profileSessionSyncBus?.requestProfileRefresh();
+      }
+      emit(
         state.copyWith(
           isSubmitting: false,
           actionOrigin: origin,
@@ -241,8 +258,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           successMessage: FieldUpdate<String?>(msg),
           actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
         ),
-      ),
-    );
+      );
+    });
   }
 
   Future<void> _onForgotPasswordRequested(
@@ -430,6 +447,27 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(state.clearedFeedback(resetScreenFlags: true));
   }
 
+  void _onSessionProfileSynced(
+    AuthSessionProfileSynced event,
+    Emitter<AuthState> emit,
+  ) {
+    final current = state.session;
+    if (current == null || current.userId != event.userId) return;
+    final nextFullName = event.fullName.trim().isNotEmpty
+        ? event.fullName.trim()
+        : current.userFullName;
+    final nextEmail = event.email.trim().isNotEmpty
+        ? event.email.trim()
+        : current.email;
+    final updated = current.copyWith(
+      userFullName: nextFullName,
+      email: nextEmail,
+      pictureUrl: FieldUpdate<String?>(event.pictureUrl),
+    );
+    if (updated == current) return;
+    emit(state.copyWith(session: FieldUpdate<AuthSession?>(updated)));
+  }
+
   void _emitFailure(
     Emitter<AuthState> emit,
     Failure failure,
@@ -457,6 +495,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   @override
   Future<void> close() async {
     await _unauthorizedSub?.cancel();
+    await _profileSyncSub?.cancel();
     return super.close();
   }
 }

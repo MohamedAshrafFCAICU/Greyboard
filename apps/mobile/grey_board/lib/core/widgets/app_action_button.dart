@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
-enum AppButtonVariant { primary, secondary, outline, danger }
+enum AppButtonVariant { primary, secondary, outline, danger, tonalDanger }
 
 typedef AppActionButtonVariant = AppButtonVariant;
 
@@ -74,14 +74,19 @@ class AppActionButton extends StatelessWidget {
         Colors.white,
         Colors.transparent,
       ),
+      AppButtonVariant.tonalDanger => (
+        (color ?? AppColors.danger).withValues(alpha: 0.10),
+        color ?? AppColors.danger,
+        (color ?? AppColors.danger).withValues(alpha: 0.28),
+      ),
     };
 
     final isFilled = variant != AppButtonVariant.outline;
     final containerColor = isFilled ? variantBg : Colors.transparent;
 
-    // Use contrast estimation if custom color or filled container is provided
+    // Use contrast estimation only for opaque custom colors.
     final contentColor = isFilled
-        ? (color != null
+        ? (color != null && variant != AppButtonVariant.tonalDanger
               ? (ThemeData.estimateBrightnessForColor(containerColor) ==
                         Brightness.dark
                     ? Colors.white

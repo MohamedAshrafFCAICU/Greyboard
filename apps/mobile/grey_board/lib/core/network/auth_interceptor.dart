@@ -122,6 +122,37 @@ class AuthInterceptor extends Interceptor {
     });
   }
 
+  bool _isBusinessChangePassword401(DioException err) {
+    var cleanPath = err.requestOptions.path
+        .split('?')
+        .first
+        .trim()
+        .toLowerCase();
+    while (cleanPath.endsWith('/') && cleanPath.length > 1) {
+      cleanPath = cleanPath.substring(0, cleanPath.length - 1);
+    }
+    final isChangePasswordEndpoint =
+        cleanPath == ApiConstants.changePassword.toLowerCase() ||
+        cleanPath.endsWith('/user/change-password');
+    if (!isChangePasswordEndpoint) return false;
+
+    final data = err.response?.data;
+    final errorCode = DioErrorParser.extractRefreshErrorCode(data);
+    if (errorCode != null && hardLogoutRefreshErrorCodes.contains(errorCode)) {
+      return false;
+    }
+
+    if (data is! Map) return false;
+    final msg = (data['message'] ?? data['Message'] ?? data['detail'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
+    if (msg.isEmpty) return false;
+    return msg.contains('password') ||
+        msg.contains('incorrect') ||
+        msg.contains('external login');
+  }
+
   String? _normalizeBearerToken(String? raw) {
     if (raw == null) return null;
     final trimmed = raw.trim();
@@ -248,6 +279,10 @@ class AuthInterceptor extends Interceptor {
     }
 
     if (isPublicEndpoint(err.requestOptions.path)) {
+      return handler.next(err);
+    }
+
+    if (_isBusinessChangePassword401(err)) {
       return handler.next(err);
     }
 

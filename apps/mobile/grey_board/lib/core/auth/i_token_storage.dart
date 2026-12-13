@@ -54,6 +54,11 @@ abstract class ITokenStorage {
 
   Future<void> saveTokens({required String accessToken, String? refreshToken});
 
+  Future<void> updateUserSummary({
+    required String fullName,
+    required String email,
+  });
+
   Future<void> saveSession({
     required String accessToken,
     required String refreshToken,
@@ -236,6 +241,30 @@ class SecureTokenStorage implements ITokenStorage {
         value: refreshToken,
       );
     }
+  }
+
+  @override
+  Future<void> updateUserSummary({
+    required String fullName,
+    required String email,
+  }) async {
+    final trimmedName = fullName.trim();
+    final trimmedEmail = email.trim();
+    if (!_isRemembered) {
+      if (trimmedName.isNotEmpty) _memUserFullName = trimmedName;
+      if (trimmedEmail.isNotEmpty) _memEmail = trimmedEmail;
+      return;
+    }
+
+    await Future.wait<void>([
+      if (trimmedName.isNotEmpty)
+        secureStorage.write(
+          key: StorageKeys.userFullNameKey,
+          value: trimmedName,
+        ),
+      if (trimmedEmail.isNotEmpty)
+        secureStorage.write(key: StorageKeys.userEmailKey, value: trimmedEmail),
+    ]);
   }
 
   @override
