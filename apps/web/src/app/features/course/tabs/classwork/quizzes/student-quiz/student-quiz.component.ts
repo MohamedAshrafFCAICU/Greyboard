@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { Subject, takeUntil, filter } from 'rxjs';
+import { Subject, takeUntil, filter, take } from 'rxjs';
 
 import { ClassworkStateService } from '../../../../services/classwork-state.service';
 import {
@@ -47,6 +47,7 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
   timeLeft     = signal(0);
   private timerInterval: ReturnType<typeof setInterval> | null = null;
   private quizLoadTime = 0;
+  private quizEndTimestampMs = 0;
 
   // Camera / recording
   private mediaStream: MediaStream | null = null;
@@ -75,7 +76,7 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
         this.quiz.set(q);
         this.loading.set(false);
         this.quizLoadTime = Date.now();
-        this.startTimer(q.durationMinutes);
+        this.startTimer(q);
         if (q.enableCheatDetection) {
           this.initCamera();
         }
@@ -100,18 +101,40 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
   }
 
 
-  private startTimer(durationMinutes: number): void {
-    this.timeLeft.set(durationMinutes * 60);
-    this.timerInterval = setInterval(() => {
-      const current = this.timeLeft();
-      if (current <= 0) {
+  private computeQuizEndMs(quiz: QuizDetailData): number {
+    const durationMs = quiz.durationMinutes * 60 * 1000;
+    const fallbackEndMs = this.quizLoadTime + durationMs;
+
+    if (!quiz.startDateTime) return fallbackEndMs;
+
+    const normalized = /[Zz]$|[+-]\d{2}:\d{2}$/.test(quiz.startDateTime)
+      ? quiz.startDateTime
+      : `${quiz.startDateTime}Z`;
+    const startMs = new Date(normalized).getTime();
+    if (Number.isNaN(startMs)) return fallbackEndMs;
+
+    return Math.min(fallbackEndMs, startMs + durationMs);
+  }
+
+  private startTimer(quiz: QuizDetailData): void {
+    this.stopTimer();
+    this.quizEndTimestampMs = this.computeQuizEndMs(quiz);
+
+    const updateRemaining = () => {
+      const remainingSeconds = Math.max(0, Math.ceil((this.quizEndTimestampMs - Date.now()) / 1000));
+      this.timeLeft.set(remainingSeconds);
+      this.cdr.markForCheck();
+
+      if (remainingSeconds <= 0) {
         this.stopTimer();
         this.onTimeExpired();
-        return;
       }
-      this.timeLeft.set(current - 1);
-      this.cdr.markForCheck();
-    }, 1000);
+    };
+
+    updateRemaining();
+    if (this.timeLeft() > 0) {
+      this.timerInterval = setInterval(updateRemaining, 1000);
+    }
   }
 
   private stopTimer(): void {
@@ -122,29 +145,44 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
   }
 
   private onTimeExpired(): void {
+    if (this.submitted() || this.submitting() || this.sessionEnded()) return;
+
     this.timeExpired.set(true);
-    this.stopCamera();
-    setTimeout(() => window.close(), 2000);
+    this.cdr.markForCheck();
+
+    // Automatically submit whatever answers the student has entered before the grace window ends
+    this.submitQuiz(true);
+  }
+
+  get formattedTimeLeft(): string {
+    const total = Math.max(0, this.timeLeft());
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
 
   get quizEndTime(): string {
-    const quiz = this.quiz();
-    if (!quiz || !this.quizLoadTime) return '';
-    const endMs = this.quizLoadTime + quiz.durationMinutes * 60 * 1000;
-    return new Date(endMs).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: true });
+    if (!this.quizEndTimestampMs) return '';
+    return new Date(this.quizEndTimestampMs).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: true });
   }
 
   get isGracePeriodExpired(): boolean {
-    const quiz = this.quiz();
-    if (!quiz) return false;
-    const grace = quiz.durationMinutes * 60 + 120;
-    return (Date.now() - this.quizLoadTime) / 1000 > grace;
+    if (!this.quizEndTimestampMs) return false;
+    const graceEndMs = this.quizEndTimestampMs + 120 * 1000;
+    return Date.now() > graceEndMs;
   }
 
 
   private async initCamera(): Promise<void> {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 640, max: 640 },
+          height: { ideal: 360, max: 480 },
+          frameRate: { ideal: 15, max: 20 }
+        },
+        audio: false
+      });
       this.mediaStream = stream;
       this.startRecording(stream);
     } catch {
@@ -164,7 +202,10 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     this.recordedMimeType = mimeType.split(';')[0]; // store base MIME
 
     try {
-      this.mediaRecorder = new MediaRecorder(stream, { mimeType });
+      this.mediaRecorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: 350_000 // ~2.5 MB/min: crisp for AI proctoring, fast upload on auto-submit
+      });
       this.mediaRecorder.ondataavailable = (e) => {
         if (e.data.size > 0) this.recordedChunks.push(e.data);
       };
@@ -225,14 +266,16 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
   }
 
 
-  submitQuiz(): void {
-    if (this.submitting() || this.submitted() || this.isGracePeriodExpired) return;
+  submitQuiz(isAutoSubmit = false): void {
+    if (this.submitting() || this.submitted()) return;
+    if (!isAutoSubmit && this.isGracePeriodExpired) return;
 
     const quiz = this.quiz();
     if (!quiz) return;
 
     this.submitting.set(true);
     this.error.set('');
+    this.cdr.markForCheck();
 
     const answersList: SubmitQuizAnswer[] = quiz.questions.map(q => {
       const ans = this.answers().get(q.id);
@@ -245,24 +288,39 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     const request: SubmitQuizRequest = { Answers: answersList };
 
     if (quiz.enableCheatDetection && this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
-      this.mediaRecorder.onstop = () => {
+      let submittedOnce = false;
+      const finishWithRecording = () => {
+        if (submittedOnce) return;
+        submittedOnce = true;
+        // Release camera immediately while uploading the finalized recording
+        this.mediaStream?.getTracks().forEach(t => t.stop());
+        this.mediaStream = null;
         const blob = this.getRecordedBlob();
         const ext = this.recordedMimeType === 'video/mp4' ? 'mp4' : 'webm';
         if (blob) request.Video = new File([blob], `recording.${ext}`, { type: this.recordedMimeType });
-        this.sendSubmission(request);
+        this.sendSubmission(request, isAutoSubmit);
       };
-      this.mediaRecorder.stop();
+
+      this.mediaRecorder.onstop = finishWithRecording;
+      try {
+        this.mediaRecorder.stop();
+      } catch {
+        finishWithRecording();
+      }
+      // Safety fallback in case browser MediaRecorder.onstop never fires
+      setTimeout(finishWithRecording, 2000);
     } else {
-      this.sendSubmission(request);
+      this.sendSubmission(request, isAutoSubmit);
     }
   }
 
-  private sendSubmission(request: SubmitQuizRequest): void {
+  private sendSubmission(request: SubmitQuizRequest, isAutoSubmit = false): void {
     this.classworkState.submitQuiz(this.courseId, this.quizId, request);
 
     this.classworkState.submitSuccess$
       .pipe(
         filter(result => result !== null),
+        take(1),
         takeUntil(this.destroy$)
       )
       .subscribe(success => {
@@ -272,14 +330,21 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
           this.stopTimer();
           this.stopCamera();
           document.removeEventListener('visibilitychange', this.visibilityHandler);
-          setTimeout(() => window.close(), 2000);
+          this.cdr.markForCheck();
+          setTimeout(() => window.close(), 2500);
         } else {
           this.classworkState.error$
-            .pipe(takeUntil(this.destroy$))
+            .pipe(take(1), takeUntil(this.destroy$))
             .subscribe(err => {
               if (err) this.error.set(err);
+              this.cdr.markForCheck();
             });
           this.submitting.set(false);
+          if (isAutoSubmit) {
+            this.stopCamera();
+            document.removeEventListener('visibilitychange', this.visibilityHandler);
+          }
+          this.cdr.markForCheck();
         }
       });
   }

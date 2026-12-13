@@ -21,6 +21,7 @@ using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Infrastructure.Persistence.Identity;
 using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Greyboard.Infrastructure.SharedKernel.Email;
 using MockQueryable.Moq;
 
@@ -360,6 +361,151 @@ namespace FCAI.Greyboard.Application.UnitTests.Identity
             _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
             token.IsUsed.Should().BeTrue();
             result.Message.Should().Contain("successfully");
+        }
+
+        #endregion
+
+        #region ResendConfirmationEmailAsync & 6-Digit OTP Tests
+
+        [Fact]
+        public async Task ResendConfirmationEmailAsync_WhenWithinCooldown_ThrowsTooManyRequestsException()
+        {
+            var user = new ApplicationUser { Id = Guid.NewGuid(), Email = "stuck@test.com", EmailConfirmed = false };
+            _userManagerMock.Setup(u => u.FindByEmailAsync("stuck@test.com")).ReturnsAsync(user);
+
+            var recentToken = new EmailVerificationToken
+            {
+                UserId = user.Id.ToString(),
+                Purpose = EmailVerificationPurpose.EmailConfirmation,
+                CreatedOn = DateTime.UtcNow.AddSeconds(-15),
+                ExpiresAt = DateTime.UtcNow.AddHours(1)
+            };
+
+            var tokenRepoMock = new Mock<IGenericRepository<EmailVerificationToken, Guid>>();
+            tokenRepoMock.Setup(r => r.GetAsync(It.IsAny<Expression<Func<EmailVerificationToken, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<EmailVerificationToken> { recentToken });
+            _unitOfWorkMock.Setup(u => u.Repository<EmailVerificationToken, Guid>()).Returns(tokenRepoMock.Object);
+
+            Func<Task> act = async () => await _sut.ResendConfirmationEmailAsync(new ResendConfirmationEmailRequest { Email = "stuck@test.com" });
+
+            await act.Should().ThrowAsync<TooManyRequestsException>();
+        }
+
+        [Fact]
+        public async Task ResendConfirmationEmailAsync_WhenCooldownElapsed_InvalidatesPriorTokenAndSendsNewOtp()
+        {
+            var user = new ApplicationUser { Id = Guid.NewGuid(), Email = "retry@test.com", FirstName = "Jane", LastName = "Doe", EmailConfirmed = false };
+            _userManagerMock.Setup(u => u.FindByEmailAsync("retry@test.com")).ReturnsAsync(user);
+            _userManagerMock.Setup(u => u.GenerateEmailConfirmationTokenAsync(user)).ReturnsAsync("identity-token");
+
+            var priorToken = new EmailVerificationToken
+            {
+                UserId = user.Id.ToString(),
+                Purpose = EmailVerificationPurpose.EmailConfirmation,
+                CreatedOn = DateTime.UtcNow.AddMinutes(-5),
+                ExpiresAt = DateTime.UtcNow.AddHours(1),
+                IsUsed = false
+            };
+
+            var tokenRepoMock = new Mock<IGenericRepository<EmailVerificationToken, Guid>>();
+            tokenRepoMock.Setup(r => r.GetAsync(It.IsAny<Expression<Func<EmailVerificationToken, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<EmailVerificationToken> { priorToken });
+            tokenRepoMock.Setup(r => r.GetByIdForUpdateAsync(priorToken.Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(priorToken);
+            _unitOfWorkMock.Setup(u => u.Repository<EmailVerificationToken, Guid>()).Returns(tokenRepoMock.Object);
+
+            TemplatedEmailMessage? capturedEmail = null;
+            _emailServiceMock
+                .Setup(e => e.SendTemplatedEmailAsync(It.IsAny<TemplatedEmailMessage>(), It.IsAny<CancellationToken>()))
+                .Callback<TemplatedEmailMessage, CancellationToken>((m, _) => capturedEmail = m)
+                .ReturnsAsync(new EmailResult { Success = true });
+
+            var result = await _sut.ResendConfirmationEmailAsync(new ResendConfirmationEmailRequest { UsernameOrEmail = "retry@test.com" });
+
+            priorToken.IsUsed.Should().BeTrue();
+            result.CooldownSeconds.Should().Be(60);
+            capturedEmail.Should().NotBeNull();
+            capturedEmail!.TemplateData.Should().ContainKey("Otp");
+            capturedEmail.TemplateData["Otp"].ToString().Should().MatchRegex(@"^\d{6}$");
+        }
+
+        [Fact]
+        public async Task ConfirmEmailAsync_WithValidSixDigitOtp_ConfirmsEmail()
+        {
+            var user = new ApplicationUser { Id = Guid.NewGuid(), Email = "otp@test.com", FirstName = "A", LastName = "B", EmailConfirmed = false };
+            _userManagerMock.Setup(u => u.FindByEmailAsync("otp@test.com")).ReturnsAsync(user);
+            _userManagerMock.Setup(u => u.GenerateEmailConfirmationTokenAsync(user)).ReturnsAsync("identity-confirm-token");
+            _userManagerMock.Setup(u => u.ConfirmEmailAsync(user, "identity-confirm-token")).ReturnsAsync(IdentityResult.Success);
+
+            EmailVerificationToken? savedToken = null;
+            string? emittedOtp = null;
+
+            var tokenRepoMock = new Mock<IGenericRepository<EmailVerificationToken, Guid>>();
+            tokenRepoMock.Setup(r => r.GetAsync(It.IsAny<Expression<Func<EmailVerificationToken, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() => savedToken is null ? new List<EmailVerificationToken>() : new List<EmailVerificationToken> { savedToken });
+            tokenRepoMock.Setup(r => r.AddAsync(It.IsAny<EmailVerificationToken>(), It.IsAny<CancellationToken>()))
+                .Callback<EmailVerificationToken, CancellationToken>((t, _) => { t.CreatedOn = DateTime.UtcNow; savedToken = t; })
+                .ReturnsAsync((EmailVerificationToken t, CancellationToken _) => t);
+            tokenRepoMock.Setup(r => r.GetByIdForUpdateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() => savedToken);
+            _unitOfWorkMock.Setup(u => u.Repository<EmailVerificationToken, Guid>()).Returns(tokenRepoMock.Object);
+
+            _emailServiceMock
+                .Setup(e => e.SendTemplatedEmailAsync(It.IsAny<TemplatedEmailMessage>(), It.IsAny<CancellationToken>()))
+                .Callback<TemplatedEmailMessage, CancellationToken>((m, _) => emittedOtp = m.TemplateData["Otp"].ToString())
+                .ReturnsAsync(new EmailResult { Success = true });
+
+            await _sut.ResendConfirmationEmailAsync(new ResendConfirmationEmailRequest { Email = "otp@test.com" });
+
+            savedToken.Should().NotBeNull();
+            savedToken!.OtpHash.Should().NotBeNullOrEmpty();
+            savedToken.OtpHash.Should().NotBe(emittedOtp); // Must be hashed at rest
+
+            var confirmResult = await _sut.ConfirmEmailAsync(new ConfirmEmailRequest
+            {
+                Email = "otp@test.com",
+                Code = emittedOtp!
+            });
+
+            confirmResult.IsConfirmed.Should().BeTrue();
+            savedToken.IsUsed.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task ConfirmEmailAsync_WithWrongOtpFiveTimes_LocksOutToken()
+        {
+            var user = new ApplicationUser { Id = Guid.NewGuid(), Email = "brute@test.com", EmailConfirmed = false };
+            _userManagerMock.Setup(u => u.FindByEmailAsync("brute@test.com")).ReturnsAsync(user);
+
+            var token = new EmailVerificationToken
+            {
+                UserId = user.Id.ToString(),
+                Purpose = EmailVerificationPurpose.EmailConfirmation,
+                Token = "identity-token",
+                OtpHash = "deadbeef",
+                OtpExpiresAt = DateTime.UtcNow.AddMinutes(15),
+                ExpiresAt = DateTime.UtcNow.AddHours(1),
+                CreatedOn = DateTime.UtcNow,
+                FailedAttempts = 4,
+                IsUsed = false
+            };
+
+            var tokenRepoMock = new Mock<IGenericRepository<EmailVerificationToken, Guid>>();
+            tokenRepoMock.Setup(r => r.GetAsync(It.IsAny<Expression<Func<EmailVerificationToken, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<EmailVerificationToken> { token });
+            tokenRepoMock.Setup(r => r.GetByIdForUpdateAsync(token.Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(token);
+            _unitOfWorkMock.Setup(u => u.Repository<EmailVerificationToken, Guid>()).Returns(tokenRepoMock.Object);
+
+            Func<Task> act = async () => await _sut.ConfirmEmailAsync(new ConfirmEmailRequest
+            {
+                Email = "brute@test.com",
+                Code = "000000"
+            });
+
+            await act.Should().ThrowAsync<BadRequestException>().WithMessage("*Maximum verification attempts*");
+            token.FailedAttempts.Should().Be(5);
+            token.IsUsed.Should().BeTrue();
         }
 
         #endregion

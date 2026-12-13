@@ -35,4 +35,5 @@ public interface ICourseEnrollmentRepository
     Task<int> GetMaxAutoStudentIdAsync(Guid courseId, CancellationToken cancellationToken = default);
     Task<bool> IsStudentIdInUseAsync(Guid courseId, string studentId, CancellationToken cancellationToken = default);
     Task<List<CourseEnrollment>> GetEnrollmentsByUserIdsForUpdateAsync(Guid courseId, List<Guid> userIds, CancellationToken cancellationToken = default);
+    Task<List<CourseEnrollment>> GetAllActiveEnrollmentsForUpdateAsync(Guid courseId, CancellationToken cancellationToken = default);
 }

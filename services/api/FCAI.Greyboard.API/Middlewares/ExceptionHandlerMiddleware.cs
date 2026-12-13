@@ -53,6 +53,11 @@ public class ExceptionHandlerMiddleware
         httpContext.Response.StatusCode = statusCode;
         httpContext.Response.ContentType = "application/json";
 
+        if (exception is TooManyRequestsException rateLimitEx && rateLimitEx.RetryAfterSeconds.HasValue)
+        {
+            httpContext.Response.Headers["Retry-After"] = rateLimitEx.RetryAfterSeconds.Value.ToString();
+        }
+
         if (!httpContext.Response.HasStarted)
         {
             await httpContext.Response.WriteAsync(JsonSerializer.Serialize(response, JsonOptions));
@@ -97,6 +102,11 @@ public class ExceptionHandlerMiddleware
             ConflictException conflictEx => (
                 (int)HttpStatusCode.Conflict,
                 CreateExceptionResponse(HttpStatusCode.Conflict, conflictEx, traceId)
+            ),
+
+            TooManyRequestsException rateLimitEx => (
+                (int)HttpStatusCode.TooManyRequests,
+                CreateExceptionResponse(HttpStatusCode.TooManyRequests, rateLimitEx, traceId)
             ),
 
             BusinessRuleException businessEx => (

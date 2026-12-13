@@ -47,6 +47,18 @@ public class AuthController : ControllerBase
         return Ok(ApiResponse<ConfirmEmailResponse>.SuccessResponse(result));
     }
 
+    [HttpPost("resend-confirmation-email")]
+    [ProducesResponseType(typeof(ApiResponse<ResendConfirmationEmailResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ResendConfirmationEmail(
+        [FromBody] ResendConfirmationEmailRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _identityService.ResendConfirmationEmailAsync(request, cancellationToken);
+        return Ok(ApiResponse<ResendConfirmationEmailResponse>.SuccessResponse(result));
+    }
+
 
     [HttpGet("confirm-email/{code}")]
     [ProducesResponseType(StatusCodes.Status302Found)]

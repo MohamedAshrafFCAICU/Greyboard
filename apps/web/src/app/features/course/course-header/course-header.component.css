@@ -576,6 +576,73 @@
   cursor: pointer;
 }
 
+.modal-card-remove {
+  max-width: 500px;
+}
+
+.remove-option-primary {
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid #fecaca;
+  background: #fef2f2;
+  border-radius: 10px;
+  margin-bottom: 1rem;
+}
+
+.remove-option-primary .checkbox-label {
+  align-items: flex-start;
+}
+
+.remove-option-primary input[type="checkbox"] {
+  margin-top: 0.15rem;
+  accent-color: #dc2626;
+}
+
+.remove-option-hint {
+  display: block;
+  font-size: 0.78rem;
+  color: #6b7280;
+  margin-top: 0.15rem;
+}
+
+.remove-data-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+
+.remove-data-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.btn-link-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+.btn-link-toggle:hover {
+  text-decoration: underline;
+}
+
+.remove-options-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
 .form-visibility {
   display: flex;
   align-items: center;

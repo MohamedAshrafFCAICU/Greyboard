@@ -131,14 +131,24 @@ public class CourseController : ControllerBase
 
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteCourse(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteCourse(
+        Guid id,
+        [FromQuery] DeleteCourseOptionsRequest? options = null,
+        CancellationToken cancellationToken = default)
     {
         var userId = GetAuthenticatedUserId();
-        await _courseService.DeleteCourseAsync(id, userId, cancellationToken);
-        return Ok(ApiResponse<object>.SuccessResponse(new { }, "Course deleted successfully."));
+        var effectiveOptions = options ?? new DeleteCourseOptionsRequest { DeleteCourse = true };
+        await _courseService.DeleteCourseAsync(id, userId, effectiveOptions, cancellationToken);
+
+        var message = effectiveOptions.DeleteCourse
+            ? "Course deleted successfully."
+            : "Selected course data removed successfully.";
+
+        return Ok(ApiResponse<object>.SuccessResponse(new { courseDeleted = effectiveOptions.DeleteCourse }, message));
     }
 
     [HttpPost("join")]

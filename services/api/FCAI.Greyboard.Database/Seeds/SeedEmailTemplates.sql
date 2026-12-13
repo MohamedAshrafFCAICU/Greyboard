@@ -171,7 +171,33 @@ BEGIN
     SET IDENTITY_INSERT EmailTemplates OFF;
 END
 
--- Update Password Reset template (Id = 3) with improved body
+-- Update Email Confirmation template (Id = 2) to include 6-digit OTP alongside the web link
+UPDATE EmailTemplates
+SET HtmlBody = N'<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff;">
+    <div style="text-align: center; padding: 20px; background-color: #1a1a2e;">
+        <img src="{{AppCoverUrl}}" alt="Greyboard LMS" style="max-width: 200px; height: auto;" />
+    </div>
+    <div style="padding: 30px;">
+        <h1 style="color: #1a1a2e; margin-bottom: 20px;">Confirm Your Email</h1>
+        <p style="color: #333; font-size: 16px; line-height: 1.6;">Hi {{UserName}},</p>
+        <p style="color: #333; font-size: 16px; line-height: 1.6;">Thank you for registering with Greyboard LMS. Enter the verification code below in the app or click the button to confirm your email address.</p>
+        <div style="text-align: center; margin: 24px 0;">
+            <div style="display: inline-block; background-color: #f4f6f8; border: 1px solid #d0d7de; border-radius: 8px; padding: 14px 28px; font-size: 28px; font-weight: bold; letter-spacing: 8px; color: #1a1a2e;">{{Otp}}</div>
+            <p style="color: #666; font-size: 12px; margin-top: 8px;">This 6-digit code expires in {{OtpExpirationMinutes}} minutes.</p>
+        </div>
+        <div style="text-align: center; margin: 24px 0;">
+            <a href="{{ConfirmationLink}}" style="background-color: #4CAF50; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold;">Confirm Email</a>
+        </div>
+        <p style="color: #888; font-size: 14px;">If you did not create an account, please ignore this email.</p>
+        <p style="color: #888; font-size: 12px;">If the button does not work, copy and paste this link: {{ConfirmationLink}}</p>
+    </div>
+    <div style="text-align: center; padding: 20px; background-color: #f5f5f5; color: #888; font-size: 12px;">
+        <p>&copy; 2026 Greyboard LMS. All rights reserved.</p>
+    </div>
+</div>'
+WHERE Id = 2;
+
+-- Update Password Reset template (Id = 3) with improved body + 6-digit OTP
 UPDATE EmailTemplates
 SET HtmlBody = N'<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff;">
     <div style="text-align: center; padding: 20px; background-color: #1a1a2e;">
@@ -180,8 +206,12 @@ SET HtmlBody = N'<div style="font-family: Arial, sans-serif; max-width: 600px; m
     <div style="padding: 30px;">
         <h1 style="color: #1a1a2e; margin-bottom: 20px;">Password Reset</h1>
         <p style="color: #333; font-size: 16px; line-height: 1.6;">Hi {{UserName}},</p>
-        <p style="color: #333; font-size: 16px; line-height: 1.6;">We received a request to reset the password for your Greyboard account. Click the button below to choose a new password.</p>
-        <div style="text-align: center; margin: 30px 0;">
+        <p style="color: #333; font-size: 16px; line-height: 1.6;">We received a request to reset the password for your Greyboard account. Enter the verification code below in the app or click the button to choose a new password.</p>
+        <div style="text-align: center; margin: 24px 0;">
+            <div style="display: inline-block; background-color: #f4f6f8; border: 1px solid #d0d7de; border-radius: 8px; padding: 14px 28px; font-size: 28px; font-weight: bold; letter-spacing: 8px; color: #1a1a2e;">{{Otp}}</div>
+            <p style="color: #666; font-size: 12px; margin-top: 8px;">This 6-digit code expires in {{OtpExpirationMinutes}} minutes.</p>
+        </div>
+        <div style="text-align: center; margin: 24px 0;">
             <a href="{{ResetLink}}" style="background-color: #e74c3c; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold;">Reset Password</a>
         </div>
         <p style="color: #888; font-size: 14px;">If you did not request a password reset, please ignore this email.</p>
@@ -193,3 +223,17 @@ SET HtmlBody = N'<div style="font-family: Arial, sans-serif; max-width: 600px; m
     </div>
 </div>'
 WHERE Id = 3;
+
+-- Repair any single-brace placeholders in templates 1, 4, 5 if previously seeded via ExecuteSqlRawAsync
+UPDATE EmailTemplates
+SET HtmlBody = REPLACE(REPLACE(HtmlBody, N'{AppCoverUrl}', N'{{AppCoverUrl}}'), N'{UserName}', N'{{UserName}}')
+WHERE Id = 1 AND HtmlBody LIKE N'%{UserName}%' AND HtmlBody NOT LIKE N'%{{UserName}}%';
+
+UPDATE EmailTemplates
+SET [Subject] = REPLACE([Subject], N'{AssignmentTitle}', N'{{AssignmentTitle}}'),
+    HtmlBody = REPLACE(REPLACE(REPLACE(HtmlBody, N'{AppCoverUrl}', N'{{AppCoverUrl}}'), N'{AssignmentTitle}', N'{{AssignmentTitle}}'), N'{DueDate}', N'{{DueDate}}')
+WHERE Id = 4 AND HtmlBody LIKE N'%{AssignmentTitle}%' AND HtmlBody NOT LIKE N'%{{AssignmentTitle}}%';
+
+UPDATE EmailTemplates
+SET HtmlBody = REPLACE(REPLACE(REPLACE(REPLACE(HtmlBody, N'{AppCoverUrl}', N'{{AppCoverUrl}}'), N'{UserName}', N'{{UserName}}'), N'{NewEmail}', N'{{NewEmail}}'), N'{ConfirmationLink}', N'{{ConfirmationLink}}')
+WHERE Id = 5 AND HtmlBody LIKE N'%{ConfirmationLink}%' AND HtmlBody NOT LIKE N'%{{ConfirmationLink}}%';

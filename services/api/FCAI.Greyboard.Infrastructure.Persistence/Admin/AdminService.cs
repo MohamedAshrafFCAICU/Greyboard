@@ -433,8 +433,9 @@ public class AdminService : IAdminService, IAuditLogger
             ?? throw NotFoundException.ForEntity<ApplicationUser>(userId);
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        _ = token;
 
-        _logger.LogInformation("Password reset token generated for user {UserId}: {Token}", userId, token);
+        _logger.LogInformation("Password reset token generated for user {UserId}", userId);
 
         await RecordAuditLogAsync(adminId, "Admin", AuditAction.ForcePasswordReset, AuditEntityType.User,
             userId.ToString(), $"Forced password reset for {user.Email}", cancellationToken: cancellationToken);

@@ -28,6 +28,10 @@ namespace Greyboard.Infrastructure.Persistence.Identity;
 
 public class IdentityService : IIdentityService
 {
+    private const int OtpExpirationMinutes = 15;
+    private const int MaxOtpFailedAttempts = 5;
+    private const int ResendCooldownSeconds = 60;
+
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IEmailService _emailService;
     private readonly IFileStorageService _fileStorageService;
@@ -104,39 +108,78 @@ public class IdentityService : IIdentityService
 
     public async Task<ConfirmEmailResponse> ConfirmEmailAsync(ConfirmEmailRequest request, CancellationToken cancellationToken = default)
     {
-        if (!Guid.TryParse(request.Code, out var codeGuid))
-            throw new BadRequestException("Invalid confirmation code format.");
-
+        var rawCode = request.Code?.Trim() ?? string.Empty;
         var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
+        EmailVerificationToken? verificationToken;
+        ApplicationUser? user;
 
-        var verificationToken = await tokenRepo.GetFirstOrDefaultAsync(
-            t => t.Id == codeGuid && !t.IsUsed && t.ExpiresAt > DateTime.UtcNow,
-            cancellationToken);
-
-        if (verificationToken is null)
+        if (Guid.TryParse(rawCode, out var codeGuid))
         {
-            _logger.LogWarning("Invalid or expired confirmation code attempted: {Code}", request.Code);
-            throw new BadRequestException(
-                "Invalid or expired confirmation link. Please request a new confirmation email.");
-        }
+            verificationToken = await tokenRepo.GetFirstOrDefaultAsync(
+                t => t.Id == codeGuid && !t.IsUsed && t.ExpiresAt > DateTime.UtcNow &&
+                     (t.Purpose == EmailVerificationPurpose.EmailConfirmation || t.Purpose == 0) &&
+                     t.NewEmail == null,
+                cancellationToken);
 
-        var user = await _userManager.FindByIdAsync(verificationToken.UserId);
-        if (user is null)
-        {
-            _logger.LogError("User {UserId} not found for verification token {TokenId}",
-                verificationToken.UserId, verificationToken.Id);
-            throw new NotFoundException("User", verificationToken.UserId);
-        }
-
-        if (user.EmailConfirmed)
-        {
-            return new ConfirmEmailResponse
+            if (verificationToken is null)
             {
-                UserId = user.Id.ToString(),
-                Email = user.Email!,
-                IsConfirmed = true,
-                Message = "Email is already confirmed. You can log in."
-            };
+                _logger.LogWarning("Invalid or expired email confirmation link attempted.");
+                throw new BadRequestException(
+                    "Invalid or expired confirmation link. Please request a new confirmation email.");
+            }
+
+            user = await _userManager.FindByIdAsync(verificationToken.UserId);
+            if (user is null)
+            {
+                _logger.LogError("User {UserId} not found for verification token {TokenId}",
+                    verificationToken.UserId, verificationToken.Id);
+                throw new NotFoundException("User", verificationToken.UserId);
+            }
+
+            if (user.EmailConfirmed)
+            {
+                return new ConfirmEmailResponse
+                {
+                    UserId = user.Id.ToString(),
+                    Email = user.Email!,
+                    IsConfirmed = true,
+                    Message = "Email is already confirmed. You can log in."
+                };
+            }
+        }
+        else if (IsSixDigitOtp(rawCode))
+        {
+            var identifier = ResolveIdentifier(request.Email, request.UsernameOrEmail);
+            if (string.IsNullOrWhiteSpace(identifier))
+                throw new BadRequestException("Email or username is required when confirming with a 6-digit OTP.");
+
+            user = await FindUserByEmailOrUsernameAsync(identifier);
+            if (user is null)
+            {
+                _logger.LogWarning("Email confirmation OTP attempted for unknown account.");
+                throw new BadRequestException("Invalid or expired verification code. Please request a new confirmation email.");
+            }
+
+            if (user.EmailConfirmed)
+            {
+                return new ConfirmEmailResponse
+                {
+                    UserId = user.Id.ToString(),
+                    Email = user.Email!,
+                    IsConfirmed = true,
+                    Message = "Email is already confirmed. You can log in."
+                };
+            }
+
+            verificationToken = await ValidateAndConsumeOtpAsync(
+                user.Id,
+                EmailVerificationPurpose.EmailConfirmation,
+                rawCode,
+                cancellationToken);
+        }
+        else
+        {
+            throw new BadRequestException("Invalid confirmation code format.");
         }
 
         var result = await _userManager.ConfirmEmailAsync(user, verificationToken.Token);
@@ -147,12 +190,13 @@ public class IdentityService : IIdentityService
             _logger.LogError("Email confirmation failed for user {UserId}. Errors: {Errors}",
                 user.Id, errors);
             throw new BadRequestException(
-                "Email confirmation failed. The link may have expired. Please request a new confirmation email.");
+                "Email confirmation failed. The code or link may have expired. Please request a new confirmation email.");
         }
 
         verificationToken.IsUsed = true;
         verificationToken.UsedAt = DateTime.UtcNow;
         tokenRepo.Update(verificationToken);
+        await InvalidateActiveTokensAsync(user.Id, EmailVerificationPurpose.EmailConfirmation, verificationToken.Id, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Email confirmed successfully for user {UserId}, email {Email}",
@@ -164,6 +208,63 @@ public class IdentityService : IIdentityService
             Email = user.Email!,
             IsConfirmed = true,
             Message = "Email confirmed successfully. You can now log in."
+        };
+    }
+
+    public async Task<ResendConfirmationEmailResponse> ResendConfirmationEmailAsync(
+        ResendConfirmationEmailRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var identifier = ResolveIdentifier(request.Email, request.UsernameOrEmail);
+        if (string.IsNullOrWhiteSpace(identifier))
+            throw new BadRequestException("Email or username is required.");
+
+        var user = await FindUserByEmailOrUsernameAsync(identifier);
+        if (user is null)
+        {
+            _logger.LogInformation("Resend confirmation email requested for unknown identifier.");
+            return new ResendConfirmationEmailResponse
+            {
+                Message = "If an unconfirmed account exists, a new confirmation email has been sent.",
+                CooldownSeconds = ResendCooldownSeconds
+            };
+        }
+
+        if (user.EmailConfirmed)
+        {
+            throw new BadRequestException("Email is already confirmed. You can log in.");
+        }
+
+        var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
+        var userIdStr = user.Id.ToString();
+        var recentTokens = await tokenRepo.GetAsync(
+            t => t.UserId == userIdStr &&
+                 (t.Purpose == EmailVerificationPurpose.EmailConfirmation || t.Purpose == 0) &&
+                 t.NewEmail == null,
+            cancellationToken);
+
+        var latestToken = recentTokens?
+            .OrderByDescending(t => t.CreatedOn)
+            .FirstOrDefault();
+
+        if (latestToken is not null)
+        {
+            var elapsedSeconds = (DateTime.UtcNow - latestToken.CreatedOn).TotalSeconds;
+            if (elapsedSeconds < ResendCooldownSeconds)
+            {
+                var remaining = Math.Max(1, (int)Math.Ceiling(ResendCooldownSeconds - elapsedSeconds));
+                throw new TooManyRequestsException(
+                    $"Please wait {remaining} seconds before requesting another confirmation email.",
+                    remaining);
+            }
+        }
+
+        await SendConfirmationEmailAsync(user, cancellationToken);
+
+        return new ResendConfirmationEmailResponse
+        {
+            Message = "A new confirmation email has been sent. Please check your inbox.",
+            CooldownSeconds = ResendCooldownSeconds
         };
     }
 
@@ -469,6 +570,7 @@ public class IdentityService : IIdentityService
             UserId = user.Id.ToString(),
             Token = token,
             NewEmail = newEmail,
+            Purpose = EmailVerificationPurpose.EmailChange,
             ExpiresAt = DateTime.UtcNow.AddHours(_emailSettings.ConfirmationTokenExpirationHours),
             IsUsed = false
         };
@@ -504,7 +606,7 @@ public class IdentityService : IIdentityService
 
             if (verificationToken is null)
             {
-                _logger.LogWarning("Invalid or expired email change code attempted: {Code}", request.Code);
+                _logger.LogWarning("Invalid or expired email change code attempted.");
                 throw new BadRequestException("Invalid or expired confirmation code. Please request a new email change.");
             }
 
@@ -669,12 +771,19 @@ public class IdentityService : IIdentityService
             };
         }
 
+        await InvalidateActiveTokensAsync(user.Id, EmailVerificationPurpose.PasswordReset, null, cancellationToken);
+
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var otp = GenerateSixDigitOtp();
 
         var verificationToken = new EmailVerificationToken
         {
             UserId = user.Id.ToString(),
             Token = token,
+            Purpose = EmailVerificationPurpose.PasswordReset,
+            OtpHash = HashOtp(user.Id, EmailVerificationPurpose.PasswordReset, otp),
+            OtpExpiresAt = DateTime.UtcNow.AddMinutes(OtpExpirationMinutes),
+            FailedAttempts = 0,
             ExpiresAt = DateTime.UtcNow.AddHours(_emailSettings.ConfirmationTokenExpirationHours),
             IsUsed = false
         };
@@ -683,7 +792,7 @@ public class IdentityService : IIdentityService
         await tokenRepo.AddAsync(verificationToken, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await SendPasswordResetEmailAsync(user, verificationToken.Id.ToString("N"), cancellationToken);
+        await SendPasswordResetEmailAsync(user, verificationToken.Id.ToString("N"), otp, cancellationToken);
 
         _logger.LogInformation("Password reset email sent to {Email} for user {UserId}", user.Email, user.Id);
 
@@ -697,24 +806,52 @@ public class IdentityService : IIdentityService
     {
         _logger.LogInformation("Processing password reset");
 
-        if (!Guid.TryParse(request.Code, out var codeGuid))
-            throw new BadRequestException("Invalid reset code format.");
-
+        var rawCode = request.Code?.Trim() ?? string.Empty;
         var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
+        EmailVerificationToken? verificationToken;
+        ApplicationUser? user;
 
-        var verificationToken = await tokenRepo.GetFirstOrDefaultAsync(
-            t => t.Id == codeGuid && !t.IsUsed && t.ExpiresAt > DateTime.UtcNow,
-            cancellationToken);
-
-        if (verificationToken is null)
+        if (Guid.TryParse(rawCode, out var codeGuid))
         {
-            _logger.LogWarning("Invalid or expired password reset code: {Code}", request.Code);
-            throw new BadRequestException("Invalid or expired reset code. Please request a new password reset.");
-        }
+            verificationToken = await tokenRepo.GetFirstOrDefaultAsync(
+                t => t.Id == codeGuid && !t.IsUsed && t.ExpiresAt > DateTime.UtcNow &&
+                     (t.Purpose == EmailVerificationPurpose.PasswordReset || t.Purpose == 0) &&
+                     t.NewEmail == null,
+                cancellationToken);
 
-        var user = await _userManager.FindByIdAsync(verificationToken.UserId);
-        if (user is null)
-            throw new NotFoundException("User", verificationToken.UserId);
+            if (verificationToken is null)
+            {
+                _logger.LogWarning("Invalid or expired password reset link attempted.");
+                throw new BadRequestException("Invalid or expired reset code. Please request a new password reset.");
+            }
+
+            user = await _userManager.FindByIdAsync(verificationToken.UserId);
+            if (user is null)
+                throw new NotFoundException("User", verificationToken.UserId);
+        }
+        else if (IsSixDigitOtp(rawCode))
+        {
+            var identifier = ResolveIdentifier(request.Email, request.UsernameOrEmail);
+            if (string.IsNullOrWhiteSpace(identifier))
+                throw new BadRequestException("Email or username is required when resetting password with a 6-digit OTP.");
+
+            user = await FindUserByEmailOrUsernameAsync(identifier);
+            if (user is null)
+            {
+                _logger.LogWarning("Password reset OTP attempted for unknown account.");
+                throw new BadRequestException("Invalid or expired reset code. Please request a new password reset.");
+            }
+
+            verificationToken = await ValidateAndConsumeOtpAsync(
+                user.Id,
+                EmailVerificationPurpose.PasswordReset,
+                rawCode,
+                cancellationToken);
+        }
+        else
+        {
+            throw new BadRequestException("Invalid reset code format.");
+        }
 
         var result = await _userManager.ResetPasswordAsync(user, verificationToken.Token, request.NewPassword);
 
@@ -728,6 +865,7 @@ public class IdentityService : IIdentityService
         verificationToken.IsUsed = true;
         verificationToken.UsedAt = DateTime.UtcNow;
         tokenRepo.Update(verificationToken);
+        await InvalidateActiveTokensAsync(user.Id, EmailVerificationPurpose.PasswordReset, verificationToken.Id, cancellationToken);
         user.LastModifiedOn = DateTime.UtcNow;
 
         await _userManager.UpdateAsync(user);
@@ -1016,12 +1154,19 @@ public class IdentityService : IIdentityService
     {
         try
         {
+            await InvalidateActiveTokensAsync(user.Id, EmailVerificationPurpose.EmailConfirmation, null, cancellationToken);
+
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            var otp = GenerateSixDigitOtp();
 
             var verificationToken = new EmailVerificationToken
             {
                 UserId = user.Id.ToString(),
                 Token = token,
+                Purpose = EmailVerificationPurpose.EmailConfirmation,
+                OtpHash = HashOtp(user.Id, EmailVerificationPurpose.EmailConfirmation, otp),
+                OtpExpiresAt = DateTime.UtcNow.AddMinutes(OtpExpirationMinutes),
+                FailedAttempts = 0,
                 ExpiresAt = DateTime.UtcNow.AddHours(_emailSettings.ConfirmationTokenExpirationHours),
                 IsUsed = false
             };
@@ -1040,15 +1185,17 @@ public class IdentityService : IIdentityService
                 TemplateData = new Dictionary<string, object>
                 {
                     ["UserName"] = $"{user.FirstName} {user.LastName}",
-                    ["ConfirmationLink"] = confirmationLink
+                    ["ConfirmationLink"] = confirmationLink,
+                    ["Otp"] = otp,
+                    ["OtpExpirationMinutes"] = OtpExpirationMinutes
                 }
             };
 
             await _emailService.SendTemplatedEmailAsync(emailMessage, cancellationToken);
 
             _logger.LogInformation(
-                "Confirmation email sent to {Email} for user {UserId} with code {Code}",
-                user.Email, user.Id, shortCode);
+                "Confirmation email sent to {Email} for user {UserId}",
+                user.Email, user.Id);
         }
         catch (Exception ex)
         {
@@ -1145,7 +1292,7 @@ public class IdentityService : IIdentityService
         }
     }
 
-    private async Task SendPasswordResetEmailAsync(ApplicationUser user, string shortCode, CancellationToken cancellationToken)
+    private async Task SendPasswordResetEmailAsync(ApplicationUser user, string shortCode, string otp, CancellationToken cancellationToken)
     {
         try
         {
@@ -1158,7 +1305,9 @@ public class IdentityService : IIdentityService
                 TemplateData = new Dictionary<string, object>
                 {
                     ["UserName"] = $"{user.FirstName} {user.LastName}",
-                    ["ResetLink"] = resetLink
+                    ["ResetLink"] = resetLink,
+                    ["Otp"] = otp,
+                    ["OtpExpirationMinutes"] = OtpExpirationMinutes
                 }
             };
 
@@ -1168,6 +1317,163 @@ public class IdentityService : IIdentityService
         {
             _logger.LogError(ex, "Failed to send password reset email to {Email} for user {UserId}", user.Email, user.Id);
         }
+    }
+
+    private static bool IsSixDigitOtp(string code)
+    {
+        if (code.Length != 6)
+            return false;
+
+        foreach (var ch in code)
+        {
+            if (ch < '0' || ch > '9')
+                return false;
+        }
+
+        return true;
+    }
+
+    private static string? ResolveIdentifier(string? email, string? usernameOrEmail)
+    {
+        if (!string.IsNullOrWhiteSpace(usernameOrEmail))
+            return usernameOrEmail.Trim();
+
+        if (!string.IsNullOrWhiteSpace(email))
+            return email.Trim();
+
+        return null;
+    }
+
+    private async Task<ApplicationUser?> FindUserByEmailOrUsernameAsync(string identifier)
+    {
+        var user = await _userManager.FindByEmailAsync(identifier);
+        if (user is not null)
+            return user;
+
+        return await _userManager.FindByNameAsync(identifier);
+    }
+
+    private static string GenerateSixDigitOtp()
+    {
+        return RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+    }
+
+    private string HashOtp(Guid userId, EmailVerificationPurpose purpose, string otp)
+    {
+        var keyBytes = Encoding.UTF8.GetBytes(_jwtSettings.SecretKey);
+        var payloadBytes = Encoding.UTF8.GetBytes($"{userId:N}:{(int)purpose}:{otp}");
+        var hash = HMACSHA256.HashData(keyBytes, payloadBytes);
+        return Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
+    private bool VerifyOtpHash(Guid userId, EmailVerificationPurpose purpose, string otp, string? storedHash)
+    {
+        if (string.IsNullOrWhiteSpace(storedHash))
+            return false;
+
+        var computedBytes = Encoding.UTF8.GetBytes(HashOtp(userId, purpose, otp));
+        var storedBytes = Encoding.UTF8.GetBytes(storedHash.Trim().ToLowerInvariant());
+
+        if (computedBytes.Length != storedBytes.Length)
+            return false;
+
+        return CryptographicOperations.FixedTimeEquals(computedBytes, storedBytes);
+    }
+
+    private async Task InvalidateActiveTokensAsync(
+        Guid userId,
+        EmailVerificationPurpose purpose,
+        Guid? exceptTokenId,
+        CancellationToken cancellationToken)
+    {
+        var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
+        var userIdStr = userId.ToString();
+        var activeTokens = await tokenRepo.GetAsync(
+            t => t.UserId == userIdStr &&
+                 !t.IsUsed &&
+                 (t.Purpose == purpose || (purpose == EmailVerificationPurpose.EmailConfirmation && t.Purpose == 0 && t.NewEmail == null)),
+            cancellationToken);
+
+        if (activeTokens is null || activeTokens.Count == 0)
+            return;
+
+        var utcNow = DateTime.UtcNow;
+        foreach (var existing in activeTokens)
+        {
+            if (exceptTokenId.HasValue && existing.Id == exceptTokenId.Value)
+                continue;
+
+            var tracked = await tokenRepo.GetByIdForUpdateAsync(existing.Id, cancellationToken);
+            if (tracked is not null && !tracked.IsUsed)
+            {
+                tracked.IsUsed = true;
+                tracked.UsedAt = utcNow;
+                tokenRepo.Update(tracked);
+            }
+        }
+    }
+
+    private async Task<EmailVerificationToken> ValidateAndConsumeOtpAsync(
+        Guid userId,
+        EmailVerificationPurpose purpose,
+        string otp,
+        CancellationToken cancellationToken)
+    {
+        var tokenRepo = _unitOfWork.Repository<EmailVerificationToken, Guid>();
+        var userIdStr = userId.ToString();
+        var candidates = await tokenRepo.GetAsync(
+            t => t.UserId == userIdStr && !t.IsUsed && t.Purpose == purpose,
+            cancellationToken);
+
+        var latest = candidates?
+            .OrderByDescending(t => t.CreatedOn)
+            .FirstOrDefault();
+
+        if (latest is null || latest.OtpExpiresAt is null || latest.OtpExpiresAt <= DateTime.UtcNow)
+        {
+            _logger.LogWarning("Expired or missing {Purpose} OTP attempted for user {UserId}", purpose, userId);
+            throw new BadRequestException("Invalid or expired verification code. Please request a new code.");
+        }
+
+        var tracked = await tokenRepo.GetByIdForUpdateAsync(latest.Id, cancellationToken) ?? latest;
+
+        if (tracked.FailedAttempts >= MaxOtpFailedAttempts)
+        {
+            tracked.IsUsed = true;
+            tracked.UsedAt = DateTime.UtcNow;
+            tokenRepo.Update(tracked);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            throw new BadRequestException("Maximum verification attempts exceeded. Please request a new code.");
+        }
+
+        if (!VerifyOtpHash(userId, purpose, otp, tracked.OtpHash))
+        {
+            tracked.FailedAttempts++;
+            var remainingAttempts = MaxOtpFailedAttempts - tracked.FailedAttempts;
+
+            if (tracked.FailedAttempts >= MaxOtpFailedAttempts)
+            {
+                tracked.IsUsed = true;
+                tracked.UsedAt = DateTime.UtcNow;
+            }
+
+            tokenRepo.Update(tracked);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            _logger.LogWarning(
+                "Invalid {Purpose} OTP attempt {Attempt}/{Max} for user {UserId}",
+                purpose, tracked.FailedAttempts, MaxOtpFailedAttempts, userId);
+
+            if (remainingAttempts <= 0)
+            {
+                throw new BadRequestException("Maximum verification attempts exceeded. Please request a new code.");
+            }
+
+            throw new BadRequestException(
+                $"Invalid verification code. You have {remainingAttempts} attempt(s) remaining.");
+        }
+
+        return tracked;
     }
 
     public async Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)

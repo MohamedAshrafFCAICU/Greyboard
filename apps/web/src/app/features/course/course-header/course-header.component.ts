@@ -1,17 +1,19 @@
 import { Component, inject, OnInit, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators, ValidatorFn, AbstractControl, ValidationErrors } from '@angular/forms';
+import { Router } from '@angular/router';
 import { DomSanitizer, SafeStyle } from '@angular/platform-browser';
 import { CourseStateService } from '../services/course-state.service';
 import { CourseApiService } from '../api/course-api.service';
-import { ApiResponse, CourseInfo, UpdateCourseRequest } from '../models/course.model';
+import { ApiResponse, CourseInfo, DeleteCourseOptions, UpdateCourseRequest } from '../models/course.model';
+import { NotificationService } from '../../../shared/services/notification.service';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-course-header',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './course-header.component.html',
   styleUrl: './course-header.component.css'
@@ -19,6 +21,8 @@ import { environment } from '../../../../environments/environment';
 export class CourseHeaderComponent implements OnInit {
   private readonly courseState = inject(CourseStateService);
   private readonly courseApi = inject(CourseApiService);
+  private readonly router = inject(Router);
+  private readonly notif = inject(NotificationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly fb = inject(FormBuilder);
   private readonly sanitizer = inject(DomSanitizer);
@@ -29,6 +33,10 @@ export class CourseHeaderComponent implements OnInit {
   showInfoDialog = false;
   showSettingsDialog = false;
   showConfirmDialog = false;
+  showRemoveCourseDialog = false;
+  isRemovingCourse = false;
+  removeCourseError = '';
+  removeOptions: DeleteCourseOptions = this.createDefaultRemoveOptions();
   confirmDialogTitle = '';
   confirmDialogMessage = '';
   confirmDialogAction: (() => void) | null = null;
@@ -332,18 +340,106 @@ export class CourseHeaderComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
-  confirmRemoveCourse(): void {
-    console.log('confirmRemoveCourse called');
-    this.confirmDialogTitle = 'Delete Course';
-    this.confirmDialogMessage = 'Are you sure you want to delete this course? This action cannot be undone.';
-    this.confirmDialogAction = () => {
-      const c = this.course();
-      if (c) {
-        this.courseState.deleteCourse(c.courseId);
-      }
+  private createDefaultRemoveOptions(): DeleteCourseOptions {
+    return {
+      deleteCourse: false,
+      deleteAnnouncements: false,
+      deleteClasswork: false,
+      deleteContent: false,
+      deletePeople: false,
+      deleteCalendar: false,
+      deleteGrades: false,
+      deleteAttendance: false
     };
-    this.showConfirmDialog = true;
+  }
+
+  get hasAnyRemoveSelection(): boolean {
+    const o = this.removeOptions;
+    return (
+      o.deleteCourse ||
+      o.deleteAnnouncements ||
+      o.deleteClasswork ||
+      o.deleteContent ||
+      o.deletePeople ||
+      o.deleteCalendar ||
+      o.deleteGrades ||
+      o.deleteAttendance
+    );
+  }
+
+  get areAllDataSectionsSelected(): boolean {
+    const o = this.removeOptions;
+    return (
+      o.deleteAnnouncements &&
+      o.deleteClasswork &&
+      o.deleteContent &&
+      o.deletePeople &&
+      o.deleteCalendar &&
+      o.deleteGrades &&
+      o.deleteAttendance
+    );
+  }
+
+  toggleAllDataSections(checked: boolean): void {
+    this.removeOptions = {
+      ...this.removeOptions,
+      deleteAnnouncements: checked,
+      deleteClasswork: checked,
+      deleteContent: checked,
+      deletePeople: checked,
+      deleteCalendar: checked,
+      deleteGrades: checked,
+      deleteAttendance: checked
+    };
     this.cdr.markForCheck();
+  }
+
+  confirmRemoveCourse(): void {
+    this.removeOptions = this.createDefaultRemoveOptions();
+    this.removeCourseError = '';
+    this.isRemovingCourse = false;
+    this.showRemoveCourseDialog = true;
+    this.cdr.markForCheck();
+  }
+
+  closeRemoveCourseDialog(): void {
+    if (this.isRemovingCourse) return;
+    this.showRemoveCourseDialog = false;
+    this.removeCourseError = '';
+    this.cdr.markForCheck();
+  }
+
+  executeRemoveCourse(): void {
+    const c = this.course();
+    if (!c || !this.hasAnyRemoveSelection || this.isRemovingCourse) return;
+
+    this.isRemovingCourse = true;
+    this.removeCourseError = '';
+    this.cdr.markForCheck();
+
+    const options = { ...this.removeOptions };
+    this.courseState.deleteCourse(
+      c.courseId,
+      options,
+      (message, courseDeleted) => {
+        this.isRemovingCourse = false;
+        this.showRemoveCourseDialog = false;
+        this.notif.success(message);
+        if (!courseDeleted) {
+          // Force active child tab to reload cleared data
+          const currentUrl = this.router.url;
+          this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
+            this.router.navigateByUrl(currentUrl);
+          });
+        }
+        this.cdr.markForCheck();
+      },
+      (err) => {
+        this.isRemovingCourse = false;
+        this.removeCourseError = err?.error?.message || 'Failed to remove selected items.';
+        this.cdr.markForCheck();
+      }
+    );
   }
 
   executeConfirmAction(): void {
