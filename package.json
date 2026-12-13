@@ -2,6 +2,10 @@
   "name": "greyboard",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
+  "bin": {
+    "greyboard": "./bin/greyboard.mjs"
+  },
   "description": "Greyboard Learning Management System monorepo",
   "scripts": {
     "web:install": "npm --prefix apps/web install --legacy-peer-deps",

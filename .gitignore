@@ -20,3 +20,7 @@ services/api/FCAI.Greyboard.API/appsettings.Production.json
 
 # Deployment packages (may contain production secrets)
 deploy/
+
+# Greyboard CLI (root bin must be tracked)
+!/bin/
+!/bin/**
