@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -10,17 +8,21 @@ import '../../../../core/layout_manager/adaptive_layout_manager.dart';
 import '../../../../core/shell/auth_app_shell.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/snackbar_utils.dart';
-import '../../../../core/widgets/app_action_button.dart';
-import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/glass_container.dart';
+import '../../../../core/widgets/app_loading_status_view.dart';
 import '../../../../core/widgets/segmented_otp_input.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../utils/auth_code_extractor.dart';
+import '../utils/auth_countdown_controller.dart';
+import '../utils/otp_clipboard_helper.dart';
 import '../widgets/auth_desktop_hero_panel.dart';
-import '../widgets/auth_header_badge.dart';
-import '../widgets/components/auth_secondary_layouts.dart';
+import '../widgets/auth_redirect_success_view.dart';
+import '../widgets/components/auth_secondary_desktop_layout.dart';
+import '../widgets/components/auth_secondary_mobile_layout.dart';
+import '../widgets/components/auth_secondary_tablet_layout.dart';
+import '../widgets/confirm_email_guid_form.dart';
+import '../widgets/confirm_email_otp_form.dart';
 
 enum ConfirmEmailMode { registration, emailChange }
 
@@ -47,23 +49,18 @@ class ConfirmEmailScreen extends StatefulWidget {
 class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
   final _formKey = GlobalKey<FormState>();
   final _otpKey = GlobalKey<SegmentedOtpInputState>();
+  final _countdowns = AuthCountdownController();
   late final TextEditingController _codeController;
   late final TextEditingController _identifierController;
 
-  Timer? _countdownTimer;
-  Timer? _cooldownTimer;
-  int _countdown = 5;
-  int _cooldownSeconds = 0;
   String _otpValue = '';
   bool _hasOtpError = false;
   bool _autoSubmitted = false;
   bool _isAutoDeepLinkInFlight = false;
 
   bool get _isEmailChange => widget.mode == ConfirmEmailMode.emailChange;
-
   bool get _isGuidDeepLink =>
       !_isEmailChange && AuthCodeExtractor.isGuid(widget.initialCode);
-
   bool get _hasCarriedIdentifier =>
       (widget.initialIdentifier?.trim().isNotEmpty ?? false);
 
@@ -85,7 +82,7 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
     );
 
     if (!_isEmailChange && widget.initialCooldownSeconds > 0) {
-      _startResendCooldown(widget.initialCooldownSeconds);
+      _countdowns.startResendCooldown(widget.initialCooldownSeconds);
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -112,12 +109,10 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
         return;
       }
 
-      if (AuthCodeExtractor.isSixDigitOtp(initial)) {
-        final otp = AuthCodeExtractor.extractSixDigitOtp(initial);
-        if (otp != null) {
-          _otpValue = otp;
-          _otpKey.currentState?.setCode(otp, notify: false);
-        }
+      final otp = AuthCodeExtractor.extractSixDigitOtp(initial);
+      if (otp != null) {
+        _otpValue = otp;
+        _otpKey.currentState?.setCode(otp, notify: false);
       }
     });
   }
@@ -130,20 +125,14 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
       return;
     }
 
-    if (_isEmailChange) {
+    if (_isEmailChange || AuthCodeExtractor.isGuid(nextCode)) {
       _codeController.text = nextCode;
       setState(() => _isAutoDeepLinkInFlight = true);
       context.read<AuthBloc>().add(
-        AuthConfirmEmailRequested(code: nextCode, isEmailChange: true),
-      );
-      return;
-    }
-
-    if (AuthCodeExtractor.isGuid(nextCode)) {
-      _codeController.text = nextCode;
-      setState(() => _isAutoDeepLinkInFlight = true);
-      context.read<AuthBloc>().add(
-        AuthConfirmEmailRequested(code: nextCode, isEmailChange: false),
+        AuthConfirmEmailRequested(
+          code: nextCode,
+          isEmailChange: _isEmailChange,
+        ),
       );
       return;
     }
@@ -160,102 +149,37 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
 
   @override
   void dispose() {
-    _countdownTimer?.cancel();
-    _cooldownTimer?.cancel();
+    _countdowns.dispose();
     _codeController.dispose();
     _identifierController.dispose();
     super.dispose();
   }
 
-  void _startRedirectCountdown() {
-    if (_countdownTimer != null) return;
-    _countdown = 5;
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() => _countdown--);
-      if (_countdown <= 0) {
-        timer.cancel();
-        if (ModalRoute.of(context)?.isCurrent == true) {
-          final isAuth = context.read<AuthBloc>().state.isAuthenticated;
-          context.go(isAuth ? '/' : '/login');
-        }
-      }
-    });
-  }
-
-  void _startResendCooldown(int seconds) {
-    _cooldownTimer?.cancel();
-    if (seconds <= 0) {
-      if (mounted) setState(() => _cooldownSeconds = 0);
-      return;
-    }
-    setState(() => _cooldownSeconds = seconds);
-    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_cooldownSeconds <= 1) {
-        timer.cancel();
-        setState(() => _cooldownSeconds = 0);
-      } else {
-        setState(() => _cooldownSeconds--);
-      }
-    });
-  }
-
   Future<void> _pasteGuidFromClipboard() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final raw = data?.text ?? '';
-    final extracted = AuthCodeExtractor.extract(raw);
+    final extracted = AuthCodeExtractor.extract(data?.text ?? '');
     if (extracted.isEmpty || !mounted) return;
     _codeController.text = extracted;
   }
 
   Future<void> _pasteOtpFromClipboard() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final raw = data?.text ?? '';
-    final extracted = AuthCodeExtractor.extractSixDigitOtp(raw);
-    if (!mounted) return;
-    if (extracted == null) {
-      SnackBarUtils.showWarning(
-        context,
-        context.l10n.otpNoCodeInClipboardToast,
-      );
-      return;
-    }
+    final extracted = await pasteSixDigitOtpFromClipboard(context);
+    if (extracted == null || !mounted) return;
     setState(() {
       _hasOtpError = false;
       _otpValue = extracted;
     });
     _otpKey.currentState?.setCode(extracted, notify: true);
-    SnackBarUtils.showInfo(context, context.l10n.otpPasteSuccessToast);
   }
 
-  void _submitEmailChangeGuid() {
+  void _submitGuid() {
     HapticFeedback.lightImpact();
     FocusManager.instance.primaryFocus?.unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
     context.read<AuthBloc>().add(
       AuthConfirmEmailRequested(
         code: _codeController.text.trim(),
-        isEmailChange: true,
-      ),
-    );
-  }
-
-  void _dispatchOtpConfirmation(String otp) {
-    final identifier = _effectiveIdentifier;
-    final useEmailField = widget.isIdentifierEmail || identifier.contains('@');
-    context.read<AuthBloc>().add(
-      AuthConfirmEmailRequested(
-        code: otp,
-        email: useEmailField ? identifier : null,
-        usernameOrEmail: useEmailField ? null : identifier,
-        isEmailChange: false,
+        isEmailChange: _isEmailChange,
       ),
     );
   }
@@ -280,7 +204,16 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
       return;
     }
 
-    _dispatchOtpConfirmation(currentCode);
+    final identifier = _effectiveIdentifier;
+    final useEmailField = widget.isIdentifierEmail || identifier.contains('@');
+    context.read<AuthBloc>().add(
+      AuthConfirmEmailRequested(
+        code: currentCode,
+        email: useEmailField ? identifier : null,
+        usernameOrEmail: useEmailField ? null : identifier,
+        isEmailChange: false,
+      ),
+    );
   }
 
   void _resendCode() {
@@ -310,19 +243,22 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
     );
   }
 
+  void _navigateDone(bool isAuthenticated) {
+    _countdowns.cancelRedirectCountdown();
+    context.go(isAuthenticated ? '/' : '/login');
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final isDesktop = MediaQuery.sizeOf(context).width >= 1024;
     final screenTitle = _isEmailChange
         ? l10n.confirmEmailChangeTitle
         : l10n.confirmEmailTitle;
 
     return AuthAppShell(
       title: screenTitle,
-      maxWidth: isDesktop ? 1060 : 500,
-      useGlassCard: !isDesktop,
+      maxWidth: double.infinity,
+      useGlassCard: false,
       centerOnMobile: true,
       child: BlocConsumer<AuthBloc, AuthState>(
         listenWhen: (prev, curr) {
@@ -341,13 +277,20 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
             if (_isAutoDeepLinkInFlight) {
               setState(() => _isAutoDeepLinkInFlight = false);
             }
-            _startRedirectCountdown();
+            _countdowns.startRedirectCountdown(
+              onExpired: () {
+                if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+                  return;
+                }
+                _navigateDone(context.read<AuthBloc>().state.isAuthenticated);
+              },
+            );
             return;
           }
 
           if (state.actionOrigin == AuthActionOrigin.resendConfirmation) {
             if (state.resendCooldownSeconds != null) {
-              _startResendCooldown(state.resendCooldownSeconds!);
+              _countdowns.startResendCooldown(state.resendCooldownSeconds!);
             }
             if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
               SnackBarUtils.showError(context, state.errorMessage!);
@@ -389,340 +332,72 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
               state.actionOrigin == AuthActionOrigin.resendConfirmation;
           final isLockedOut = !_isEmailChange && state.otpAttemptsLockedOut;
 
-          Widget body;
+          final Widget body;
           if (isSubmitting && _isAutoDeepLinkInFlight) {
-            body = Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: CircularProgressIndicator(strokeWidth: 3),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    l10n.verifyingEmail,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ],
-              ),
+            body = AppLoadingStatusView(
+              message: l10n.verifyingEmail,
+              icon: _isEmailChange ? AppIcons.email : AppIcons.verified,
             );
           } else if (isConfirmed) {
-            body = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AppHeaderBadge.success(),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  _isEmailChange
-                      ? l10n.emailChangeConfirmedTitle
-                      : l10n.emailConfirmedTitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                if (state.successMessage != null &&
-                    state.successMessage!.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    state.successMessage!,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  l10n.redirectingToLoginIn(_countdown.clamp(0, 5)),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppActionButton(
-                  label: l10n.backToLoginAction,
-                  onPressed: () {
-                    _countdownTimer?.cancel();
-                    context.go(state.isAuthenticated ? '/' : '/login');
-                  },
-                ),
-              ],
-            );
-          } else if (_isEmailChange || _isGuidDeepLink) {
-            // Strictly GUID-only mode for Email Change & GUID deep-link retry.
-            body = Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AuthHeaderBadge(
-                    icon: _isEmailChange ? AppIcons.email : AppIcons.key,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    screenTitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    l10n.pasteCodeInstruction,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  AppTextField(
-                    controller: _codeController,
-                    label: l10n.verificationCodeLabel,
-                    hintText: l10n.verificationCodeHint,
-                    enabled: !isSubmitting,
-                    textStyle: AppTypography.tabularFigures(
-                      base: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
-                    ),
-                    prefixIcon: const Icon(AppIcons.key, size: 18),
-                    errorText: isOrigin ? state.firstFieldError('code') : null,
-                    suffixIcon: IconButton(
-                      icon: const Icon(AppIcons.copy, size: 18),
-                      tooltip: l10n.pasteFromClipboardTooltip,
-                      onPressed: isSubmitting ? null : _pasteGuidFromClipboard,
-                    ),
-                    validator: (val) => (val == null || val.trim().isEmpty)
-                        ? l10n.validationCodeRequired
-                        : null,
-                    onFieldSubmitted: (_) {
-                      if (isSubmitting) return;
-                      if (_isEmailChange) {
-                        _submitEmailChangeGuid();
-                      } else if (_formKey.currentState?.validate() ?? false) {
-                        context.read<AuthBloc>().add(
-                          AuthConfirmEmailRequested(
-                            code: _codeController.text.trim(),
-                            isEmailChange: false,
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  AppActionButton(
-                    label: l10n.verifyCodeAction,
-                    loadingLabel: l10n.verifyingEmail,
-                    isLoading: isSubmitting,
-                    height: 52.0,
-                    borderRadius: 14.0,
-                    onPressed: isSubmitting
-                        ? null
-                        : (_isEmailChange
-                              ? _submitEmailChangeGuid
-                              : () {
-                                  if (!(_formKey.currentState?.validate() ??
-                                      false)) {
-                                    return;
-                                  }
-                                  context.read<AuthBloc>().add(
-                                    AuthConfirmEmailRequested(
-                                      code: _codeController.text.trim(),
-                                      isEmailChange: false,
-                                    ),
-                                  );
-                                }),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  TextButton(
-                    onPressed: isSubmitting
-                        ? null
-                        : () => context.go(
-                            state.isAuthenticated ? '/' : '/login',
-                          ),
-                    child: Text(l10n.backToLoginAction),
-                  ),
-                ],
+            body = ListenableBuilder(
+              listenable: _countdowns,
+              builder: (_, _) => AuthRedirectSuccessView(
+                title: _isEmailChange
+                    ? l10n.emailChangeConfirmedTitle
+                    : l10n.emailConfirmedTitle,
+                message: state.successMessage,
+                countdownSeconds: _countdowns.redirectSeconds,
+                onContinue: () => _navigateDone(state.isAuthenticated),
               ),
             );
+          } else if (_isEmailChange || _isGuidDeepLink) {
+            body = ConfirmEmailGuidForm(
+              formKey: _formKey,
+              codeController: _codeController,
+              screenTitle: screenTitle,
+              isEmailChange: _isEmailChange,
+              isSubmitting: isSubmitting,
+              codeServerError: isOrigin ? state.firstFieldError('code') : null,
+              onPasteGuid: _pasteGuidFromClipboard,
+              onSubmit: _submitGuid,
+              onBackToLogin: () =>
+                  context.go(state.isAuthenticated ? '/' : '/login'),
+            );
           } else {
-            // 6-digit OTP verification flow (registration / unverified login)
             final subtitle = _hasCarriedIdentifier
                 ? l10n.otpConfirmSentToInstruction(
                     widget.initialIdentifier!.trim(),
                   )
                 : l10n.otpConfirmInstruction;
 
-            body = Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const AuthHeaderBadge(icon: AppIcons.email),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    screenTitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (!_hasCarriedIdentifier) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    AppTextField(
-                      controller: _identifierController,
-                      label: l10n.identifierEmailOrUsernameLabel,
-                      hintText: l10n.identifierEmailOrUsernameHint,
-                      enabled: !state.isSubmitting && !state.isResendingCode,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.email],
-                      prefixIcon: const Icon(AppIcons.email, size: 18),
-                      errorText: (isOrigin || isResendOrigin)
-                          ? (state.firstFieldError('email') ??
-                                state.firstFieldError('usernameOrEmail'))
-                          : null,
-                      validator: (val) => (val == null || val.trim().isEmpty)
-                          ? l10n.validationIdentifierRequired
-                          : null,
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.lg),
-                  SegmentedOtpInput(
-                    key: _otpKey,
-                    length: 6,
-                    enabled:
-                        !isSubmitting && !state.isResendingCode && !isLockedOut,
-                    hasError: _hasOtpError || isLockedOut,
-                    autofocus: _hasCarriedIdentifier,
-                    pasteExtractor: AuthCodeExtractor.extractSixDigitOtp,
-                    onChanged: (val) {
-                      setState(() {
-                        _otpValue = val;
-                        if (_hasOtpError) _hasOtpError = false;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed:
-                          (isSubmitting || state.isResendingCode || isLockedOut)
-                          ? null
-                          : _pasteOtpFromClipboard,
-                      icon: const Icon(AppIcons.copy, size: 16),
-                      label: Text(l10n.pasteFromClipboardTooltip),
-                    ),
-                  ),
-                  if (isLockedOut) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.errorContainer.withValues(
-                          alpha: 0.45,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: theme.colorScheme.error.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            AppIcons.statusWarning,
-                            size: 18,
-                            color: theme.colorScheme.error,
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              l10n.otpLockoutNotice,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.error,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.lg),
-                  AppActionButton(
-                    label: l10n.verifyCodeAction,
-                    loadingLabel: l10n.verifyingEmail,
-                    isLoading: isSubmitting,
-                    height: 52.0,
-                    borderRadius: 14.0,
-                    onPressed:
-                        (isSubmitting || state.isResendingCode || isLockedOut)
-                        ? null
-                        : _submitOtpManual,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  if (isLockedOut)
-                    AppActionButton(
-                      label: _cooldownSeconds > 0
-                          ? l10n.resendCodeInSeconds(_cooldownSeconds)
-                          : l10n.resendCodeAction,
-                      loadingLabel: l10n.resendingCodeAction,
-                      isLoading: state.isResendingCode && isResendOrigin,
-                      variant: AppButtonVariant.outline,
-                      height: 52.0,
-                      borderRadius: 14.0,
-                      onPressed:
-                          (_cooldownSeconds > 0 ||
-                              state.isResendingCode ||
-                              isSubmitting)
-                          ? null
-                          : _resendCode,
-                    )
-                  else
-                    TextButton(
-                      onPressed:
-                          (_cooldownSeconds > 0 ||
-                              state.isResendingCode ||
-                              isSubmitting)
-                          ? null
-                          : _resendCode,
-                      child: Text(
-                        state.isResendingCode
-                            ? l10n.resendingCodeAction
-                            : (_cooldownSeconds > 0
-                                  ? l10n.resendCodeInSeconds(_cooldownSeconds)
-                                  : l10n.resendCodeAction),
-                      ),
-                    ),
-                  TextButton(
-                    onPressed: isSubmitting
-                        ? null
-                        : () => context.go(
-                            state.isAuthenticated ? '/' : '/login',
-                          ),
-                    child: Text(l10n.backToLoginAction),
-                  ),
-                ],
+            body = ListenableBuilder(
+              listenable: _countdowns,
+              builder: (_, _) => ConfirmEmailOtpForm(
+                formKey: _formKey,
+                otpKey: _otpKey,
+                identifierController: _identifierController,
+                screenTitle: screenTitle,
+                subtitle: subtitle,
+                hasCarriedIdentifier: _hasCarriedIdentifier,
+                isSubmitting: isSubmitting,
+                isResendingCode: state.isResendingCode,
+                isResendOrigin: isResendOrigin,
+                isLockedOut: isLockedOut,
+                hasOtpError: _hasOtpError,
+                cooldownSeconds: _countdowns.cooldownSeconds,
+                identifierServerError: (isOrigin || isResendOrigin)
+                    ? (state.firstFieldError('email') ??
+                          state.firstFieldError('usernameOrEmail'))
+                    : null,
+                onOtpChanged: (val) => setState(() {
+                  _otpValue = val;
+                  if (_hasOtpError) _hasOtpError = false;
+                }),
+                onPasteOtp: _pasteOtpFromClipboard,
+                onSubmitOtp: _submitOtpManual,
+                onResendCode: _resendCode,
+                onBackToLogin: () =>
+                    context.go(state.isAuthenticated ? '/' : '/login'),
               ),
             );
           }
@@ -737,10 +412,7 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
                     ? l10n.pasteCodeInstruction
                     : l10n.otpConfirmInstruction,
               ),
-              content: GlassContainer(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: body,
-              ),
+              content: body,
             ),
           );
         },

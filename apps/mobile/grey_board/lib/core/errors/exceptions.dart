@@ -54,3 +54,15 @@ class OtpAttemptsExceededException extends ServerException {
         'Maximum verification attempts exceeded. Please request a new code.',
   ]) : super(statusCode: 400, errorCode: 'OTP_ATTEMPTS_EXCEEDED');
 }
+
+class StudentIdRequiredException extends ServerException {
+  const StudentIdRequiredException([
+    super.message = 'This course requires you to enter your student ID.',
+  ]) : super(statusCode: 422, errorCode: 'STUDENT_ID_REQUIRED');
+}
+
+class EntryCodeRequiredException extends ServerException {
+  const EntryCodeRequiredException([
+    super.message = 'This course requires an entry code to join.',
+  ]) : super(statusCode: 422, errorCode: 'ENTRY_CODE_REQUIRED');
+}

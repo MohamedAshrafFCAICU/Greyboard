@@ -339,11 +339,11 @@ class CourseRepositoryImpl implements ICourseRepository {
         unawaited(getEnrolledCourses(forceRefresh: true));
       }
       return Right(entity);
+    } on StudentIdRequiredException catch (e) {
+      return Left(StudentIdRequiredFailure(e.message));
+    } on EntryCodeRequiredException catch (e) {
+      return Left(EntryCodeRequiredFailure(e.message));
     } on ServerException catch (e) {
-      if (e.errorCode ==
-          CourseRemoteDataSourceImpl.studentIdRequiredErrorCode) {
-        return Left(StudentIdRequiredFailure(e.message));
-      }
       return Left(_mapServerException(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));

@@ -9,9 +9,9 @@ import '../../../../core/layout_manager/app_layout.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/shell/feature_sub_screen_shell.dart';
 import '../../../../core/theme/theme.dart';
+import '../../../../core/utils/media_url_resolver.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_refresh_indicator.dart';
-import '../../../../core/widgets/app_search_bar.dart';
 import '../../../../core/widgets/empty_state_indicator.dart';
 import '../../domain/entities/course_summary.dart';
 import '../bloc/archived_courses_bloc.dart';
@@ -21,12 +21,14 @@ import '../widgets/components/courses_desktop_layout.dart';
 import '../widgets/components/courses_mobile_layout.dart';
 import '../widgets/components/courses_tablet_layout.dart';
 import '../widgets/course_skeleton.dart';
+import '../widgets/courses_search_header.dart';
 
 /// Archived Courses dashboard inside [MainAppShell].
 class ArchivedCoursesScreen extends StatefulWidget {
   final ArchivedCoursesBloc? bloc;
+  final MediaUrlResolver? mediaUrlResolver;
 
-  const ArchivedCoursesScreen({super.key, this.bloc});
+  const ArchivedCoursesScreen({super.key, this.bloc, this.mediaUrlResolver});
 
   @override
   State<ArchivedCoursesScreen> createState() => _ArchivedCoursesScreenState();
@@ -35,11 +37,17 @@ class ArchivedCoursesScreen extends StatefulWidget {
 class _ArchivedCoursesScreenState extends State<ArchivedCoursesScreen> {
   late final ArchivedCoursesBloc _bloc;
   late final bool _ownsBloc;
+  late final MediaUrlResolver _mediaUrlResolver;
   final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    _mediaUrlResolver =
+        widget.mediaUrlResolver ??
+        (sl.isRegistered<MediaUrlResolver>()
+            ? sl<MediaUrlResolver>()
+            : const MediaUrlResolver());
     if (widget.bloc != null) {
       _bloc = widget.bloc!;
       _ownsBloc = false;
@@ -85,10 +93,6 @@ class _ArchivedCoursesScreenState extends State<ArchivedCoursesScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final isDesktop = MediaQuery.sizeOf(context).width >= 1024;
-    final horizontalPad = MediaQuery.sizeOf(context).width < 600
-        ? AppSpacing.md
-        : AppSpacing.lg;
 
     return FeatureSubScreenShell(
       isStandalone: false,
@@ -106,34 +110,15 @@ class _ArchivedCoursesScreenState extends State<ArchivedCoursesScreen> {
             }
           },
           builder: (context, state) {
-            final searchBar = Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                horizontalPad,
-                AppSpacing.sm,
-                horizontalPad,
-                AppSpacing.sm,
-              ),
-              child: AppSearchBar(
-                key: const Key('archived_courses_search_bar'),
-                controller: _searchController,
-                hintText: l10n.archivedCoursesSearchHint,
-                onSearch: (q) => _bloc.add(ArchivedCoursesSearchChanged(q)),
-              ),
-            );
-
-            final headerBar = isDesktop
-                ? Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1200),
-                      child: searchBar,
-                    ),
-                  )
-                : searchBar;
-
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                headerBar,
+                CoursesSearchHeader(
+                  searchBarKey: const Key('archived_courses_search_bar'),
+                  controller: _searchController,
+                  hintText: l10n.archivedCoursesSearchHint,
+                  onSearch: (q) => _bloc.add(ArchivedCoursesSearchChanged(q)),
+                ),
                 Expanded(child: _buildBody(context, state)),
               ],
             );
@@ -199,14 +184,17 @@ class _ArchivedCoursesScreenState extends State<ArchivedCoursesScreen> {
       child: AdaptiveLayoutManager(
         mobileLayout: (_) => CoursesMobileLayout(
           courses: state.courses,
+          mediaUrlResolver: _mediaUrlResolver,
           onCourseTap: _openCourseWorkspace,
         ),
         tabletLayout: (_) => CoursesTabletLayout(
           courses: state.courses,
+          mediaUrlResolver: _mediaUrlResolver,
           onCourseTap: _openCourseWorkspace,
         ),
         desktopLayout: (_) => CoursesDesktopLayout(
           courses: state.courses,
+          mediaUrlResolver: _mediaUrlResolver,
           onCourseTap: _openCourseWorkspace,
         ),
       ),

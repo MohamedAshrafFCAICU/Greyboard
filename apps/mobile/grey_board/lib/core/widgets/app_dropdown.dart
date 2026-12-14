@@ -14,6 +14,7 @@ class AppDropdown<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   final bool enableSearch;
   final bool enabled;
+  final String? errorText;
   final Key? triggerKey;
 
   const AppDropdown({
@@ -25,6 +26,7 @@ class AppDropdown<T> extends StatelessWidget {
     required this.onChanged,
     this.enableSearch = true,
     this.enabled = true,
+    this.errorText,
     this.triggerKey,
   });
 
@@ -36,14 +38,17 @@ class AppDropdown<T> extends StatelessWidget {
 
     final selectedItem = items.where((i) => i.value == value).firstOrNull;
 
+    final hasError = errorText != null && errorText!.trim().isNotEmpty;
     final fill = isOled
         ? AppColors.oledSurface
         : (isDark
               ? theme.colorScheme.surfaceContainer
               : AppColors.lightInputFill);
-    final border = isOled
-        ? AppColors.oledBorder
-        : (isDark ? theme.colorScheme.outline : AppColors.lightBorder);
+    final border = hasError
+        ? theme.colorScheme.error
+        : (isOled
+              ? AppColors.oledBorder
+              : (isDark ? theme.colorScheme.outline : AppColors.lightBorder));
     final primaryText = isOled
         ? AppColors.oledTextPrimary
         : (isDark ? theme.colorScheme.onSurface : AppColors.lightTextPrimary);
@@ -126,6 +131,15 @@ class AppDropdown<T> extends StatelessWidget {
             ),
           ),
         ),
+        if (hasError) ...[
+          const SizedBox(height: 6),
+          Text(
+            errorText!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
       ],
     );
   }

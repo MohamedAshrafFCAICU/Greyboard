@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/auth/app_lock_cubit.dart';
+import 'package:grey_board/core/auth/i_session_controller.dart';
 import 'package:grey_board/core/di/injection_container.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/l10n/locale_cubit.dart';
@@ -17,10 +18,6 @@ import 'package:grey_board/core/widgets/settings/appearance_card.dart';
 import 'package:grey_board/core/widgets/settings/biometric_lock_card.dart';
 import 'package:grey_board/core/widgets/settings/notifications_preference_card.dart';
 import 'package:grey_board/core/widgets/settings/preferences_section_group.dart';
-import 'package:grey_board/features/auth/domain/entities/auth_session.dart';
-import 'package:grey_board/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:grey_board/features/auth/presentation/bloc/auth_event.dart';
-import 'package:grey_board/features/auth/presentation/bloc/auth_state.dart';
 import 'package:grey_board/features/profile/domain/entities/avatar_upload_input.dart';
 import 'package:grey_board/features/profile/domain/entities/user_profile.dart';
 import 'package:grey_board/features/profile/domain/repositories/i_profile_repository.dart';
@@ -32,8 +29,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
-    implements AuthBloc {}
+class _MockSessionController extends Mock implements ISessionController {}
 
 class _MockProfileBloc extends MockBloc<ProfileEvent, ProfileState>
     implements ProfileBloc {}
@@ -143,7 +139,7 @@ void main() {
   late _FakeStorage storage;
   late ThemeCubit themeCubit;
   late LocaleCubit localeCubit;
-  late _MockAuthBloc authBloc;
+  late _MockSessionController sessionController;
   late _MockProfileBloc profileBloc;
 
   final baseProfile = UserProfile(
@@ -158,7 +154,6 @@ void main() {
   );
 
   setUpAll(() {
-    registerFallbackValue(const AuthLogoutRequested());
     registerFallbackValue(const ProfileLoadRequested());
     registerFallbackValue(
       UpdateProfileParams(
@@ -182,21 +177,21 @@ void main() {
       nativeThemeBridge: const _NoopNativeThemeBridge(),
     );
     localeCubit = LocaleCubit(storageService: storage);
-    authBloc = _MockAuthBloc();
+    sessionController = _MockSessionController();
     profileBloc = _MockProfileBloc();
 
-    when(() => authBloc.state).thenReturn(
-      const AuthState(
-        status: AuthStatus.authenticated,
-        session: AuthSession(
-          userId: 'u-1',
-          userFullName: 'Omar Hassan',
-          email: 'omar@fcai.edu.eg',
-          role: 'User',
-        ),
+    when(() => sessionController.current).thenReturn(
+      const SessionOverview(
+        userId: 'u-1',
+        fullName: 'Omar Hassan',
+        email: 'omar@fcai.edu.eg',
+        role: 'User',
+        isAuthenticated: true,
       ),
     );
-    when(() => authBloc.stream).thenAnswer((_) => const Stream.empty());
+    when(() => sessionController.stream)
+        .thenAnswer((_) => const Stream.empty());
+    when(() => sessionController.requestLogout()).thenReturn(null);
 
     when(() => profileBloc.state).thenReturn(
       ProfileState(status: ProfileStatus.loaded, profile: baseProfile),
@@ -206,7 +201,7 @@ void main() {
     sl.registerSingleton<StorageService>(storage);
     sl.registerSingleton<ThemeCubit>(themeCubit);
     sl.registerSingleton<LocaleCubit>(localeCubit);
-    sl.registerSingleton<AuthBloc>(authBloc);
+    sl.registerSingleton<ISessionController>(sessionController);
     sl.registerSingleton<MediaUrlResolver>(const MediaUrlResolver());
     sl.registerFactory<ProfileBloc>(() => profileBloc);
   });
@@ -226,7 +221,6 @@ void main() {
     final providers = [
       BlocProvider<ThemeCubit>.value(value: themeCubit),
       BlocProvider<LocaleCubit>.value(value: localeCubit),
-      BlocProvider<AuthBloc>.value(value: authBloc),
       BlocProvider<ProfileBloc>.value(value: profileBloc),
       if (appLockCubit != null)
         BlocProvider<AppLockCubit>.value(value: appLockCubit),
@@ -443,7 +437,7 @@ void main() {
       await tester.tap(find.text('Logout').last);
       await tester.pumpAndSettle();
 
-      verify(() => authBloc.add(const AuthLogoutRequested())).called(1);
+      verify(() => sessionController.requestLogout()).called(1);
     });
 
     testWidgets(

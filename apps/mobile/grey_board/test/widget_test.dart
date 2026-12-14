@@ -1,6 +1,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/app.dart';
+import 'package:grey_board/core/auth/i_session_controller.dart';
 import 'package:grey_board/core/di/injection_container.dart';
 import 'package:grey_board/core/l10n/locale_cubit.dart';
 import 'package:grey_board/core/routing/app_router.dart';
@@ -10,6 +11,7 @@ import 'package:grey_board/core/theme/theme_cubit.dart';
 import 'package:grey_board/features/auth/domain/entities/auth_session.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_event.dart';
+import 'package:grey_board/features/auth/presentation/bloc/auth_session_controller.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_state.dart';
 import 'package:grey_board/features/courses/presentation/bloc/courses_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/courses_event.dart';
@@ -130,6 +132,7 @@ void main() {
     sl.registerSingleton<ThemeCubit>(themeCubit);
     sl.registerSingleton<LocaleCubit>(localeCubit);
     sl.registerSingleton<AuthBloc>(authBloc);
+    sl.registerSingleton<ISessionController>(AuthSessionController(authBloc));
     sl.registerFactory<ProfileBloc>(() => profileBloc);
     sl.registerFactory<CoursesBloc>(() => coursesBloc);
   });

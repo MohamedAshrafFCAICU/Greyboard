@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/layout_manager/adaptive_layout_manager.dart';
 import '../../../../core/layout_manager/app_layout.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_content_card.dart';
@@ -68,11 +69,10 @@ class CoursesGridSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
     final bottomClearance = AppLayout.bottomShellClearance(context);
 
-    if (width < 600) {
-      return ListView.separated(
+    return AdaptiveLayoutManager(
+      mobileLayout: (_) => ListView.separated(
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsetsDirectional.fromSTEB(
           AppSpacing.md,
@@ -83,32 +83,39 @@ class CoursesGridSkeleton extends StatelessWidget {
         itemCount: itemCount,
         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
         itemBuilder: (_, _) => const CourseCardSkeleton(),
-      );
-    }
-
-    final isDesktop = width >= 1024;
-    final grid = AppResponsiveGridBuilder(
-      itemCount: itemCount,
-      crossAxisCount: isDesktop ? null : 2,
-      maxCrossAxisExtent: isDesktop ? 380 : null,
-      crossAxisSpacing: AppSpacing.md,
-      mainAxisSpacing: AppSpacing.md,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.lg,
-        bottomClearance,
       ),
-      itemBuilder: (_, _) => const CourseCardSkeleton(),
-    );
-
-    if (!isDesktop) return grid;
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1200),
-        child: grid,
+      tabletLayout: (_) => AppResponsiveGridBuilder(
+        itemCount: itemCount,
+        crossAxisCount: 2,
+        crossAxisSpacing: AppSpacing.md,
+        mainAxisSpacing: AppSpacing.md,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          bottomClearance,
+        ),
+        itemBuilder: (_, _) => const CourseCardSkeleton(),
+      ),
+      desktopLayout: (_) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: AppResponsiveGridBuilder(
+            itemCount: itemCount,
+            maxCrossAxisExtent: 380,
+            crossAxisSpacing: AppSpacing.md,
+            mainAxisSpacing: AppSpacing.md,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              bottomClearance,
+            ),
+            itemBuilder: (_, _) => const CourseCardSkeleton(),
+          ),
+        ),
       ),
     );
   }

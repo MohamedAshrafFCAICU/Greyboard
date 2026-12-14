@@ -6,19 +6,16 @@ import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_action_button.dart';
-import '../../../../core/widgets/app_content_card.dart';
 import '../../../../core/widgets/app_editor_sheet.dart';
 import '../../../../core/widgets/app_search_bar.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/empty_state_indicator.dart';
-import '../../../../core/widgets/skeleton_loader.dart';
-import '../../domain/entities/course_summary.dart';
 import '../../domain/entities/join_course_result.dart';
 import '../bloc/join_course_bloc.dart';
 import '../bloc/join_course_event.dart';
 import '../bloc/join_course_state.dart';
 import '../utils/course_ui_helper.dart';
 import 'join_course_dialogs.dart';
+import 'public_course_catalog_section.dart';
 
 /// Modal bottom sheet supporting both **Join by Code** and **Browse Public Courses**.
 ///
@@ -241,196 +238,20 @@ class _JoinCourseSheetState extends State<JoinCourseSheet> {
                         _bloc.add(JoinPublicCatalogSearchChanged(q)),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  _buildPublicCatalog(context, state),
+                  PublicCourseCatalogSection(
+                    state: state,
+                    onRetry: () =>
+                        _bloc.add(const JoinPublicCatalogLoadRequested()),
+                    onJoinCourse: (course) =>
+                        _bloc.add(JoinPublicCourseRequested(course)),
+                    onLoadMore: () =>
+                        _bloc.add(const JoinPublicCatalogLoadMoreRequested()),
+                  ),
                 ],
               ),
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildPublicCatalog(BuildContext context, JoinCourseState state) {
-    final l10n = context.l10n;
-
-    if (state.isLoadingPublic) {
-      return Column(
-        children: List.generate(
-          3,
-          (index) => Padding(
-            padding: EdgeInsets.only(bottom: index < 2 ? AppSpacing.sm : 0),
-            child: const AppContentCard(
-              padding: EdgeInsets.all(AppSpacing.md),
-              child: SkeletonLoader(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SkeletonBone(width: 180, height: 16),
-                    SizedBox(height: 8),
-                    SkeletonBone(height: 12),
-                    SizedBox(height: 8),
-                    SkeletonBone(width: 120, height: 12),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (state.publicCatalogError != null && state.publicCourses.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: EmptyStateIndicator(
-          icon: AppIcons.statusError,
-          title: l10n.coursesLoadErrorTitle,
-          message: state.publicCatalogError,
-          actionText: l10n.retry,
-          onAction: () => _bloc.add(const JoinPublicCatalogLoadRequested()),
-        ),
-      );
-    }
-
-    if (state.publicCourses.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: EmptyStateIndicator(
-          icon: AppIcons.courses,
-          title: l10n.publicCatalogEmpty,
-          message: l10n.coursesSearchEmptyMessage,
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (int i = 0; i < state.publicCourses.length; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacing.sm),
-          _PublicCourseListTile(
-            course: state.publicCourses[i],
-            isJoining: state.joiningCourseId == state.publicCourses[i].courseId,
-            isAnyJoining: state.joiningCourseId != null,
-            onJoinTap: () =>
-                _bloc.add(JoinPublicCourseRequested(state.publicCourses[i])),
-          ),
-        ],
-        if (state.hasNextPage) ...[
-          const SizedBox(height: AppSpacing.md),
-          AppActionButton(
-            key: const Key('join_public_load_more_button'),
-            label: l10n.loadMoreAction,
-            variant: AppButtonVariant.outline,
-            isLoading: state.isLoadingMorePublic,
-            height: 44,
-            onPressed: state.isLoadingMorePublic
-                ? null
-                : () => _bloc.add(const JoinPublicCatalogLoadMoreRequested()),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _PublicCourseListTile extends StatelessWidget {
-  final CourseSummary course;
-  final bool isJoining;
-  final bool isAnyJoining;
-  final VoidCallback onJoinTap;
-
-  const _PublicCourseListTile({
-    required this.course,
-    required this.isJoining,
-    required this.isAnyJoining,
-    required this.onJoinTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = context.l10n;
-    final hasCode =
-        course.courseCode != null && course.courseCode!.trim().isNotEmpty;
-    final hasDesc =
-        course.description != null && course.description!.trim().isNotEmpty;
-
-    return AnimatedOpacity(
-      opacity: isJoining ? 0.65 : 1.0,
-      duration: const Duration(milliseconds: 160),
-      child: IgnorePointer(
-        ignoring: isJoining,
-        child: AppContentCard(
-          key: ValueKey('public_course_item_${course.courseId}'),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          onTap: isAnyJoining ? null : onJoinTap,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      course.courseName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (hasCode) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        '\u2066${course.courseCode!.trim()}\u2069',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontFamily: 'JetBrainsMono',
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                    if (hasDesc) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        course.description!.trim(),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 6),
-                    Text(
-                      '${l10n.courseStudentsCount(course.numberOfStudentsEnrolled)} • ${course.creatorName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              AppActionButton(
-                key: ValueKey('public_course_join_btn_${course.courseId}'),
-                label: l10n.joinButtonAction,
-                isLoading: isJoining,
-                isFullWidth: false,
-                height: 38,
-                variant: AppButtonVariant.secondary,
-                onPressed: isAnyJoining ? null : onJoinTap,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

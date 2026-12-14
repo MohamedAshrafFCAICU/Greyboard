@@ -6,19 +6,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/layout_manager/adaptive_layout_manager.dart';
 import '../../../../core/shell/auth_app_shell.dart';
-import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/snackbar_utils.dart';
-import '../../../../core/widgets/app_action_button.dart';
-import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/glass_container.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
-import '../utils/auth_constants.dart';
 import '../utils/auth_route_args.dart';
 import '../widgets/auth_desktop_hero_panel.dart';
-import '../widgets/auth_header_badge.dart';
-import '../widgets/components/auth_secondary_layouts.dart';
+import '../widgets/components/auth_secondary_desktop_layout.dart';
+import '../widgets/components/auth_secondary_mobile_layout.dart';
+import '../widgets/components/auth_secondary_tablet_layout.dart';
+import '../widgets/forgot_password_form.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -55,16 +52,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
   }
 
+  void _openResetScreen(String? email, {int cooldownSeconds = 0}) {
+    context.push(
+      '/reset-password',
+      extra: ResetPasswordRouteArgs(
+        email: email,
+        initialCooldownSeconds: cooldownSeconds,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final isDesktop = MediaQuery.sizeOf(context).width >= 1024;
 
     return AuthAppShell(
       title: l10n.forgotPasswordTitle,
-      maxWidth: isDesktop ? 1060 : 500,
-      useGlassCard: !isDesktop,
+      maxWidth: double.infinity,
+      useGlassCard: false,
       centerOnMobile: true,
       child: BlocConsumer<AuthBloc, AuthState>(
         listenWhen: (prev, curr) {
@@ -89,13 +94,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               context,
               state.successMessage ?? l10n.checkYourEmailTitle,
             );
-            context.push(
-              '/reset-password',
-              extra: ResetPasswordRouteArgs(
-                email: state.resetEmailSentTo!,
-                initialCooldownSeconds: 60,
-              ),
-            );
+            _openResetScreen(state.resetEmailSentTo!, cooldownSeconds: 60);
             return;
           }
           if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
@@ -107,148 +106,29 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               state.actionOrigin == AuthActionOrigin.forgotPassword;
           final sentEmail = isOrigin ? state.resetEmailSentTo : null;
 
-          final Widget content;
-          if (sentEmail != null && sentEmail.isNotEmpty) {
-            content = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AppHeaderBadge.success(),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  l10n.checkYourEmailTitle,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  l10n.resetEmailSentBody(sentEmail),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  l10n.didntReceiveEmailPrompt,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                AppActionButton(
-                  label: l10n.haveResetCodeAction,
-                  onPressed: () => context.push(
-                    '/reset-password',
-                    extra: ResetPasswordRouteArgs(
-                      email: sentEmail,
-                      initialCooldownSeconds: 60,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                AppActionButton(
-                  label: l10n.tryAnotherEmailAction,
-                  variant: AppButtonVariant.outline,
-                  onPressed: () {
+          final content = (sentEmail != null && sentEmail.isNotEmpty)
+              ? ForgotPasswordSentView(
+                  sentEmail: sentEmail,
+                  onHaveCode: () =>
+                      _openResetScreen(sentEmail, cooldownSeconds: 60),
+                  onTryAnotherEmail: () {
                     _emailController.clear();
                     context.read<AuthBloc>().add(const AuthFeedbackCleared());
                   },
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                TextButton(
-                  onPressed: () => context.go('/login'),
-                  child: Text(l10n.backToLoginAction),
-                ),
-              ],
-            );
-          } else {
-            content = AutofillGroup(
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const AuthHeaderBadge(icon: AppIcons.lockFill),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      l10n.forgotPasswordTitle,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      l10n.forgotPasswordSubtitle,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    AppTextField(
-                      controller: _emailController,
-                      label: l10n.emailLabel,
-                      hintText: l10n.emailHint,
-                      enabled: !state.isSubmitting,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.email],
-                      prefixIcon: const Icon(AppIcons.email, size: 18),
-                      errorText: isOrigin
-                          ? state.firstFieldError('email')
-                          : null,
-                      validator: (val) =>
-                          AuthConstants.validateEmail(val, l10n: l10n),
-                      onFieldSubmitted: (_) => _submit(),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    AppActionButton(
-                      label: l10n.sendResetLinkAction,
-                      loadingLabel: l10n.sendingResetLink,
-                      height: 52.0,
-                      borderRadius: 14.0,
-                      isLoading: state.isSubmitting && isOrigin,
-                      onPressed: state.isSubmitting ? null : _submit,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: state.isSubmitting
-                          ? null
-                          : () {
-                              final typedEmail = _emailController.text.trim();
-                              context.push(
-                                '/reset-password',
-                                extra: ResetPasswordRouteArgs(
-                                  email: typedEmail.isEmpty ? null : typedEmail,
-                                  initialCooldownSeconds: 0,
-                                ),
-                              );
-                            },
-                      child: Text(l10n.haveResetCodeAction),
-                    ),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: state.isSubmitting
-                          ? null
-                          : () => context.go('/login'),
-                      child: Text(l10n.backToLoginAction),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
+                  onBackToLogin: () => context.go('/login'),
+                )
+              : ForgotPasswordForm(
+                  formKey: _formKey,
+                  emailController: _emailController,
+                  isSubmitting: state.isSubmitting && isOrigin,
+                  emailError: isOrigin ? state.firstFieldError('email') : null,
+                  onSubmit: _submit,
+                  onHaveCode: () {
+                    final typedEmail = _emailController.text.trim();
+                    _openResetScreen(typedEmail.isEmpty ? null : typedEmail);
+                  },
+                  onBackToLogin: () => context.go('/login'),
+                );
 
           return AdaptiveLayoutManager(
             mobileLayout: (_) => AuthSecondaryMobileLayout(content: content),
@@ -258,10 +138,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 title: l10n.forgotPasswordTitle,
                 subtitle: l10n.forgotPasswordSubtitle,
               ),
-              content: GlassContainer(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: content,
-              ),
+              content: content,
             ),
           );
         },

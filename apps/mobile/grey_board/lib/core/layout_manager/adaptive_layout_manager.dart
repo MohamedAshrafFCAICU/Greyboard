@@ -21,16 +21,13 @@ class AdaptiveLayoutManager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 600) {
-          return mobileLayout(context);
-        } else if (constraints.maxWidth < 1024) {
-          return tabletLayout(context);
-        } else {
-          return desktopLayout(context);
-        }
-      },
-    );
+    final width = MediaQuery.sizeOf(context).width;
+    if (width < 600) {
+      return mobileLayout(context);
+    } else if (width < 1024) {
+      return tabletLayout(context);
+    } else {
+      return desktopLayout(context);
+    }
   }
 }

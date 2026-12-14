@@ -217,6 +217,27 @@ class AppDialog<T> extends StatelessWidget {
     return result ?? false;
   }
 
+  /// Centralized destructive logout confirmation dialog.
+  static Future<bool> confirmLogout(
+    BuildContext context, {
+    VoidCallback? onConfirmed,
+  }) async {
+    final l10n = context.l10n;
+    final confirmed = await confirm(
+      context,
+      title: l10n.logoutConfirmTitle,
+      message: l10n.logoutConfirmMessage,
+      confirmLabel: l10n.logout,
+      cancelLabel: l10n.cancel,
+      isDestructive: true,
+      icon: AppIcons.logout,
+    );
+    if (confirmed && onConfirmed != null) {
+      onConfirmed();
+    }
+    return confirmed;
+  }
+
   /// Ergonomic one-liner for 3-button decisions (e.g. Save / Discard / Cancel).
   static Future<T?> threeChoice<T>(
     BuildContext context, {

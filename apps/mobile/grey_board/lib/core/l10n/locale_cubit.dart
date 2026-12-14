@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:collection/collection.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../services/storage_service.dart';
@@ -26,10 +27,10 @@ enum AppLanguage {
 
   static AppLanguage fromCode(String code) {
     final normalized = code.trim().toLowerCase();
-    return AppLanguage.values.firstWhere(
-      (lang) => lang.code == normalized,
-      orElse: () => AppLanguage.english,
-    );
+    return AppLanguage.values.firstWhereOrNull(
+          (lang) => lang.code == normalized,
+        ) ??
+        AppLanguage.english;
   }
 }
 

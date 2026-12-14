@@ -330,20 +330,45 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
           msgLower.contains('student id') &&
           (msgLower.contains('requires') || msgLower.contains('required'));
       if (isStudentIdRequired) {
-        return ServerException(
-          parsed.message,
-          statusCode: status,
-          errorCode: studentIdRequiredErrorCode,
-        );
+        return StudentIdRequiredException(parsed.message);
+      }
+
+      final isEntryCodeRequired =
+          msgLower.contains('use the course code') ||
+          msgLower.contains('entry code');
+      if (isEntryCodeRequired) {
+        return EntryCodeRequiredException(parsed.message);
       }
     }
 
+    final normalizedFieldErrors = _normalizeJoinFieldErrors(parsed.fieldErrors);
     return ServerException(
       parsed.message,
       statusCode: parsed.statusCode,
       errorCode: parsed.code,
-      validationErrors: parsed.fieldErrors.isEmpty ? null : parsed.fieldErrors,
+      validationErrors: normalizedFieldErrors.isEmpty
+          ? null
+          : normalizedFieldErrors,
     );
+  }
+
+  static Map<String, List<String>> _normalizeJoinFieldErrors(
+    Map<String, List<String>> raw,
+  ) {
+    if (raw.isEmpty) return const {};
+    final result = <String, List<String>>{};
+    for (final entry in raw.entries) {
+      if (entry.value.isEmpty) continue;
+      final lower = entry.key.trim().toLowerCase();
+      final canonicalKey = lower.contains('student')
+          ? 'studentIdInCourse'
+          : entry.key.trim();
+      final bucket = result.putIfAbsent(canonicalKey, () => <String>[]);
+      for (final msg in entry.value) {
+        if (!bucket.contains(msg)) bucket.add(msg);
+      }
+    }
+    return result.map((k, v) => MapEntry(k, List<String>.unmodifiable(v)));
   }
 
   ServerException _toServerException(DioException e) {

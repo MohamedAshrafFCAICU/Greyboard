@@ -25,96 +25,34 @@ Future<void> showStudentIdPromptDialog(
     barrierLabel: 'Dismiss',
     barrierColor: Colors.black.withValues(alpha: 0.54),
     transitionDuration: const Duration(milliseconds: 200),
-    pageBuilder: (dialogCtx, _, _) => _StudentIdPromptDialog(bloc: bloc),
+    pageBuilder: (dialogCtx, _, _) => _SingleFieldPromptDialog(
+      bloc: bloc,
+      fieldKey: const Key('join_student_id_field'),
+      icon: AppIcons.badge,
+      shouldAutoPop: (prev, curr) =>
+          prev.pendingStudentIdInput != null &&
+          curr.pendingStudentIdInput == null,
+      titleBuilder: (ctx, _) => ctx.l10n.studentIdDialogTitle,
+      messageBuilder: (ctx, _) => ctx.l10n.studentIdDialogMessage,
+      labelBuilder: (ctx) => ctx.l10n.studentIdLabel,
+      hintBuilder: (ctx) => ctx.l10n.studentIdHint,
+      errorTextBuilder: (state) => state.studentIdError,
+      isLoadingBuilder: (state) => state.isSubmittingStudentId,
+      validator: (ctx, value) {
+        final l10n = ctx.l10n;
+        final trimmed = value.trim();
+        if (trimmed.isEmpty ||
+            trimmed.length > CourseUiHelper.maxStudentIdLength) {
+          return l10n.validationStudentIdRequired;
+        }
+        return null;
+      },
+      onSubmit: (value) => bloc.add(JoinStudentIdSubmitted(value)),
+      onDismiss: () => bloc.add(const JoinStudentIdPromptDismissed()),
+    ),
   );
   if (bloc.state.pendingStudentIdInput != null) {
     bloc.add(const JoinStudentIdPromptDismissed());
-  }
-}
-
-class _StudentIdPromptDialog extends StatefulWidget {
-  final JoinCourseBloc bloc;
-
-  const _StudentIdPromptDialog({required this.bloc});
-
-  @override
-  State<_StudentIdPromptDialog> createState() => _StudentIdPromptDialogState();
-}
-
-class _StudentIdPromptDialogState extends State<_StudentIdPromptDialog> {
-  final _controller = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    if (_formKey.currentState?.validate() ?? false) {
-      widget.bloc.add(JoinStudentIdSubmitted(_controller.text));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider<JoinCourseBloc>.value(
-      value: widget.bloc,
-      child: BlocConsumer<JoinCourseBloc, JoinCourseState>(
-        listenWhen: (prev, curr) =>
-            prev.pendingStudentIdInput != null &&
-            curr.pendingStudentIdInput == null,
-        listener: (ctx, _) {
-          Navigator.of(ctx, rootNavigator: true).pop();
-        },
-        builder: (ctx, state) {
-          final l10n = ctx.l10n;
-          return AppDialog<void>(
-            title: l10n.studentIdDialogTitle,
-            message: l10n.studentIdDialogMessage,
-            icon: AppIcons.badge,
-            content: Form(
-              key: _formKey,
-              child: AppTextField(
-                key: const Key('join_student_id_field'),
-                controller: _controller,
-                label: l10n.studentIdLabel,
-                hintText: l10n.studentIdHint,
-                autofocus: true,
-                textInputAction: TextInputAction.done,
-                errorText: state.studentIdError,
-                validator: (val) {
-                  final trimmed = (val ?? '').trim();
-                  if (trimmed.isEmpty) {
-                    return l10n.validationStudentIdRequired;
-                  }
-                  if (trimmed.length > CourseUiHelper.maxStudentIdLength) {
-                    return l10n.validationStudentIdRequired;
-                  }
-                  return null;
-                },
-                onSubmitted: (_) => _submit(),
-              ),
-            ),
-            actions: [
-              AppDialogAction<void>.cancel(
-                label: l10n.cancel,
-                onPressed: () {
-                  widget.bloc.add(const JoinStudentIdPromptDismissed());
-                },
-              ),
-              AppDialogAction<void>.primary(
-                label: l10n.joinButtonAction,
-                isLoading: state.isSubmittingStudentId,
-                autoPop: false,
-                onPressed: _submit,
-              ),
-            ],
-          );
-        },
-      ),
-    );
   }
 }
 
@@ -130,23 +68,85 @@ Future<void> showEntryCodePromptDialog(
     barrierLabel: 'Dismiss',
     barrierColor: Colors.black.withValues(alpha: 0.54),
     transitionDuration: const Duration(milliseconds: 200),
-    pageBuilder: (dialogCtx, _, _) => _EntryCodePromptDialog(bloc: bloc),
+    pageBuilder: (dialogCtx, _, _) => _SingleFieldPromptDialog(
+      bloc: bloc,
+      fieldKey: const Key('join_entry_code_field'),
+      icon: AppIcons.key,
+      shouldAutoPop: (prev, curr) =>
+          prev.pendingEntryCodeCourse != null &&
+          curr.pendingEntryCodeCourse == null,
+      titleBuilder: (ctx, _) => ctx.l10n.entryCodeDialogTitle,
+      messageBuilder: (ctx, state) => ctx.l10n.entryCodeDialogMessage(
+        state.pendingEntryCodeCourse?.courseName ?? '',
+      ),
+      labelBuilder: (ctx) => ctx.l10n.joinCodeLabel,
+      hintBuilder: (ctx) => ctx.l10n.joinByCodeHint,
+      textStyleBuilder: (ctx) => Theme.of(ctx).textTheme.bodyLarge?.copyWith(
+        fontFamily: 'JetBrainsMono',
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.2,
+      ),
+      errorTextBuilder: (state) => state.entryCodeError,
+      isLoadingBuilder: (state) => state.isSubmittingEntryCode,
+      validator: (ctx, value) {
+        final l10n = ctx.l10n;
+        final trimmed = value.trim();
+        if (trimmed.isEmpty) return l10n.validationJoinCodeRequired;
+        if (trimmed.length > CourseUiHelper.maxGeneratedCodeLength) {
+          return l10n.validationJoinCodeMax;
+        }
+        return null;
+      },
+      onSubmit: (value) => bloc.add(JoinEntryCodeSubmitted(value)),
+      onDismiss: () => bloc.add(const JoinEntryCodePromptDismissed()),
+    ),
   );
   if (bloc.state.pendingEntryCodeCourse != null) {
     bloc.add(const JoinEntryCodePromptDismissed());
   }
 }
 
-class _EntryCodePromptDialog extends StatefulWidget {
+class _SingleFieldPromptDialog extends StatefulWidget {
   final JoinCourseBloc bloc;
+  final Key fieldKey;
+  final IconData icon;
+  final bool Function(JoinCourseState prev, JoinCourseState curr) shouldAutoPop;
+  final String Function(BuildContext context, JoinCourseState state)
+  titleBuilder;
+  final String Function(BuildContext context, JoinCourseState state)
+  messageBuilder;
+  final String Function(BuildContext context) labelBuilder;
+  final String Function(BuildContext context) hintBuilder;
+  final TextStyle? Function(BuildContext context)? textStyleBuilder;
+  final String? Function(JoinCourseState state) errorTextBuilder;
+  final bool Function(JoinCourseState state) isLoadingBuilder;
+  final String? Function(BuildContext context, String value) validator;
+  final ValueChanged<String> onSubmit;
+  final VoidCallback onDismiss;
 
-  const _EntryCodePromptDialog({required this.bloc});
+  const _SingleFieldPromptDialog({
+    required this.bloc,
+    required this.fieldKey,
+    required this.icon,
+    required this.shouldAutoPop,
+    required this.titleBuilder,
+    required this.messageBuilder,
+    required this.labelBuilder,
+    required this.hintBuilder,
+    this.textStyleBuilder,
+    required this.errorTextBuilder,
+    required this.isLoadingBuilder,
+    required this.validator,
+    required this.onSubmit,
+    required this.onDismiss,
+  });
 
   @override
-  State<_EntryCodePromptDialog> createState() => _EntryCodePromptDialogState();
+  State<_SingleFieldPromptDialog> createState() =>
+      _SingleFieldPromptDialogState();
 }
 
-class _EntryCodePromptDialogState extends State<_EntryCodePromptDialog> {
+class _SingleFieldPromptDialogState extends State<_SingleFieldPromptDialog> {
   final _controller = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
@@ -158,7 +158,7 @@ class _EntryCodePromptDialogState extends State<_EntryCodePromptDialog> {
 
   void _submit() {
     if (_formKey.currentState?.validate() ?? false) {
-      widget.bloc.add(JoinEntryCodeSubmitted(_controller.text));
+      widget.onSubmit(_controller.text);
     }
   }
 
@@ -167,57 +167,39 @@ class _EntryCodePromptDialogState extends State<_EntryCodePromptDialog> {
     return BlocProvider<JoinCourseBloc>.value(
       value: widget.bloc,
       child: BlocConsumer<JoinCourseBloc, JoinCourseState>(
-        listenWhen: (prev, curr) =>
-            prev.pendingEntryCodeCourse != null &&
-            curr.pendingEntryCodeCourse == null,
+        listenWhen: widget.shouldAutoPop,
         listener: (ctx, _) {
           Navigator.of(ctx, rootNavigator: true).pop();
         },
         builder: (ctx, state) {
           final l10n = ctx.l10n;
-          final courseName = state.pendingEntryCodeCourse?.courseName ?? '';
           return AppDialog<void>(
-            title: l10n.entryCodeDialogTitle,
-            message: l10n.entryCodeDialogMessage(courseName),
-            icon: AppIcons.key,
+            title: widget.titleBuilder(ctx, state),
+            message: widget.messageBuilder(ctx, state),
+            icon: widget.icon,
             content: Form(
               key: _formKey,
               child: AppTextField(
-                key: const Key('join_entry_code_field'),
+                key: widget.fieldKey,
                 controller: _controller,
-                label: l10n.joinCodeLabel,
-                hintText: l10n.joinByCodeHint,
+                label: widget.labelBuilder(ctx),
+                hintText: widget.hintBuilder(ctx),
                 autofocus: true,
                 textInputAction: TextInputAction.done,
-                textStyle: Theme.of(ctx).textTheme.bodyLarge?.copyWith(
-                  fontFamily: 'JetBrainsMono',
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                ),
-                errorText: state.entryCodeError,
-                validator: (val) {
-                  final trimmed = (val ?? '').trim();
-                  if (trimmed.isEmpty) {
-                    return l10n.validationJoinCodeRequired;
-                  }
-                  if (trimmed.length > CourseUiHelper.maxGeneratedCodeLength) {
-                    return l10n.validationJoinCodeMax;
-                  }
-                  return null;
-                },
+                textStyle: widget.textStyleBuilder?.call(ctx),
+                errorText: widget.errorTextBuilder(state),
+                validator: (val) => widget.validator(ctx, val ?? ''),
                 onSubmitted: (_) => _submit(),
               ),
             ),
             actions: [
               AppDialogAction<void>.cancel(
                 label: l10n.cancel,
-                onPressed: () {
-                  widget.bloc.add(const JoinEntryCodePromptDismissed());
-                },
+                onPressed: widget.onDismiss,
               ),
               AppDialogAction<void>.primary(
                 label: l10n.joinButtonAction,
-                isLoading: state.isSubmittingEntryCode,
+                isLoading: widget.isLoadingBuilder(state),
                 autoPop: false,
                 onPressed: _submit,
               ),

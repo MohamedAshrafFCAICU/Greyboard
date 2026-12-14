@@ -9,8 +9,10 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/arabic_number_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_action_button.dart';
+import '../../../../core/widgets/app_date_picker_field.dart';
 import '../../../../core/widgets/app_dropdown.dart';
 import '../../../../core/widgets/app_editor_sheet.dart';
+import '../../../../core/widgets/app_responsive_field_pair.dart';
 import '../../../../core/widgets/app_selection_modal.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../domain/entities/user_profile.dart';
@@ -172,7 +174,6 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
 
     final dialItems = <SelectionItem<String>>[
       if (_hasUnlistedDialCode)
@@ -230,52 +231,44 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: AppTextField(
-                          controller: _firstNameController,
-                          focusNode: _firstNameFocus,
-                          label: l10n.firstNameLabel,
-                          hintText: l10n.firstNameHint,
-                          enabled: !isSaving,
-                          textInputAction: TextInputAction.next,
-                          autofillHints: const [AutofillHints.givenName],
-                          errorText: isOrigin
-                              ? state.firstFieldError('firstName')
-                              : null,
-                          onFieldSubmitted: (_) =>
-                              _lastNameFocus.requestFocus(),
-                          validator: (v) => CountryDialConstants.validateName(
-                            v,
-                            isFirstName: true,
-                            l10n: l10n,
-                          ),
-                        ),
+                  AppResponsiveFieldPair(
+                    sideBySide: true,
+                    first: AppTextField(
+                      controller: _firstNameController,
+                      focusNode: _firstNameFocus,
+                      label: l10n.firstNameLabel,
+                      hintText: l10n.firstNameHint,
+                      enabled: !isSaving,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.givenName],
+                      errorText: isOrigin
+                          ? state.firstFieldError('firstName')
+                          : null,
+                      onFieldSubmitted: (_) => _lastNameFocus.requestFocus(),
+                      validator: (v) => CountryDialConstants.validateName(
+                        v,
+                        isFirstName: true,
+                        l10n: l10n,
                       ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: AppTextField(
-                          controller: _lastNameController,
-                          focusNode: _lastNameFocus,
-                          label: l10n.lastNameLabel,
-                          hintText: l10n.lastNameHint,
-                          enabled: !isSaving,
-                          textInputAction: TextInputAction.next,
-                          autofillHints: const [AutofillHints.familyName],
-                          errorText: isOrigin
-                              ? state.firstFieldError('lastName')
-                              : null,
-                          onFieldSubmitted: (_) => _titleFocus.requestFocus(),
-                          validator: (v) => CountryDialConstants.validateName(
-                            v,
-                            isFirstName: false,
-                            l10n: l10n,
-                          ),
-                        ),
+                    ),
+                    second: AppTextField(
+                      controller: _lastNameController,
+                      focusNode: _lastNameFocus,
+                      label: l10n.lastNameLabel,
+                      hintText: l10n.lastNameHint,
+                      enabled: !isSaving,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.familyName],
+                      errorText: isOrigin
+                          ? state.firstFieldError('lastName')
+                          : null,
+                      onFieldSubmitted: (_) => _titleFocus.requestFocus(),
+                      validator: (v) => CountryDialConstants.validateName(
+                        v,
+                        isFirstName: false,
+                        l10n: l10n,
                       ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   AppTextField(
@@ -338,82 +331,14 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.dateOfBirthLabel,
-                        style: TextStyle(
-                          fontSize: 13.0,
-                          fontWeight: FontWeight.w500,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.85,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      InkWell(
-                        key: const Key('profile_editor_dob_picker'),
-                        onTap: isSaving ? null : _pickDob,
-                        borderRadius: BorderRadius.circular(14.0),
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 52.0),
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: 14.0,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.isOled
-                                ? AppColors.oledInputFill
-                                : (theme.isDark
-                                      ? theme.colorScheme.surfaceContainer
-                                      : AppColors.lightInputFill),
-                            borderRadius: BorderRadius.circular(14.0),
-                            border: Border.all(
-                              color: dobErr != null
-                                  ? theme.colorScheme.error
-                                  : (theme.isOled
-                                        ? AppColors.oledBorder
-                                        : (theme.isDark
-                                              ? theme.colorScheme.outline
-                                              : AppColors.lightBorder)),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                AppIcons.calendarFill,
-                                size: 18,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                child: Text(
-                                  _selectedDob != null
-                                      ? '\u2066${CountryDialConstants.formatIsoDate(_selectedDob!)}\u2069'
-                                      : l10n.selectDateHint,
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    fontSize: 15.5,
-                                    color: _selectedDob != null
-                                        ? theme.colorScheme.onSurface
-                                        : theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (dobErr != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          dobErr,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.error,
-                          ),
-                        ),
-                      ],
-                    ],
+                  AppDatePickerField(
+                    fieldKey: const Key('profile_editor_dob_picker'),
+                    label: l10n.dateOfBirthLabel,
+                    hint: l10n.selectDateHint,
+                    selectedDate: _selectedDob,
+                    errorText: dobErr,
+                    enabled: !isSaving,
+                    onTap: _pickDob,
                   ),
                   const SizedBox(height: AppSpacing.md),
                   AppDropdown<String>(
@@ -423,20 +348,12 @@ class _ProfileEditorSheetState extends State<ProfileEditorSheet> {
                     value: _selectedCountry,
                     items: countryItems,
                     enabled: !isSaving,
+                    errorText: countryErr,
                     onChanged: (val) => setState(() {
                       _selectedCountry = val;
                       _countryError = null;
                     }),
                   ),
-                  if (countryErr != null) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      countryErr,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: AppSpacing.xl),
                   AppActionButton(
                     key: const Key('profile_editor_save_button'),

@@ -186,10 +186,13 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
         (raw) => _asMap(raw),
       );
       if (!envelope.isSuccess) {
+        final normalizedErrors = _normalizeFieldErrorKeys(
+          envelope.extractValidationErrors(),
+        );
         throw ServerException(
           envelope.message ?? 'Email change confirmation failed.',
           statusCode: envelope.statusCode,
-          validationErrors: envelope.extractValidationErrors(),
+          validationErrors: normalizedErrors.isEmpty ? null : normalizedErrors,
         );
       }
       final dataMsg = (envelope.data?['message'] ?? envelope.data?['Message'])
@@ -293,10 +296,13 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
     }
     final envelope = ApiResponse<T>.fromJson(body, mapper);
     if (!envelope.isSuccess || envelope.data == null) {
+      final normalizedErrors = _normalizeFieldErrorKeys(
+        envelope.extractValidationErrors(),
+      );
       throw ServerException(
         envelope.message ?? 'Request failed.',
         statusCode: envelope.statusCode,
-        validationErrors: envelope.extractValidationErrors(),
+        validationErrors: normalizedErrors.isEmpty ? null : normalizedErrors,
       );
     }
     return envelope.data as T;
@@ -332,11 +338,51 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
         return EmailNotConfirmedException(parsed.message);
       }
     }
+    final normalizedErrors = _normalizeFieldErrorKeys(parsed.fieldErrors);
     return ServerException(
       parsed.message,
       statusCode: parsed.statusCode,
       errorCode: parsed.code,
-      validationErrors: parsed.fieldErrors.isEmpty ? null : parsed.fieldErrors,
+      validationErrors: normalizedErrors.isEmpty ? null : normalizedErrors,
     );
+  }
+
+  /// Normalizes ASP.NET Identity error codes (`DuplicateUserName`,
+  /// `InvalidUserName`, `DuplicateEmail`, `InvalidEmail`, `PasswordTooShort`,
+  /// `PasswordRequires*`, etc.) into canonical DTO field keys (`username`,
+  /// `email`, `password`) so Presentation never inspects Identity codes.
+  static Map<String, List<String>> _normalizeFieldErrorKeys(
+    Map<String, List<String>>? raw,
+  ) {
+    if (raw == null || raw.isEmpty) return const {};
+    final normalized = <String, List<String>>{};
+    for (final entry in raw.entries) {
+      if (entry.value.isEmpty) continue;
+      final key = _canonicalAuthFieldKey(entry.key);
+      final bucket = normalized.putIfAbsent(key, () => <String>[]);
+      for (final msg in entry.value) {
+        if (!bucket.contains(msg)) {
+          bucket.add(msg);
+        }
+      }
+    }
+    return normalized.map((k, v) => MapEntry(k, List<String>.unmodifiable(v)));
+  }
+
+  static String _canonicalAuthFieldKey(String rawKey) {
+    final trimmed = rawKey.trim();
+    final lower = trimmed.toLowerCase();
+    if (lower == 'duplicateusername' || lower == 'invalidusername') {
+      return 'username';
+    }
+    if (lower == 'duplicateemail' || lower == 'invalidemail') {
+      return 'email';
+    }
+    if (lower.startsWith('password') &&
+        lower != 'confirmpassword' &&
+        lower != 'confirmnewpassword') {
+      return 'password';
+    }
+    return trimmed;
   }
 }

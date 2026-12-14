@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/painting.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/auth/profile_session_sync_bus.dart';
@@ -27,7 +26,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final DeleteProfilePictureUseCase deleteProfilePictureUseCase;
   final ProfileSessionSyncBus profileSessionSyncBus;
   final MediaUrlResolver mediaUrlResolver;
-  final AvatarImageEvictor _evictImageUrl;
+  final AvatarImageEvictor? evictImageUrl;
 
   int _loadSeq = 0;
   StreamSubscription<UserProfile>? _updatesSub;
@@ -41,9 +40,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     required this.deleteProfilePictureUseCase,
     required this.profileSessionSyncBus,
     required this.mediaUrlResolver,
-    AvatarImageEvictor? evictImageUrl,
-  }) : _evictImageUrl = evictImageUrl ?? _defaultEvictImageUrl,
-       super(_seedInitialState(repository)) {
+    this.evictImageUrl,
+  }) : super(_seedInitialState(repository)) {
     on<ProfileLoadRequested>(_onLoadRequested);
     on<ProfileUpdateSubmitted>(_onUpdateSubmitted);
     on<ProfileAvatarUploadRequested>(_onAvatarUploadRequested);
@@ -57,12 +55,6 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     _refreshRequestSub = profileSessionSyncBus.refreshRequests.listen((_) {
       add(const ProfileLoadRequested(forceRefresh: true));
     });
-  }
-
-  static Future<void> _defaultEvictImageUrl(String resolvedUrl) async {
-    try {
-      await NetworkImage(resolvedUrl).evict();
-    } catch (_) {}
   }
 
   static ProfileState _seedInitialState(IProfileRepository repository) {
@@ -266,10 +258,11 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     String? rawUrl,
     String? previousCacheVersion,
   ) async {
-    if (rawUrl == null || rawUrl.trim().isEmpty) return;
+    final evictor = evictImageUrl;
+    if (evictor == null || rawUrl == null || rawUrl.trim().isEmpty) return;
     final bareResolved = mediaUrlResolver.resolve(rawUrl);
     if (bareResolved != null) {
-      await _evictImageUrl(bareResolved);
+      await evictor(bareResolved);
     }
     if (previousCacheVersion != null && previousCacheVersion.isNotEmpty) {
       final bustedResolved = mediaUrlResolver.resolve(
@@ -277,7 +270,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         cacheBustVersion: previousCacheVersion,
       );
       if (bustedResolved != null && bustedResolved != bareResolved) {
-        await _evictImageUrl(bustedResolved);
+        await evictor(bustedResolved);
       }
     }
   }

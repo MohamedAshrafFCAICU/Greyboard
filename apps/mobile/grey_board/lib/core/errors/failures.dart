@@ -96,3 +96,10 @@ class StudentIdRequiredFailure extends Failure {
     super.message = 'This course requires you to enter your student ID.',
   ]);
 }
+
+/// Typed domain failure emitted when joining a course requires an entry code.
+class EntryCodeRequiredFailure extends Failure {
+  const EntryCodeRequiredFailure([
+    super.message = 'This course requires an entry code to join.',
+  ]);
+}

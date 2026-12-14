@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grey_board/core/auth/i_session_controller.dart';
 import 'package:grey_board/core/di/injection_container.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/l10n/locale_cubit.dart';
@@ -16,13 +17,16 @@ import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/core/theme/theme_cubit.dart';
 import 'package:grey_board/core/widgets/app_action_button.dart';
 import 'package:grey_board/core/widgets/app_brand_logo.dart';
+import 'package:grey_board/core/widgets/app_header_badge.dart';
 import 'package:grey_board/core/widgets/app_inline_link.dart';
+import 'package:grey_board/core/widgets/app_loading_status_view.dart';
 import 'package:grey_board/core/widgets/glass_container.dart';
 import 'package:grey_board/core/widgets/segmented_otp_input.dart';
 import 'package:grey_board/features/admin/presentation/screens/admin_placeholder_screen.dart';
 import 'package:grey_board/features/auth/domain/entities/auth_session.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_event.dart';
+import 'package:grey_board/features/auth/presentation/bloc/auth_session_controller.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_state.dart';
 import 'package:grey_board/features/auth/presentation/screens/complete_profile_screen.dart';
 import 'package:grey_board/features/auth/presentation/screens/confirm_email_screen.dart';
@@ -30,7 +34,6 @@ import 'package:grey_board/features/auth/presentation/screens/forgot_password_sc
 import 'package:grey_board/features/auth/presentation/screens/login_screen.dart';
 import 'package:grey_board/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:grey_board/features/auth/presentation/screens/signup_screen.dart';
-import 'package:grey_board/features/auth/presentation/widgets/auth_header_badge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -106,6 +109,7 @@ void main() {
     sl.registerSingleton<ThemeCubit>(themeCubit);
     sl.registerSingleton<LocaleCubit>(localeCubit);
     sl.registerSingleton<AuthBloc>(authBloc);
+    sl.registerSingleton<ISessionController>(AuthSessionController(authBloc));
   });
 
   tearDown(() async {
@@ -317,7 +321,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Step 1 of 2'), findsOneWidget);
 
-        // Advance to Step 2 again, then emit backend Step-1 DuplicateEmail error.
+        // Advance to Step 2 again, then emit canonical Step-1 email error.
         await tester.ensureVisible(find.text('Continue'));
         await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();
@@ -327,7 +331,7 @@ void main() {
           status: AuthStatus.unauthenticated,
           actionOrigin: AuthActionOrigin.register,
           fieldErrors: const {
-            'DuplicateEmail': ['Email is already registered.'],
+            'email': ['Email is already registered.'],
           },
           actionTimestamp: DateTime(2026, 12, 13, 14, 0),
         );
@@ -417,7 +421,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Confirm Email Change'), findsWidgets);
-        expect(find.byType(AuthHeaderBadge), findsOneWidget);
+        expect(find.byType(AppHeaderBadge), findsOneWidget);
         expect(find.byType(SegmentedOtpInput), findsNothing);
         expect(find.text('Resend code'), findsNothing);
         expect(find.text('Verify Code'), findsOneWidget);
@@ -535,7 +539,8 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.text('Verifying your email...'), findsOneWidget);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(AppLoadingStatusView), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
 
         // Confirmed state renders solid circular AppHeaderBadge.success().
         controller.add(
@@ -656,7 +661,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(AuthHeaderBadge), findsOneWidget);
+        expect(find.byType(AppHeaderBadge), findsOneWidget);
         expect(find.text('Reset your password'), findsOneWidget);
 
         tester.view.physicalSize = const Size(1280, 900);
@@ -688,7 +693,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(AuthHeaderBadge), findsOneWidget);
+        expect(find.byType(AppHeaderBadge), findsOneWidget);
         expect(find.byType(SegmentedOtpInput), findsNothing);
         expect(
           find.text('Reset link detected. Choose your new password below.'),

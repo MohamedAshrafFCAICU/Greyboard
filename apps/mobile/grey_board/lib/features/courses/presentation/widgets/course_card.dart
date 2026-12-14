@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/di/injection_container.dart';
 import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/media_url_resolver.dart';
@@ -28,11 +27,7 @@ class CourseCard extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final isDark = theme.brightness == Brightness.dark;
-    final resolver =
-        mediaUrlResolver ??
-        (sl.isRegistered<MediaUrlResolver>()
-            ? sl<MediaUrlResolver>()
-            : const MediaUrlResolver());
+    final resolver = mediaUrlResolver ?? const MediaUrlResolver();
 
     final resolvedCoverUrl = resolver.resolve(course.coverImageUrl);
     final hasDescription =

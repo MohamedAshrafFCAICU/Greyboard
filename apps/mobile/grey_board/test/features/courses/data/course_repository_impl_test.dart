@@ -278,12 +278,10 @@ void main() {
     },
   );
 
-  test('joinCourse maps STUDENT_ID_REQUIRED to StudentIdRequiredFailure and STUDENT_ID_TAKEN to ValidationFailure', () async {
+  test('joinCourse maps StudentIdRequiredException, EntryCodeRequiredException, and STUDENT_ID_TAKEN cleanly', () async {
     when(() => remoteDataSource.joinCourse(any())).thenThrow(
-      const ServerException(
+      const StudentIdRequiredException(
         'This course requires you to enter your student ID.',
-        statusCode: 422,
-        errorCode: CourseRemoteDataSourceImpl.studentIdRequiredErrorCode,
       ),
     );
 
@@ -293,6 +291,20 @@ void main() {
     expect(
       reqResult.fold((l) => l, (_) => null),
       isA<StudentIdRequiredFailure>(),
+    );
+
+    when(() => remoteDataSource.joinCourse(any())).thenThrow(
+      const EntryCodeRequiredException(
+        'Please use the course code to join this course.',
+      ),
+    );
+
+    final entryCodeResult = await repository.joinCourse(
+      const JoinCourseInput(courseId: 'c1'),
+    );
+    expect(
+      entryCodeResult.fold((l) => l, (_) => null),
+      isA<EntryCodeRequiredFailure>(),
     );
 
     when(() => remoteDataSource.joinCourse(any())).thenThrow(

@@ -116,11 +116,19 @@ void main() {
     await archivedUpdates.close();
   });
 
+  void setViewport(WidgetTester tester, Size size) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+  }
+
   Widget wrapWithRouter({
     required Widget home,
     Locale locale = const Locale('en'),
     double textScale = 1.0,
-    Size viewportSize = const Size(390, 844),
   }) {
     final router = GoRouter(
       initialLocation: '/courses',
@@ -158,8 +166,7 @@ void main() {
   testWidgets(
     'CoursesScreen renders search row + button, chooser, and navigates to /courses/:id on tap',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      setViewport(tester, const Size(390, 844));
       addTearDown(tester.pump);
 
       final bloc = CoursesBloc(
@@ -197,8 +204,7 @@ void main() {
   testWidgets(
     'ArchivedCoursesScreen renders cleanly in Arabic RTL at 1.2x text scale',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      setViewport(tester, const Size(390, 844));
       addTearDown(tester.pump);
 
       final bloc = ArchivedCoursesBloc(
@@ -228,30 +234,25 @@ void main() {
     'CoursesScreen renders 2-col tablet and desktop layouts without overflow',
     (tester) async {
       for (final size in [const Size(768, 1024), const Size(1280, 900)]) {
-        await tester.binding.setSurfaceSize(size);
+        setViewport(tester, size);
         final bloc = CoursesBloc(
           repository: repository,
           getEnrolledCoursesUseCase: GetEnrolledCoursesUseCase(repository),
         );
         await tester.pumpWidget(
-          wrapWithRouter(
-            home: CoursesScreen(bloc: bloc),
-            viewportSize: size,
-          ),
+          wrapWithRouter(home: CoursesScreen(bloc: bloc)),
         );
         await tester.pump(const Duration(milliseconds: 100));
         expect(find.byType(CourseCard), findsNWidgets(2));
         expect(tester.takeException(), isNull);
       }
-      await tester.binding.setSurfaceSize(null);
     },
   );
 
   testWidgets(
     'CreateCourseSheet 2-step flow, cover clearing, Arabic numerals, and Step-1 jump-back on server error',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(420, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      setViewport(tester, const Size(420, 900));
       addTearDown(tester.pump);
 
       var callCount = 0;
@@ -388,8 +389,7 @@ void main() {
   testWidgets(
     'JoinCourseSheet handles public join -> StudentIdRequiredFailure dialog -> Waitlisted pop',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(420, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      setViewport(tester, const Size(420, 900));
       addTearDown(tester.pump);
 
       when(
@@ -496,8 +496,7 @@ void main() {
   testWidgets(
     'CoursesScreen search bar and + button share >= 52dp equal height and flush edges in EN and AR',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      setViewport(tester, const Size(390, 844));
 
       for (final locale in const [Locale('en'), Locale('ar')]) {
         final bloc = CoursesBloc(

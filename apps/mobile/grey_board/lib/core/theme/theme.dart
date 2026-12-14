@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,10 +55,8 @@ enum AppThemeMode {
     if (normalized == 'obsidian_plum') return AppThemeMode.obsidianPlum;
     if (normalized == 'warm_espresso') return AppThemeMode.warmEspresso;
     if (normalized == 'midnight_nordic') return AppThemeMode.midnightNordic;
-    return AppThemeMode.values.firstWhere(
-      (e) => e.name == normalized,
-      orElse: () => AppThemeMode.light,
-    );
+    return AppThemeMode.values.firstWhereOrNull((e) => e.name == normalized) ??
+        AppThemeMode.light;
   }
 }
 

@@ -1,34 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/theme/theme.dart';
+import '../../../../../core/widgets/glass_container.dart';
 
-class SignupMobileLayout extends StatelessWidget {
-  final Widget formContent;
-
-  const SignupMobileLayout({required this.formContent, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return formContent;
-  }
-}
-
-class SignupTabletLayout extends StatelessWidget {
-  final Widget formContent;
-
-  const SignupTabletLayout({required this.formContent, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620),
-        child: formContent,
-      ),
-    );
-  }
-}
-
+/// Desktop / landscape-tablet (`>= 1024px`) split hero + glass card layout
+/// for the registration screen.
 class SignupDesktopLayout extends StatelessWidget {
   final Widget heroPanel;
   final Widget formContent;
@@ -48,7 +24,13 @@ class SignupDesktopLayout extends StatelessWidget {
         children: [
           Expanded(flex: 4, child: heroPanel),
           const SizedBox(width: AppSpacing.xl),
-          Expanded(flex: 7, child: formContent),
+          Expanded(
+            flex: 7,
+            child: GlassContainer(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: formContent,
+            ),
+          ),
         ],
       ),
     );

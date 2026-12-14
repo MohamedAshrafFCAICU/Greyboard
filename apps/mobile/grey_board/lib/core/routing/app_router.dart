@@ -24,6 +24,7 @@ import '../../features/profile/domain/usecases/get_user_profile_usecase.dart';
 import '../../features/profile/presentation/screens/change_email_screen.dart';
 import '../../features/profile/presentation/screens/change_password_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../auth/i_session_controller.dart';
 import '../di/injection_container.dart';
 import '../l10n/l10n_extension.dart';
 import '../shell/admin_app_shell.dart';
@@ -410,19 +411,17 @@ class _UserRoleShellWrapper extends StatelessWidget {
   const _UserRoleShellWrapper({required this.navigationShell});
 
   Future<void> _confirmLogout(BuildContext context) async {
-    final l10n = context.l10n;
-    final confirmed = await AppDialog.confirm(
+    await AppDialog.confirmLogout(
       context,
-      title: l10n.logoutConfirmTitle,
-      message: l10n.logoutConfirmMessage,
-      confirmLabel: l10n.logout,
-      cancelLabel: l10n.cancel,
-      isDestructive: true,
-      icon: AppIcons.logout,
+      onConfirmed: () {
+        if (!context.mounted) return;
+        if (sl.isRegistered<ISessionController>()) {
+          sl<ISessionController>().requestLogout();
+        } else {
+          context.read<AuthBloc>().add(const AuthLogoutRequested());
+        }
+      },
     );
-    if (confirmed && context.mounted) {
-      context.read<AuthBloc>().add(const AuthLogoutRequested());
-    }
   }
 
   @override
@@ -502,19 +501,17 @@ class _AdminRoleShellWrapper extends StatelessWidget {
   const _AdminRoleShellWrapper({required this.child});
 
   Future<void> _confirmLogout(BuildContext context) async {
-    final l10n = context.l10n;
-    final confirmed = await AppDialog.confirm(
+    await AppDialog.confirmLogout(
       context,
-      title: l10n.logoutConfirmTitle,
-      message: l10n.logoutConfirmMessage,
-      confirmLabel: l10n.logout,
-      cancelLabel: l10n.cancel,
-      isDestructive: true,
-      icon: AppIcons.logout,
+      onConfirmed: () {
+        if (!context.mounted) return;
+        if (sl.isRegistered<ISessionController>()) {
+          sl<ISessionController>().requestLogout();
+        } else {
+          context.read<AuthBloc>().add(const AuthLogoutRequested());
+        }
+      },
     );
-    if (confirmed && context.mounted) {
-      context.read<AuthBloc>().add(const AuthLogoutRequested());
-    }
   }
 
   @override

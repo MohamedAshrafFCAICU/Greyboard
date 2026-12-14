@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:material_ui/material_ui.dart' show NetworkImage;
 
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/auth/data/datasources/social_auth_provider_impl.dart';
@@ -23,6 +24,7 @@ import '../../features/auth/domain/usecases/resend_confirmation_email_usecase.da
 import '../../features/auth/domain/usecases/reset_password_usecase.dart';
 import '../../features/auth/domain/usecases/restore_local_session_usecase.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_session_controller.dart';
 import '../../features/courses/data/datasources/course_local_data_source.dart';
 import '../../features/courses/data/datasources/course_remote_data_source.dart';
 import '../../features/courses/data/repositories/course_repository_impl.dart';
@@ -51,6 +53,7 @@ import '../../features/profile/domain/usecases/upload_profile_picture_usecase.da
 import '../../features/profile/presentation/bloc/account_security_cubit.dart';
 import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import '../auth/app_lock_cubit.dart';
+import '../auth/i_session_controller.dart';
 import '../auth/i_token_storage.dart';
 import '../auth/profile_session_sync_bus.dart';
 import '../constants/api_constants.dart';
@@ -408,6 +411,11 @@ Future<void> initDependencies({
       ),
     );
   }
+  if (!sl.isRegistered<ISessionController>()) {
+    sl.registerLazySingleton<ISessionController>(
+      () => AuthSessionController(sl<AuthBloc>()),
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // 4. Feature: User Profile, Avatar & Account Security
@@ -481,6 +489,11 @@ Future<void> initDependencies({
         deleteProfilePictureUseCase: sl<DeleteProfilePictureUseCase>(),
         profileSessionSyncBus: sl<ProfileSessionSyncBus>(),
         mediaUrlResolver: sl<MediaUrlResolver>(),
+        evictImageUrl: (resolvedUrl) async {
+          try {
+            await NetworkImage(resolvedUrl).evict();
+          } catch (_) {}
+        },
       ),
     );
   }

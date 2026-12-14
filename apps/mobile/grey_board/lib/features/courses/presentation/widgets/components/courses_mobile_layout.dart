@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/layout_manager/app_layout.dart';
 import '../../../../../core/theme/app_spacing.dart';
+import '../../../../../core/utils/media_url_resolver.dart';
 import '../../../domain/entities/course_summary.dart';
 import '../course_card.dart';
 
@@ -9,11 +10,13 @@ import '../course_card.dart';
 class CoursesMobileLayout extends StatelessWidget {
   final List<CourseSummary> courses;
   final ValueChanged<CourseSummary> onCourseTap;
+  final MediaUrlResolver? mediaUrlResolver;
 
   const CoursesMobileLayout({
     super.key,
     required this.courses,
     required this.onCourseTap,
+    this.mediaUrlResolver,
   });
 
   @override
@@ -31,7 +34,11 @@ class CoursesMobileLayout extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
       itemBuilder: (context, index) {
         final course = courses[index];
-        return CourseCard(course: course, onTap: () => onCourseTap(course));
+        return CourseCard(
+          course: course,
+          mediaUrlResolver: mediaUrlResolver,
+          onTap: () => onCourseTap(course),
+        );
       },
     );
   }

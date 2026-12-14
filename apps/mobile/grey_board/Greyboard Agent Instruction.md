@@ -390,24 +390,26 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 | :--- | :--- |
 | **Buttons & Actions** | `app_action_button.dart` *(incl. `AppButtonVariant.tonalDanger`)*, `app_floating_action_button.dart`, `app_inline_link.dart` (`Text.rich`), `swap_theme_icon.dart` *(Light <-> OLED only)* |
 | **Branding & Badges** | `core/constants/app_assets.dart`, `app_brand_logo.dart`, `app_header_badge.dart` (`AppHeaderBadge`, `.success()`, `.solidCircle()` `56×56` hero circles matching `AppDialog`) |
-| **Inputs & Selection** | `app_text_field.dart`, `app_number_field.dart`, `app_search_bar.dart` *(`52dp` flush height/14dp radius matching `AppTextField`)*, `app_dropdown.dart`, `app_dropdown_field.dart`, `app_selection_modal.dart`, `app_popup_menu.dart`, `segmented_otp_input.dart` *(`Directionality.ltr`, `LayoutBuilder`, `ArabicNumberUtils`, `pasteExtractor`, `hasError` shake, silent `clear()`)*, `password_requirements_checklist.dart` |
-| **Containers & Layout** | `app_content_card.dart`, `app_collapsible_section.dart`, `app_responsive_grid.dart`, `app_segmented_tabs.dart`, `glass_container.dart`, `glass_navigation_bar.dart` *(double-swipe-down collapse, `_collapsedManually` lock, swipe-up/tap expand)*, `FeatureSubScreenShell` *(`centerContent`, `hideMobileTitle`)* |
-| **Dialogs, Sheets & Feedback** | `app_dialog.dart` *(incl. `solidIconBackground: true` hero circles)*, `app_modal_bottom_sheet.dart` *(`showAppModalBottomSheet` / `AppBottomSheetSurface`)*, `app_editor_sheet.dart`, `processing_dialog.dart`, `empty_state_indicator.dart`, `skeleton_loader.dart`, `app_refresh_indicator.dart`, `app_status_badge.dart` *(theme-aware `>= 4.5:1` Light & OLED/Dark contrast)* |
+| **Inputs & Selection** | `app_text_field.dart`, `app_number_field.dart`, `app_search_bar.dart` *(`52dp` flush height/14dp radius matching `AppTextField`)*, `app_date_picker_field.dart` (`AppDatePickerField`), `app_dropdown.dart` *(incl. `errorText`)*, `app_selection_modal.dart`, `app_popup_menu.dart`, `app_responsive_field_pair.dart` (`AppResponsiveFieldPair`), `segmented_otp_input.dart` *(`Directionality.ltr`, `LayoutBuilder`, `ArabicNumberUtils`, `pasteExtractor`, `hasError` shake, silent `clear()`)*, `password_requirements_checklist.dart` *(unused `app_dropdown_field.dart` & legacy `features/auth/` 1-line re-export stubs deleted)* |
+| **Containers & Layout** | `app_content_card.dart`, `account_security_card.dart` (`AccountSecurityCard`), `app_collapsible_section.dart`, `app_responsive_grid.dart`, `app_segmented_tabs.dart`, `app_step_progress_bar.dart` (`AppStepProgressBar`), `glass_container.dart`, `glass_navigation_bar.dart` *(double-swipe-down collapse, `_collapsedManually` lock, swipe-up/tap expand)*, `FeatureSubScreenShell` *(`centerContent`, `hideMobileTitle`)*, `AdaptiveLayoutManager` *(`MediaQuery.sizeOf(context).width`: `< 600` / `600–1023` / `>= 1024`)* |
+| **Dialogs, Sheets & Feedback** | `app_dialog.dart` *(incl. `solidIconBackground: true` hero circles, `AppDialog.confirmLogout`)*, `app_modal_bottom_sheet.dart` *(`showAppModalBottomSheet` / `AppBottomSheetSurface`)*, `app_editor_sheet.dart`, `app_loading_status_view.dart` (`AppLoadingStatusView`), `processing_dialog.dart`, `empty_state_indicator.dart`, `skeleton_loader.dart`, `app_refresh_indicator.dart`, `app_status_badge.dart` *(theme-aware `>= 4.5:1` Light & OLED/Dark contrast)* |
 | **Security & Guards** | `biometric_lock_overlay.dart`, `rbac_guard.dart` |
 | **Settings Cards** | `settings/preferences_section_group.dart`, `settings/appearance_card.dart` *(collapsible palettes + inline EN/AR toggle; `language_selection_sheet.dart` removed)*, `settings/biometric_lock_card.dart`, `settings/notifications_preference_card.dart` |
 
 ### 8.3 Strict UI & Safe-Space Bans
 
 1. Ban raw `TextField`/`TextFormField`, ASCII-only `[0-9]`/`\d` regex formatters, and raw `int.parse`/`double.parse` on user input — use `AppTextField`, `AppNumberField`, and `ArabicNumberUtils`.
-2. Ban raw `PopupMenuButton`, `showMenu`, `DropdownButton`, `DropdownButtonFormField`, and `DropdownMenu` — use `AppPopupMenu`, `AppDropdown`, and `AppDropdownField`.
+2. Ban raw `PopupMenuButton`, `showMenu`, `DropdownButton`, `DropdownButtonFormField`, and `DropdownMenu` — use `AppPopupMenu` and `AppDropdown(errorText: ...)`.
 3. Ban raw `ScaffoldMessenger.of(context).showSnackBar(...)` — use `SnackBarUtils` (root overlay, 600ms dedup).
 4. Ban raw `Scaffold` and `AppBar` inside `lib/features/` — always use `FeatureSubScreenShell` (`isStandalone: false` inside `MainAppShell`).
-5. Ban bare `SkeletonLoader()` and full-screen `CircularProgressIndicator`. Keep card borders outside `SkeletonLoader`.
+5. Ban bare `SkeletonLoader()` and full-screen/bare `CircularProgressIndicator` status views — use `AppLoadingStatusView` for structured monochrome loading states and keep card borders outside `SkeletonLoader`.
 6. Always open modal bottom sheets via `showAppModalBottomSheet` + `AppBottomSheetSurface` (`useRootNavigator: true`, `isScrollControlled: true`, `useSafeArea: true`, capped `600dp` width on `>= 600px`) — ban `Align(heightFactor: null)` or top safe-area padding inside `BottomSheet` builders so `ModalBarrier` always receives scrim taps. Use `AppLayout.bottomShellClearance`, `subScreenBottomClearance`, `bottomSafeClearance`, and `bottomSheetClearance`. Never nest `SafeArea(bottom: true)` with `bottomSheetClearance`.
 7. Set DPR-bounded `cacheWidth`/`cacheHeight` and 0ms silhouette placeholders on all network images (profile avatars, course covers, question images).
 8. **Centered Short Action/Verification Screens:** Short single-task, verification, and confirmation screens MUST align via `AppLayout.opticalCenterAlignment` (`Alignment(0, -0.18)`) using `FeatureSubScreenShell(centerContent: true, hideMobileTitle: true)` or `AuthAppShell(centerOnMobile: true)` with `AppHeaderBadge` and keyboard-safe scroll containers (`SignupScreen` and tall forms keep `Alignment.topCenter`).
 9. **Unified Icons:** All UI icons MUST use `AppIcons.*` (`*_rounded` solid glyphs for non-navigation forms/cards/actions; `*`/`*Fill` pairs reserved strictly for active/inactive navigation destinations); raw `Icons.*` / `CupertinoIcons.*` outside `app_icons.dart` are banned.
 10. **Shell Dock Collapse Lock (`MainAppShell` + `GlassNavigationBar`):** Auto-collapse on scroll requires **two distinct intentional downward swipes at bottom** (never 1 swipe) and auto-expands on deliberate upward scroll (`>= 40dp`). Collapsing manually via the chevron button or direct dock drag sets `_collapsedManually = true` so page scrolling keeps the dock collapsed until the user explicitly taps or swipes up directly on the collapsed pill.
+11. **One Component Per Layout File & No Pass-Through Layouts:** Every feature screen using `AdaptiveLayoutManager` MUST place its layouts in 3 separate single-class files under `presentation/widgets/components/` (`*_mobile_layout.dart`, `*_tablet_layout.dart`, `*_desktop_layout.dart`). Pure pass-through layout classes and `MediaQuery.sizeOf(context)` width branching inside `*_screen.dart` `build()` are banned.
+12. **Screen Size Budget & Reusable Primitives:** Keep `*_screen.dart` thin orchestrators (extract multi-step forms, cards, and bottom sheets into `presentation/widgets/`). Always reuse `AppDatePickerField`, `AppStepProgressBar`, `AppResponsiveFieldPair`, `AppDropdown(errorText: ...)`, and `AppLoadingStatusView` instead of duplicating inline pickers or bare `CircularProgressIndicator` status views.
 
 ---
 
@@ -495,10 +497,11 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 ## Section 12: Non-Negotiable Architecture Rules & Anti-Patterns
 
 1. **Dumb UI & Covariant List Safety:** Presentation never performs HTTP, Hive, or domain math. Repositories return `List<T>.unmodifiable(...)`. Ban `.firstWhere(..., orElse:)` (use `collection`'s `.firstWhereOrNull(...)`).
-2. **Fluid Layouts & Breakpoints:** Always use `AdaptiveLayoutManager` (`MediaQuery.sizeOf`), cap desktop/landscape-tablet at `maxWidth: 1200`, never hardcode fixed `mainAxisExtent` on variable-height cards, never double-flip directional icons.
+2. **Fluid Layouts & Breakpoints:** Always use `AdaptiveLayoutManager` (`MediaQuery.sizeOf(context).width`: `< 600` / `600–1023` / `>= 1024`), split feature layouts into 3 single-class files under `presentation/widgets/components/` (`*_mobile_layout.dart`, `*_tablet_layout.dart`, `*_desktop_layout.dart`), cap desktop/landscape-tablet at `maxWidth: 1200`, ban `MediaQuery.sizeOf` width branching inside `*_screen.dart` `build()`, never hardcode fixed `mainAxisExtent` on variable-height cards, and never double-flip directional icons.
 3. **DST-Safe Calendar Math:** Always use `DateTime(y, m, d + n)` — NEVER `date.add(Duration(days: n))`.
-4. **Cross-Feature Isolation:** Features communicate across boundaries strictly via Domain interfaces/entities — NEVER import another feature's BLoC, Cubit, or DataSource.
+4. **Cross-Feature Isolation, Session Bridge & DI Hygiene:** Features communicate across boundaries strictly via Domain interfaces/entities — non-auth features MUST NEVER import `features/auth/presentation/bloc/` (even via relative paths); consume `ISessionController` and `AppDialog.confirmLogout(...)` instead, and NEVER import another feature's BLoC, Cubit, or DataSource. Never call `sl<T>()` inside widget `build()` methods (inject dependencies from parent/DI), and never import `package:flutter/painting.dart` inside BLoCs/Cubits.
 5. **Testing Discipline:** `bloc_test` + `mocktail`, `package:material_ui/material_ui.dart` + `appLocalizationsDelegates`, `addTearDown(tester.pump)`, bounded `tester.pump(const Duration(milliseconds: 100))` on shimmer skeletons (never `pumpAndSettle` on infinite animations).
+6. **Backend Error Key & Message Normalization Law:** Data sources / repositories MUST normalize ASP.NET Identity codes (`DuplicateUserName`, `DuplicateEmail`, `Password*`), `409`/`422` domain errors (`StudentIdRequiredException`, `EntryCodeRequiredException`), and server error prose into canonical camelCase field keys or typed `Failure` subclasses. Presentation (`*_screen.dart`, `*_bloc.dart`, `*_cubit.dart`) MUST NEVER match raw backend error prose or Identity error codes.
 
 ---
 
@@ -525,13 +528,13 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 
 | Target / Integration | Status | Last Verified Date & Notes |
 | :--- | :--- | :--- |
-| Static Analysis, Format & UI Guards (`flutter analyze`, `dart format`, static grep) | `Verified` | 2026-12-14 — 6-Digit OTP + Unified Hero Badge Polish: `dart format --output=none --set-exit-if-changed lib test tool` (292 files, 0 changed), `flutter analyze` (`No issues found!`), static guards (`0` raw `Icons.*`/`CupertinoIcons.*`, `0` raw `showModalBottomSheet`, `0` legacy `package:flutter/(material|cupertino).dart` imports, `0` `core -> features` leaks outside DI & Router) |
-| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-14 — 6-Digit OTP + Unified Hero Badge Polish: 219/219 passing standalone |
-| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-14 — 6-Digit OTP + Unified Hero Badge Polish: built `build\app\outputs\flutter-apk\app-debug.apk` |
+| Static Analysis, Format & UI Guards (`flutter analyze`, `dart format`, static grep) | `Verified` | 2026-12-14 — Clean Architecture & Code Hygiene Refactor (Phases A–C): `dart format --output=none --set-exit-if-changed lib test tool` (`335` files, `0` changed), `flutter analyze` (`No issues found!`), static guard scan (`0` cross-feature imports, `0` `MediaQuery.sizeOf` in `*_screen.dart`, `0` `sl<` in feature `build()`, `0` `package:flutter/painting.dart` in BLoCs/Cubits, `0` `Scaffold`/`AppBar` in `lib/features/`, `0` raw `Icons.*`/`CupertinoIcons.*`/`showModalBottomSheet`/`digitsOnly`/legacy Flutter UI imports, `0` `core -> features` leaks outside DI & Router) |
+| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-14 — Clean Architecture & Code Hygiene Refactor (Phases A–C): `228/228` passing standalone |
+| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-14 — Clean Architecture & Code Hygiene Refactor (Phases A–C): built `build\app\outputs\flutter-apk\app-debug.apk` |
 | Android R8 Release APK (`flutter build apk --release`) | `UNVERIFIED` | Pending Phase 0 |
 | Real Android Release Signing (`android/key.properties`) | `UNVERIFIED` | Pending |
 | iOS Build & CocoaPods / SPM | `UNVERIFIED` | Pending |
-| Local `.NET` Dev API Auth (Login / Logout / 6-Digit OTP & Resend) | `Verified` | 2026-12-14 — Emulator QA passed for 6-digit OTP verification, resend confirmation cooldown, unified `AppHeaderBadge.success()`, and in-place paste/loading UX |
+| Local `.NET` Dev API Auth & Emulator QA | `Verified` | 2026-12-14 — Emulator QA passed across refactored `auth`, `profile`, `home`, `admin`, and `courses` flows (`228/228` tests + static guards clean) |
 | Google + Microsoft SSO, Biometrics, QR & Proctoring on Physical Device | `UNVERIFIED` | Pending |
 
 ---
@@ -549,11 +552,13 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | `jwt_claims_decoder.dart` | *(Feature 1 NEW)* Pure-Dart JWT payload claim extraction (`uid` & case-insensitive `role`) |
 | `localized_field_resolver.dart` | *(Phase 0 NEW)* Dynamic Arabic backend column resolver (`*Ar` / `*_ar`) with zero-error fallback to default |
 | `logger.dart` | Debug-gated `AppLogger` + secret-redacting `AppLogger.describeError(...)` |
+| `media_error_l10n.dart` | `MediaErrorL10nX` mapping `MediaInputErrorCode` & `MediaValidationErrorCode` to localized strings |
 | `media_file_validator.dart` | Magic-byte header & file-size validation (Plug-in F, up to 500 MB; 5 MB profile avatar cap) |
 | `media_url_resolver.dart` | *(Feature 2 + 3A)* Resolves relative `/uploads/...` media paths against active origin, safely percent-encodes path segments with spaces without double-encoding, & appends cache-bust query versions |
 | `search_debouncer.dart` | Configurable search debouncer with `minLength` and 0ms instant clear (`""`) |
 | `snackbar_utils.dart` | Root-overlay toast dispatcher with 600ms duplicate suppression |
 | `video_duration_reader.dart` | Pure-Dart MP4/MOV/WebM duration parser (Plug-in F) |
+| `core/auth/i_session_controller.dart` | Pure-Dart `ISessionController` & `SessionOverview` bridge (implemented by `AuthSessionController`, registered in `injection_container.dart`) |
 | `core/auth/profile_session_sync_bus.dart` | *(Feature 2 NEW)* Domain-level profile-to-session broadcast bus syncing `AuthSession` name/email/avatar updates |
 | `core/constants/country_dial_constants.dart` | *(Feature 2 NEW)* Shared 197-country list, 27 dial-code presets, `splitE164Phone`, DOB (`13..120y`) & email/title validators |
 | `core/domain/password_policy_status.dart` & `core/widgets/password_requirements_checklist.dart` | *(Feature 2 NEW)* Promoted canonical 5-rule password policy & checklist shared across `auth` and `profile` |
@@ -561,7 +566,7 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | `core/network/admin_api_lock_interceptor.dart` | *(Feature 1 NEW)* Client-side Admin API Lock rejecting disallowed non-admin/user endpoints with synthetic `403` |
 | `core/services/course_cache_security_purger.dart` | *(Feature 3A NEW)* Diffs unfiltered enrollments to purge revoked courses from `courses_box`, `archived_courses_box`, `greyboard_previews/<userId>/<courseId>/`, & `greyboard_vault/<userId>/<courseId>/` |
 | `core/services/deep_link_service.dart` | *(Feature 1 NEW)* Cold/warm `app_links` handler with `1500ms` dedup & OAuth callback separation |
-| `core/errors/failures.dart` & `exceptions.dart` | Includes `EmailNotConfirmedFailure` / `EmailNotConfirmedException`, `RateLimitFailure` / `RateLimitException`, `OtpAttemptsExceededFailure` / `OtpAttemptsExceededException`, & `StudentIdRequiredFailure` |
+| `core/errors/failures.dart` & `exceptions.dart` | Includes `EmailNotConfirmedFailure` / `EmailNotConfirmedException`, `RateLimitFailure` / `RateLimitException`, `OtpAttemptsExceededFailure` / `OtpAttemptsExceededException`, `StudentIdRequiredFailure` / `StudentIdRequiredException`, & `EntryCodeRequiredFailure` / `EntryCodeRequiredException` |
 | `core/widgets/app_header_badge.dart` & `segmented_otp_input.dart` | `AppHeaderBadge.success()` / `.solidCircle()` (`56×56` solid circle + `28dp` white icon) matching `AppDialog`; `SegmentedOtpInput` (`Directionality.ltr`, `LayoutBuilder`, `ArabicNumberUtils`, `pasteExtractor`, `hasError` shake, silent `clear()`) |
 
 ---

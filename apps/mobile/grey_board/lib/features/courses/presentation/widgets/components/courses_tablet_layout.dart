@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/layout_manager/app_layout.dart';
 import '../../../../../core/theme/app_spacing.dart';
+import '../../../../../core/utils/media_url_resolver.dart';
 import '../../../../../core/widgets/app_responsive_grid.dart';
 import '../../../domain/entities/course_summary.dart';
 import '../course_card.dart';
@@ -10,11 +11,13 @@ import '../course_card.dart';
 class CoursesTabletLayout extends StatelessWidget {
   final List<CourseSummary> courses;
   final ValueChanged<CourseSummary> onCourseTap;
+  final MediaUrlResolver? mediaUrlResolver;
 
   const CoursesTabletLayout({
     super.key,
     required this.courses,
     required this.onCourseTap,
+    this.mediaUrlResolver,
   });
 
   @override
@@ -32,7 +35,11 @@ class CoursesTabletLayout extends StatelessWidget {
       ),
       itemBuilder: (context, index) {
         final course = courses[index];
-        return CourseCard(course: course, onTap: () => onCourseTap(course));
+        return CourseCard(
+          course: course,
+          mediaUrlResolver: mediaUrlResolver,
+          onTap: () => onCourseTap(course),
+        );
       },
     );
   }

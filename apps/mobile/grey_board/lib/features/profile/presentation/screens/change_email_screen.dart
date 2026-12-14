@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/country_dial_constants.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/layout_manager/adaptive_layout_manager.dart';
@@ -11,12 +10,12 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/shell/feature_sub_screen_shell.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/snackbar_utils.dart';
-import '../../../../core/widgets/app_action_button.dart';
-import '../../../../core/widgets/app_content_card.dart';
-import '../../../../core/widgets/app_header_badge.dart';
-import '../../../../core/widgets/app_text_field.dart';
 import '../bloc/account_security_cubit.dart';
 import '../bloc/account_security_state.dart';
+import '../widgets/change_email_form.dart';
+import '../widgets/components/security_form_desktop_layout.dart';
+import '../widgets/components/security_form_mobile_layout.dart';
+import '../widgets/components/security_form_tablet_layout.dart';
 
 class ChangeEmailScreen extends StatefulWidget {
   const ChangeEmailScreen({super.key});
@@ -68,7 +67,6 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
 
     return BlocProvider<AccountSecurityCubit>.value(
       value: _cubit,
@@ -90,131 +88,24 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
           },
           builder: (context, state) {
             final Widget content = state.emailChangeSent
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const AppHeaderBadge.success(),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        l10n.verificationEmailSentTitle,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        l10n.verificationEmailSentBody(
-                          state.pendingNewEmail ?? '',
-                        ),
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xl),
-                      AppActionButton(
-                        key: const Key('change_email_enter_code_button'),
-                        label: l10n.enterEmailChangeCodeAction,
-                        icon: AppIcons.key,
-                        height: 52.0,
-                        borderRadius: 14.0,
-                        onPressed: () =>
-                            context.push(AppRouter.confirmEmailChangePath),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        child: Text(l10n.doneAction),
-                      ),
-                    ],
+                ? ChangeEmailSentView(
+                    pendingNewEmail: state.pendingNewEmail ?? '',
+                    onEnterCode: () =>
+                        context.push(AppRouter.confirmEmailChangePath),
+                    onDone: () => Navigator.of(context).maybePop(),
                   )
-                : AutofillGroup(
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AppHeaderBadge(
-                            icon: AppIcons.email,
-                            iconColor: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          Text(
-                            l10n.changeEmailTitle,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            l10n.changeEmailDescription,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xl),
-                          AppTextField(
-                            key: const Key('change_email_input'),
-                            controller: _newEmailController,
-                            label: l10n.newEmailLabel,
-                            hintText: l10n.emailHint,
-                            enabled: !state.isSubmitting,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.done,
-                            autofillHints: const [AutofillHints.email],
-                            prefixIcon: const Icon(AppIcons.email, size: 18),
-                            errorText: state.firstFieldError('newEmail'),
-                            validator: (v) =>
-                                CountryDialConstants.validateEmail(
-                                  v,
-                                  l10n: l10n,
-                                ),
-                            onFieldSubmitted: (_) => _submit(),
-                          ),
-                          const SizedBox(height: AppSpacing.xl),
-                          AppActionButton(
-                            key: const Key('change_email_submit_button'),
-                            label: l10n.sendVerificationEmailAction,
-                            loadingLabel: l10n.sendingVerificationEmail,
-                            height: 52.0,
-                            borderRadius: 14.0,
-                            isLoading: state.isSubmitting,
-                            onPressed: state.isSubmitting ? null : _submit,
-                          ),
-                        ],
-                      ),
-                    ),
+                : ChangeEmailForm(
+                    formKey: _formKey,
+                    newEmailController: _newEmailController,
+                    isSubmitting: state.isSubmitting,
+                    newEmailServerError: state.firstFieldError('newEmail'),
+                    onSubmit: _submit,
                   );
 
             return AdaptiveLayoutManager(
-              mobileLayout: (_) => ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: content,
-              ),
-              tabletLayout: (_) => ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: AppContentCard(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: content,
-                ),
-              ),
-              desktopLayout: (_) => ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1200),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: AppContentCard(
-                      padding: const EdgeInsets.all(AppSpacing.xl),
-                      child: content,
-                    ),
-                  ),
-                ),
-              ),
+              mobileLayout: (_) => SecurityFormMobileLayout(content: content),
+              tabletLayout: (_) => SecurityFormTabletLayout(content: content),
+              desktopLayout: (_) => SecurityFormDesktopLayout(content: content),
             );
           },
         ),

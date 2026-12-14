@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -625,10 +626,11 @@ class RemoteEndpointService {
       return false;
     }
 
-    final candidate = _fallbackBaseUrls.firstWhere(
-      (url) => url != normalizedFailed && url.startsWith('https://'),
-      orElse: () => '',
-    );
+    final candidate =
+        _fallbackBaseUrls.firstWhereOrNull(
+          (url) => url != normalizedFailed && url.startsWith('https://'),
+        ) ??
+        '';
 
     if (candidate.isEmpty) {
       return false;

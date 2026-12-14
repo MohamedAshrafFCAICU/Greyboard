@@ -152,4 +152,21 @@ void main() {
       expect(bloc.state.completedResult?.courseName, equals('Linear Algebra'));
     },
   );
+
+  blocTest<JoinCourseBloc, JoinCourseState>(
+    'maps EntryCodeRequiredFailure to pendingEntryCodeCourse',
+    build: () {
+      when(() => repository.joinCourse(const JoinCourseInput(courseId: 'p1')))
+          .thenAnswer((_) async => const Left(EntryCodeRequiredFailure()));
+      return JoinCourseBloc(
+        getPublicCoursesUseCase: getPublicCourses,
+        joinCourseUseCase: joinCourse,
+      );
+    },
+    act: (bloc) => bloc.add(JoinPublicCourseRequested(publicPage1.items.first)),
+    verify: (bloc) {
+      expect(bloc.state.needsEntryCodePrompt, isTrue);
+      expect(bloc.state.pendingEntryCodeCourse?.courseId, equals('p1'));
+    },
+  );
 }

@@ -256,9 +256,7 @@ class JoinCourseBloc extends Bloc<JoinCourseEvent, JoinCourseState> {
           );
           return;
         }
-        final msgLower = failure.message.toLowerCase();
-        if (msgLower.contains('use the course code') ||
-            msgLower.contains('entry code')) {
+        if (failure is EntryCodeRequiredFailure) {
           emit(
             state.copyWith(
               joiningCourseId: const FieldUpdate<String?>(null),
@@ -310,13 +308,10 @@ class JoinCourseBloc extends Bloc<JoinCourseEvent, JoinCourseState> {
     result.fold(
       (failure) {
         String errorMsg = failure.message;
-        if (failure is ValidationFailure && failure.fieldErrors != null) {
-          for (final entry in failure.fieldErrors!.entries) {
-            if (entry.key.toLowerCase().contains('student') &&
-                entry.value.isNotEmpty) {
-              errorMsg = entry.value.first;
-              break;
-            }
+        if (failure is ValidationFailure) {
+          final studentErrors = failure.fieldErrors?['studentIdInCourse'];
+          if (studentErrors != null && studentErrors.isNotEmpty) {
+            errorMsg = studentErrors.first;
           }
         }
         emit(
