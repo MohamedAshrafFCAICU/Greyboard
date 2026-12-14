@@ -138,5 +138,10 @@ public class Course : Entity<Guid>, IAggregateRoot
             NumberOfStudentsEnrolled--;
     }
 
+    public void ResetEnrollmentCount()
+    {
+        NumberOfStudentsEnrolled = 0;
+    }
+
     #endregion
 }

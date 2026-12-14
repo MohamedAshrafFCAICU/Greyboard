@@ -1,14 +1,25 @@
+using System.Text.RegularExpressions;
 using FluentValidation;
 using Greyboard.Application.Abstractions.UserManagement.DTOs;
 
-namespace Greyboard.Application.UserManagement.Validators;
+namespace FCAI.Greyboard.Application.UserManagement.Validators;
 
 public class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequest>
 {
+    private static readonly Regex SixDigitOtpRegex = new(@"^\d{6}$", RegexOptions.Compiled);
+
     public ResetPasswordRequestValidator()
     {
         RuleFor(x => x.Code)
-            .NotEmpty().WithMessage("Reset code is required.");
+            .NotEmpty().WithMessage("Reset code is required.")
+            .Must(code => !string.IsNullOrWhiteSpace(code) &&
+                          (Guid.TryParse(code.Trim(), out _) || SixDigitOtpRegex.IsMatch(code.Trim())))
+            .WithMessage("Reset code must be a valid reset link code or a 6-digit OTP.");
+
+        RuleFor(x => x)
+            .Must(x => !string.IsNullOrWhiteSpace(x.Email) || !string.IsNullOrWhiteSpace(x.UsernameOrEmail))
+            .When(x => !string.IsNullOrWhiteSpace(x.Code) && SixDigitOtpRegex.IsMatch(x.Code.Trim()))
+            .WithMessage("Email or username is required when resetting password with a 6-digit OTP.");
 
         RuleFor(x => x.NewPassword)
             .NotEmpty().WithMessage("New password is required.")

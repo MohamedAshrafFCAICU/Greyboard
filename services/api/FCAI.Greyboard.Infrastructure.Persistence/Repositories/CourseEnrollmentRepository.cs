@@ -127,4 +127,11 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
             .OrderBy(e => e.CreatedOn)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<List<CourseEnrollment>> GetAllActiveEnrollmentsForUpdateAsync(Guid courseId, CancellationToken cancellationToken = default)
+    {
+        return await _context.CourseEnrollments
+            .Where(e => e.CourseId == courseId && !e.IsDeleted)
+            .ToListAsync(cancellationToken);
+    }
 }

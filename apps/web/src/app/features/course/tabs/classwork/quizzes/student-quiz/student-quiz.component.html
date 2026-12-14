@@ -4,7 +4,7 @@
     @if (quiz(); as q) { {{ q.title }} } @else { Loading quiz... }
   </div>
   <div class="sq-timer">
-    <i class="fa-regular fa-clock me-1"></i>Ends at {{ quizEndTime }}
+    <i class="fa-regular fa-clock me-1"></i>{{ formattedTimeLeft }} (Ends at {{ quizEndTime }})
   </div>
 </div>
 
@@ -19,15 +19,24 @@
   }
 
   <!-- Time expired -->
-  @if (timeExpired()) {
-    <div class="sq-state-msg sq-state-error">
-      <i class="fa-solid fa-hourglass-end me-2"></i>
-      @if (sessionEnded()) {
-        Quiz Ended
-      } @else {
-        Time is up. Your quiz session has ended.
-      }
-    </div>
+  @if (timeExpired() && !submitted()) {
+    @if (submitting()) {
+      <div class="sq-state-msg">
+        <i class="fa-solid fa-spinner fa-spin me-2"></i>
+        Time is up! Automatically submitting your answers...
+      </div>
+    } @else {
+      <div class="sq-state-msg sq-state-error">
+        <i class="fa-solid fa-hourglass-end me-2"></i>
+        @if (sessionEnded()) {
+          Quiz Ended
+        } @else if (error()) {
+          Time is up. Automatic submission failed: {{ error() }}
+        } @else {
+          Time is up. Your quiz session has ended.
+        }
+      </div>
+    }
   }
 
   <!-- Session ended (tab left, timer still running) -->
@@ -40,7 +49,12 @@
   <!-- Submitted -->
   @if (submitted()) {
     <div class="sq-state-msg sq-state-success">
-      <i class="fa-solid fa-circle-check me-2"></i>Submitted Successfully
+      <i class="fa-solid fa-circle-check me-2"></i>
+      @if (timeExpired()) {
+        Time is up. Your answers have been submitted automatically.
+      } @else {
+        Submitted Successfully
+      }
     </div>
   }
 

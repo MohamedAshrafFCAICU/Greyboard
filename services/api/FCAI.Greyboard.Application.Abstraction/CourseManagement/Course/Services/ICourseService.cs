@@ -10,6 +10,7 @@ public interface ICourseService
     Task<GetCourseResponse> UpdateCourseByIdAsync(Guid courseId, Guid userId, CreateOrUpdateCourseRequest request, Stream? coverImageStream = null, string? coverImageFileName = null, string? coverImageContentType = null, CancellationToken cancellationToken = default);
     Task LeaveCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
     Task DeleteCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default);
+    Task DeleteCourseAsync(Guid courseId, Guid userId, DeleteCourseOptionsRequest options, CancellationToken cancellationToken = default);
     Task<List<CourseListItemResponse>> GetEnrolledCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default);
     Task<PaginatedResponse<CourseListItemResponse>> GetAllPublicCoursesAsync(Guid userId, string? search, int pageIndex, int pageSize, CancellationToken cancellationToken = default);
     Task<List<CourseListItemResponse>> GetArchivedCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default);

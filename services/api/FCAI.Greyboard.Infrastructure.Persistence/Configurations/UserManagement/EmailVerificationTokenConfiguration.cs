@@ -1,4 +1,5 @@
 using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -23,6 +24,17 @@ public class EmailVerificationTokenConfiguration : IEntityTypeConfiguration<Emai
         builder.Property(e => e.NewEmail)
             .HasMaxLength(256);
 
+        builder.Property(e => e.Purpose)
+            .IsRequired()
+            .HasDefaultValue(EmailVerificationPurpose.EmailConfirmation);
+
+        builder.Property(e => e.OtpHash)
+            .HasMaxLength(128);
+
+        builder.Property(e => e.FailedAttempts)
+            .IsRequired()
+            .HasDefaultValue(0);
+
         builder.Property(e => e.ExpiresAt)
             .IsRequired();
 
@@ -32,5 +44,6 @@ public class EmailVerificationTokenConfiguration : IEntityTypeConfiguration<Emai
 
         builder.HasIndex(e => e.UserId);
         builder.HasIndex(e => new { e.Id, e.IsUsed, e.ExpiresAt });
+        builder.HasIndex(e => new { e.UserId, e.Purpose, e.IsUsed, e.CreatedOn });
     }
 }

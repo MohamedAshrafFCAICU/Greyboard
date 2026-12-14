@@ -123,6 +123,7 @@ export class ClassworkStateService {
   }
 
   submitQuiz(courseId: string, quizId: string, request: SubmitQuizRequest): void {
+    this.submitSuccessSubject.next(null);
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
     this.classworkApi.submitQuiz(courseId, quizId, request)

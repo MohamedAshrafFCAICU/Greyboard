@@ -1,4 +1,8 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
+using FCAI.Greyboard.Domain.Entities.Classwork.Assignment;
+using FCAI.Greyboard.Domain.Entities.Classwork.Attendance;
+using FCAI.Greyboard.Domain.Entities.Classwork.Grade;
+using FCAI.Greyboard.Domain.Entities.Classwork.Quiz;
 using Greyboard.Application.Abstractions.Admin.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Enums;
@@ -10,6 +14,9 @@ using Greyboard.Application.Abstractions.SharedKernel.DTOs;
 using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
+using Greyboard.Domain.Entities.Announcement;
+using AnnouncementEntity = Greyboard.Domain.Entities.Announcement.Announcement;
+using Greyboard.Domain.Entities.Calendar;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.Entities.Notifications;
@@ -229,26 +236,221 @@ public class CourseService : ICourseService
         }, cancellationToken);
     }
 
-    public async Task DeleteCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    public Task DeleteCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
     {
-        var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, cancellationToken);
+        return DeleteCourseAsync(
+            courseId,
+            userId,
+            new DeleteCourseOptionsRequest { DeleteCourse = true },
+            cancellationToken);
+    }
 
-        if (course is null)
-            throw NotFoundException.ForEntity<Course>(courseId);
+    public async Task DeleteCourseAsync(Guid courseId, Guid userId, DeleteCourseOptionsRequest options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
 
-        if (course.CreatorId != userId)
-            throw new ForbiddenException("Only the course creator can delete this course.");
+        if (!options.DeleteCourse && !options.HasAnyDataSelection)
+            throw new BadRequestException("Please select the course or at least one course data section to remove.");
 
-        if (course.IsDeleted)
-            throw new BusinessRuleException("CourseAlreadyDeleted", "This course has already been deleted.");
+        var removedSections = new List<string>();
+        string courseName = string.Empty;
 
-        course.MarkAsDeleted(userId.ToString());
+        await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var course = await _unitOfWork.Repository<Course, Guid>().GetByIdForUpdateAsync(courseId, ct);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+            if (course is null)
+                throw NotFoundException.ForEntity<Course>(courseId);
+
+            if (course.CreatorId != userId)
+                throw new ForbiddenException("Only the course creator can delete this course or its data.");
+
+            if (course.IsDeleted)
+                throw new BusinessRuleException("CourseAlreadyDeleted", "This course has already been deleted.");
+
+            courseName = course.CourseName;
+            var deletedBy = userId.ToString();
+            var deletedGradeItemIds = new HashSet<Guid>();
+            var deletedCalendarEventIds = new HashSet<Guid>();
+
+            if (options.DeleteAnnouncements)
+            {
+                var announcementRepo = _unitOfWork.Repository<AnnouncementEntity, Guid>();
+                var announcements = await announcementRepo.GetAsync(a => a.CourseId == courseId, ct);
+                if (announcements.Count > 0)
+                {
+                    var announcementIds = announcements.Select(a => a.Id).ToList();
+                    var commentRepo = _unitOfWork.Repository<AnnouncementComment, Guid>();
+                    var comments = await commentRepo.GetAsync(c => announcementIds.Contains(c.AnnouncementId), ct);
+                    if (comments.Count > 0) commentRepo.DeleteRange(comments);
+
+                    var attachmentRepo = _unitOfWork.Repository<AnnouncementAttachment, Guid>();
+                    var attachments = await attachmentRepo.GetAsync(a => announcementIds.Contains(a.AnnouncementId), ct);
+                    if (attachments.Count > 0) attachmentRepo.DeleteRange(attachments);
+
+                    announcementRepo.DeleteRange(announcements);
+                }
+                removedSections.Add("Announcements");
+            }
+
+            if (options.DeleteClasswork)
+            {
+                var assignmentRepo = _unitOfWork.Repository<Assignment, Guid>();
+                var assignments = await assignmentRepo.GetAsync(a => a.CourseId == courseId, ct);
+                var assignmentIds = assignments.Select(a => a.Id).ToList();
+                if (assignments.Count > 0)
+                {
+                    assignmentRepo.DeleteRange(assignments);
+                }
+
+                var quizRepo = _unitOfWork.Repository<Quiz, Guid>();
+                var quizzes = await quizRepo.GetAsync(q => q.CourseId == courseId, ct);
+                var quizIds = quizzes.Select(q => q.Id).ToList();
+                if (quizzes.Count > 0)
+                {
+                    quizRepo.DeleteRange(quizzes);
+                }
+
+                // Soft-delete GradeItems linked to deleted assignments/quizzes (unless DeleteGrades removes all)
+                if (!options.DeleteGrades && (assignmentIds.Count > 0 || quizIds.Count > 0))
+                {
+                    var gradeItemRepo = _unitOfWork.Repository<GradeItem, Guid>();
+                    var linkedGradeItems = await gradeItemRepo.GetAsync(
+                        gi => gi.CourseId == courseId &&
+                              ((gi.AssignmentId.HasValue && assignmentIds.Contains(gi.AssignmentId.Value)) ||
+                               (gi.QuizId.HasValue && quizIds.Contains(gi.QuizId.Value))),
+                        ct);
+
+                    var toDelete = linkedGradeItems.Where(g => deletedGradeItemIds.Add(g.Id)).ToList();
+                    if (toDelete.Count > 0)
+                    {
+                        var giIds = toDelete.Select(g => g.Id).ToList();
+                        var gradeRepo = _unitOfWork.Repository<Grade, Guid>();
+                        var grades = await gradeRepo.GetAsync(g => giIds.Contains(g.GradeItemId), ct);
+                        if (grades.Count > 0) gradeRepo.DeleteRange(grades);
+                        gradeItemRepo.DeleteRange(toDelete);
+                    }
+                }
+
+                // Soft-delete CalendarEvents linked to deleted assignments/quizzes (unless DeleteCalendar removes all)
+                if (!options.DeleteCalendar && (assignmentIds.Count > 0 || quizIds.Count > 0))
+                {
+                    var linkedIds = assignmentIds.Concat(quizIds).ToList();
+                    var calendarRepo = _unitOfWork.Repository<CalendarEvent, Guid>();
+                    var linkedEvents = await calendarRepo.GetAsync(
+                        e => e.CourseId == courseId && e.LinkedEntityId.HasValue && linkedIds.Contains(e.LinkedEntityId.Value),
+                        ct);
+                    var toDelete = linkedEvents.Where(e => deletedCalendarEventIds.Add(e.Id)).ToList();
+                    if (toDelete.Count > 0) calendarRepo.DeleteRange(toDelete);
+                }
+
+                removedSections.Add("Classwork");
+            }
+
+            if (options.DeleteContent)
+            {
+                var moduleRepo = _unitOfWork.Repository<MaterialModule, Guid>();
+                var modules = await moduleRepo.GetAsync(m => m.CourseId == courseId, ct);
+                if (modules.Count > 0)
+                {
+                    var moduleIds = modules.Select(m => m.Id).ToList();
+                    var materialRepo = _unitOfWork.Repository<CourseMaterial, Guid>();
+                    var materials = await materialRepo.GetAsync(m => moduleIds.Contains(m.ModuleId), ct);
+                    if (materials.Count > 0) materialRepo.DeleteRange(materials);
+                    moduleRepo.DeleteRange(modules);
+                }
+                removedSections.Add("Content");
+            }
+
+            if (options.DeletePeople)
+            {
+                var enrollments = await _enrollmentRepository.GetAllActiveEnrollmentsForUpdateAsync(courseId, ct);
+                foreach (var enrollment in enrollments)
+                {
+                    if (enrollment.UserId == course.CreatorId)
+                        continue;
+
+                    enrollment.Remove(userId);
+                }
+                course.ResetEnrollmentCount();
+                removedSections.Add("People");
+            }
+
+            if (options.DeleteCalendar)
+            {
+                var calendarRepo = _unitOfWork.Repository<CalendarEvent, Guid>();
+                var events = await calendarRepo.GetAsync(e => e.CourseId == courseId, ct);
+                var toDelete = events.Where(e => deletedCalendarEventIds.Add(e.Id)).ToList();
+                if (toDelete.Count > 0) calendarRepo.DeleteRange(toDelete);
+                removedSections.Add("Calendar");
+            }
+
+            if (options.DeleteAttendance)
+            {
+                var attendanceRepo = _unitOfWork.Repository<Attendance, Guid>();
+                var attendances = await attendanceRepo.GetAsync(a => a.CourseId == courseId, ct);
+                if (attendances.Count > 0)
+                {
+                    var attendanceIds = attendances.Select(a => a.Id).ToList();
+                    var qrRepo = _unitOfWork.Repository<QRCode, Guid>();
+                    var qrCodes = await qrRepo.GetAsync(q => attendanceIds.Contains(q.AttendanceId), ct);
+                    if (qrCodes.Count > 0) qrRepo.DeleteRange(qrCodes);
+
+                    if (!options.DeleteGrades)
+                    {
+                        var gradeItemRepo = _unitOfWork.Repository<GradeItem, Guid>();
+                        var linkedGradeItems = await gradeItemRepo.GetAsync(
+                            gi => gi.CourseId == courseId && gi.AttendanceId.HasValue && attendanceIds.Contains(gi.AttendanceId.Value),
+                            ct);
+                        var toDelete = linkedGradeItems.Where(g => deletedGradeItemIds.Add(g.Id)).ToList();
+                        if (toDelete.Count > 0)
+                        {
+                            var giIds = toDelete.Select(g => g.Id).ToList();
+                            var gradeRepo = _unitOfWork.Repository<Grade, Guid>();
+                            var grades = await gradeRepo.GetAsync(g => giIds.Contains(g.GradeItemId), ct);
+                            if (grades.Count > 0) gradeRepo.DeleteRange(grades);
+                            gradeItemRepo.DeleteRange(toDelete);
+                        }
+                    }
+
+                    attendanceRepo.DeleteRange(attendances);
+                }
+                removedSections.Add("Attendance");
+            }
+
+            if (options.DeleteGrades)
+            {
+                var gradeItemRepo = _unitOfWork.Repository<GradeItem, Guid>();
+                var gradeItems = await gradeItemRepo.GetAsync(gi => gi.CourseId == courseId, ct);
+                var toDelete = gradeItems.Where(g => deletedGradeItemIds.Add(g.Id)).ToList();
+                if (toDelete.Count > 0)
+                {
+                    var giIds = toDelete.Select(g => g.Id).ToList();
+                    var gradeRepo = _unitOfWork.Repository<Grade, Guid>();
+                    var grades = await gradeRepo.GetAsync(g => giIds.Contains(g.GradeItemId), ct);
+                    if (grades.Count > 0) gradeRepo.DeleteRange(grades);
+                    gradeItemRepo.DeleteRange(toDelete);
+                }
+                removedSections.Add("Grades");
+            }
+
+            if (options.DeleteCourse)
+            {
+                course.MarkAsDeleted(deletedBy);
+            }
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }, cancellationToken);
 
         var userName = await GetUserNameAsync(userId, cancellationToken);
+        var auditDescription = options.DeleteCourse
+            ? (removedSections.Count > 0
+                ? $"Deleted course '{courseName}' along with: {string.Join(", ", removedSections)}"
+                : $"Deleted course '{courseName}'")
+            : $"Cleared data ({string.Join(", ", removedSections)}) from course '{courseName}'";
+
         await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Delete, AuditEntityType.Course,
-            courseId.ToString(), $"Deleted course '{course.CourseName}'", cancellationToken: cancellationToken);
+            courseId.ToString(), auditDescription, cancellationToken: cancellationToken);
     }
 
     public async Task<List<CourseListItemResponse>> GetEnrolledCoursesAsync(Guid userId, string? search = null, CancellationToken cancellationToken = default)

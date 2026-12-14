@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   ApiResponse, CourseInfo, UpdateCourseRequest, 
-  CreateCourseRequest, CreateCourseData,
+  CreateCourseRequest, CreateCourseData, DeleteCourseOptions,
   GetEnrolledCoursesParams, CourseListItemResponse,
   GetPublicCoursesParams, GetArchivedCoursesParams,
   PaginatedResponse, JoinCourseRequest, 
@@ -44,8 +44,20 @@ export class CourseApiService {
     return this.http.post<ApiResponse>(`${this.baseUrl}/${id}/leave`, null);
   }
 
-  deleteCourse(id: string): Observable<ApiResponse> {
-    return this.http.delete<ApiResponse>(`${this.baseUrl}/${id}`);
+  deleteCourse(id: string, options?: DeleteCourseOptions): Observable<ApiResponse> {
+    let params = new HttpParams();
+    if (options) {
+      params = params
+        .set('deleteCourse', String(options.deleteCourse))
+        .set('deleteAnnouncements', String(options.deleteAnnouncements))
+        .set('deleteClasswork', String(options.deleteClasswork))
+        .set('deleteContent', String(options.deleteContent))
+        .set('deletePeople', String(options.deletePeople))
+        .set('deleteCalendar', String(options.deleteCalendar))
+        .set('deleteGrades', String(options.deleteGrades))
+        .set('deleteAttendance', String(options.deleteAttendance));
+    }
+    return this.http.delete<ApiResponse>(`${this.baseUrl}/${id}`, { params });
   }
 
   createCourse(courseData: CreateCourseRequest): Observable<ApiResponse<CreateCourseData>> {

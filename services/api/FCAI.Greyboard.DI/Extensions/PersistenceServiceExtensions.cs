@@ -194,11 +194,30 @@ public static class PersistenceServiceExtensions
                     logger.LogInformation("Found Seeds directory at {SeedsPath}. Executing SQL seed scripts...", targetSeedsPath);
                     var sqlFiles = Directory.GetFiles(targetSeedsPath, "*.sql");
 
-                    foreach (var file in sqlFiles)
+                    var connection = context.Database.GetDbConnection();
+                    var shouldClose = connection.State != System.Data.ConnectionState.Open;
+                    if (shouldClose)
                     {
-                        logger.LogInformation("Executing seed script: {FileName}", Path.GetFileName(file));
-                        var sql = await File.ReadAllTextAsync(file);
-                        await context.Database.ExecuteSqlRawAsync(sql);
+                        await connection.OpenAsync();
+                    }
+
+                    try
+                    {
+                        foreach (var file in sqlFiles)
+                        {
+                            logger.LogInformation("Executing seed script: {FileName}", Path.GetFileName(file));
+                            var sql = await File.ReadAllTextAsync(file);
+                            using var command = connection.CreateCommand();
+                            command.CommandText = sql;
+                            await command.ExecuteNonQueryAsync();
+                        }
+                    }
+                    finally
+                    {
+                        if (shouldClose)
+                        {
+                            await connection.CloseAsync();
+                        }
                     }
                     logger.LogInformation("Finished executing SQL seed scripts.");
                 }

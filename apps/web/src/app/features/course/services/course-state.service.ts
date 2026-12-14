@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, map } from 'rxjs';
 import { CourseApiService } from '../api/course-api.service';
 import {
-  CourseInfo, CreateCourseRequest, UserRole, CreateCourseData,
+  CourseInfo, CreateCourseRequest, UserRole, CreateCourseData, DeleteCourseOptions,
   CourseListItemResponse, PaginatedResponse, GetEnrolledCoursesParams,
   GetPublicCoursesParams, GetArchivedCoursesParams,
   JoinCourseRequest,
@@ -160,14 +160,29 @@ export class CourseStateService {
     });
   }
 
-  deleteCourse(id: string): void {
-    this.courseApi.deleteCourse(id).subscribe({
-      next: () => {
-        this.clearCourse();
-        this.router.navigate(['/courses']);
+  deleteCourse(
+    id: string,
+    options?: DeleteCourseOptions,
+    onSuccess?: (message: string, courseDeleted: boolean) => void,
+    onError?: (err: any) => void
+  ): void {
+    const isDeletingWholeCourse = options?.deleteCourse ?? true;
+    this.courseApi.deleteCourse(id, options).subscribe({
+      next: (response) => {
+        if (isDeletingWholeCourse) {
+          this.clearCourse();
+          this.router.navigate(['/courses']);
+        } else {
+          this.loadCourse(id);
+        }
+        onSuccess?.(
+          response?.message || (isDeletingWholeCourse ? 'Course deleted successfully.' : 'Selected course data removed successfully.'),
+          isDeletingWholeCourse
+        );
       },
       error: (err) => {
         console.error('Failed to delete course:', err);
+        onError?.(err);
       }
     });
   }

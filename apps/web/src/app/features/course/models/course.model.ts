@@ -58,6 +58,17 @@ export interface CreateCourseData {
   coverImageUrl: string;
 }
 
+export interface DeleteCourseOptions {
+  deleteCourse: boolean;
+  deleteAnnouncements: boolean;
+  deleteClasswork: boolean;
+  deleteContent: boolean;
+  deletePeople: boolean;
+  deleteCalendar: boolean;
+  deleteGrades: boolean;
+  deleteAttendance: boolean;
+}
+
 export interface CourseListItemResponse {
   courseId: string;
   courseName: string;
