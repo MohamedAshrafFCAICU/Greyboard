@@ -16,6 +16,7 @@ class SessionManager {
   final Future<void> Function(String refreshToken)? onRemoteLogout;
   final Future<void> Function()? onClearHomeWidget;
   final Future<Directory> Function() _tempDirectoryProvider;
+  final Future<Directory> Function() _supportDirectoryProvider;
 
   final Set<VoidCallback> _hydrationResetCallbacks = {};
   final Set<Future<void> Function()> _sessionDisconnectCallbacks = {};
@@ -27,7 +28,10 @@ class SessionManager {
     this.onRemoteLogout,
     this.onClearHomeWidget,
     Future<Directory> Function()? tempDirectoryProvider,
-  }) : _tempDirectoryProvider = tempDirectoryProvider ?? getTemporaryDirectory;
+    Future<Directory> Function()? supportDirectoryProvider,
+  }) : _tempDirectoryProvider = tempDirectoryProvider ?? getTemporaryDirectory,
+       _supportDirectoryProvider =
+           supportDirectoryProvider ?? getApplicationSupportDirectory;
 
   /// Registers a repository hydration reset callback invoked during session switching.
   void registerHydrationReset(VoidCallback callback) {
@@ -117,10 +121,11 @@ class SessionManager {
       }
     }
 
-    // 4. Delete user-scoped Hive boxes & temporary file previews from disk
+    // 4. Delete user-scoped Hive boxes, temporary previews & encrypted vault from disk
     if (targetUserId.trim().isNotEmpty) {
       await storageService.deleteUserBoxes(targetUserId);
       await _deleteUserPreviewDirectory(targetUserId);
+      await _deleteUserVaultDirectory(targetUserId);
     } else {
       await storageService.closeUserBoxes();
     }
@@ -143,16 +148,36 @@ class SessionManager {
   }
 
   Future<void> _deleteUserPreviewDirectory(String userId) async {
+    await _deleteUserDirectory(
+      userId: userId,
+      rootProvider: _tempDirectoryProvider,
+      folderName: 'greyboard_previews',
+    );
+  }
+
+  Future<void> _deleteUserVaultDirectory(String userId) async {
+    await _deleteUserDirectory(
+      userId: userId,
+      rootProvider: _supportDirectoryProvider,
+      folderName: 'greyboard_vault',
+    );
+  }
+
+  Future<void> _deleteUserDirectory({
+    required String userId,
+    required Future<Directory> Function() rootProvider,
+    required String folderName,
+  }) async {
     final sanitized = StorageService.sanitizeUserId(userId);
     if (sanitized.isEmpty) return;
     try {
-      final tempDir = await _tempDirectoryProvider();
+      final rootDir = await rootProvider();
       final separator = Platform.pathSeparator;
-      final previewDir = Directory(
-        '${tempDir.path}${separator}greyboard_previews$separator$sanitized',
+      final targetDir = Directory(
+        '${rootDir.path}$separator$folderName$separator$sanitized',
       );
-      if (await previewDir.exists()) {
-        await previewDir.delete(recursive: true);
+      if (await targetDir.exists()) {
+        await targetDir.delete(recursive: true);
       }
     } catch (_) {
       // Safe no-op in tests without path_provider or if directory is absent.

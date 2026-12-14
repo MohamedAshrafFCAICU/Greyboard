@@ -169,5 +169,39 @@ void main() {
         equals('/admin'),
       );
     });
+
+    test('protects /courses/:courseId for authenticated non-Admin only and blocks Admin', () {
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/courses/abc-123',
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/courses/abc-123',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/admin/../courses/abc-123',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/courses/abc-123',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        isNull,
+      );
+    });
   });
 }

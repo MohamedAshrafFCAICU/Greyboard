@@ -1,0 +1,38 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../core/layout_manager/app_layout.dart';
+import '../../../../../core/theme/app_spacing.dart';
+import '../../../domain/entities/course_summary.dart';
+import '../course_card.dart';
+
+/// Mobile (`< 600px`) layout: 1 full-width [CourseCard] per row.
+class CoursesMobileLayout extends StatelessWidget {
+  final List<CourseSummary> courses;
+  final ValueChanged<CourseSummary> onCourseTap;
+
+  const CoursesMobileLayout({
+    super.key,
+    required this.courses,
+    required this.onCourseTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.md,
+        AppSpacing.xs,
+        AppSpacing.md,
+        AppLayout.bottomShellClearance(context),
+      ),
+      itemCount: courses.length,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+      itemBuilder: (context, index) {
+        final course = courses[index];
+        return CourseCard(course: course, onTap: () => onCourseTap(course));
+      },
+    );
+  }
+}

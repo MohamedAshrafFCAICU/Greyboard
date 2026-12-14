@@ -1729,6 +1729,564 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to read the selected photo. Please try another image.'**
   String get mediaErrorUnreadable;
+
+  /// No description provided for @coursesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses'**
+  String get coursesTitle;
+
+  /// No description provided for @coursesSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search enrolled courses...'**
+  String get coursesSearchHint;
+
+  /// No description provided for @archivedCoursesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived Courses'**
+  String get archivedCoursesTitle;
+
+  /// No description provided for @archivedCoursesSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search archived courses...'**
+  String get archivedCoursesSearchHint;
+
+  /// No description provided for @coursesAddTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Create or join a course'**
+  String get coursesAddTooltip;
+
+  /// No description provided for @courseActionsSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Actions'**
+  String get courseActionsSheetTitle;
+
+  /// No description provided for @createCourseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Course'**
+  String get createCourseAction;
+
+  /// No description provided for @createCourseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a new course and share a join code'**
+  String get createCourseSubtitle;
+
+  /// No description provided for @joinCourseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Course'**
+  String get joinCourseAction;
+
+  /// No description provided for @joinCourseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a join code or browse public courses'**
+  String get joinCourseSubtitle;
+
+  /// No description provided for @coursesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No courses yet'**
+  String get coursesEmptyTitle;
+
+  /// No description provided for @coursesEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new course or join one using a code or the public catalog.'**
+  String get coursesEmptyMessage;
+
+  /// No description provided for @coursesSearchEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching courses'**
+  String get coursesSearchEmptyTitle;
+
+  /// No description provided for @coursesSearchEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different course name, code, or instructor.'**
+  String get coursesSearchEmptyMessage;
+
+  /// No description provided for @archivedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived courses'**
+  String get archivedEmptyTitle;
+
+  /// No description provided for @archivedEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your completed or archived courses will appear here.'**
+  String get archivedEmptyMessage;
+
+  /// No description provided for @coursesLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load courses'**
+  String get coursesLoadErrorTitle;
+
+  /// No description provided for @courseRoleCreator.
+  ///
+  /// In en, this message translates to:
+  /// **'Creator'**
+  String get courseRoleCreator;
+
+  /// No description provided for @courseRoleInstructor.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructor'**
+  String get courseRoleInstructor;
+
+  /// No description provided for @courseRoleStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get courseRoleStudent;
+
+  /// No description provided for @courseStatusArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get courseStatusArchived;
+
+  /// No description provided for @courseStudentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No students} =1{⁦1⁩ student} other{⁦{count}⁩ students}}'**
+  String courseStudentsCount(int count);
+
+  /// No description provided for @courseInstructorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructor: {name}'**
+  String courseInstructorLabel(String name);
+
+  /// No description provided for @courseStepIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Step ⁦{current}⁩ of ⁦{total}⁩'**
+  String courseStepIndicator(int current, int total);
+
+  /// No description provided for @createCourseStep1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Basics & Cover'**
+  String get createCourseStep1Title;
+
+  /// No description provided for @createCourseStep2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrollment & Policies'**
+  String get createCourseStep2Title;
+
+  /// No description provided for @courseNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Name'**
+  String get courseNameLabel;
+
+  /// No description provided for @courseNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Introduction to Computer Science'**
+  String get courseNameHint;
+
+  /// No description provided for @courseCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Code (Optional)'**
+  String get courseCodeLabel;
+
+  /// No description provided for @courseCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., CS 101'**
+  String get courseCodeHint;
+
+  /// No description provided for @courseDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (Optional)'**
+  String get courseDescriptionLabel;
+
+  /// No description provided for @courseDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Brief overview of topics and goals...'**
+  String get courseDescriptionHint;
+
+  /// No description provided for @courseCoverLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover Photo (Optional)'**
+  String get courseCoverLabel;
+
+  /// No description provided for @courseCoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended 1200×400px • Max ⁦5 MB⁩'**
+  String get courseCoverHint;
+
+  /// No description provided for @coverModeUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload File'**
+  String get coverModeUpload;
+
+  /// No description provided for @coverModeUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste URL'**
+  String get coverModeUrl;
+
+  /// No description provided for @chooseCoverImageAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Cover Image'**
+  String get chooseCoverImageAction;
+
+  /// No description provided for @changeCoverImageAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Image'**
+  String get changeCoverImageAction;
+
+  /// No description provided for @removeCoverImageAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeCoverImageAction;
+
+  /// No description provided for @coverUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover Image URL'**
+  String get coverUrlLabel;
+
+  /// No description provided for @coverUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://example.com/cover.jpg'**
+  String get coverUrlHint;
+
+  /// No description provided for @maxStudentsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max Students (Optional)'**
+  String get maxStudentsLabel;
+
+  /// No description provided for @maxStudentsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., 50 (leave blank for unlimited)'**
+  String get maxStudentsHint;
+
+  /// No description provided for @specifiedDomainLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed Email Domain (Optional)'**
+  String get specifiedDomainLabel;
+
+  /// No description provided for @specifiedDomainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., fcai.cu.edu.eg'**
+  String get specifiedDomainHint;
+
+  /// No description provided for @coursePolicyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Policy (Optional)'**
+  String get coursePolicyLabel;
+
+  /// No description provided for @coursePolicyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance, late submission rules...'**
+  String get coursePolicyHint;
+
+  /// No description provided for @gradingPolicyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Grading Policy (Optional)'**
+  String get gradingPolicyLabel;
+
+  /// No description provided for @gradingPolicyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Midterm 30%, Final 40%, Assignments 30%'**
+  String get gradingPolicyHint;
+
+  /// No description provided for @courseVisibilityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get courseVisibilityLabel;
+
+  /// No description provided for @visibilityPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get visibilityPublic;
+
+  /// No description provided for @visibilityPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get visibilityPrivate;
+
+  /// No description provided for @autoStudentIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-generate Student IDs'**
+  String get autoStudentIdLabel;
+
+  /// No description provided for @autoStudentIdSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign sequential IDs automatically on join'**
+  String get autoStudentIdSubtitle;
+
+  /// No description provided for @allowWaitlistLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Waitlist'**
+  String get allowWaitlistLabel;
+
+  /// No description provided for @allowWaitlistSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold new join requests for instructor approval'**
+  String get allowWaitlistSubtitle;
+
+  /// No description provided for @creatingCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating...'**
+  String get creatingCourse;
+
+  /// No description provided for @validationCourseNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Course name is required.'**
+  String get validationCourseNameRequired;
+
+  /// No description provided for @validationCourseNameMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Course name must not exceed ⁦256⁩ characters.'**
+  String get validationCourseNameMax;
+
+  /// No description provided for @validationCourseCodeMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Course code must not exceed ⁦50⁩ characters.'**
+  String get validationCourseCodeMax;
+
+  /// No description provided for @validationDescriptionMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Description must not exceed ⁦2000⁩ characters.'**
+  String get validationDescriptionMax;
+
+  /// No description provided for @validationDomainInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid domain (e.g., cu.edu.eg).'**
+  String get validationDomainInvalid;
+
+  /// No description provided for @validationCoverUrlInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid http/https image URL.'**
+  String get validationCoverUrlInvalid;
+
+  /// No description provided for @validationMaxStudentsPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be at least ⁦1⁩.'**
+  String get validationMaxStudentsPositive;
+
+  /// No description provided for @courseCreatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Created!'**
+  String get courseCreatedTitle;
+
+  /// No description provided for @courseCreatedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this join code with students to let them enroll in {courseName}.'**
+  String courseCreatedSubtitle(String courseName);
+
+  /// No description provided for @joinCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Code'**
+  String get joinCodeLabel;
+
+  /// No description provided for @copyCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyCodeAction;
+
+  /// No description provided for @copiedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get copiedToast;
+
+  /// No description provided for @goToCourseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Course'**
+  String get goToCourseAction;
+
+  /// No description provided for @joinByCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with Entry Code'**
+  String get joinByCodeLabel;
+
+  /// No description provided for @joinByCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., ABC123XY'**
+  String get joinByCodeHint;
+
+  /// No description provided for @joinButtonAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get joinButtonAction;
+
+  /// No description provided for @joiningAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining...'**
+  String get joiningAction;
+
+  /// No description provided for @validationJoinCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a course entry code.'**
+  String get validationJoinCodeRequired;
+
+  /// No description provided for @validationJoinCodeMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry code must not exceed ⁦8⁩ characters.'**
+  String get validationJoinCodeMax;
+
+  /// No description provided for @browsePublicCoursesDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'Or browse public courses'**
+  String get browsePublicCoursesDivider;
+
+  /// No description provided for @publicCatalogSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search public courses...'**
+  String get publicCatalogSearchHint;
+
+  /// No description provided for @publicCatalogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No public courses found.'**
+  String get publicCatalogEmpty;
+
+  /// No description provided for @loadMoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Load More'**
+  String get loadMoreAction;
+
+  /// No description provided for @studentIdDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Your Student ID'**
+  String get studentIdDialogTitle;
+
+  /// No description provided for @studentIdDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This course requires your student ID to enroll.'**
+  String get studentIdDialogMessage;
+
+  /// No description provided for @studentIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID'**
+  String get studentIdLabel;
+
+  /// No description provided for @studentIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., 20210001'**
+  String get studentIdHint;
+
+  /// No description provided for @validationStudentIdRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your student ID.'**
+  String get validationStudentIdRequired;
+
+  /// No description provided for @entryCodeDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Course Entry Code'**
+  String get entryCodeDialogTitle;
+
+  /// No description provided for @entryCodeDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the entry code for {courseName}.'**
+  String entryCodeDialogMessage(String courseName);
+
+  /// No description provided for @waitlistDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the Waitlist'**
+  String get waitlistDialogTitle;
+
+  /// No description provided for @waitlistDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request to join {courseName} is pending instructor approval.'**
+  String waitlistDialogMessage(String courseName);
+
+  /// No description provided for @gotItAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get gotItAction;
+
+  /// No description provided for @joinedCourseSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined {courseName} successfully.'**
+  String joinedCourseSuccessToast(String courseName);
+
+  /// No description provided for @courseWorkspaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Workspace'**
+  String get courseWorkspaceTitle;
+
+  /// No description provided for @courseWorkspaceStubSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements, content, classwork, people, grades, and attendance for course ⁦{courseId}⁩ will arrive in Feature 3B+.'**
+  String courseWorkspaceStubSubtitle(String courseId);
 }
 
 class _AppLocalizationsDelegate

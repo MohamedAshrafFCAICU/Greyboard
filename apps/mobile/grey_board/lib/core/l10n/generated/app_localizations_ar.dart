@@ -878,4 +878,318 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get mediaErrorUnreadable =>
       'تعذر قراءة الصورة المحددة. يرجى تجربة صورة أخرى.';
+
+  @override
+  String get coursesTitle => 'المقررات';
+
+  @override
+  String get coursesSearchHint => 'ابحث في المقررات المسجلة...';
+
+  @override
+  String get archivedCoursesTitle => 'المقررات المؤرشفة';
+
+  @override
+  String get archivedCoursesSearchHint => 'ابحث في المقررات المؤرشفة...';
+
+  @override
+  String get coursesAddTooltip => 'إنشاء أو الانضمام إلى مقرر';
+
+  @override
+  String get courseActionsSheetTitle => 'إجراءات المقرر';
+
+  @override
+  String get createCourseAction => 'إنشاء مقرر';
+
+  @override
+  String get createCourseSubtitle => 'أنشئ مقرراً جديداً وشارك رمز الانضمام';
+
+  @override
+  String get joinCourseAction => 'الانضمام إلى مقرر';
+
+  @override
+  String get joinCourseSubtitle => 'أدخل رمز الانضمام أو تصفح المقررات العامة';
+
+  @override
+  String get coursesEmptyTitle => 'لا توجد مقررات بعد';
+
+  @override
+  String get coursesEmptyMessage =>
+      'أنشئ مقرراً جديداً أو انضم عبر رمز الانضمام أو الدليل العام.';
+
+  @override
+  String get coursesSearchEmptyTitle => 'لا توجد مقررات مطابقة';
+
+  @override
+  String get coursesSearchEmptyMessage =>
+      'جرّب البحث باسم مقرر أو رمز أو محاضر مختلف.';
+
+  @override
+  String get archivedEmptyTitle => 'لا توجد مقررات مؤرشفة';
+
+  @override
+  String get archivedEmptyMessage => 'ستظهر المقررات المكتملة أو المؤرشفة هنا.';
+
+  @override
+  String get coursesLoadErrorTitle => 'تعذر تحميل المقررات';
+
+  @override
+  String get courseRoleCreator => 'المنشئ';
+
+  @override
+  String get courseRoleInstructor => 'محاضر';
+
+  @override
+  String get courseRoleStudent => 'طالب';
+
+  @override
+  String get courseStatusArchived => 'مؤرشف';
+
+  @override
+  String courseStudentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ طالب',
+      many: '⁦$count⁩ طالباً',
+      few: '⁦$count⁩ طلاب',
+      two: 'طالبان',
+      one: 'طالب واحد',
+      zero: 'لا يوجد طلاب',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String courseInstructorLabel(String name) {
+    return 'المحاضر: $name';
+  }
+
+  @override
+  String courseStepIndicator(int current, int total) {
+    return 'الخطوة ⁦$current⁩ من ⁦$total⁩';
+  }
+
+  @override
+  String get createCourseStep1Title => 'الأساسيات والغلاف';
+
+  @override
+  String get createCourseStep2Title => 'التسجيل والسياسات';
+
+  @override
+  String get courseNameLabel => 'اسم المقرر';
+
+  @override
+  String get courseNameHint => 'مثال: مقدمة في علوم الحاسب';
+
+  @override
+  String get courseCodeLabel => 'رمز المقرر (اختياري)';
+
+  @override
+  String get courseCodeHint => 'مثال: CS 101';
+
+  @override
+  String get courseDescriptionLabel => 'الوصف (اختياري)';
+
+  @override
+  String get courseDescriptionHint => 'نبذة مختصرة عن موضوعات وأهداف المقرر...';
+
+  @override
+  String get courseCoverLabel => 'صورة الغلاف (اختياري)';
+
+  @override
+  String get courseCoverHint =>
+      'المقاس الموصى به ⁦1200×400⁩ بكسل • الحد الأقصى ⁦5 MB⁩';
+
+  @override
+  String get coverModeUpload => 'رفع ملف';
+
+  @override
+  String get coverModeUrl => 'لصق رابط';
+
+  @override
+  String get chooseCoverImageAction => 'اختيار صورة الغلاف';
+
+  @override
+  String get changeCoverImageAction => 'تغيير الصورة';
+
+  @override
+  String get removeCoverImageAction => 'إزالة';
+
+  @override
+  String get coverUrlLabel => 'رابط صورة الغلاف';
+
+  @override
+  String get coverUrlHint => 'https://example.com/cover.jpg';
+
+  @override
+  String get maxStudentsLabel => 'الحد الأقصى للطلاب (اختياري)';
+
+  @override
+  String get maxStudentsHint => 'مثال: 50 (اتركه فارغاً لعدد غير محدود)';
+
+  @override
+  String get specifiedDomainLabel => 'نطاق البريد المسموح (اختياري)';
+
+  @override
+  String get specifiedDomainHint => 'مثال: fcai.cu.edu.eg';
+
+  @override
+  String get coursePolicyLabel => 'سياسة المقرر (اختياري)';
+
+  @override
+  String get coursePolicyHint => 'قواعد الحضور والتسليم المتأخر...';
+
+  @override
+  String get gradingPolicyLabel => 'سياسة التقييم (اختياري)';
+
+  @override
+  String get gradingPolicyHint =>
+      'مثال: منتصف الفصل 30%، النهائي 40%، الواجبات 30%';
+
+  @override
+  String get courseVisibilityLabel => 'الخصوصية';
+
+  @override
+  String get visibilityPublic => 'عام';
+
+  @override
+  String get visibilityPrivate => 'خاص';
+
+  @override
+  String get autoStudentIdLabel => 'توليد الأرقام الجامعية تلقائياً';
+
+  @override
+  String get autoStudentIdSubtitle =>
+      'تعيين أرقام تسلسلية تلقائياً عند الانضمام';
+
+  @override
+  String get allowWaitlistLabel => 'السماح بقائمة الانتظار';
+
+  @override
+  String get allowWaitlistSubtitle =>
+      'إبقاء طلبات الانضمام بانتظار موافقة المحاضر';
+
+  @override
+  String get creatingCourse => 'جاري الإنشاء...';
+
+  @override
+  String get validationCourseNameRequired => 'اسم المقرر مطلوب.';
+
+  @override
+  String get validationCourseNameMax =>
+      'يجب ألا يتجاوز اسم المقرر ⁦256⁩ حرفاً.';
+
+  @override
+  String get validationCourseCodeMax => 'يجب ألا يتجاوز رمز المقرر ⁦50⁩ حرفاً.';
+
+  @override
+  String get validationDescriptionMax => 'يجب ألا يتجاوز الوصف ⁦2000⁩ حرفاً.';
+
+  @override
+  String get validationDomainInvalid => 'أدخل نطاقاً صحيحاً (مثال: cu.edu.eg).';
+
+  @override
+  String get validationCoverUrlInvalid =>
+      'أدخل رابط صورة صالح يبدأ بـ http أو https.';
+
+  @override
+  String get validationMaxStudentsPositive => 'يجب أن يكون ⁦1⁩ على الأقل.';
+
+  @override
+  String get courseCreatedTitle => 'تم إنشاء المقرر!';
+
+  @override
+  String courseCreatedSubtitle(String courseName) {
+    return 'شارك رمز الانضمام هذا مع الطلاب ليتمكنوا من التسجيل في $courseName.';
+  }
+
+  @override
+  String get joinCodeLabel => 'رمز الانضمام';
+
+  @override
+  String get copyCodeAction => 'نسخ';
+
+  @override
+  String get copiedToast => 'تم النسخ إلى الحافظة';
+
+  @override
+  String get goToCourseAction => 'الذهاب إلى المقرر';
+
+  @override
+  String get joinByCodeLabel => 'الانضمام عبر رمز الدخول';
+
+  @override
+  String get joinByCodeHint => 'مثال: ABC123XY';
+
+  @override
+  String get joinButtonAction => 'انضمام';
+
+  @override
+  String get joiningAction => 'جاري الانضمام...';
+
+  @override
+  String get validationJoinCodeRequired => 'يرجى إدخال رمز دخول المقرر.';
+
+  @override
+  String get validationJoinCodeMax => 'يجب ألا يتجاوز رمز الدخول ⁦8⁩ أحرف.';
+
+  @override
+  String get browsePublicCoursesDivider => 'أو تصفح المقررات العامة';
+
+  @override
+  String get publicCatalogSearchHint => 'ابحث في المقررات العامة...';
+
+  @override
+  String get publicCatalogEmpty => 'لم يتم العثور على مقررات عامة.';
+
+  @override
+  String get loadMoreAction => 'تحميل المزيد';
+
+  @override
+  String get studentIdDialogTitle => 'أدخل رقمك الجامعي';
+
+  @override
+  String get studentIdDialogMessage =>
+      'يتطلب هذا المقرر إدخال رقمك الجامعي لإتمام التسجيل.';
+
+  @override
+  String get studentIdLabel => 'الرقم الجامعي';
+
+  @override
+  String get studentIdHint => 'مثال: 20210001';
+
+  @override
+  String get validationStudentIdRequired => 'يرجى إدخال رقمك الجامعي.';
+
+  @override
+  String get entryCodeDialogTitle => 'أدخل رمز دخول المقرر';
+
+  @override
+  String entryCodeDialogMessage(String courseName) {
+    return 'أدخل رمز الدخول الخاص بمقرر $courseName.';
+  }
+
+  @override
+  String get waitlistDialogTitle => 'أنت في قائمة الانتظار';
+
+  @override
+  String waitlistDialogMessage(String courseName) {
+    return 'طلب انضمامك إلى $courseName بانتظار موافقة المحاضر.';
+  }
+
+  @override
+  String get gotItAction => 'حسناً';
+
+  @override
+  String joinedCourseSuccessToast(String courseName) {
+    return 'تم الانضمام إلى $courseName بنجاح.';
+  }
+
+  @override
+  String get courseWorkspaceTitle => 'مساحة عمل المقرر';
+
+  @override
+  String courseWorkspaceStubSubtitle(String courseId) {
+    return 'الإعلانات والمحتوى والواجبات والأعضاء والدرجات والحضور للمقرر ⁦$courseId⁩ ستتوفر في المرحلة القادمة.';
+  }
 }

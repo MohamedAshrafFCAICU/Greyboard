@@ -1,0 +1,44 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../core/layout_manager/app_layout.dart';
+import '../../../../../core/theme/app_spacing.dart';
+import '../../../../../core/widgets/app_responsive_grid.dart';
+import '../../../domain/entities/course_summary.dart';
+import '../course_card.dart';
+
+/// Desktop / landscape-tablet (`>= 1024px`) layout: 2–3 columns capped at `maxWidth: 1200`.
+class CoursesDesktopLayout extends StatelessWidget {
+  final List<CourseSummary> courses;
+  final ValueChanged<CourseSummary> onCourseTap;
+
+  const CoursesDesktopLayout({
+    super.key,
+    required this.courses,
+    required this.onCourseTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: AppResponsiveGridBuilder(
+          itemCount: courses.length,
+          maxCrossAxisExtent: 380,
+          crossAxisSpacing: AppSpacing.lg,
+          mainAxisSpacing: AppSpacing.lg,
+          padding: EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.lg,
+            AppSpacing.xs,
+            AppSpacing.lg,
+            AppLayout.bottomShellClearance(context),
+          ),
+          itemBuilder: (context, index) {
+            final course = courses[index];
+            return CourseCard(course: course, onTap: () => onCourseTap(course));
+          },
+        ),
+      ),
+    );
+  }
+}

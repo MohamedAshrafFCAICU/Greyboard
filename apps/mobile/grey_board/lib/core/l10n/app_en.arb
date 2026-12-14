@@ -317,5 +317,139 @@
   "profileLoadErrorTitle": "Couldn't load profile",
   "mediaErrorTooLarge": "Image exceeds the 5 MB limit. Please choose a smaller photo.",
   "mediaErrorInvalidFormat": "Unsupported or invalid image file. Please select a JPG, PNG, or WebP photo.",
-  "mediaErrorUnreadable": "Unable to read the selected photo. Please try another image."
+  "mediaErrorUnreadable": "Unable to read the selected photo. Please try another image.",
+  "coursesTitle": "Courses",
+  "coursesSearchHint": "Search enrolled courses...",
+  "archivedCoursesTitle": "Archived Courses",
+  "archivedCoursesSearchHint": "Search archived courses...",
+  "coursesAddTooltip": "Create or join a course",
+  "courseActionsSheetTitle": "Course Actions",
+  "createCourseAction": "Create Course",
+  "createCourseSubtitle": "Set up a new course and share a join code",
+  "joinCourseAction": "Join Course",
+  "joinCourseSubtitle": "Enter a join code or browse public courses",
+  "coursesEmptyTitle": "No courses yet",
+  "coursesEmptyMessage": "Create a new course or join one using a code or the public catalog.",
+  "coursesSearchEmptyTitle": "No matching courses",
+  "coursesSearchEmptyMessage": "Try a different course name, code, or instructor.",
+  "archivedEmptyTitle": "No archived courses",
+  "archivedEmptyMessage": "Your completed or archived courses will appear here.",
+  "coursesLoadErrorTitle": "Couldn't load courses",
+  "courseRoleCreator": "Creator",
+  "courseRoleInstructor": "Instructor",
+  "courseRoleStudent": "Student",
+  "courseStatusArchived": "Archived",
+  "courseStudentsCount": "{count, plural, =0{No students} =1{\u20661\u2069 student} other{\u2066{count}\u2069 students}}",
+  "@courseStudentsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "courseInstructorLabel": "Instructor: {name}",
+  "@courseInstructorLabel": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "courseStepIndicator": "Step \u2066{current}\u2069 of \u2066{total}\u2069",
+  "@courseStepIndicator": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "createCourseStep1Title": "Basics & Cover",
+  "createCourseStep2Title": "Enrollment & Policies",
+  "courseNameLabel": "Course Name",
+  "courseNameHint": "e.g., Introduction to Computer Science",
+  "courseCodeLabel": "Course Code (Optional)",
+  "courseCodeHint": "e.g., CS 101",
+  "courseDescriptionLabel": "Description (Optional)",
+  "courseDescriptionHint": "Brief overview of topics and goals...",
+  "courseCoverLabel": "Cover Photo (Optional)",
+  "courseCoverHint": "Recommended 1200×400px • Max \u20665 MB\u2069",
+  "coverModeUpload": "Upload File",
+  "coverModeUrl": "Paste URL",
+  "chooseCoverImageAction": "Choose Cover Image",
+  "changeCoverImageAction": "Change Image",
+  "removeCoverImageAction": "Remove",
+  "coverUrlLabel": "Cover Image URL",
+  "coverUrlHint": "https://example.com/cover.jpg",
+  "maxStudentsLabel": "Max Students (Optional)",
+  "maxStudentsHint": "e.g., 50 (leave blank for unlimited)",
+  "specifiedDomainLabel": "Allowed Email Domain (Optional)",
+  "specifiedDomainHint": "e.g., fcai.cu.edu.eg",
+  "coursePolicyLabel": "Course Policy (Optional)",
+  "coursePolicyHint": "Attendance, late submission rules...",
+  "gradingPolicyLabel": "Grading Policy (Optional)",
+  "gradingPolicyHint": "e.g., Midterm 30%, Final 40%, Assignments 30%",
+  "courseVisibilityLabel": "Visibility",
+  "visibilityPublic": "Public",
+  "visibilityPrivate": "Private",
+  "autoStudentIdLabel": "Auto-generate Student IDs",
+  "autoStudentIdSubtitle": "Assign sequential IDs automatically on join",
+  "allowWaitlistLabel": "Allow Waitlist",
+  "allowWaitlistSubtitle": "Hold new join requests for instructor approval",
+  "creatingCourse": "Creating...",
+  "validationCourseNameRequired": "Course name is required.",
+  "validationCourseNameMax": "Course name must not exceed \u2066256\u2069 characters.",
+  "validationCourseCodeMax": "Course code must not exceed \u206650\u2069 characters.",
+  "validationDescriptionMax": "Description must not exceed \u20662000\u2069 characters.",
+  "validationDomainInvalid": "Enter a valid domain (e.g., cu.edu.eg).",
+  "validationCoverUrlInvalid": "Enter a valid http/https image URL.",
+  "validationMaxStudentsPositive": "Must be at least \u20661\u2069.",
+  "courseCreatedTitle": "Course Created!",
+  "courseCreatedSubtitle": "Share this join code with students to let them enroll in {courseName}.",
+  "@courseCreatedSubtitle": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "joinCodeLabel": "Join Code",
+  "copyCodeAction": "Copy",
+  "copiedToast": "Copied to clipboard",
+  "goToCourseAction": "Go to Course",
+  "joinByCodeLabel": "Join with Entry Code",
+  "joinByCodeHint": "e.g., ABC123XY",
+  "joinButtonAction": "Join",
+  "joiningAction": "Joining...",
+  "validationJoinCodeRequired": "Please enter a course entry code.",
+  "validationJoinCodeMax": "Entry code must not exceed \u20668\u2069 characters.",
+  "browsePublicCoursesDivider": "Or browse public courses",
+  "publicCatalogSearchHint": "Search public courses...",
+  "publicCatalogEmpty": "No public courses found.",
+  "loadMoreAction": "Load More",
+  "studentIdDialogTitle": "Enter Your Student ID",
+  "studentIdDialogMessage": "This course requires your student ID to enroll.",
+  "studentIdLabel": "Student ID",
+  "studentIdHint": "e.g., 20210001",
+  "validationStudentIdRequired": "Please enter your student ID.",
+  "entryCodeDialogTitle": "Enter Course Entry Code",
+  "entryCodeDialogMessage": "Enter the entry code for {courseName}.",
+  "@entryCodeDialogMessage": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "waitlistDialogTitle": "You're on the Waitlist",
+  "waitlistDialogMessage": "Your request to join {courseName} is pending instructor approval.",
+  "@waitlistDialogMessage": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "gotItAction": "Got it",
+  "joinedCourseSuccessToast": "Joined {courseName} successfully.",
+  "@joinedCourseSuccessToast": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "courseWorkspaceTitle": "Course Workspace",
+  "courseWorkspaceStubSubtitle": "Announcements, content, classwork, people, grades, and attendance for course \u2066{courseId}\u2069 will arrive in Feature 3B+.",
+  "@courseWorkspaceStubSubtitle": {
+    "placeholders": {
+      "courseId": { "type": "String" }
+    }
+  }
 }

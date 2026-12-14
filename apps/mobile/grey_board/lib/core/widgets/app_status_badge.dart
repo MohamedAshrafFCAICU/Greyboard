@@ -34,45 +34,52 @@ class AppStatusBadge extends StatelessWidget {
 
     switch (variant) {
       case AppStatusBadgeVariant.success:
-        fg = AppColors.success;
+        fg = isDark ? const Color(0xFF4ADE80) : const Color(0xFF166534);
         bg = isDark
-            ? AppColors.success.withValues(alpha: 0.15)
+            ? const Color(0xFF4ADE80).withValues(alpha: 0.14)
             : AppColors.successLight;
-        border = AppColors.success.withValues(alpha: 0.3);
+        border = isDark
+            ? const Color(0xFF4ADE80).withValues(alpha: 0.30)
+            : AppColors.success.withValues(alpha: 0.30);
         break;
       case AppStatusBadgeVariant.danger:
-        fg = AppColors.danger;
+        fg = isDark ? const Color(0xFFF87171) : const Color(0xFFB91C1C);
         bg = isDark
-            ? AppColors.danger.withValues(alpha: 0.15)
+            ? const Color(0xFFF87171).withValues(alpha: 0.14)
             : AppColors.dangerLight;
-        border = AppColors.danger.withValues(alpha: 0.3);
+        border = isDark
+            ? const Color(0xFFF87171).withValues(alpha: 0.30)
+            : AppColors.danger.withValues(alpha: 0.30);
         break;
       case AppStatusBadgeVariant.warning:
-        fg = AppColors.warning;
+        fg = isDark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
         bg = isDark
-            ? AppColors.warning.withValues(alpha: 0.15)
+            ? const Color(0xFFFBBF24).withValues(alpha: 0.14)
             : AppColors.warningLight;
-        border = AppColors.warning.withValues(alpha: 0.3);
+        border = isDark
+            ? const Color(0xFFFBBF24).withValues(alpha: 0.30)
+            : AppColors.warning.withValues(alpha: 0.30);
         break;
       case AppStatusBadgeVariant.info:
-        fg = AppColors.info;
-        bg = isDark
-            ? AppColors.info.withValues(alpha: 0.15)
-            : AppColors.infoLight;
-        border = AppColors.info.withValues(alpha: 0.3);
-        break;
-      case AppStatusBadgeVariant.gold:
-        fg = Colors.amber.shade700;
-        bg = Colors.amber.withValues(alpha: 0.15);
-        border = Colors.amber.withValues(alpha: 0.4);
-        break;
-      case AppStatusBadgeVariant.neutral:
-        fg = isDark
-            ? theme.colorScheme.onSurfaceVariant
-            : AppColors.lightTextSecondary;
+        fg = isDark ? const Color(0xFFFAFAFA) : const Color(0xFF0F1117);
         bg = isDark
             ? theme.colorScheme.surfaceContainerHighest
-            : AppColors.lightInputFill;
+            : const Color(0xFFEAECEF);
+        border = isDark ? const Color(0xFF3F3F46) : const Color(0xFFD4D7DD);
+        break;
+      case AppStatusBadgeVariant.gold:
+        fg = isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E);
+        bg = isDark
+            ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
+            : const Color(0xFFFEF3C7);
+        border = const Color(0xFFF59E0B)
+            .withValues(alpha: isDark ? 0.40 : 0.45);
+        break;
+      case AppStatusBadgeVariant.neutral:
+        fg = isDark ? const Color(0xFFD4D4D8) : const Color(0xFF52525B);
+        bg = isDark
+            ? theme.colorScheme.surfaceContainerHighest
+            : const Color(0xFFF4F4F5);
         border = isDark ? theme.colorScheme.outline : AppColors.lightBorder;
         break;
     }

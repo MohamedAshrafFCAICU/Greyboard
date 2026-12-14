@@ -120,6 +120,14 @@ void main() {
     )..writeAsStringSync('pdf-bytes');
     expect(await previewFile.exists(), isTrue);
 
+    final vaultDir = Directory(
+      '${tempDir.path}${Platform.pathSeparator}greyboard_vault${Platform.pathSeparator}user_42',
+    )..createSync(recursive: true);
+    final vaultFile = File(
+      '${vaultDir.path}${Platform.pathSeparator}module_1.enc',
+    )..writeAsStringSync('encrypted-bytes');
+    expect(await vaultFile.exists(), isTrue);
+
     var hydrationResetCalled = false;
     var widgetCleared = false;
     String? sentRefreshToken;
@@ -136,6 +144,7 @@ void main() {
         widgetCleared = true;
       },
       tempDirectoryProvider: () async => tempDir,
+      supportDirectoryProvider: () async => tempDir,
     );
     manager.registerHydrationReset(() {
       hydrationResetCalled = true;
@@ -152,6 +161,7 @@ void main() {
     expect(storage.isUserContextActive, isFalse);
     expect(await Hive.boxExists('courses_box_user_42'), isFalse);
     expect(await previewDir.exists(), isFalse);
+    expect(await vaultDir.exists(), isFalse);
     verify(() => notifications.cancelAll()).called(1);
   });
 }

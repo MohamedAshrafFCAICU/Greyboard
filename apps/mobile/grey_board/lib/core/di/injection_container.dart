@@ -22,6 +22,20 @@ import '../../features/auth/domain/usecases/register_usecase.dart';
 import '../../features/auth/domain/usecases/reset_password_usecase.dart';
 import '../../features/auth/domain/usecases/restore_local_session_usecase.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/courses/data/datasources/course_local_data_source.dart';
+import '../../features/courses/data/datasources/course_remote_data_source.dart';
+import '../../features/courses/data/repositories/course_repository_impl.dart';
+import '../../features/courses/domain/repositories/i_course_repository.dart';
+import '../../features/courses/domain/usecases/create_course_usecase.dart';
+import '../../features/courses/domain/usecases/get_archived_courses_usecase.dart';
+import '../../features/courses/domain/usecases/get_enrolled_courses_usecase.dart';
+import '../../features/courses/domain/usecases/get_public_courses_usecase.dart';
+import '../../features/courses/domain/usecases/join_course_usecase.dart';
+import '../../features/courses/domain/usecases/purge_course_cache_usecase.dart';
+import '../../features/courses/presentation/bloc/archived_courses_bloc.dart';
+import '../../features/courses/presentation/bloc/courses_bloc.dart';
+import '../../features/courses/presentation/bloc/create_course_cubit.dart';
+import '../../features/courses/presentation/bloc/join_course_bloc.dart';
 import '../../features/profile/data/datasources/profile_local_data_source.dart';
 import '../../features/profile/data/datasources/profile_remote_data_source.dart';
 import '../../features/profile/data/repositories/profile_repository_impl.dart';
@@ -49,6 +63,7 @@ import '../network/optional/multipart_upload_helper.dart';
 import '../routing/app_router.dart';
 import '../services/app_lifecycle_notifier.dart';
 import '../services/biometric_service.dart';
+import '../services/course_cache_security_purger.dart';
 import '../services/deep_link_service.dart';
 import '../services/i_notification_service.dart';
 import '../services/notification_service.dart';
@@ -118,6 +133,8 @@ Future<void> initDependencies({
   );
   await storageService.initGlobal();
   storageService.registerUserBox(StorageKeys.profileBox);
+  storageService.registerUserBox(StorageKeys.coursesBox);
+  storageService.registerUserBox(StorageKeys.archivedCoursesBox);
   // User-scoped Hive boxes open strictly after authenticated sign-in via
   // SessionManager.switchUserSession(userId) (Guest Mode is disabled).
   if (!sl.isRegistered<StorageService>()) {
@@ -255,6 +272,12 @@ Future<void> initDependencies({
           ),
         ),
       ),
+    );
+  }
+
+  if (!sl.isRegistered<CourseCacheSecurityPurger>()) {
+    sl.registerLazySingleton<CourseCacheSecurityPurger>(
+      () => CourseCacheSecurityPurger(storageService: sl<StorageService>()),
     );
   }
 
@@ -459,6 +482,94 @@ Future<void> initDependencies({
       () => AccountSecurityCubit(
         changeEmailUseCase: sl<ChangeEmailUseCase>(),
         changePasswordUseCase: sl<ChangePasswordUseCase>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. Feature: Courses (Active, Archived, Create, Join & Tier-3 Lock)
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<ICourseLocalDataSource>()) {
+    sl.registerLazySingleton<ICourseLocalDataSource>(
+      () => CourseLocalDataSourceImpl(
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<ICourseRemoteDataSource>()) {
+    sl.registerLazySingleton<ICourseRemoteDataSource>(
+      () => CourseRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<ICourseRepository>()) {
+    sl.registerLazySingleton<ICourseRepository>(
+      () => CourseRepositoryImpl(
+        localDataSource: sl<ICourseLocalDataSource>(),
+        remoteDataSource: sl<ICourseRemoteDataSource>(),
+        storageService: sl<StorageService>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<ICourseRepository>().resetHydration(),
+    );
+  }
+  if (!sl.isRegistered<GetEnrolledCoursesUseCase>()) {
+    sl.registerLazySingleton<GetEnrolledCoursesUseCase>(
+      () => GetEnrolledCoursesUseCase(sl<ICourseRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetArchivedCoursesUseCase>()) {
+    sl.registerLazySingleton<GetArchivedCoursesUseCase>(
+      () => GetArchivedCoursesUseCase(sl<ICourseRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetPublicCoursesUseCase>()) {
+    sl.registerLazySingleton<GetPublicCoursesUseCase>(
+      () => GetPublicCoursesUseCase(sl<ICourseRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CreateCourseUseCase>()) {
+    sl.registerLazySingleton<CreateCourseUseCase>(
+      () => CreateCourseUseCase(sl<ICourseRepository>()),
+    );
+  }
+  if (!sl.isRegistered<JoinCourseUseCase>()) {
+    sl.registerLazySingleton<JoinCourseUseCase>(
+      () => JoinCourseUseCase(sl<ICourseRepository>()),
+    );
+  }
+  if (!sl.isRegistered<PurgeCourseCacheUseCase>()) {
+    sl.registerLazySingleton<PurgeCourseCacheUseCase>(
+      () => PurgeCourseCacheUseCase(sl<ICourseRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CoursesBloc>()) {
+    sl.registerFactory<CoursesBloc>(
+      () => CoursesBloc(
+        repository: sl<ICourseRepository>(),
+        getEnrolledCoursesUseCase: sl<GetEnrolledCoursesUseCase>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<ArchivedCoursesBloc>()) {
+    sl.registerFactory<ArchivedCoursesBloc>(
+      () => ArchivedCoursesBloc(
+        repository: sl<ICourseRepository>(),
+        getArchivedCoursesUseCase: sl<GetArchivedCoursesUseCase>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<CreateCourseCubit>()) {
+    sl.registerFactory<CreateCourseCubit>(
+      () => CreateCourseCubit(createCourseUseCase: sl<CreateCourseUseCase>()),
+    );
+  }
+  if (!sl.isRegistered<JoinCourseBloc>()) {
+    sl.registerFactory<JoinCourseBloc>(
+      () => JoinCourseBloc(
+        getPublicCoursesUseCase: sl<GetPublicCoursesUseCase>(),
+        joinCourseUseCase: sl<JoinCourseUseCase>(),
       ),
     );
   }

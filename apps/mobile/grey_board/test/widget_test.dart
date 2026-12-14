@@ -11,6 +11,9 @@ import 'package:grey_board/features/auth/domain/entities/auth_session.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_event.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_state.dart';
+import 'package:grey_board/features/courses/presentation/bloc/courses_bloc.dart';
+import 'package:grey_board/features/courses/presentation/bloc/courses_event.dart';
+import 'package:grey_board/features/courses/presentation/bloc/courses_state.dart';
 import 'package:grey_board/features/profile/domain/entities/user_profile.dart';
 import 'package:grey_board/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:grey_board/features/profile/presentation/bloc/profile_event.dart';
@@ -63,16 +66,21 @@ class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
 class _MockProfileBloc extends MockBloc<ProfileEvent, ProfileState>
     implements ProfileBloc {}
 
+class _MockCoursesBloc extends MockBloc<CoursesEvent, CoursesState>
+    implements CoursesBloc {}
+
 void main() {
   late _InMemoryStarterStorage storage;
   late ThemeCubit themeCubit;
   late LocaleCubit localeCubit;
   late _MockAuthBloc authBloc;
   late _MockProfileBloc profileBloc;
+  late _MockCoursesBloc coursesBloc;
 
   setUpAll(() {
     registerFallbackValue(const AuthFeedbackCleared());
     registerFallbackValue(const ProfileLoadRequested());
+    registerFallbackValue(const CoursesLoadRequested());
   });
 
   setUp(() async {
@@ -85,6 +93,7 @@ void main() {
     localeCubit = LocaleCubit(storageService: storage);
     authBloc = _MockAuthBloc();
     profileBloc = _MockProfileBloc();
+    coursesBloc = _MockCoursesBloc();
 
     when(() => authBloc.state).thenReturn(
       const AuthState(
@@ -113,11 +122,16 @@ void main() {
     );
     when(() => profileBloc.stream).thenAnswer((_) => const Stream.empty());
 
+    when(() => coursesBloc.state)
+        .thenReturn(const CoursesState(status: CoursesStatus.loaded));
+    when(() => coursesBloc.stream).thenAnswer((_) => const Stream.empty());
+
     sl.registerSingleton<StorageService>(storage);
     sl.registerSingleton<ThemeCubit>(themeCubit);
     sl.registerSingleton<LocaleCubit>(localeCubit);
     sl.registerSingleton<AuthBloc>(authBloc);
     sl.registerFactory<ProfileBloc>(() => profileBloc);
+    sl.registerFactory<CoursesBloc>(() => coursesBloc);
   });
 
   tearDown(() async {

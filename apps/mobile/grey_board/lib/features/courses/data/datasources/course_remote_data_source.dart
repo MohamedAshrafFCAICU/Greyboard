@@ -1,0 +1,358 @@
+import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../../../core/constants/api_constants.dart';
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/constants/media_limits.dart';
+import '../../../../core/errors/exceptions.dart';
+import '../../../../core/models/api_response.dart';
+import '../../../../core/models/paginated_result.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/optional/multipart_upload_helper.dart';
+import '../../../../core/utils/dio_error_parser.dart';
+import '../../domain/entities/create_course_input.dart';
+import '../../domain/entities/join_course_result.dart';
+import '../models/course_summary_model.dart';
+import '../models/create_course_result_model.dart';
+import '../models/join_course_result_model.dart';
+
+abstract class ICourseRemoteDataSource {
+  Future<List<CourseSummaryModel>> getEnrolledCourses({
+    String? search,
+    bool isArabic = false,
+  });
+
+  Future<List<CourseSummaryModel>> getArchivedCourses({
+    String? search,
+    bool isArabic = false,
+  });
+
+  Future<PaginatedResult<CourseSummaryModel>> getPublicCourses({
+    String? search,
+    int pageIndex = 1,
+    int pageSize = AppConstants.defaultPageSize,
+    bool isArabic = false,
+  });
+
+  Future<CreateCourseResultModel> createCourse(CreateCourseInput input);
+
+  Future<JoinCourseResultModel> joinCourse(JoinCourseInput input);
+}
+
+class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
+  static const String studentIdRequiredErrorCode = 'STUDENT_ID_REQUIRED';
+  static const String studentIdTakenErrorCode = 'STUDENT_ID_TAKEN';
+
+  final ApiClient apiClient;
+
+  const CourseRemoteDataSourceImpl({required this.apiClient});
+
+  @override
+  Future<List<CourseSummaryModel>> getEnrolledCourses({
+    String? search,
+    bool isArabic = false,
+  }) async {
+    return _fetchCourseList(
+      endpoint: ApiConstants.enrolledCourses,
+      search: search,
+      isArabic: isArabic,
+      isArchived: false,
+    );
+  }
+
+  @override
+  Future<List<CourseSummaryModel>> getArchivedCourses({
+    String? search,
+    bool isArabic = false,
+  }) async {
+    return _fetchCourseList(
+      endpoint: ApiConstants.archivedCourses,
+      search: search,
+      isArabic: isArabic,
+      isArchived: true,
+    );
+  }
+
+  Future<List<CourseSummaryModel>> _fetchCourseList({
+    required String endpoint,
+    String? search,
+    required bool isArabic,
+    required bool isArchived,
+  }) async {
+    try {
+      final cleanSearch = search?.trim();
+      final response = await apiClient.dio.get<dynamic>(
+        endpoint,
+        queryParameters: (cleanSearch != null && cleanSearch.isNotEmpty)
+            ? <String, dynamic>{'search': cleanSearch}
+            : null,
+      );
+      final envelope = _parseListEnvelope(
+        response.data,
+        isArabic: isArabic,
+        isArchived: isArchived,
+      );
+      if (!envelope.isSuccess || envelope.data == null) {
+        throw ServerException(
+          envelope.message ?? DioErrorParser.serverErrorMessage,
+          statusCode: response.statusCode,
+        );
+      }
+      return envelope.data!;
+    } on DioException catch (e) {
+      throw _toServerException(e);
+    }
+  }
+
+  @override
+  Future<PaginatedResult<CourseSummaryModel>> getPublicCourses({
+    String? search,
+    int pageIndex = 1,
+    int pageSize = AppConstants.defaultPageSize,
+    bool isArabic = false,
+  }) async {
+    try {
+      final cleanSearch = search?.trim();
+      final queryParams = <String, dynamic>{
+        'pageIndex': pageIndex < 1 ? 1 : pageIndex,
+        'pageSize': pageSize < 1 ? AppConstants.defaultPageSize : pageSize,
+        if (cleanSearch != null && cleanSearch.isNotEmpty)
+          'search': cleanSearch,
+      };
+      final response = await apiClient.dio.get<dynamic>(
+        ApiConstants.publicCourses,
+        queryParameters: queryParams,
+      );
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected public courses response.');
+      }
+
+      final envelope =
+          ApiResponse<PaginatedResult<CourseSummaryModel>>.fromJson(data, (
+            raw,
+          ) {
+            if (raw is! Map) {
+              throw const FormatException('Expected paginated payload map.');
+            }
+            return PaginatedResult<CourseSummaryModel>.fromJson(
+              Map<String, dynamic>.from(raw),
+              (itemJson) => CourseSummaryModel.fromJson(
+                Map<String, dynamic>.from(itemJson as Map),
+                isArabic: isArabic,
+                isArchivedOverride: false,
+              ),
+            );
+          });
+
+      if (!envelope.isSuccess || envelope.data == null) {
+        throw ServerException(
+          envelope.message ?? DioErrorParser.serverErrorMessage,
+          statusCode: response.statusCode,
+        );
+      }
+      return envelope.data!;
+    } on DioException catch (e) {
+      throw _toServerException(e);
+    }
+  }
+
+  @override
+  Future<CreateCourseResultModel> createCourse(CreateCourseInput input) async {
+    try {
+      final fields = <String, dynamic>{
+        'CourseName': input.courseName.trim(),
+        if (input.courseCode != null && input.courseCode!.trim().isNotEmpty)
+          'CourseCode': input.courseCode!.trim(),
+        if (input.description != null && input.description!.trim().isNotEmpty)
+          'Description': input.description!.trim(),
+        if (input.maxStudents != null) 'MaxStudents': input.maxStudents,
+        if (input.specifiedDomain != null &&
+            input.specifiedDomain!.trim().isNotEmpty)
+          'SpecifiedDomain': input.specifiedDomain!.trim(),
+        if (input.coursePolicy != null && input.coursePolicy!.trim().isNotEmpty)
+          'CoursePolicy': input.coursePolicy!.trim(),
+        if (input.gradingPolicy != null &&
+            input.gradingPolicy!.trim().isNotEmpty)
+          'GradingPolicy': input.gradingPolicy!.trim(),
+        'IdGenType': input.idGenType.wireValue,
+        'AllowWaitlist': input.allowWaitlist,
+        'Visibility': input.visibility.wireValue,
+        if (input.coverImage == null &&
+            input.coverImageUrl != null &&
+            input.coverImageUrl!.trim().isNotEmpty)
+          'CoverImageUrl': input.coverImageUrl!.trim(),
+      };
+
+      final XFile? imageFile = input.coverImage != null
+          ? (input.coverImage!.bytes != null
+                ? XFile.fromData(
+                    input.coverImage!.bytes!,
+                    name: input.coverImage!.fileName,
+                    path: input.coverImage!.filePath,
+                  )
+                : XFile(
+                    input.coverImage!.filePath,
+                    name: input.coverImage!.fileName,
+                  ))
+          : null;
+
+      final response = await MultipartUploadHelper.postSingleImageMultipart(
+        dio: apiClient.dio,
+        endpoint: ApiConstants.courses,
+        fields: fields,
+        imageFile: imageFile,
+        fileFieldName: 'coverImage',
+        filePrefix: 'course_cover',
+        maxBytes: MediaLimits.maxProfilePictureBytes,
+      );
+
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected create course response.');
+      }
+
+      final envelope = ApiResponse<CreateCourseResultModel>.fromJson(
+        data,
+        (raw) => CreateCourseResultModel.fromJson(
+          Map<String, dynamic>.from(raw as Map),
+        ),
+      );
+      if (!envelope.isSuccess || envelope.data == null) {
+        throw ServerException(
+          envelope.message ?? DioErrorParser.serverErrorMessage,
+          statusCode: response.statusCode,
+          validationErrors: envelope.extractValidationErrors(),
+        );
+      }
+      return envelope.data!;
+    } on MediaValidationFailure {
+      rethrow;
+    } on DioException catch (e) {
+      throw _toServerException(e);
+    }
+  }
+
+  @override
+  Future<JoinCourseResultModel> joinCourse(JoinCourseInput input) async {
+    try {
+      final cleanCode = input.generatedCode?.trim();
+      final cleanCourseId = input.courseId?.trim();
+      final cleanStudentId = input.studentIdInCourse?.trim();
+
+      final body = <String, dynamic>{
+        if (cleanCode != null && cleanCode.isNotEmpty)
+          'generatedCode': cleanCode,
+        if (cleanCourseId != null && cleanCourseId.isNotEmpty)
+          'courseId': cleanCourseId,
+        if (cleanStudentId != null && cleanStudentId.isNotEmpty)
+          'studentIdInCourse': cleanStudentId,
+      };
+
+      final response = await apiClient.dio.post<dynamic>(
+        ApiConstants.joinCourse,
+        data: body,
+      );
+
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected join course response.');
+      }
+
+      final envelope = ApiResponse<JoinCourseResultModel>.fromJson(
+        data,
+        (raw) => JoinCourseResultModel.fromJson(
+          Map<String, dynamic>.from(raw as Map),
+          envelopeMessage: (data['message'] ?? data['Message'])?.toString(),
+        ),
+      );
+
+      if (!envelope.isSuccess || envelope.data == null) {
+        throw ServerException(
+          envelope.message ?? DioErrorParser.serverErrorMessage,
+          statusCode: response.statusCode,
+          validationErrors: envelope.extractValidationErrors(),
+        );
+      }
+
+      return envelope.data!;
+    } on DioException catch (e) {
+      throw _toJoinServerException(e);
+    }
+  }
+
+  ApiResponse<List<CourseSummaryModel>> _parseListEnvelope(
+    dynamic rawData, {
+    required bool isArabic,
+    required bool isArchived,
+  }) {
+    if (rawData is! Map<String, dynamic>) {
+      throw const ServerException('Unexpected courses response.');
+    }
+    return ApiResponse<List<CourseSummaryModel>>.fromJson(rawData, (raw) {
+      if (raw is! List) return const <CourseSummaryModel>[];
+      return raw
+          .whereType<Map>()
+          .map(
+            (item) => CourseSummaryModel.fromJson(
+              Map<String, dynamic>.from(item),
+              isArabic: isArabic,
+              isArchivedOverride: isArchived,
+            ),
+          )
+          .toList(growable: false);
+    });
+  }
+
+  ServerException _toJoinServerException(DioException e) {
+    final parsed = DioErrorParser.parse(e);
+    final status = parsed.statusCode;
+    final msgLower = parsed.message.toLowerCase();
+
+    if (status == 422 || status == 400) {
+      final isStudentIdTaken =
+          msgLower.contains('student id') &&
+          (msgLower.contains('already in use') ||
+              msgLower.contains('taken') ||
+              msgLower.contains('another student'));
+      if (isStudentIdTaken) {
+        return ServerException(
+          parsed.message,
+          statusCode: status,
+          errorCode: studentIdTakenErrorCode,
+          validationErrors: <String, List<String>>{
+            'studentIdInCourse': <String>[parsed.message],
+          },
+        );
+      }
+
+      final isStudentIdRequired =
+          msgLower.contains('student id') &&
+          (msgLower.contains('requires') || msgLower.contains('required'));
+      if (isStudentIdRequired) {
+        return ServerException(
+          parsed.message,
+          statusCode: status,
+          errorCode: studentIdRequiredErrorCode,
+        );
+      }
+    }
+
+    return ServerException(
+      parsed.message,
+      statusCode: parsed.statusCode,
+      errorCode: parsed.code,
+      validationErrors: parsed.fieldErrors.isEmpty ? null : parsed.fieldErrors,
+    );
+  }
+
+  ServerException _toServerException(DioException e) {
+    final parsed = DioErrorParser.parse(e);
+    return ServerException(
+      parsed.message,
+      statusCode: parsed.statusCode,
+      errorCode: parsed.code,
+      validationErrors: parsed.fieldErrors.isEmpty ? null : parsed.fieldErrors,
+    );
+  }
+}

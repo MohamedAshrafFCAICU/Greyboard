@@ -22,7 +22,7 @@ class GlassNavigationItem {
 /// Liquid Glass navigation bar utilizing [GlassTheme], [BackdropFilter],
 /// a translucent tint, hairline perimeter border, top-edge specular highlight sheen,
 /// and safe-area aware layout with expandable selected tab pill capsules.
-class GlassNavigationBar extends StatelessWidget {
+class GlassNavigationBar extends StatefulWidget {
   const GlassNavigationBar({
     super.key,
     required this.items,
@@ -43,8 +43,72 @@ class GlassNavigationBar extends StatelessWidget {
   /// Whether the bar is currently collapsed into a compact floating pill.
   final bool isCollapsed;
 
-  /// Callback invoked when the user taps to toggle the collapse/expand state.
+  /// Callback invoked when the user taps or swipes vertically to toggle the
+  /// collapse/expand state.
   final VoidCallback? onToggleCollapse;
+
+  @override
+  State<GlassNavigationBar> createState() => _GlassNavigationBarState();
+}
+
+class _GlassNavigationBarState extends State<GlassNavigationBar> {
+  double _dragDelta = 0.0;
+  bool _didTriggerDragToggle = false;
+
+  void _resetDrag() {
+    _dragDelta = 0.0;
+    _didTriggerDragToggle = false;
+  }
+
+  void _handleCollapsedVerticalDragUpdate(DragUpdateDetails details) {
+    if (!widget.isCollapsed ||
+        _didTriggerDragToggle ||
+        widget.onToggleCollapse == null) {
+      return;
+    }
+    _dragDelta += details.delta.dy;
+    if (_dragDelta <= -16.0) {
+      _didTriggerDragToggle = true;
+      widget.onToggleCollapse?.call();
+    }
+  }
+
+  void _handleCollapsedVerticalDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0.0;
+    if (widget.isCollapsed &&
+        !_didTriggerDragToggle &&
+        widget.onToggleCollapse != null &&
+        velocity <= -150.0) {
+      _didTriggerDragToggle = true;
+      widget.onToggleCollapse?.call();
+    }
+    _resetDrag();
+  }
+
+  void _handleExpandedVerticalDragUpdate(DragUpdateDetails details) {
+    if (widget.isCollapsed ||
+        _didTriggerDragToggle ||
+        widget.onToggleCollapse == null) {
+      return;
+    }
+    _dragDelta += details.delta.dy;
+    if (_dragDelta >= 40.0) {
+      _didTriggerDragToggle = true;
+      widget.onToggleCollapse?.call();
+    }
+  }
+
+  void _handleExpandedVerticalDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0.0;
+    if (!widget.isCollapsed &&
+        !_didTriggerDragToggle &&
+        widget.onToggleCollapse != null &&
+        velocity >= 300.0) {
+      _didTriggerDragToggle = true;
+      widget.onToggleCollapse?.call();
+    }
+    _resetDrag();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,17 +119,19 @@ class GlassNavigationBar extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     final bottomMargin = bottomInset > 0 ? bottomInset + 12.0 : 16.0;
-    final effectiveMargin = margin ?? EdgeInsets.only(bottom: bottomMargin);
+    final effectiveMargin =
+        widget.margin ?? EdgeInsets.only(bottom: bottomMargin);
 
-    final isValidIndex = currentIndex >= 0 && currentIndex < items.length;
-    final activeItem = isValidIndex ? items[currentIndex] : null;
+    final isValidIndex =
+        widget.currentIndex >= 0 && widget.currentIndex < widget.items.length;
+    final activeItem = isValidIndex ? widget.items[widget.currentIndex] : null;
     final activeIcon = activeItem != null
         ? (activeItem.activeIcon ?? activeItem.icon)
         : AppIcons.home;
 
     final expandedWidth = (width - 32.0).clamp(200.0, 520.0);
-    final targetWidth = isCollapsed ? 96.0 : expandedWidth;
-    final targetHeight = isCollapsed ? 46.0 : height;
+    final targetWidth = widget.isCollapsed ? 96.0 : expandedWidth;
+    final targetHeight = widget.isCollapsed ? 46.0 : widget.height;
     final pillRadius = BorderRadius.circular(28);
 
     return Padding(
@@ -120,7 +186,7 @@ class GlassNavigationBar extends StatelessWidget {
                       child: child,
                     ),
                   ),
-                  child: isCollapsed
+                  child: widget.isCollapsed
                       ? _buildCollapsedCapsule(context, scheme, activeIcon)
                       : _buildExpandedDock(context, scheme, expandedWidth),
                 ),
@@ -146,7 +212,11 @@ class GlassNavigationBar extends StatelessWidget {
         child: GestureDetector(
           key: const ValueKey('collapsed_nav_bar'),
           behavior: HitTestBehavior.opaque,
-          onTap: onToggleCollapse,
+          onTap: widget.onToggleCollapse,
+          onVerticalDragStart: (_) => _resetDrag(),
+          onVerticalDragCancel: _resetDrag,
+          onVerticalDragUpdate: _handleCollapsedVerticalDragUpdate,
+          onVerticalDragEnd: _handleCollapsedVerticalDragEnd,
           child: SizedBox(
             width: 96.0,
             height: 46.0,
@@ -177,56 +247,63 @@ class GlassNavigationBar extends StatelessWidget {
     return SizedBox(
       key: const ValueKey('expanded_nav_bar'),
       width: expandedWidth,
-      height: height,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const NeverScrollableScrollPhysics(),
-        child: SizedBox(
-          width: expandedWidth,
-          height: height,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                ...List.generate(items.length, (index) {
-                  final item = items[index];
-                  final selected = index == currentIndex;
+      height: widget.height,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onVerticalDragStart: (_) => _resetDrag(),
+        onVerticalDragCancel: _resetDrag,
+        onVerticalDragUpdate: _handleExpandedVerticalDragUpdate,
+        onVerticalDragEnd: _handleExpandedVerticalDragEnd,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          child: SizedBox(
+            width: expandedWidth,
+            height: widget.height,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: [
+                  ...List.generate(widget.items.length, (index) {
+                    final item = widget.items[index];
+                    final selected = index == widget.currentIndex;
 
-                  return Expanded(
-                    flex: selected ? 2 : 1,
-                    child: _NavigationItem(
-                      item: item,
-                      selected: selected,
-                      colorScheme: scheme,
-                      onTap: () => onItemSelected(index),
-                    ),
-                  );
-                }),
-                if (onToggleCollapse != null) ...[
-                  Semantics(
-                    button: true,
-                    label: minimizeLabel,
-                    child: Tooltip(
-                      message: minimizeLabel,
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: onToggleCollapse,
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Icon(
-                              AppIcons.chevronDown,
-                              size: 18,
-                              color: scheme.onSurfaceVariant,
+                    return Expanded(
+                      flex: selected ? 2 : 1,
+                      child: _NavigationItem(
+                        item: item,
+                        selected: selected,
+                        colorScheme: scheme,
+                        onTap: () => widget.onItemSelected(index),
+                      ),
+                    );
+                  }),
+                  if (widget.onToggleCollapse != null) ...[
+                    Semantics(
+                      button: true,
+                      label: minimizeLabel,
+                      child: Tooltip(
+                        message: minimizeLabel,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: widget.onToggleCollapse,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Icon(
+                                AppIcons.chevronDown,
+                                size: 18,
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

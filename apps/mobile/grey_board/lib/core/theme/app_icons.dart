@@ -67,6 +67,19 @@ class AppIcons {
   static const IconData trash = Icons.delete_rounded;
   static const IconData refresh = Icons.refresh_rounded;
   static const IconData logout = Icons.logout_rounded;
+  static const IconData upload = Icons.cloud_upload_rounded;
+  static const IconData link = Icons.link_rounded;
+
+  // Courses & Academic Metadata
+  static const IconData students = Icons.group_rounded;
+  static const IconData waitlist = Icons.schedule_rounded;
+  static const IconData domain = Icons.alternate_email_rounded;
+  static const IconData policy = Icons.description_rounded;
+  static const IconData grading = Icons.grading_rounded;
+  static const IconData visibilityPublic = Icons.public_rounded;
+  static const IconData visibilityPrivate = Icons.lock_outline_rounded;
+  static const IconData joinByCode = Icons.pin_rounded;
+  static const IconData courseCode = Icons.tag_rounded;
 
   // Theme & Appearance
   static const IconData appearance = Icons.palette_rounded;

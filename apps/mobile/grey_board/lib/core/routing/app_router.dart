@@ -14,6 +14,9 @@ import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
+import '../../features/courses/presentation/screens/archived_courses_screen.dart';
+import '../../features/courses/presentation/screens/course_workspace_placeholder_screen.dart';
+import '../../features/courses/presentation/screens/courses_screen.dart';
 import '../../features/home/presentation/screens/settings_placeholder_screen.dart';
 import '../../features/home/presentation/screens/user_tab_placeholders.dart';
 import '../../features/profile/domain/usecases/get_user_profile_usecase.dart';
@@ -45,7 +48,11 @@ class AppRouter {
   static const String completeProfilePath = '/complete-profile';
   static const String coursesPath = '/courses';
   static const String archivedCoursesPath = '/courses/archived';
+  static const String courseDetailPath = '/courses/:courseId';
   static const String calendarPath = '/calendar';
+
+  static String courseDetailLocation(String courseId) =>
+      '/courses/${Uri.encodeComponent(courseId)}';
   static const String profilePath = '/profile';
   static const String changeEmailPath = '/change-email';
   static const String changePasswordPath = '/change-password';
@@ -267,8 +274,7 @@ class AppRouter {
                   path: coursesPath,
                   name: 'courses',
                   builder: (context, state) =>
-                      coursesBuilder?.call(context) ??
-                      const CoursesPlaceholderScreen(),
+                      coursesBuilder?.call(context) ?? const CoursesScreen(),
                 ),
               ],
             ),
@@ -279,7 +285,7 @@ class AppRouter {
                   name: 'archivedCourses',
                   builder: (context, state) =>
                       archivedBuilder?.call(context) ??
-                      const ArchivedCoursesPlaceholderScreen(),
+                      const ArchivedCoursesScreen(),
                 ),
               ],
             ),
@@ -335,6 +341,13 @@ class AppRouter {
           path: changePasswordPath,
           name: 'changePassword',
           builder: (context, state) => const ChangePasswordScreen(),
+        ),
+        GoRoute(
+          path: courseDetailPath,
+          name: 'courseDetail',
+          builder: (context, state) => CourseWorkspacePlaceholderScreen(
+            courseId: state.pathParameters['courseId'] ?? '',
+          ),
         ),
         ...extraRoutes,
       ],

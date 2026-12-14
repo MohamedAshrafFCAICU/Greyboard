@@ -26,10 +26,10 @@ class AppSearchBar extends StatefulWidget {
     this.focusNode,
     this.debounceDuration = AppConstants.searchDebounceDuration,
     this.minLength = AppConstants.searchMinLength,
-    this.borderRadius = AppSpacing.radiusMd,
+    this.borderRadius = 14.0,
     this.contentPadding = const EdgeInsets.symmetric(
       horizontal: AppSpacing.md,
-      vertical: AppSpacing.sm + 2,
+      vertical: 14.0,
     ),
     this.autofocus = false,
   });
@@ -102,6 +102,10 @@ class _AppSearchBarState extends State<AppSearchBar> {
       controller: _controller,
       focusNode: _focusNode,
       autofocus: widget.autofocus,
+      textAlignVertical: TextAlignVertical.center,
+      style:
+          theme.textTheme.bodyLarge?.copyWith(fontSize: 15.5) ??
+          const TextStyle(fontSize: 15.5),
       onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
       // Rule 3.4 Mandated clearance for on-screen keyboards
       scrollPadding: const EdgeInsets.only(bottom: 80.0, top: 20.0),
@@ -116,7 +120,16 @@ class _AppSearchBarState extends State<AppSearchBar> {
         filled: true,
         fillColor: fill,
         hintText: widget.hintText,
+        constraints: const BoxConstraints(minHeight: 52.0),
         contentPadding: widget.contentPadding,
+        prefixIconConstraints: const BoxConstraints(
+          minWidth: 44.0,
+          minHeight: 52.0,
+        ),
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: 44.0,
+          minHeight: 52.0,
+        ),
         prefixIcon: const Icon(
           AppIcons.search,
           size: 20.0,

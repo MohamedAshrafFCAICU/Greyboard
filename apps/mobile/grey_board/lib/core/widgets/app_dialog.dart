@@ -100,6 +100,7 @@ class AppDialog<T> extends StatelessWidget {
   final IconData? icon;
   final Color? iconColor;
   final Color? iconBackgroundColor;
+  final bool solidIconBackground;
   final bool isDestructive;
   final double maxWidth;
   final EdgeInsetsGeometry? padding;
@@ -113,6 +114,7 @@ class AppDialog<T> extends StatelessWidget {
     this.icon,
     this.iconColor,
     this.iconBackgroundColor,
+    this.solidIconBackground = false,
     this.isDestructive = false,
     this.maxWidth = 400.0,
     this.padding,
@@ -128,6 +130,7 @@ class AppDialog<T> extends StatelessWidget {
     IconData? icon,
     Color? iconColor,
     Color? iconBackgroundColor,
+    bool solidIconBackground = false,
     bool isDestructive = false,
     bool barrierDismissible = true,
     bool useRootNavigator = true,
@@ -152,6 +155,7 @@ class AppDialog<T> extends StatelessWidget {
           icon: icon,
           iconColor: iconColor,
           iconBackgroundColor: iconBackgroundColor,
+          solidIconBackground: solidIconBackground,
           isDestructive: isDestructive,
           maxWidth: maxWidth,
           padding: padding,
@@ -284,11 +288,12 @@ class AppDialog<T> extends StatelessWidget {
     final resolvedIconColor =
         iconColor ??
         (isDestructive ? theme.colorScheme.error : theme.colorScheme.primary);
-    final resolvedIconBgColor =
-        iconBackgroundColor ??
-        (isDestructive
-            ? theme.colorScheme.error.withValues(alpha: 0.12)
-            : theme.colorScheme.primary.withValues(alpha: 0.12));
+    final resolvedIconBgColor = solidIconBackground
+        ? (iconBackgroundColor ?? resolvedIconColor)
+        : (iconBackgroundColor ??
+              (isDestructive
+                  ? theme.colorScheme.error.withValues(alpha: 0.12)
+                  : theme.colorScheme.primary.withValues(alpha: 0.12)));
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),

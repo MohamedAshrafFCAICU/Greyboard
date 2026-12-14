@@ -53,5 +53,29 @@ void main() {
       expect(resolver.resolve(null), isNull);
       expect(resolver.resolve('   '), isNull);
     });
+
+    test('percent-encodes spaces in course default cover paths without double-encoding', () {
+      final endpointService = _MockRemoteEndpointService();
+      when(() => endpointService.activeBaseUrl)
+          .thenReturn('https://cdn.greyboard.app/api');
+
+      final resolver = MediaUrlResolver(remoteEndpointService: endpointService);
+
+      expect(
+        resolver.resolve('/uploads/courses/Default Covers/Default Image1.png'),
+        equals(
+          'https://cdn.greyboard.app/uploads/courses/Default%20Covers/Default%20Image1.png',
+        ),
+      );
+      expect(
+        resolver.resolve(
+          'https://cdn.greyboard.app/uploads/courses/Default%20Covers/Default%20Image1.png?size=sm',
+          cacheBustVersion: '2',
+        ),
+        equals(
+          'https://cdn.greyboard.app/uploads/courses/Default%20Covers/Default%20Image1.png?size=sm&v=2',
+        ),
+      );
+    });
   });
 }

@@ -488,6 +488,7 @@ void main() {
         final userRouter = AppRouter.createRouter(
           authBloc: authBloc,
           navigatorKey: GlobalKey<NavigatorState>(),
+          coursesBuilder: (_) => const SizedBox.shrink(),
         );
         await tester.pumpWidget(
           MultiBlocProvider(

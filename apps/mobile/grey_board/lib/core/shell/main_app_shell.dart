@@ -35,17 +35,25 @@ class MainAppShell extends StatefulWidget {
 
 class _MainAppShellState extends State<MainAppShell> {
   bool _isBottomNavCollapsed = false;
+  bool _collapsedManually = false;
   bool _wasAtBottomOnScrollStart = false;
   int _bottomSwipeCount = 0;
   DateTime? _lastBottomSwipeTime;
+  double _accumulatedDownwardAtBottomDelta = 0.0;
   double _accumulatedUpwardDelta = 0.0;
   bool _hasCountedCurrentGesture = false;
 
   void toggleBottomNavCollapse() {
     _bottomSwipeCount = 0;
+    _lastBottomSwipeTime = null;
     _wasAtBottomOnScrollStart = false;
+    _accumulatedDownwardAtBottomDelta = 0.0;
     _accumulatedUpwardDelta = 0.0;
-    setState(() => _isBottomNavCollapsed = !_isBottomNavCollapsed);
+    setState(() {
+      final nextCollapsed = !_isBottomNavCollapsed;
+      _isBottomNavCollapsed = nextCollapsed;
+      _collapsedManually = nextCollapsed;
+    });
   }
 
   bool _onScrollNotification(ScrollNotification notification) {
@@ -60,68 +68,88 @@ class _MainAppShellState extends State<MainAppShell> {
         _wasAtBottomOnScrollStart =
             notification.metrics.pixels >=
             (notification.metrics.maxScrollExtent - 4.0);
+        _accumulatedDownwardAtBottomDelta = 0.0;
         _accumulatedUpwardDelta = 0.0;
       }
     } else if (notification is ScrollUpdateNotification ||
         notification is OverscrollNotification) {
-      final bool isOverscrollDown =
-          notification is OverscrollNotification &&
-          notification.dragDetails != null &&
-          notification.overscroll > 4.0;
-      final bool isScrollUpdateDownAtBottom =
-          notification is ScrollUpdateNotification &&
-          notification.dragDetails != null &&
-          (notification.scrollDelta ?? 0) > 4.0 &&
-          notification.metrics.pixels >=
-              (notification.metrics.maxScrollExtent - 2.0);
+      final double scrollDelta = notification is ScrollUpdateNotification
+          ? (notification.scrollDelta ?? 0.0)
+          : 0.0;
+      final double overscrollDelta = notification is OverscrollNotification
+          ? notification.overscroll
+          : 0.0;
 
-      if (isOverscrollDown || isScrollUpdateDownAtBottom) {
-        if (notification.metrics.maxScrollExtent > 0) {
-          if (_wasAtBottomOnScrollStart) {
-            if (!_isBottomNavCollapsed) {
-              setState(() => _isBottomNavCollapsed = true);
-            }
+      final bool isDownwardMotion = scrollDelta > 0.0 || overscrollDelta > 0.0;
+      final bool isUpwardMotion = scrollDelta < -2.0 || overscrollDelta < -2.0;
+
+      if (isDownwardMotion) {
+        _accumulatedUpwardDelta = 0.0;
+      }
+
+      if (isUpwardMotion) {
+        _wasAtBottomOnScrollStart = false;
+        _accumulatedDownwardAtBottomDelta = 0.0;
+        _bottomSwipeCount = 0;
+        _lastBottomSwipeTime = null;
+      }
+
+      final bool isDragged =
+          (notification is ScrollUpdateNotification &&
+              notification.dragDetails != null) ||
+          (notification is OverscrollNotification &&
+              notification.dragDetails != null);
+
+      if (!_isBottomNavCollapsed &&
+          isDragged &&
+          !_hasCountedCurrentGesture &&
+          _wasAtBottomOnScrollStart) {
+        final bool isAtBottom =
+            notification.metrics.pixels >=
+            (notification.metrics.maxScrollExtent - 4.0);
+        if (overscrollDelta > 0.0) {
+          _accumulatedDownwardAtBottomDelta += overscrollDelta;
+        } else if (scrollDelta > 0.0 && isAtBottom) {
+          _accumulatedDownwardAtBottomDelta += scrollDelta;
+        }
+
+        if (_accumulatedDownwardAtBottomDelta >= 16.0) {
+          _hasCountedCurrentGesture = true;
+          final now = DateTime.now();
+          if (_lastBottomSwipeTime == null ||
+              now.difference(_lastBottomSwipeTime!) >
+                  const Duration(milliseconds: 2500)) {
+            _bottomSwipeCount = 1;
+          } else {
+            _bottomSwipeCount++;
           }
-        } else {
-          if (!_hasCountedCurrentGesture) {
-            _hasCountedCurrentGesture = true;
-            final now = DateTime.now();
-            if (_lastBottomSwipeTime == null ||
-                now.difference(_lastBottomSwipeTime!) >
-                    const Duration(milliseconds: 2500)) {
-              _bottomSwipeCount = 1;
-            } else {
-              _bottomSwipeCount++;
-            }
-            _lastBottomSwipeTime = now;
+          _lastBottomSwipeTime = now;
 
-            if (_bottomSwipeCount >= 2) {
-              if (!_isBottomNavCollapsed) {
-                setState(() => _isBottomNavCollapsed = true);
-              }
-              _bottomSwipeCount = 0;
-            }
+          if (_bottomSwipeCount >= 2) {
+            _bottomSwipeCount = 0;
+            _lastBottomSwipeTime = null;
+            _collapsedManually = false;
+            setState(() => _isBottomNavCollapsed = true);
           }
         }
       }
 
-      if (notification is ScrollUpdateNotification &&
-          (notification.scrollDelta ?? 0) < -2.0) {
-        _wasAtBottomOnScrollStart = false;
-      }
+      if (_isBottomNavCollapsed && !_collapsedManually && isDragged) {
+        var upwardDelta = 0.0;
+        if (scrollDelta < 0.0) {
+          upwardDelta = -scrollDelta;
+        } else if (overscrollDelta < -2.0) {
+          upwardDelta = -overscrollDelta;
+        }
 
-      if (_isBottomNavCollapsed &&
-          notification is ScrollUpdateNotification &&
-          notification.dragDetails != null) {
-        final delta = notification.scrollDelta ?? 0.0;
-        if (delta < 0 &&
-            notification.metrics.pixels <
-                notification.metrics.maxScrollExtent) {
-          _accumulatedUpwardDelta += -delta;
-          if (_accumulatedUpwardDelta >= 18.0) {
+        if (upwardDelta > 0.0) {
+          _accumulatedUpwardDelta += upwardDelta;
+          if (_accumulatedUpwardDelta >= 40.0) {
             setState(() {
               _isBottomNavCollapsed = false;
+              _collapsedManually = false;
               _bottomSwipeCount = 0;
+              _lastBottomSwipeTime = null;
               _accumulatedUpwardDelta = 0.0;
             });
           }
@@ -130,6 +158,7 @@ class _MainAppShellState extends State<MainAppShell> {
     } else if (notification is ScrollEndNotification) {
       _wasAtBottomOnScrollStart = false;
       _hasCountedCurrentGesture = false;
+      _accumulatedDownwardAtBottomDelta = 0.0;
       _accumulatedUpwardDelta = 0.0;
     }
 
@@ -139,7 +168,9 @@ class _MainAppShellState extends State<MainAppShell> {
   void _onDestinationSelected(int index) {
     FocusManager.instance.primaryFocus?.unfocus();
     _bottomSwipeCount = 0;
+    _lastBottomSwipeTime = null;
     _wasAtBottomOnScrollStart = false;
+    _accumulatedDownwardAtBottomDelta = 0.0;
     _accumulatedUpwardDelta = 0.0;
 
     widget.navigationShell.goBranch(

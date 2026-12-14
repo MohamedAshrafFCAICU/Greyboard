@@ -162,9 +162,9 @@ Because Greyboard enforces live DB session revocation, private course enrollment
    - **Online-First Mutations:** Dispatch all Create/Update/Delete requests directly to the REST API with 0ms per-row optimistic locks (`updatingIds` / `deletingIds`), patch the local Hive cache in-place on `2xx`, and broadcast lightweight repository change streams (`deletedIds`, `updatedItems`) instead of triggering full reloads via `box.watch()`.
 3. **Tier 3 — Restricted Course Offline Security Lock:**
    - **User-Scoped AES-256 Boxes:** All cached boxes are suffixed `_<userId>` and encrypted.
-   - **Enrollment-Diff & `403`/`404` Auto-Purge:** Whenever `GET /api/course/enrolled` succeeds (or any course endpoint returns `403`/`404`), diff cached `courseId`s against active enrollments and **immediately purge** all Hive records and app-private preview files belonging to any removed, unenrolled, or kicked course.
-   - **Mandatory Wipe-on-Logout & Session Revocation:** On explicit logout, Admin session revocation, or unrecoverable refresh failure, **delete all user-scoped Hive boxes and app-private cached preview files from disk** (do NOT preserve restricted course data on disk after logout).
-   - **Private File Previews:** Temporary material previews live strictly in `getTemporaryDirectory()/greyboard_previews/<userId>/<courseId>/` and are deleted on unenroll or logout.
+   - **Enrollment-Diff & `403`/`404` Auto-Purge (`CourseCacheSecurityPurger`):** Whenever unfiltered `GET /api/course/enrolled` or `/archived` succeeds (or any course endpoint returns `403`/`404`), `CourseCacheSecurityPurger` (`lib/core/services/course_cache_security_purger.dart`) diffs cached `courseId`s against active enrollments and **immediately purges** stale records from `courses_box` / `archived_courses_box`, `greyboard_previews/<userId>/<courseId>/`, and `greyboard_vault/<userId>/<courseId>/`. **Search-Safe Guard:** Filtered `?search=` fetches NEVER overwrite Hive or invoke `purgeRemovedCourses`.
+   - **Mandatory Wipe-on-Logout & Session Revocation:** On explicit logout, Admin session revocation, or unrecoverable refresh failure, **delete all user-scoped Hive boxes and app-private cached preview/vault files from disk** (do NOT preserve restricted course data on disk after logout).
+   - **Private File Previews & Offline Vault:** Temporary material previews live strictly in `getTemporaryDirectory()/greyboard_previews/<userId>/<courseId>/` and encrypted offline downloads live in `getApplicationSupportDirectory()/greyboard_vault/<userId>/<courseId>/`; both are deleted on unenroll or logout.
 
 ### 4.2 Canonical Feature Directory Structure
 
@@ -263,7 +263,7 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
   1. Best-effort `POST /api/auth/logout` with `{ refreshToken }`.
   2. Set `widget_is_authenticated: false` and clear OS Home Widget data.
   3. Cancel all local notifications and pause `AutoRefreshController`.
-  4. **Delete from disk** all Hive boxes belonging to `activeUserId` and delete `getTemporaryDirectory()/greyboard_previews/<userId>/`.
+  4. **Delete from disk** all Hive boxes belonging to `activeUserId` and delete `getTemporaryDirectory()/greyboard_previews/<userId>/` plus `getApplicationSupportDirectory()/greyboard_vault/<userId>/`.
   5. Clear `ITokenStorage` and reset all Rule 10 hydration sets.
 
 ### 5.5 Environment, Secrets & Native Security
@@ -316,6 +316,10 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
   - **MUST** send the **OIDC ID Token JWT** (never an OAuth access token).
   - If response has `isNewUser == true`, route immediately to `/complete-profile`.
 - **Active System Announcements:** Backend exposes `GET /api/admin/announcements/active` (`[Authorize]`, filtered by role) — display dismissible system banners in the User Shell when active announcements exist.
+- **Backend Courses & Enrollment Quirks Verified (Feature 3A):**
+  - `CourseListItemResponse.cs` omits `idGenType` (`null` on `GET /api/course/public`); the Data layer detects `422 StudentIdRequired` -> `StudentIdRequiredFailure` and `422 StudentIdTaken` -> `ValidationFailure(fieldErrors: {'studentIdInCourse': [...]})`.
+  - `CreateCourseRequestValidator` enforces `MaxStudents > 0` whenever non-null.
+  - Default course covers use folder/file paths containing spaces (`/uploads/courses/Default Covers/Default Image{1..4}.png`) handled via safe path-segment encoding in `MediaUrlResolver`.
 
 ---
 
@@ -381,9 +385,9 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 | :--- | :--- |
 | **Buttons & Actions** | `app_action_button.dart` *(incl. `AppButtonVariant.tonalDanger`)*, `app_floating_action_button.dart`, `app_inline_link.dart` (`Text.rich`), `swap_theme_icon.dart` *(Light <-> OLED only)* |
 | **Branding & Badges** | `core/constants/app_assets.dart`, `app_brand_logo.dart`, `app_header_badge.dart` (`AppHeaderBadge`) |
-| **Inputs & Selection** | `app_text_field.dart`, `app_number_field.dart`, `app_search_bar.dart`, `app_dropdown.dart`, `app_dropdown_field.dart`, `app_selection_modal.dart`, `app_popup_menu.dart`, `segmented_otp_input.dart`, `password_requirements_checklist.dart` |
-| **Containers & Layout** | `app_content_card.dart`, `app_collapsible_section.dart`, `app_responsive_grid.dart`, `app_segmented_tabs.dart`, `glass_container.dart`, `glass_navigation_bar.dart`, `FeatureSubScreenShell` *(`centerContent`, `hideMobileTitle`)* |
-| **Dialogs, Sheets & Feedback** | `app_dialog.dart`, `app_modal_bottom_sheet.dart` *(`showAppModalBottomSheet` / `AppBottomSheetSurface`)*, `app_editor_sheet.dart`, `processing_dialog.dart`, `empty_state_indicator.dart`, `skeleton_loader.dart`, `app_refresh_indicator.dart`, `app_status_badge.dart` |
+| **Inputs & Selection** | `app_text_field.dart`, `app_number_field.dart`, `app_search_bar.dart` *(`52dp` flush height/14dp radius matching `AppTextField`)*, `app_dropdown.dart`, `app_dropdown_field.dart`, `app_selection_modal.dart`, `app_popup_menu.dart`, `segmented_otp_input.dart`, `password_requirements_checklist.dart` |
+| **Containers & Layout** | `app_content_card.dart`, `app_collapsible_section.dart`, `app_responsive_grid.dart`, `app_segmented_tabs.dart`, `glass_container.dart`, `glass_navigation_bar.dart` *(double-swipe-down collapse, `_collapsedManually` lock, swipe-up/tap expand)*, `FeatureSubScreenShell` *(`centerContent`, `hideMobileTitle`)* |
+| **Dialogs, Sheets & Feedback** | `app_dialog.dart` *(incl. `solidIconBackground: true` hero circles)*, `app_modal_bottom_sheet.dart` *(`showAppModalBottomSheet` / `AppBottomSheetSurface`)*, `app_editor_sheet.dart`, `processing_dialog.dart`, `empty_state_indicator.dart`, `skeleton_loader.dart`, `app_refresh_indicator.dart`, `app_status_badge.dart` *(theme-aware `>= 4.5:1` Light & OLED/Dark contrast)* |
 | **Security & Guards** | `biometric_lock_overlay.dart`, `rbac_guard.dart` |
 | **Settings Cards** | `settings/preferences_section_group.dart`, `settings/appearance_card.dart` *(collapsible palettes + inline EN/AR toggle; `language_selection_sheet.dart` removed)*, `settings/biometric_lock_card.dart`, `settings/notifications_preference_card.dart` |
 
@@ -398,6 +402,7 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 7. Set DPR-bounded `cacheWidth`/`cacheHeight` and 0ms silhouette placeholders on all network images (profile avatars, course covers, question images).
 8. **Centered Short Action/Verification Screens:** Short single-task, verification, and confirmation screens MUST align via `AppLayout.opticalCenterAlignment` (`Alignment(0, -0.18)`) using `FeatureSubScreenShell(centerContent: true, hideMobileTitle: true)` or `AuthAppShell(centerOnMobile: true)` with `AppHeaderBadge` and keyboard-safe scroll containers (`SignupScreen` and tall forms keep `Alignment.topCenter`).
 9. **Unified Icons:** All UI icons MUST use `AppIcons.*` (`*_rounded` solid glyphs for non-navigation forms/cards/actions; `*`/`*Fill` pairs reserved strictly for active/inactive navigation destinations); raw `Icons.*` / `CupertinoIcons.*` outside `app_icons.dart` are banned.
+10. **Shell Dock Collapse Lock (`MainAppShell` + `GlassNavigationBar`):** Auto-collapse on scroll requires **two distinct intentional downward swipes at bottom** (never 1 swipe) and auto-expands on deliberate upward scroll (`>= 40dp`). Collapsing manually via the chevron button or direct dock drag sets `_collapsedManually = true` so page scrolling keeps the dock collapsed until the user explicitly taps or swipes up directly on the collapsed pill.
 
 ---
 
@@ -433,7 +438,7 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | **0** | Core Bootstrap, Theme, i18n, Shell | `DONE` | `/settings` | `settings_box` | Core |
 | **1** | `auth` (Login, 2-step Signup, Google & MS SSO, Email/Reset, Complete Profile, Deep Links, Dual Role Shells & Admin API Lock) | `DONE` | `/login`, `/signup`, `/confirm-email`, `/forgetpass`, `/reset-password`, `/confirm-email-change`, `/complete-profile`, `/courses`, `/courses/archived`, `/calendar`, `/profile`, `/settings`, `/admin` | None | Tier 1 (Online-Only) |
 | **1–2** | `profile` (Avatar Upload/Delete, Personal Info, Account Security, Post-Boot Hydration `_AuthenticatedSessionHydrator`, Embedded Preferences & Identity Card Logout) | `DONE` | `/profile`, `/change-email`, `/change-password`, `/confirm-email-change` *(User & Admin)* | `profile_box` | Tier 2 (SWR) |
-| **2** | `courses` (Enrolled, Archived, Create, Join, Public Browse, Waitlist, Course Shell) | `PENDING` | `/courses`, `/courses/archived`, `/courses/:id` | `courses_box` | Tier 2 + Tier 3 Lock |
+| **2** | `courses` (Active Enrolled, Archived, Create Course, Join Code + Public Browse, Waitlist, `/courses/:courseId` stub) | `DONE` | `/courses`, `/courses/archived`, `/courses/:courseId` | `courses_box`, `archived_courses_box` *(`/api/course/public` online-only)* | Tier 2 + Tier 3 Lock |
 | **2** | `calendar` (Personal Aggregated Calendar + Recurring CRUD) | `PENDING` | `/calendar` | `personal_calendar_box` | Tier 2 (SWR) |
 | **2** | `notifications` (Infinite-Scroll Feed + Deep-Link Router + 15s Poll) | `PENDING` | Sheet/Route + Deep Links | `notifications_box` | Tier 2 (SWR) |
 | **3** | `course_announcements` (Posts, Attachments, Nested Comments, Pin) | `PENDING` | `/courses/:id/announcements` | `announcements_box` | Tier 2 + Tier 3 Lock |
@@ -515,9 +520,9 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 
 | Target / Integration | Status | Last Verified Date & Notes |
 | :--- | :--- | :--- |
-| Static Analysis, Format & UI Guards (`flutter analyze`, `dart format`, static grep) | `Verified` | 2026-12-13 — Feature 2 + Polish: `dart format --output=none --set-exit-if-changed lib test tool` (232 files, 0 changed), `flutter analyze` (`No issues found!`), static guards (`0` raw `Icons.*`/`CupertinoIcons.*`, `0` raw `showModalBottomSheet`) |
-| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-13 — Feature 2 + Polish: 168/168 passing standalone |
-| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-13 — Feature 2 + Polish: built `build\app\outputs\flutter-apk\app-debug.apk` |
+| Static Analysis, Format & UI Guards (`flutter analyze`, `dart format`, static grep) | `Verified` | 2026-12-14 — Feature 3A + QA Polish: `dart format --output=none --set-exit-if-changed lib test tool` (286 files, 0 changed), `flutter analyze` (`No issues found!`), static guards (`0` raw `Icons.*`/`CupertinoIcons.*`, `0` raw `showModalBottomSheet`, `0` legacy `package:flutter/(material|cupertino).dart` imports) |
+| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-14 — Feature 3A + QA Polish: 204/204 passing standalone |
+| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-14 — Feature 3A + QA Polish: built `build\app\outputs\flutter-apk\app-debug.apk` |
 | Android R8 Release APK (`flutter build apk --release`) | `UNVERIFIED` | Pending Phase 0 |
 | Real Android Release Signing (`android/key.properties`) | `UNVERIFIED` | Pending |
 | iOS Build & CocoaPods / SPM | `UNVERIFIED` | Pending |
@@ -540,7 +545,7 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | `localized_field_resolver.dart` | *(Phase 0 NEW)* Dynamic Arabic backend column resolver (`*Ar` / `*_ar`) with zero-error fallback to default |
 | `logger.dart` | Debug-gated `AppLogger` + secret-redacting `AppLogger.describeError(...)` |
 | `media_file_validator.dart` | Magic-byte header & file-size validation (Plug-in F, up to 500 MB; 5 MB profile avatar cap) |
-| `media_url_resolver.dart` | *(Feature 2 NEW)* Resolves relative `/uploads/...` media paths against active origin & appends cache-bust query versions |
+| `media_url_resolver.dart` | *(Feature 2 + 3A)* Resolves relative `/uploads/...` media paths against active origin, safely percent-encodes path segments with spaces without double-encoding, & appends cache-bust query versions |
 | `search_debouncer.dart` | Configurable search debouncer with `minLength` and 0ms instant clear (`""`) |
 | `snackbar_utils.dart` | Root-overlay toast dispatcher with 600ms duplicate suppression |
 | `video_duration_reader.dart` | Pure-Dart MP4/MOV/WebM duration parser (Plug-in F) |
@@ -549,8 +554,9 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | `core/domain/password_policy_status.dart` & `core/widgets/password_requirements_checklist.dart` | *(Feature 2 NEW)* Promoted canonical 5-rule password policy & checklist shared across `auth` and `profile` |
 | `core/layout_manager/app_layout.dart` | Includes `opticalCenterAlignment = Alignment(0, -0.18)` and safe-area / keyboard clearance helpers |
 | `core/network/admin_api_lock_interceptor.dart` | *(Feature 1 NEW)* Client-side Admin API Lock rejecting disallowed non-admin/user endpoints with synthetic `403` |
+| `core/services/course_cache_security_purger.dart` | *(Feature 3A NEW)* Diffs unfiltered enrollments to purge revoked courses from `courses_box`, `archived_courses_box`, `greyboard_previews/<userId>/<courseId>/`, & `greyboard_vault/<userId>/<courseId>/` |
 | `core/services/deep_link_service.dart` | *(Feature 1 NEW)* Cold/warm `app_links` handler with `1500ms` dedup & OAuth callback separation |
-| `core/errors/failures.dart` & `exceptions.dart` | Includes `EmailNotConfirmedFailure` / `EmailNotConfirmedException` for unverified login detection |
+| `core/errors/failures.dart` & `exceptions.dart` | Includes `EmailNotConfirmedFailure` / `EmailNotConfirmedException` & `StudentIdRequiredFailure` |
 
 ---
 

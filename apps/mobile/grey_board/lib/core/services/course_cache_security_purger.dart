@@ -1,0 +1,145 @@
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
+import '../constants/storage_keys.dart';
+import 'storage_service.dart';
+
+/// Tier-3 Offline Course Security Lock enforcer.
+///
+/// Diffs cached course records against authoritative server enrollment lists
+/// and purges stale/revoked/unenrolled course entries from encrypted Hive boxes
+/// as well as app-private temporary preview directories
+/// (`greyboard_previews/<userId>/<courseId>/`) and encrypted vault directories
+/// (`greyboard_vault/<userId>/<courseId>/`).
+class CourseCacheSecurityPurger {
+  final StorageService storageService;
+  final Future<Directory> Function() _tempDirectoryProvider;
+  final Future<Directory> Function() _supportDirectoryProvider;
+
+  CourseCacheSecurityPurger({
+    required this.storageService,
+    Future<Directory> Function()? tempDirectoryProvider,
+    Future<Directory> Function()? supportDirectoryProvider,
+  }) : _tempDirectoryProvider = tempDirectoryProvider ?? getTemporaryDirectory,
+       _supportDirectoryProvider =
+           supportDirectoryProvider ?? getApplicationSupportDirectory;
+
+  static String sanitizeCourseId(String? courseId) {
+    if (courseId == null || courseId.trim().isEmpty) return '';
+    return courseId.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
+  }
+
+  /// Diffs all non-meta keys in [boxBaseName] against [authoritativeCourseIds]
+  /// and purges every removed course from Hive and disk directories.
+  ///
+  /// Returns the list of purged course IDs.
+  Future<List<String>> purgeRemovedCourses({
+    required String boxBaseName,
+    required Iterable<String> authoritativeCourseIds,
+    String? userIdOverride,
+  }) async {
+    final userId = userIdOverride ?? storageService.activeUserId;
+    final box = storageService.getUserBox(boxBaseName);
+    if (box == null || !box.isOpen) {
+      return const <String>[];
+    }
+
+    final validIds = authoritativeCourseIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+
+    final keysToRemove = <dynamic>[];
+    final purgedIds = <String>[];
+
+    for (final rawKey in box.keys) {
+      final keyStr = rawKey.toString();
+      if (keyStr.startsWith(StorageKeys.metaPrefix)) {
+        continue;
+      }
+      if (!validIds.contains(keyStr)) {
+        keysToRemove.add(rawKey);
+        purgedIds.add(keyStr);
+      }
+    }
+
+    if (keysToRemove.isNotEmpty) {
+      await box.deleteAll(keysToRemove);
+    }
+
+    for (final courseId in purgedIds) {
+      await _deleteCourseDirectories(userId: userId, courseId: courseId);
+    }
+
+    return List<String>.unmodifiable(purgedIds);
+  }
+
+  /// Immediately purges a single [courseId] from both `courses_box` and
+  /// `archived_courses_box` plus its preview & vault directories (e.g. on `403`/`404`).
+  Future<void> purgeCourse(String courseId, {String? userIdOverride}) async {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+
+    final userId = userIdOverride ?? storageService.activeUserId;
+    await _deleteKeyFromBox(StorageKeys.coursesBox, trimmed);
+    await _deleteKeyFromBox(StorageKeys.archivedCoursesBox, trimmed);
+    await _deleteCourseDirectories(userId: userId, courseId: trimmed);
+  }
+
+  Future<void> _deleteKeyFromBox(String boxBaseName, String courseId) async {
+    final box = storageService.getUserBox(boxBaseName);
+    if (box == null || !box.isOpen) return;
+    final keysToDelete = <dynamic>[];
+    for (final rawKey in box.keys) {
+      if (rawKey.toString() == courseId) {
+        keysToDelete.add(rawKey);
+      }
+    }
+    if (keysToDelete.isNotEmpty) {
+      await box.deleteAll(keysToDelete);
+    }
+  }
+
+  Future<void> _deleteCourseDirectories({
+    required String userId,
+    required String courseId,
+  }) async {
+    final sanitizedUser = StorageService.sanitizeUserId(userId);
+    final sanitizedCourse = sanitizeCourseId(courseId);
+    if (sanitizedUser.isEmpty || sanitizedCourse.isEmpty) return;
+
+    await _deleteSubDir(
+      provider: _tempDirectoryProvider,
+      folderName: 'greyboard_previews',
+      sanitizedUser: sanitizedUser,
+      sanitizedCourse: sanitizedCourse,
+    );
+    await _deleteSubDir(
+      provider: _supportDirectoryProvider,
+      folderName: 'greyboard_vault',
+      sanitizedUser: sanitizedUser,
+      sanitizedCourse: sanitizedCourse,
+    );
+  }
+
+  Future<void> _deleteSubDir({
+    required Future<Directory> Function() provider,
+    required String folderName,
+    required String sanitizedUser,
+    required String sanitizedCourse,
+  }) async {
+    try {
+      final root = await provider();
+      final sep = Platform.pathSeparator;
+      final dir = Directory(
+        '${root.path}$sep$folderName$sep$sanitizedUser$sep$sanitizedCourse',
+      );
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    } catch (_) {
+      // Safe no-op in tests without path_provider or if directory is absent.
+    }
+  }
+}

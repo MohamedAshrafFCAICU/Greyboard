@@ -209,6 +209,11 @@ class ApiConstants {
   static const String changePassword = '$prefix/user/change-password';
   static const String completeProfile = '$prefix/user/complete-profile';
   static const String confirmEmailChange = '$prefix/user/confirm-email-change';
+  static const String courses = '$prefix/course';
+  static const String enrolledCourses = '$prefix/course/enrolled';
+  static const String archivedCourses = '$prefix/course/archived';
+  static const String publicCourses = '$prefix/course/public';
+  static const String joinCourse = '$prefix/course/join';
 
   /// Resolves a potentially relative media/asset path against [baseUrl].
   static String? resolveImageUrl(String? url) {

@@ -72,3 +72,11 @@ class MediaInputFailure extends Failure {
   @override
   List<Object?> get props => [message, code];
 }
+
+/// Typed domain failure emitted when `POST /api/course/join` returns a
+/// `422` response indicating that the course requires a manual Student ID.
+class StudentIdRequiredFailure extends Failure {
+  const StudentIdRequiredFailure([
+    super.message = 'This course requires you to enter your student ID.',
+  ]);
+}

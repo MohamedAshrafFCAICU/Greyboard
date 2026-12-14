@@ -891,4 +891,319 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mediaErrorUnreadable =>
       'Unable to read the selected photo. Please try another image.';
+
+  @override
+  String get coursesTitle => 'Courses';
+
+  @override
+  String get coursesSearchHint => 'Search enrolled courses...';
+
+  @override
+  String get archivedCoursesTitle => 'Archived Courses';
+
+  @override
+  String get archivedCoursesSearchHint => 'Search archived courses...';
+
+  @override
+  String get coursesAddTooltip => 'Create or join a course';
+
+  @override
+  String get courseActionsSheetTitle => 'Course Actions';
+
+  @override
+  String get createCourseAction => 'Create Course';
+
+  @override
+  String get createCourseSubtitle =>
+      'Set up a new course and share a join code';
+
+  @override
+  String get joinCourseAction => 'Join Course';
+
+  @override
+  String get joinCourseSubtitle => 'Enter a join code or browse public courses';
+
+  @override
+  String get coursesEmptyTitle => 'No courses yet';
+
+  @override
+  String get coursesEmptyMessage =>
+      'Create a new course or join one using a code or the public catalog.';
+
+  @override
+  String get coursesSearchEmptyTitle => 'No matching courses';
+
+  @override
+  String get coursesSearchEmptyMessage =>
+      'Try a different course name, code, or instructor.';
+
+  @override
+  String get archivedEmptyTitle => 'No archived courses';
+
+  @override
+  String get archivedEmptyMessage =>
+      'Your completed or archived courses will appear here.';
+
+  @override
+  String get coursesLoadErrorTitle => 'Couldn\'t load courses';
+
+  @override
+  String get courseRoleCreator => 'Creator';
+
+  @override
+  String get courseRoleInstructor => 'Instructor';
+
+  @override
+  String get courseRoleStudent => 'Student';
+
+  @override
+  String get courseStatusArchived => 'Archived';
+
+  @override
+  String courseStudentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ students',
+      one: '⁦1⁩ student',
+      zero: 'No students',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String courseInstructorLabel(String name) {
+    return 'Instructor: $name';
+  }
+
+  @override
+  String courseStepIndicator(int current, int total) {
+    return 'Step ⁦$current⁩ of ⁦$total⁩';
+  }
+
+  @override
+  String get createCourseStep1Title => 'Basics & Cover';
+
+  @override
+  String get createCourseStep2Title => 'Enrollment & Policies';
+
+  @override
+  String get courseNameLabel => 'Course Name';
+
+  @override
+  String get courseNameHint => 'e.g., Introduction to Computer Science';
+
+  @override
+  String get courseCodeLabel => 'Course Code (Optional)';
+
+  @override
+  String get courseCodeHint => 'e.g., CS 101';
+
+  @override
+  String get courseDescriptionLabel => 'Description (Optional)';
+
+  @override
+  String get courseDescriptionHint => 'Brief overview of topics and goals...';
+
+  @override
+  String get courseCoverLabel => 'Cover Photo (Optional)';
+
+  @override
+  String get courseCoverHint => 'Recommended 1200×400px • Max ⁦5 MB⁩';
+
+  @override
+  String get coverModeUpload => 'Upload File';
+
+  @override
+  String get coverModeUrl => 'Paste URL';
+
+  @override
+  String get chooseCoverImageAction => 'Choose Cover Image';
+
+  @override
+  String get changeCoverImageAction => 'Change Image';
+
+  @override
+  String get removeCoverImageAction => 'Remove';
+
+  @override
+  String get coverUrlLabel => 'Cover Image URL';
+
+  @override
+  String get coverUrlHint => 'https://example.com/cover.jpg';
+
+  @override
+  String get maxStudentsLabel => 'Max Students (Optional)';
+
+  @override
+  String get maxStudentsHint => 'e.g., 50 (leave blank for unlimited)';
+
+  @override
+  String get specifiedDomainLabel => 'Allowed Email Domain (Optional)';
+
+  @override
+  String get specifiedDomainHint => 'e.g., fcai.cu.edu.eg';
+
+  @override
+  String get coursePolicyLabel => 'Course Policy (Optional)';
+
+  @override
+  String get coursePolicyHint => 'Attendance, late submission rules...';
+
+  @override
+  String get gradingPolicyLabel => 'Grading Policy (Optional)';
+
+  @override
+  String get gradingPolicyHint =>
+      'e.g., Midterm 30%, Final 40%, Assignments 30%';
+
+  @override
+  String get courseVisibilityLabel => 'Visibility';
+
+  @override
+  String get visibilityPublic => 'Public';
+
+  @override
+  String get visibilityPrivate => 'Private';
+
+  @override
+  String get autoStudentIdLabel => 'Auto-generate Student IDs';
+
+  @override
+  String get autoStudentIdSubtitle =>
+      'Assign sequential IDs automatically on join';
+
+  @override
+  String get allowWaitlistLabel => 'Allow Waitlist';
+
+  @override
+  String get allowWaitlistSubtitle =>
+      'Hold new join requests for instructor approval';
+
+  @override
+  String get creatingCourse => 'Creating...';
+
+  @override
+  String get validationCourseNameRequired => 'Course name is required.';
+
+  @override
+  String get validationCourseNameMax =>
+      'Course name must not exceed ⁦256⁩ characters.';
+
+  @override
+  String get validationCourseCodeMax =>
+      'Course code must not exceed ⁦50⁩ characters.';
+
+  @override
+  String get validationDescriptionMax =>
+      'Description must not exceed ⁦2000⁩ characters.';
+
+  @override
+  String get validationDomainInvalid =>
+      'Enter a valid domain (e.g., cu.edu.eg).';
+
+  @override
+  String get validationCoverUrlInvalid => 'Enter a valid http/https image URL.';
+
+  @override
+  String get validationMaxStudentsPositive => 'Must be at least ⁦1⁩.';
+
+  @override
+  String get courseCreatedTitle => 'Course Created!';
+
+  @override
+  String courseCreatedSubtitle(String courseName) {
+    return 'Share this join code with students to let them enroll in $courseName.';
+  }
+
+  @override
+  String get joinCodeLabel => 'Join Code';
+
+  @override
+  String get copyCodeAction => 'Copy';
+
+  @override
+  String get copiedToast => 'Copied to clipboard';
+
+  @override
+  String get goToCourseAction => 'Go to Course';
+
+  @override
+  String get joinByCodeLabel => 'Join with Entry Code';
+
+  @override
+  String get joinByCodeHint => 'e.g., ABC123XY';
+
+  @override
+  String get joinButtonAction => 'Join';
+
+  @override
+  String get joiningAction => 'Joining...';
+
+  @override
+  String get validationJoinCodeRequired => 'Please enter a course entry code.';
+
+  @override
+  String get validationJoinCodeMax =>
+      'Entry code must not exceed ⁦8⁩ characters.';
+
+  @override
+  String get browsePublicCoursesDivider => 'Or browse public courses';
+
+  @override
+  String get publicCatalogSearchHint => 'Search public courses...';
+
+  @override
+  String get publicCatalogEmpty => 'No public courses found.';
+
+  @override
+  String get loadMoreAction => 'Load More';
+
+  @override
+  String get studentIdDialogTitle => 'Enter Your Student ID';
+
+  @override
+  String get studentIdDialogMessage =>
+      'This course requires your student ID to enroll.';
+
+  @override
+  String get studentIdLabel => 'Student ID';
+
+  @override
+  String get studentIdHint => 'e.g., 20210001';
+
+  @override
+  String get validationStudentIdRequired => 'Please enter your student ID.';
+
+  @override
+  String get entryCodeDialogTitle => 'Enter Course Entry Code';
+
+  @override
+  String entryCodeDialogMessage(String courseName) {
+    return 'Enter the entry code for $courseName.';
+  }
+
+  @override
+  String get waitlistDialogTitle => 'You\'re on the Waitlist';
+
+  @override
+  String waitlistDialogMessage(String courseName) {
+    return 'Your request to join $courseName is pending instructor approval.';
+  }
+
+  @override
+  String get gotItAction => 'Got it';
+
+  @override
+  String joinedCourseSuccessToast(String courseName) {
+    return 'Joined $courseName successfully.';
+  }
+
+  @override
+  String get courseWorkspaceTitle => 'Course Workspace';
+
+  @override
+  String courseWorkspaceStubSubtitle(String courseId) {
+    return 'Announcements, content, classwork, people, grades, and attendance for course ⁦$courseId⁩ will arrive in Feature 3B+.';
+  }
 }
