@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,7 @@ import 'package:grey_board/core/widgets/app_action_button.dart';
 import 'package:grey_board/core/widgets/app_brand_logo.dart';
 import 'package:grey_board/core/widgets/app_inline_link.dart';
 import 'package:grey_board/core/widgets/glass_container.dart';
+import 'package:grey_board/core/widgets/segmented_otp_input.dart';
 import 'package:grey_board/features/admin/presentation/screens/admin_placeholder_screen.dart';
 import 'package:grey_board/features/auth/domain/entities/auth_session.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_bloc.dart';
@@ -75,6 +77,16 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(const AuthFeedbackCleared());
+    registerFallbackValue(const AuthConfirmEmailRequested(code: ''));
+    registerFallbackValue(const AuthResendConfirmationRequested());
+    registerFallbackValue(const AuthResendResetCodeRequested(email: ''));
+    registerFallbackValue(
+      const AuthResetPasswordRequested(
+        code: '',
+        newPassword: '',
+        confirmNewPassword: '',
+      ),
+    );
   });
 
   setUp(() async {
@@ -132,6 +144,23 @@ void main() {
         ),
       ),
     );
+  }
+
+  void expectSuccessHeroBadge(WidgetTester tester) {
+    final badgeContainer = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(AppHeaderBadge),
+        matching: find.byType(Container),
+      ),
+    );
+    expect(tester.getSize(find.byWidget(badgeContainer)), const Size(56, 56));
+    final decoration = badgeContainer.decoration as BoxDecoration;
+    expect(decoration.shape, equals(BoxShape.circle));
+    expect(decoration.color, equals(AppColors.success));
+    expect(decoration.border, isNull);
+    final checkIcon = tester.widget<Icon>(find.byIcon(AppIcons.check));
+    expect(checkIcon.color, equals(Colors.white));
+    expect(find.byIcon(AppIcons.checkmarkCircle), findsNothing);
   }
 
   group('Auth Screens & Dual Role Shells', () {
@@ -378,7 +407,7 @@ void main() {
     );
 
     testWidgets(
-      'ConfirmEmailScreen supports manual code fallback for registration and email change',
+      'ConfirmEmailScreen supports manual GUID-only mode for email change without OTP or resend',
       (tester) async {
         await tester.pumpWidget(
           wrapWithApp(
@@ -389,7 +418,233 @@ void main() {
 
         expect(find.text('Confirm Email Change'), findsWidgets);
         expect(find.byType(AuthHeaderBadge), findsOneWidget);
+        expect(find.byType(SegmentedOtpInput), findsNothing);
+        expect(find.text('Resend code'), findsNothing);
         expect(find.text('Verify Code'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'ConfirmEmailScreen registration renders 6-digit OTP, carried email, resend cooldown, lockout recovery, and EN/AR 1.2x scale',
+      (tester) async {
+        final controller = StreamController<AuthState>.broadcast();
+        addTearDown(controller.close);
+        whenListen(
+          authBloc,
+          controller.stream,
+          initialState: const AuthState(status: AuthStatus.unauthenticated),
+        );
+
+        await tester.pumpWidget(
+          wrapWithApp(
+            const ConfirmEmailScreen(
+              initialIdentifier: 'omar@fcai.edu.eg',
+              initialCooldownSeconds: 15,
+              mode: ConfirmEmailMode.registration,
+            ),
+            size: const Size(390, 844),
+            textScaleFactor: 1.2,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(SegmentedOtpInput), findsOneWidget);
+        expect(find.textContaining('omar@fcai.edu.eg'), findsOneWidget);
+        expect(find.textContaining('Resend code in'), findsOneWidget);
+
+        // Arabic RTL 1.2x scale keeps OTP boxes strictly LTR without overflow.
+        localeCubit.setLocale('ar');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull);
+        final otpFields = find.descendant(
+          of: find.byType(SegmentedOtpInput),
+          matching: find.byType(TextFormField),
+        );
+        expect(otpFields, findsNWidgets(6));
+        expect(
+          tester.getCenter(otpFields.at(0)).dx,
+          lessThan(tester.getCenter(otpFields.at(5)).dx),
+        );
+
+        // Lockout clears OTP boxes and spotlights Resend code.
+        localeCubit.setLocale('en');
+        await tester.pump();
+        controller.add(
+          AuthState(
+            status: AuthStatus.unauthenticated,
+            actionOrigin: AuthActionOrigin.confirmEmail,
+            otpAttemptsLockedOut: true,
+            errorMessage: 'Maximum verification attempts exceeded.',
+            actionTimestamp: DateTime(2026, 12, 14, 12, 0),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(
+          find.text(
+            'Too many incorrect attempts. Please request a new code to continue.',
+          ),
+          findsOneWidget,
+        );
+        // Clean up active toast & cooldown timers before disposal.
+        await tester.pump(const Duration(seconds: 16));
+      },
+    );
+
+    testWidgets(
+      'ConfirmEmailScreen auto-submits GUID deep link, shows full-screen loading during deep-link flight, and renders AppHeaderBadge.success when confirmed',
+      (tester) async {
+        const guid = '1234567890abcdef1234567890abcdef';
+        final controller = StreamController<AuthState>.broadcast();
+        addTearDown(controller.close);
+        whenListen(
+          authBloc,
+          controller.stream,
+          initialState: const AuthState(status: AuthStatus.unauthenticated),
+        );
+
+        await tester.pumpWidget(
+          wrapWithApp(
+            const ConfirmEmailScreen(
+              initialCode: guid,
+              mode: ConfirmEmailMode.registration,
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        verify(
+          () => authBloc.add(
+            const AuthConfirmEmailRequested(code: guid, isEmailChange: false),
+          ),
+        ).called(1);
+
+        // Deep-link auto-verify renders centered full-screen loading indicator.
+        controller.add(
+          const AuthState(
+            status: AuthStatus.unauthenticated,
+            isSubmitting: true,
+            actionOrigin: AuthActionOrigin.confirmEmail,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Verifying your email...'), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+        // Confirmed state renders solid circular AppHeaderBadge.success().
+        controller.add(
+          AuthState(
+            status: AuthStatus.unauthenticated,
+            actionOrigin: AuthActionOrigin.confirmEmail,
+            emailConfirmed: true,
+            successMessage: 'Email confirmed.',
+            actionTimestamp: DateTime(2026, 12, 14, 12, 5),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expectSuccessHeroBadge(tester);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+
+    testWidgets(
+      'ConfirmEmailScreen paste & manual OTP fill boxes without auto-submitting and keep form visible with in-place button spinner while verifying',
+      (tester) async {
+        final controller = StreamController<AuthState>.broadcast();
+        addTearDown(controller.close);
+        whenListen(
+          authBloc,
+          controller.stream,
+          initialState: const AuthState(status: AuthStatus.unauthenticated),
+        );
+
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method == 'Clipboard.getData') {
+                return <String, dynamic>{'text': 'Code=482910'};
+              }
+              return null;
+            });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+
+        await tester.pumpWidget(
+          wrapWithApp(
+            const ConfirmEmailScreen(
+              initialIdentifier: 'omar@fcai.edu.eg',
+              mode: ConfirmEmailMode.registration,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // Tap "Paste from clipboard": fills 6 boxes visibly, zero auto-submit.
+        await tester.tap(find.text('Paste from clipboard'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        final otpFields = find.descendant(
+          of: find.byType(SegmentedOtpInput),
+          matching: find.byType(TextFormField),
+        );
+        expect(otpFields, findsNWidgets(6));
+        for (var i = 0; i < 6; i++) {
+          expect(
+            tester.widget<TextFormField>(otpFields.at(i)).controller?.text,
+            equals('482910'[i]),
+          );
+        }
+        verifyNever(
+          () => authBloc.add(any(that: isA<AuthConfirmEmailRequested>())),
+        );
+
+        // Tap Verify Code: dispatches confirmation explicitly.
+        await tester.tap(find.text('Verify Code'));
+        await tester.pump();
+        verify(
+          () => authBloc.add(
+            const AuthConfirmEmailRequested(
+              code: '482910',
+              email: 'omar@fcai.edu.eg',
+              isEmailChange: false,
+            ),
+          ),
+        ).called(1);
+
+        // Submitting OTP keeps SegmentedOtpInput visible & shows spinner in button.
+        controller.add(
+          const AuthState(
+            status: AuthStatus.unauthenticated,
+            isSubmitting: true,
+            actionOrigin: AuthActionOrigin.confirmEmail,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(find.byType(SegmentedOtpInput), findsOneWidget);
+        final button = tester.widget<AppActionButton>(
+          find.byType(AppActionButton).first,
+        );
+        expect(button.isLoading, isTrue);
+        expect(
+          tester
+              .widget<SegmentedOtpInput>(find.byType(SegmentedOtpInput))
+              .enabled,
+          isFalse,
+        );
+
+        await tester.pump(const Duration(seconds: 5));
       },
     );
 
@@ -422,21 +677,70 @@ void main() {
     );
 
     testWidgets(
-      'ResetPasswordScreen pre-fills deep-link code and renders password checklist',
+      'ResetPasswordScreen hides OTP boxes on GUID deep-link and moves focus to password on 6th OTP digit without submitting',
       (tester) async {
         await tester.pumpWidget(
-          wrapWithApp(const ResetPasswordScreen(initialCode: 'reset-abc-123')),
+          wrapWithApp(
+            const ResetPasswordScreen(
+              initialCode: '1234567890abcdef1234567890abcdef',
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 
         expect(find.byType(AuthHeaderBadge), findsOneWidget);
-        expect(find.text('reset-abc-123'), findsOneWidget);
+        expect(find.byType(SegmentedOtpInput), findsNothing);
+        expect(
+          find.text('Reset link detected. Choose your new password below.'),
+          findsOneWidget,
+        );
         await tester.enterText(
           find.widgetWithText(TextFormField, 'Create a strong password'),
           'Ab1!',
         );
         await tester.pumpAndSettle();
         expect(find.text('8+ chars'), findsOneWidget);
+
+        // OTP-first mode: entering 6 digits moves focus to New Password, no submit.
+        await tester.pumpWidget(
+          wrapWithApp(
+            const ResetPasswordScreen(
+              initialEmail: 'omar@fcai.edu.eg',
+              initialCooldownSeconds: 0,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SegmentedOtpInput), findsOneWidget);
+        expect(find.text('Resend code'), findsOneWidget);
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(SegmentedOtpInput),
+            matching: find.byType(TextFormField).first,
+          ),
+          '482910',
+        );
+        await tester.pump();
+
+        verifyNever(
+          () => authBloc.add(any(that: isA<AuthResetPasswordRequested>())),
+        );
+
+        // ResetPasswordScreen success state renders solid circular AppHeaderBadge.success().
+        when(() => authBloc.state).thenReturn(
+          AuthState(
+            status: AuthStatus.unauthenticated,
+            actionOrigin: AuthActionOrigin.resetPassword,
+            passwordResetSuccess: true,
+            actionTimestamp: DateTime(2026, 12, 14, 12, 10),
+          ),
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(wrapWithApp(const ResetPasswordScreen()));
+        await tester.pumpAndSettle();
+
+        expectSuccessHeroBadge(tester);
       },
     );
 

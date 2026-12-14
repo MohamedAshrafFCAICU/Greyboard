@@ -15,6 +15,7 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../utils/auth_constants.dart';
+import '../utils/auth_route_args.dart';
 import '../widgets/auth_desktop_hero_panel.dart';
 import '../widgets/auth_header_badge.dart';
 import '../widgets/components/auth_secondary_layouts.dart';
@@ -66,14 +67,40 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       useGlassCard: !isDesktop,
       centerOnMobile: true,
       child: BlocConsumer<AuthBloc, AuthState>(
-        listenWhen: (prev, curr) =>
-            prev.actionTimestamp != curr.actionTimestamp &&
-            curr.actionOrigin == AuthActionOrigin.forgotPassword &&
-            curr.errorMessage != null &&
-            curr.errorMessage!.isNotEmpty,
+        listenWhen: (prev, curr) {
+          if (curr.actionOrigin != AuthActionOrigin.forgotPassword) {
+            return false;
+          }
+          final newlySent =
+              curr.resetEmailSentTo != null &&
+              curr.resetEmailSentTo!.isNotEmpty &&
+              prev.resetEmailSentTo != curr.resetEmailSentTo;
+          final newError =
+              prev.actionTimestamp != curr.actionTimestamp &&
+              curr.errorMessage != null &&
+              curr.errorMessage!.isNotEmpty;
+          return newlySent || newError;
+        },
         listener: (context, state) {
           if (ModalRoute.of(context)?.isCurrent != true) return;
-          SnackBarUtils.showError(context, state.errorMessage!);
+          if (state.resetEmailSentTo != null &&
+              state.resetEmailSentTo!.isNotEmpty) {
+            SnackBarUtils.showSuccess(
+              context,
+              state.successMessage ?? l10n.checkYourEmailTitle,
+            );
+            context.push(
+              '/reset-password',
+              extra: ResetPasswordRouteArgs(
+                email: state.resetEmailSentTo!,
+                initialCooldownSeconds: 60,
+              ),
+            );
+            return;
+          }
+          if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
+            SnackBarUtils.showError(context, state.errorMessage!);
+          }
         },
         builder: (context, state) {
           final isOrigin =
@@ -86,10 +113,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                AuthHeaderBadge(
-                  icon: AppIcons.email,
-                  iconColor: theme.colorScheme.primary,
-                ),
+                const AppHeaderBadge.success(),
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   l10n.checkYourEmailTitle,
@@ -117,7 +141,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: AppSpacing.xl),
                 AppActionButton(
                   label: l10n.haveResetCodeAction,
-                  onPressed: () => context.push('/reset-password'),
+                  onPressed: () => context.push(
+                    '/reset-password',
+                    extra: ResetPasswordRouteArgs(
+                      email: sentEmail,
+                      initialCooldownSeconds: 60,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 AppActionButton(
@@ -193,7 +223,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                       onPressed: state.isSubmitting
                           ? null
-                          : () => context.push('/reset-password'),
+                          : () {
+                              final typedEmail = _emailController.text.trim();
+                              context.push(
+                                '/reset-password',
+                                extra: ResetPasswordRouteArgs(
+                                  email: typedEmail.isEmpty ? null : typedEmail,
+                                  initialCooldownSeconds: 0,
+                                ),
+                              );
+                            },
                       child: Text(l10n.haveResetCodeAction),
                     ),
                     TextButton(

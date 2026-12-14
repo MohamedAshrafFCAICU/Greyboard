@@ -10,6 +10,7 @@ import '../../domain/repositories/i_auth_repository.dart';
 import '../models/auth_tokens_model.dart';
 import '../models/complete_profile_request_model.dart';
 import '../models/register_models.dart';
+import '../models/resend_confirmation_response_model.dart';
 import '../models/user_profile_summary_model.dart';
 
 abstract class IAuthRemoteDataSource {
@@ -25,7 +26,16 @@ abstract class IAuthRemoteDataSource {
 
   Future<RegisterResponseModel> register(RegisterParams params);
 
-  Future<String> confirmEmail({required String code});
+  Future<String> confirmEmail({
+    required String code,
+    String? email,
+    String? usernameOrEmail,
+  });
+
+  Future<ResendConfirmationResponseModel> resendConfirmationEmail({
+    String? email,
+    String? usernameOrEmail,
+  });
 
   Future<String> confirmEmailChange({required String code});
 
@@ -33,6 +43,8 @@ abstract class IAuthRemoteDataSource {
 
   Future<String> resetPassword({
     required String code,
+    String? email,
+    String? usernameOrEmail,
     required String newPassword,
     required String confirmNewPassword,
   });
@@ -110,16 +122,52 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
   }
 
   @override
-  Future<String> confirmEmail({required String code}) async {
+  Future<String> confirmEmail({
+    required String code,
+    String? email,
+    String? usernameOrEmail,
+  }) async {
     try {
+      final cleanEmail = email?.trim();
+      final cleanIdentifier = usernameOrEmail?.trim();
       final response = await _dio.post<Map<String, dynamic>>(
         ApiConstants.confirmEmail,
-        data: <String, dynamic>{'code': code.trim()},
+        data: <String, dynamic>{
+          'code': code.trim(),
+          if (cleanEmail != null && cleanEmail.isNotEmpty) 'email': cleanEmail,
+          if (cleanIdentifier != null && cleanIdentifier.isNotEmpty)
+            'usernameOrEmail': cleanIdentifier,
+        },
       );
       return _parseEnvelope<String>(response, (raw) {
         final map = _asMap(raw);
         return (map['message'] ?? map['Message'] ?? '').toString().trim();
       });
+    } on DioException catch (e) {
+      throw _toServerException(e);
+    }
+  }
+
+  @override
+  Future<ResendConfirmationResponseModel> resendConfirmationEmail({
+    String? email,
+    String? usernameOrEmail,
+  }) async {
+    try {
+      final cleanEmail = email?.trim();
+      final cleanIdentifier = usernameOrEmail?.trim();
+      final response = await _dio.post<Map<String, dynamic>>(
+        ApiConstants.resendConfirmationEmail,
+        data: <String, dynamic>{
+          if (cleanEmail != null && cleanEmail.isNotEmpty) 'email': cleanEmail,
+          if (cleanIdentifier != null && cleanIdentifier.isNotEmpty)
+            'usernameOrEmail': cleanIdentifier,
+        },
+      );
+      return _parseEnvelope<ResendConfirmationResponseModel>(
+        response,
+        (raw) => ResendConfirmationResponseModel.fromJson(_asMap(raw)),
+      );
     } on DioException catch (e) {
       throw _toServerException(e);
     }
@@ -173,14 +221,21 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
   @override
   Future<String> resetPassword({
     required String code,
+    String? email,
+    String? usernameOrEmail,
     required String newPassword,
     required String confirmNewPassword,
   }) async {
     try {
+      final cleanEmail = email?.trim();
+      final cleanIdentifier = usernameOrEmail?.trim();
       final response = await _dio.post<Map<String, dynamic>>(
         ApiConstants.resetPassword,
         data: <String, dynamic>{
           'code': code.trim(),
+          if (cleanEmail != null && cleanEmail.isNotEmpty) 'email': cleanEmail,
+          if (cleanIdentifier != null && cleanIdentifier.isNotEmpty)
+            'usernameOrEmail': cleanIdentifier,
           'newPassword': newPassword,
           'confirmNewPassword': confirmNewPassword,
         },
@@ -258,8 +313,18 @@ class AuthRemoteDataSourceImpl implements IAuthRemoteDataSource {
     bool detectUnverifiedEmail = false,
   }) {
     final parsed = DioErrorParser.parse(e);
+    final msgLower = parsed.message.toLowerCase();
+    if (parsed.statusCode == 429) {
+      return RateLimitException(
+        parsed.message,
+        retryAfterSeconds: parsed.retryAfterSeconds,
+      );
+    }
+    if (parsed.statusCode == 400 &&
+        msgLower.contains('maximum verification attempts')) {
+      return OtpAttemptsExceededException(parsed.message);
+    }
     if (detectUnverifiedEmail) {
-      final msgLower = parsed.message.toLowerCase();
       if (parsed.code == 'EMAIL_NOT_CONFIRMED' ||
           (parsed.statusCode == 400 &&
               (msgLower.contains('email is not confirmed') ||

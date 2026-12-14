@@ -451,5 +451,36 @@
     "placeholders": {
       "courseId": { "type": "String" }
     }
-  }
+  },
+  "otpConfirmInstruction": "Enter the 6-digit verification code sent to your email.",
+  "otpConfirmSentToInstruction": "Enter the 6-digit code sent to \u2066{identifier}\u2069.",
+  "@otpConfirmSentToInstruction": {
+    "placeholders": {
+      "identifier": { "type": "String" }
+    }
+  },
+  "otpResetInstruction": "Enter the 6-digit code from your email and choose a new password.",
+  "otpResetSentToInstruction": "Enter the 6-digit code sent to \u2066{email}\u2069 and choose a new password.",
+  "@otpResetSentToInstruction": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "identifierEmailOrUsernameLabel": "Email or Username",
+  "identifierEmailOrUsernameHint": "you@example.com or username",
+  "validationIdentifierRequired": "Email or username is required.",
+  "validationSixDigitOtpRequired": "Please enter all 6 digits of your verification code.",
+  "resendCodeAction": "Resend code",
+  "resendingCodeAction": "Sending...",
+  "resendCodeInSeconds": "Resend code in \u2066{seconds}s\u2069",
+  "@resendCodeInSeconds": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "resendCodeSuccessToast": "A new verification code has been sent to your email.",
+  "otpLockoutNotice": "Too many incorrect attempts. Please request a new code to continue.",
+  "verificationLinkReadyBanner": "Reset link detected. Choose your new password below.",
+  "otpPasteSuccessToast": "6-digit code pasted.",
+  "otpNoCodeInClipboardToast": "No 6-digit code found in clipboard."
 }

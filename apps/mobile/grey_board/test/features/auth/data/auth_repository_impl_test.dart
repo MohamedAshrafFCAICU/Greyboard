@@ -10,6 +10,7 @@ import 'package:grey_board/core/services/session_manager.dart';
 import 'package:grey_board/core/services/storage_service.dart';
 import 'package:grey_board/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:grey_board/features/auth/data/models/auth_tokens_model.dart';
+import 'package:grey_board/features/auth/data/models/resend_confirmation_response_model.dart';
 import 'package:grey_board/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:grey_board/features/auth/domain/entities/social_auth_provider_type.dart';
 import 'package:grey_board/features/auth/domain/repositories/i_social_auth_provider.dart';
@@ -213,5 +214,79 @@ void main() {
         ]);
       },
     );
+
+    test('confirmEmail and resetPassword forward optional identifier and map OtpAttemptsExceededException', () async {
+      when(
+        () => remote.confirmEmail(
+          code: '482910',
+          email: 'omar@fcai.edu.eg',
+          usernameOrEmail: null,
+        ),
+      ).thenAnswer((_) async => 'Confirmed');
+
+      final confirmRes = await repository.confirmEmail(
+        code: '482910',
+        email: 'omar@fcai.edu.eg',
+      );
+      expect(confirmRes, equals(const Right('Confirmed')));
+
+      when(
+        () => remote.resetPassword(
+          code: '482910',
+          email: 'omar@fcai.edu.eg',
+          usernameOrEmail: null,
+          newPassword: 'Password1!',
+          confirmNewPassword: 'Password1!',
+        ),
+      ).thenThrow(const OtpAttemptsExceededException('Max attempts'));
+
+      final resetRes = await repository.resetPassword(
+        code: '482910',
+        email: 'omar@fcai.edu.eg',
+        newPassword: 'Password1!',
+        confirmNewPassword: 'Password1!',
+      );
+      resetRes.fold(
+        (failure) => expect(failure, isA<OtpAttemptsExceededFailure>()),
+        (_) => fail('Expected OtpAttemptsExceededFailure'),
+      );
+    });
+
+    test('resendConfirmationEmail returns entity and maps RateLimitException to RateLimitFailure', () async {
+      when(
+        () => remote.resendConfirmationEmail(
+          email: 'omar@fcai.edu.eg',
+          usernameOrEmail: null,
+        ),
+      ).thenAnswer(
+        (_) async => const ResendConfirmationResponseModel(
+          message: 'Sent',
+          cooldownSeconds: 60,
+        ),
+      );
+
+      final ok = await repository.resendConfirmationEmail(
+        email: 'omar@fcai.edu.eg',
+      );
+      ok.fold(
+        (_) => fail('Expected success'),
+        (entity) => expect(entity.cooldownSeconds, equals(60)),
+      );
+
+      when(
+        () => remote.resendConfirmationEmail(
+          email: null,
+          usernameOrEmail: 'omar',
+        ),
+      ).thenThrow(const RateLimitException('Wait 42s', retryAfterSeconds: 42));
+
+      final throttled = await repository.resendConfirmationEmail(
+        usernameOrEmail: 'omar',
+      );
+      throttled.fold((failure) {
+        expect(failure, isA<RateLimitFailure>());
+        expect((failure as RateLimitFailure).retryAfterSeconds, equals(42));
+      }, (_) => fail('Expected RateLimitFailure'));
+    });
   });
 }

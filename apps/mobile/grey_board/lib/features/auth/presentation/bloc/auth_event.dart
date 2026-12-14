@@ -51,15 +51,29 @@ class AuthRegisterSubmitted extends AuthEvent {
 
 class AuthConfirmEmailRequested extends AuthEvent {
   final String code;
+  final String? email;
+  final String? usernameOrEmail;
   final bool isEmailChange;
 
   const AuthConfirmEmailRequested({
     required this.code,
+    this.email,
+    this.usernameOrEmail,
     this.isEmailChange = false,
   });
 
   @override
-  List<Object?> get props => [code, isEmailChange];
+  List<Object?> get props => [code, email, usernameOrEmail, isEmailChange];
+}
+
+class AuthResendConfirmationRequested extends AuthEvent {
+  final String? email;
+  final String? usernameOrEmail;
+
+  const AuthResendConfirmationRequested({this.email, this.usernameOrEmail});
+
+  @override
+  List<Object?> get props => [email, usernameOrEmail];
 }
 
 class AuthForgotPasswordRequested extends AuthEvent {
@@ -71,19 +85,38 @@ class AuthForgotPasswordRequested extends AuthEvent {
   List<Object?> get props => [email];
 }
 
+class AuthResendResetCodeRequested extends AuthEvent {
+  final String email;
+
+  const AuthResendResetCodeRequested({required this.email});
+
+  @override
+  List<Object?> get props => [email];
+}
+
 class AuthResetPasswordRequested extends AuthEvent {
   final String code;
+  final String? email;
+  final String? usernameOrEmail;
   final String newPassword;
   final String confirmNewPassword;
 
   const AuthResetPasswordRequested({
     required this.code,
+    this.email,
+    this.usernameOrEmail,
     required this.newPassword,
     required this.confirmNewPassword,
   });
 
   @override
-  List<Object?> get props => [code, newPassword, confirmNewPassword];
+  List<Object?> get props => [
+    code,
+    email,
+    usernameOrEmail,
+    newPassword,
+    confirmNewPassword,
+  ];
 }
 
 /// Triggered strictly on `CompleteProfileScreen` mount to skip if DOB exists.

@@ -1206,4 +1206,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String courseWorkspaceStubSubtitle(String courseId) {
     return 'Announcements, content, classwork, people, grades, and attendance for course ⁦$courseId⁩ will arrive in Feature 3B+.';
   }
+
+  @override
+  String get otpConfirmInstruction =>
+      'Enter the 6-digit verification code sent to your email.';
+
+  @override
+  String otpConfirmSentToInstruction(String identifier) {
+    return 'Enter the 6-digit code sent to ⁦$identifier⁩.';
+  }
+
+  @override
+  String get otpResetInstruction =>
+      'Enter the 6-digit code from your email and choose a new password.';
+
+  @override
+  String otpResetSentToInstruction(String email) {
+    return 'Enter the 6-digit code sent to ⁦$email⁩ and choose a new password.';
+  }
+
+  @override
+  String get identifierEmailOrUsernameLabel => 'Email or Username';
+
+  @override
+  String get identifierEmailOrUsernameHint => 'you@example.com or username';
+
+  @override
+  String get validationIdentifierRequired => 'Email or username is required.';
+
+  @override
+  String get validationSixDigitOtpRequired =>
+      'Please enter all 6 digits of your verification code.';
+
+  @override
+  String get resendCodeAction => 'Resend code';
+
+  @override
+  String get resendingCodeAction => 'Sending...';
+
+  @override
+  String resendCodeInSeconds(int seconds) {
+    return 'Resend code in ⁦${seconds}s⁩';
+  }
+
+  @override
+  String get resendCodeSuccessToast =>
+      'A new verification code has been sent to your email.';
+
+  @override
+  String get otpLockoutNotice =>
+      'Too many incorrect attempts. Please request a new code to continue.';
+
+  @override
+  String get verificationLinkReadyBanner =>
+      'Reset link detected. Choose your new password below.';
+
+  @override
+  String get otpPasteSuccessToast => '6-digit code pasted.';
+
+  @override
+  String get otpNoCodeInClipboardToast => 'No 6-digit code found in clipboard.';
 }

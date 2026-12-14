@@ -145,5 +145,32 @@ void main() {
         ar.invalidCredentialsError,
       );
     });
+
+    test('extracts integer Retry-After header seconds on 429 rate limits', () {
+      final response = Response<dynamic>(
+        requestOptions: RequestOptions(
+          path: '/api/auth/resend-confirmation-email',
+        ),
+        statusCode: 429,
+        headers: Headers.fromMap({
+          'retry-after': ['42'],
+        }),
+        data: {
+          'statusCode': 429,
+          'success': false,
+          'message': 'Please wait 42 seconds before requesting another email.',
+        },
+      );
+      final err = DioException(
+        requestOptions: response.requestOptions,
+        response: response,
+        type: DioExceptionType.badResponse,
+      );
+
+      final parsed = DioErrorParser.parse(err);
+      expect(parsed.statusCode, 429);
+      expect(parsed.retryAfterSeconds, 42);
+      expect(parsed.message, contains('42 seconds'));
+    });
   });
 }

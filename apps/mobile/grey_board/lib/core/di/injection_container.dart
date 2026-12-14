@@ -19,6 +19,7 @@ import '../../features/auth/domain/usecases/get_profile_usecase.dart';
 import '../../features/auth/domain/usecases/login_usecase.dart';
 import '../../features/auth/domain/usecases/logout_usecase.dart';
 import '../../features/auth/domain/usecases/register_usecase.dart';
+import '../../features/auth/domain/usecases/resend_confirmation_email_usecase.dart';
 import '../../features/auth/domain/usecases/reset_password_usecase.dart';
 import '../../features/auth/domain/usecases/restore_local_session_usecase.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
@@ -358,6 +359,11 @@ Future<void> initDependencies({
       () => ConfirmEmailUseCase(sl<IAuthRepository>()),
     );
   }
+  if (!sl.isRegistered<ResendConfirmationEmailUseCase>()) {
+    sl.registerLazySingleton<ResendConfirmationEmailUseCase>(
+      () => ResendConfirmationEmailUseCase(sl<IAuthRepository>()),
+    );
+  }
   if (!sl.isRegistered<ForgotPasswordUseCase>()) {
     sl.registerLazySingleton<ForgotPasswordUseCase>(
       () => ForgotPasswordUseCase(sl<IAuthRepository>()),
@@ -391,6 +397,7 @@ Future<void> initDependencies({
         externalLoginUseCase: sl<ExternalLoginUseCase>(),
         registerUseCase: sl<RegisterUseCase>(),
         confirmEmailUseCase: sl<ConfirmEmailUseCase>(),
+        resendConfirmationEmailUseCase: sl<ResendConfirmationEmailUseCase>(),
         forgotPasswordUseCase: sl<ForgotPasswordUseCase>(),
         resetPasswordUseCase: sl<ResetPasswordUseCase>(),
         getProfileUseCase: sl<GetProfileUseCase>(),

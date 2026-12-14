@@ -19,8 +19,10 @@ enum AuthActionOrigin {
   sso,
   register,
   confirmEmail,
+  resendConfirmation,
   confirmEmailChange,
   forgotPassword,
+  resendResetCode,
   resetPassword,
   completeProfile,
   sessionRevoked,
@@ -30,6 +32,7 @@ class AuthState extends Equatable {
   final AuthStatus status;
   final AuthSession? session;
   final bool isSubmitting;
+  final bool isResendingCode;
   final bool isCheckingProfile;
   final SocialAuthProviderType? activeSsoProvider;
   final AuthActionOrigin actionOrigin;
@@ -41,12 +44,15 @@ class AuthState extends Equatable {
   final String? resetEmailSentTo;
   final bool passwordResetSuccess;
   final bool needsEmailVerification;
+  final int? resendCooldownSeconds;
+  final bool otpAttemptsLockedOut;
   final DateTime? actionTimestamp;
 
   const AuthState({
     this.status = AuthStatus.unknown,
     this.session,
     this.isSubmitting = false,
+    this.isResendingCode = false,
     this.isCheckingProfile = false,
     this.activeSsoProvider,
     this.actionOrigin = AuthActionOrigin.none,
@@ -58,6 +64,8 @@ class AuthState extends Equatable {
     this.resetEmailSentTo,
     this.passwordResetSuccess = false,
     this.needsEmailVerification = false,
+    this.resendCooldownSeconds,
+    this.otpAttemptsLockedOut = false,
     this.actionTimestamp,
   });
 
@@ -81,6 +89,7 @@ class AuthState extends Equatable {
     AuthStatus? status,
     FieldUpdate<AuthSession?>? session,
     bool? isSubmitting,
+    bool? isResendingCode,
     bool? isCheckingProfile,
     FieldUpdate<SocialAuthProviderType?>? activeSsoProvider,
     AuthActionOrigin? actionOrigin,
@@ -92,12 +101,15 @@ class AuthState extends Equatable {
     FieldUpdate<String?>? resetEmailSentTo,
     bool? passwordResetSuccess,
     bool? needsEmailVerification,
+    FieldUpdate<int?>? resendCooldownSeconds,
+    bool? otpAttemptsLockedOut,
     FieldUpdate<DateTime?>? actionTimestamp,
   }) {
     return AuthState(
       status: status ?? this.status,
       session: session != null ? session.value : this.session,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      isResendingCode: isResendingCode ?? this.isResendingCode,
       isCheckingProfile: isCheckingProfile ?? this.isCheckingProfile,
       activeSsoProvider: activeSsoProvider != null
           ? activeSsoProvider.value
@@ -120,6 +132,10 @@ class AuthState extends Equatable {
       passwordResetSuccess: passwordResetSuccess ?? this.passwordResetSuccess,
       needsEmailVerification:
           needsEmailVerification ?? this.needsEmailVerification,
+      resendCooldownSeconds: resendCooldownSeconds != null
+          ? resendCooldownSeconds.value
+          : this.resendCooldownSeconds,
+      otpAttemptsLockedOut: otpAttemptsLockedOut ?? this.otpAttemptsLockedOut,
       actionTimestamp: actionTimestamp != null
           ? actionTimestamp.value
           : this.actionTimestamp,
@@ -131,16 +147,19 @@ class AuthState extends Equatable {
     bool resetScreenFlags = false,
   }) {
     return copyWith(
+      isResendingCode: false,
       actionOrigin: origin ?? AuthActionOrigin.none,
       errorMessage: const FieldUpdate(null),
       fieldErrors: const {},
       successMessage: const FieldUpdate(null),
       needsEmailVerification: false,
+      resendCooldownSeconds: const FieldUpdate(null),
       actionTimestamp: const FieldUpdate(null),
       registeredEmail: resetScreenFlags ? const FieldUpdate(null) : null,
       emailConfirmed: resetScreenFlags ? false : null,
       resetEmailSentTo: resetScreenFlags ? const FieldUpdate(null) : null,
       passwordResetSuccess: resetScreenFlags ? false : null,
+      otpAttemptsLockedOut: resetScreenFlags ? false : null,
     );
   }
 
@@ -149,6 +168,7 @@ class AuthState extends Equatable {
     status,
     session,
     isSubmitting,
+    isResendingCode,
     isCheckingProfile,
     activeSsoProvider,
     actionOrigin,
@@ -160,6 +180,8 @@ class AuthState extends Equatable {
     resetEmailSentTo,
     passwordResetSuccess,
     needsEmailVerification,
+    resendCooldownSeconds,
+    otpAttemptsLockedOut,
     actionTimestamp,
   ];
 }

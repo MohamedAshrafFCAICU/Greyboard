@@ -19,6 +19,7 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../utils/auth_constants.dart';
+import '../utils/auth_route_args.dart';
 import '../widgets/auth_desktop_hero_panel.dart';
 import '../widgets/auth_header_badge.dart';
 import '../widgets/components/signup_layouts.dart';
@@ -272,13 +273,38 @@ class _SignupScreenState extends State<SignupScreen> {
         onBack: _handleBack,
         scrollController: _scrollController,
         child: BlocConsumer<AuthBloc, AuthState>(
-          listenWhen: (prev, curr) =>
-              prev.actionTimestamp != curr.actionTimestamp &&
-              curr.actionOrigin == AuthActionOrigin.register &&
-              ((curr.errorMessage != null && curr.errorMessage!.isNotEmpty) ||
-                  curr.fieldErrors.isNotEmpty),
+          listenWhen: (prev, curr) {
+            if (curr.actionOrigin != AuthActionOrigin.register) {
+              return false;
+            }
+            final newlyRegistered =
+                curr.registeredEmail != null &&
+                curr.registeredEmail!.isNotEmpty &&
+                prev.registeredEmail != curr.registeredEmail;
+            final newError =
+                prev.actionTimestamp != curr.actionTimestamp &&
+                ((curr.errorMessage != null && curr.errorMessage!.isNotEmpty) ||
+                    curr.fieldErrors.isNotEmpty);
+            return newlyRegistered || newError;
+          },
           listener: (context, state) {
             if (ModalRoute.of(context)?.isCurrent != true) return;
+            if (state.registeredEmail != null &&
+                state.registeredEmail!.isNotEmpty) {
+              SnackBarUtils.showSuccess(
+                context,
+                state.successMessage ?? l10n.checkYourEmailTitle,
+              );
+              context.pushReplacement(
+                '/confirm-email',
+                extra: ConfirmEmailRouteArgs(
+                  identifier: state.registeredEmail!,
+                  isIdentifierEmail: true,
+                  initialCooldownSeconds: 60,
+                ),
+              );
+              return;
+            }
             if (SignupScreen.hasStep1FieldError(state.fieldErrors) &&
                 _currentStep != 0) {
               setState(() => _showPasswordHints = true);
@@ -297,10 +323,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const AuthHeaderBadge(
-                    icon: AppIcons.email,
-                    iconColor: AppColors.success,
-                  ),
+                  const AppHeaderBadge.success(),
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     l10n.checkYourEmailTitle,
@@ -322,7 +345,14 @@ class _SignupScreenState extends State<SignupScreen> {
                     label: l10n.enterConfirmationCodeAction,
                     height: 52.0,
                     borderRadius: 14.0,
-                    onPressed: () => context.push('/confirm-email'),
+                    onPressed: () => context.push(
+                      '/confirm-email',
+                      extra: ConfirmEmailRouteArgs(
+                        identifier: registeredEmail,
+                        isIdentifierEmail: true,
+                        initialCooldownSeconds: 60,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   AppActionButton(

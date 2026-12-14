@@ -135,10 +135,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const AppHeaderBadge(
-                        icon: AppIcons.checkmarkCircle,
-                        iconColor: AppColors.success,
-                      ),
+                      const AppHeaderBadge.success(),
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         l10n.passwordResetSuccessTitle,

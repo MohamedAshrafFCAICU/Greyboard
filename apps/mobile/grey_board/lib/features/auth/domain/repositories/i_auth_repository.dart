@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../entities/auth_session.dart';
+import '../entities/resend_confirmation_result.dart';
 import '../entities/social_auth_provider_type.dart';
 import '../entities/user_profile_summary.dart';
 
@@ -84,7 +85,16 @@ abstract class IAuthRepository {
 
   Future<Either<Failure, RegistrationResult>> register(RegisterParams params);
 
-  Future<Either<Failure, String>> confirmEmail({required String code});
+  Future<Either<Failure, String>> confirmEmail({
+    required String code,
+    String? email,
+    String? usernameOrEmail,
+  });
+
+  Future<Either<Failure, ResendConfirmationResult>> resendConfirmationEmail({
+    String? email,
+    String? usernameOrEmail,
+  });
 
   Future<Either<Failure, String>> confirmEmailChange({required String code});
 
@@ -92,6 +102,8 @@ abstract class IAuthRepository {
 
   Future<Either<Failure, String>> resetPassword({
     required String code,
+    String? email,
+    String? usernameOrEmail,
     required String newPassword,
     required String confirmNewPassword,
   });

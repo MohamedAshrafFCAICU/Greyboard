@@ -62,11 +62,13 @@ class DeepLinkService {
     }
 
     final code = uri.queryParameters['code']?.trim();
-    if (code != null && code.isNotEmpty) {
-      return Uri(
-        path: normalizedPath,
-        queryParameters: {'code': code},
-      ).toString();
+    final email = uri.queryParameters['email']?.trim();
+    final queryParams = <String, String>{
+      if (code != null && code.isNotEmpty) 'code': code,
+      if (email != null && email.isNotEmpty) 'email': email,
+    };
+    if (queryParams.isNotEmpty) {
+      return Uri(path: normalizedPath, queryParameters: queryParams).toString();
     }
     return normalizedPath;
   }

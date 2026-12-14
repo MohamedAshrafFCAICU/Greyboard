@@ -14,6 +14,7 @@ import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
+import '../../features/auth/presentation/utils/auth_route_args.dart';
 import '../../features/courses/presentation/screens/archived_courses_screen.dart';
 import '../../features/courses/presentation/screens/course_workspace_placeholder_screen.dart';
 import '../../features/courses/presentation/screens/courses_screen.dart';
@@ -228,10 +229,19 @@ class AppRouter {
         GoRoute(
           path: confirmEmailPath,
           name: 'confirmEmail',
-          builder: (context, state) => ConfirmEmailScreen(
-            initialCode: state.uri.queryParameters['code'],
-            mode: ConfirmEmailMode.registration,
-          ),
+          builder: (context, state) {
+            final args = state.extra is ConfirmEmailRouteArgs
+                ? state.extra as ConfirmEmailRouteArgs
+                : null;
+            return ConfirmEmailScreen(
+              initialCode: args?.code ?? state.uri.queryParameters['code'],
+              initialIdentifier:
+                  args?.identifier ?? state.uri.queryParameters['email'],
+              isIdentifierEmail: args?.isIdentifierEmail ?? true,
+              initialCooldownSeconds: args?.initialCooldownSeconds ?? 0,
+              mode: ConfirmEmailMode.registration,
+            );
+          },
         ),
         GoRoute(
           path: forgotPasswordPath,
@@ -246,9 +256,16 @@ class AppRouter {
         GoRoute(
           path: resetPasswordPath,
           name: 'resetPassword',
-          builder: (context, state) => ResetPasswordScreen(
-            initialCode: state.uri.queryParameters['code'],
-          ),
+          builder: (context, state) {
+            final args = state.extra is ResetPasswordRouteArgs
+                ? state.extra as ResetPasswordRouteArgs
+                : null;
+            return ResetPasswordScreen(
+              initialCode: args?.code ?? state.uri.queryParameters['code'],
+              initialEmail: args?.email ?? state.uri.queryParameters['email'],
+              initialCooldownSeconds: args?.initialCooldownSeconds ?? 0,
+            );
+          },
         ),
         GoRoute(
           path: confirmEmailChangePath,

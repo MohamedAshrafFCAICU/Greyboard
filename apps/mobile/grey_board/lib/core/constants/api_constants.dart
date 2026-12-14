@@ -199,6 +199,8 @@ class ApiConstants {
   static const String loginExternal = '$prefix/auth/login/external';
   static const String register = '$prefix/auth/register';
   static const String confirmEmail = '$prefix/auth/confirm-email';
+  static const String resendConfirmationEmail =
+      '$prefix/auth/resend-confirmation-email';
   static const String refreshToken = '$prefix/auth/refresh-token';
   static const String forgotPassword = '$prefix/auth/forgot-password';
   static const String resetPassword = '$prefix/auth/reset-password';

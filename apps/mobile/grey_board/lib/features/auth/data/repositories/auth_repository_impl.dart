@@ -10,6 +10,7 @@ import '../../../../core/network/auth_event_bus.dart';
 import '../../../../core/services/session_manager.dart';
 import '../../../../core/utils/jwt_claims_decoder.dart';
 import '../../domain/entities/auth_session.dart';
+import '../../domain/entities/resend_confirmation_result.dart';
 import '../../domain/entities/social_auth_provider_type.dart';
 import '../../domain/entities/user_profile_summary.dart';
 import '../../domain/repositories/i_auth_repository.dart';
@@ -159,10 +160,36 @@ class AuthRepositoryImpl implements IAuthRepository {
   }
 
   @override
-  Future<Either<Failure, String>> confirmEmail({required String code}) async {
+  Future<Either<Failure, String>> confirmEmail({
+    required String code,
+    String? email,
+    String? usernameOrEmail,
+  }) async {
     try {
-      final message = await remoteDataSource.confirmEmail(code: code);
+      final message = await remoteDataSource.confirmEmail(
+        code: code,
+        email: email,
+        usernameOrEmail: usernameOrEmail,
+      );
       return Right(message);
+    } on ServerException catch (e) {
+      return Left(_mapServerException(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, ResendConfirmationResult>> resendConfirmationEmail({
+    String? email,
+    String? usernameOrEmail,
+  }) async {
+    try {
+      final result = await remoteDataSource.resendConfirmationEmail(
+        email: email,
+        usernameOrEmail: usernameOrEmail,
+      );
+      return Right(result.toEntity());
     } on ServerException catch (e) {
       return Left(_mapServerException(e));
     } catch (e) {
@@ -201,12 +228,16 @@ class AuthRepositoryImpl implements IAuthRepository {
   @override
   Future<Either<Failure, String>> resetPassword({
     required String code,
+    String? email,
+    String? usernameOrEmail,
     required String newPassword,
     required String confirmNewPassword,
   }) async {
     try {
       final message = await remoteDataSource.resetPassword(
         code: code,
+        email: email,
+        usernameOrEmail: usernameOrEmail,
         newPassword: newPassword,
         confirmNewPassword: confirmNewPassword,
       );
@@ -318,6 +349,15 @@ class AuthRepositoryImpl implements IAuthRepository {
   }
 
   Failure _mapServerException(ServerException e) {
+    if (e is RateLimitException) {
+      return RateLimitFailure(
+        e.message,
+        retryAfterSeconds: e.retryAfterSeconds,
+      );
+    }
+    if (e is OtpAttemptsExceededException) {
+      return OtpAttemptsExceededFailure(e.message);
+    }
     if (e is EmailNotConfirmedException ||
         e.errorCode == 'EMAIL_NOT_CONFIRMED') {
       return EmailNotConfirmedFailure(_resolveLocalizedUnverifiedMessage());

@@ -55,6 +55,22 @@ class EmailNotConfirmedFailure extends Failure {
   ]);
 }
 
+class RateLimitFailure extends Failure {
+  final int? retryAfterSeconds;
+
+  const RateLimitFailure(super.message, {this.retryAfterSeconds});
+
+  @override
+  List<Object?> get props => [message, retryAfterSeconds];
+}
+
+class OtpAttemptsExceededFailure extends Failure {
+  const OtpAttemptsExceededFailure([
+    super.message =
+        'Maximum verification attempts exceeded. Please request a new code.',
+  ]);
+}
+
 enum MediaInputErrorCode {
   unreadable,
   emptyFile,

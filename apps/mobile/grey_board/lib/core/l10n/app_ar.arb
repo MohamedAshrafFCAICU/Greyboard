@@ -364,5 +364,21 @@
   "gotItAction": "حسناً",
   "joinedCourseSuccessToast": "تم الانضمام إلى {courseName} بنجاح.",
   "courseWorkspaceTitle": "مساحة عمل المقرر",
-  "courseWorkspaceStubSubtitle": "الإعلانات والمحتوى والواجبات والأعضاء والدرجات والحضور للمقرر \u2066{courseId}\u2069 ستتوفر في المرحلة القادمة."
+  "courseWorkspaceStubSubtitle": "الإعلانات والمحتوى والواجبات والأعضاء والدرجات والحضور للمقرر \u2066{courseId}\u2069 ستتوفر في المرحلة القادمة.",
+  "otpConfirmInstruction": "أدخل رمز التحقق المكوّن من \u20666\u2069 أرقام المرسل إلى بريدك الإلكتروني.",
+  "otpConfirmSentToInstruction": "أدخل الرمز المكوّن من \u20666\u2069 أرقام المرسل إلى \u2066{identifier}\u2069.",
+  "otpResetInstruction": "أدخل الرمز المكوّن من \u20666\u2069 أرقام من بريدك الإلكتروني واختر كلمة مرور جديدة.",
+  "otpResetSentToInstruction": "أدخل الرمز المكوّن من \u20666\u2069 أرقام المرسل إلى \u2066{email}\u2069 واختر كلمة مرور جديدة.",
+  "identifierEmailOrUsernameLabel": "البريد الإلكتروني أو اسم المستخدم",
+  "identifierEmailOrUsernameHint": "you@example.com أو اسم المستخدم",
+  "validationIdentifierRequired": "البريد الإلكتروني أو اسم المستخدم مطلوب.",
+  "validationSixDigitOtpRequired": "يرجى إدخال جميع الأرقام الستة لرمز التحقق.",
+  "resendCodeAction": "إعادة إرسال الرمز",
+  "resendingCodeAction": "جاري الإرسال...",
+  "resendCodeInSeconds": "إعادة الإرسال خلال \u2066{seconds}\u2069 ث",
+  "resendCodeSuccessToast": "تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني.",
+  "otpLockoutNotice": "تجاوزت الحد الأقصى للمحاولات الخاطئة. يرجى طلب رمز جديد للمتابعة.",
+  "verificationLinkReadyBanner": "تم التعرف على رابط إعادة التعيين. اختر كلمة مرورك الجديدة أدناه.",
+  "otpPasteSuccessToast": "تم لصق رمز التحقق المكوّن من \u20666\u2069 أرقام.",
+  "otpNoCodeInClipboardToast": "لم يتم العثور على رمز مكوّن من \u20666\u2069 أرقام في الحافظة."
 }

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/errors/failures.dart';
 import 'package:grey_board/core/network/auth_event_bus.dart';
 import 'package:grey_board/features/auth/domain/entities/auth_session.dart';
+import 'package:grey_board/features/auth/domain/entities/resend_confirmation_result.dart';
 import 'package:grey_board/features/auth/domain/entities/social_auth_provider_type.dart';
 import 'package:grey_board/features/auth/domain/entities/user_profile_summary.dart';
 import 'package:grey_board/features/auth/domain/repositories/i_auth_repository.dart';
@@ -15,6 +16,7 @@ import 'package:grey_board/features/auth/domain/usecases/get_profile_usecase.dar
 import 'package:grey_board/features/auth/domain/usecases/login_usecase.dart';
 import 'package:grey_board/features/auth/domain/usecases/logout_usecase.dart';
 import 'package:grey_board/features/auth/domain/usecases/register_usecase.dart';
+import 'package:grey_board/features/auth/domain/usecases/resend_confirmation_email_usecase.dart';
 import 'package:grey_board/features/auth/domain/usecases/reset_password_usecase.dart';
 import 'package:grey_board/features/auth/domain/usecases/restore_local_session_usecase.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_bloc.dart';
@@ -50,6 +52,7 @@ void main() {
       externalLoginUseCase: ExternalLoginUseCase(repo),
       registerUseCase: RegisterUseCase(repo),
       confirmEmailUseCase: ConfirmEmailUseCase(repo),
+      resendConfirmationEmailUseCase: ResendConfirmationEmailUseCase(repo),
       forgotPasswordUseCase: ForgotPasswordUseCase(repo),
       resetPasswordUseCase: ResetPasswordUseCase(repo),
       getProfileUseCase: GetProfileUseCase(repo),
@@ -207,6 +210,101 @@ void main() {
               'needsEmailVerification',
               isTrue,
             ),
+      ],
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'AuthResendConfirmationRequested emits cooldownSeconds on success and RateLimitFailure retryAfterSeconds on 429',
+      build: () {
+        when(() => repo.resendConfirmationEmail(email: 'omar@fcai.edu.eg'))
+            .thenAnswer(
+              (_) async => const Right(
+                ResendConfirmationResult(message: 'Sent!', cooldownSeconds: 60),
+              ),
+            );
+        when(
+          () => repo.resendConfirmationEmail(usernameOrEmail: 'omar'),
+        ).thenAnswer(
+          (_) async =>
+              const Left(RateLimitFailure('Wait 42s', retryAfterSeconds: 42)),
+        );
+        return buildBloc();
+      },
+      act: (bloc) async {
+        bloc.add(
+          const AuthResendConfirmationRequested(email: 'omar@fcai.edu.eg'),
+        );
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(
+          const AuthResendConfirmationRequested(usernameOrEmail: 'omar'),
+        );
+      },
+      expect: () => [
+        isA<AuthState>()
+            .having((s) => s.isResendingCode, 'isResendingCode', isTrue)
+            .having((s) => s.isSubmitting, 'isSubmitting', isFalse),
+        isA<AuthState>()
+            .having((s) => s.isResendingCode, 'isResendingCode', isFalse)
+            .having(
+              (s) => s.actionOrigin,
+              'actionOrigin',
+              AuthActionOrigin.resendConfirmation,
+            )
+            .having((s) => s.resendCooldownSeconds, 'cooldown', 60)
+            .having((s) => s.otpAttemptsLockedOut, 'lockedOut', isFalse),
+        isA<AuthState>().having(
+          (s) => s.isResendingCode,
+          'isResendingCode',
+          isTrue,
+        ),
+        isA<AuthState>()
+            .having((s) => s.isResendingCode, 'isResendingCode', isFalse)
+            .having((s) => s.resendCooldownSeconds, 'cooldown', 42)
+            .having((s) => s.errorMessage, 'errorMessage', 'Wait 42s'),
+      ],
+    );
+
+    blocTest<AuthBloc, AuthState>(
+      'AuthResendResetCodeRequested does not toggle isSubmitting and clears lockout on success',
+      build: () {
+        when(
+          () => repo.confirmEmail(code: '000000', email: 'omar@fcai.edu.eg'),
+        ).thenAnswer(
+          (_) async =>
+              const Left(OtpAttemptsExceededFailure('Max attempts exceeded')),
+        );
+        when(() => repo.forgotPassword(email: 'omar@fcai.edu.eg'))
+            .thenAnswer((_) async => const Right('Reset code sent'));
+        return buildBloc();
+      },
+      act: (bloc) async {
+        bloc.add(
+          const AuthConfirmEmailRequested(
+            code: '000000',
+            email: 'omar@fcai.edu.eg',
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const AuthResendResetCodeRequested(email: 'omar@fcai.edu.eg'));
+      },
+      expect: () => [
+        isA<AuthState>().having((s) => s.isSubmitting, 'isSubmitting', isTrue),
+        isA<AuthState>()
+            .having((s) => s.isSubmitting, 'isSubmitting', isFalse)
+            .having((s) => s.otpAttemptsLockedOut, 'lockedOut', isTrue),
+        isA<AuthState>()
+            .having((s) => s.isResendingCode, 'isResendingCode', isTrue)
+            .having((s) => s.isSubmitting, 'isSubmitting', isFalse),
+        isA<AuthState>()
+            .having((s) => s.isResendingCode, 'isResendingCode', isFalse)
+            .having((s) => s.isSubmitting, 'isSubmitting', isFalse)
+            .having(
+              (s) => s.actionOrigin,
+              'actionOrigin',
+              AuthActionOrigin.resendResetCode,
+            )
+            .having((s) => s.resendCooldownSeconds, 'cooldown', 60)
+            .having((s) => s.otpAttemptsLockedOut, 'lockedOut', isFalse),
       ],
     );
   });

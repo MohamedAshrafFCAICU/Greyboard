@@ -165,7 +165,7 @@ void main() {
         verify(() => securityCubit.submitEmailChange('fresh@fcai.edu.eg'))
             .called(1);
 
-        // Confirmation state exposes direct CTA to /confirm-email-change.
+        // Confirmation state uses AppHeaderBadge.success() and routes to /confirm-email-change.
         when(() => securityCubit.state).thenReturn(
           const AccountSecurityState(
             emailChangeSent: true,
@@ -175,6 +175,23 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(wrapWithRouter(const ChangeEmailScreen()));
         await tester.pumpAndSettle();
+
+        final emailBadge = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(AppHeaderBadge),
+            matching: find.byType(Container),
+          ),
+        );
+        expect(
+          (emailBadge.decoration as BoxDecoration).shape,
+          equals(BoxShape.circle),
+        );
+        expect(
+          (emailBadge.decoration as BoxDecoration).color,
+          equals(AppColors.success),
+        );
+        expect(find.byIcon(AppIcons.check), findsOneWidget);
+        expect(find.byIcon(AppIcons.checkmarkCircle), findsNothing);
 
         await tester.tap(
           find.byKey(const Key('change_email_enter_code_button')),
@@ -246,6 +263,31 @@ void main() {
             confirmNewPassword: 'DifferentPass2@',
           ),
         ).called(1);
+
+        // Success state renders solid circular AppHeaderBadge.success().
+        when(() => securityCubit.state)
+            .thenReturn(const AccountSecurityState(passwordChanged: true));
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(wrapWithRouter(const ChangePasswordScreen()));
+        await tester.pumpAndSettle();
+
+        final pwBadge = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(AppHeaderBadge),
+            matching: find.byType(Container),
+          ),
+        );
+        expect(tester.getSize(find.byWidget(pwBadge)), const Size(56, 56));
+        expect(
+          (pwBadge.decoration as BoxDecoration).shape,
+          equals(BoxShape.circle),
+        );
+        expect(
+          (pwBadge.decoration as BoxDecoration).color,
+          equals(AppColors.success),
+        );
+        expect(find.byIcon(AppIcons.check), findsOneWidget);
+        expect(find.byIcon(AppIcons.checkmarkCircle), findsNothing);
       },
     );
 

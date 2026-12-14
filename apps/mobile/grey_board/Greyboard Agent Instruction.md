@@ -247,7 +247,7 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
   - Monotonic `AuthEventBus.sessionEpoch` guard (stale refresh failures from a prior session never wipe a new session).
   - Stale-token guard (if another request already rotated the token, retry immediately).
   - `FormData.clone()` before retrying `401` on multipart uploads.
-  - Public endpoints (`/api/auth/login`, `/api/auth/login/external`, `/api/auth/register`, `/api/auth/confirm-email`, `/api/auth/forgot-password`, `/api/auth/reset-password`, `/api/user/confirm-email-change`, `/health`) strip `Authorization`.
+  - Public endpoints (`/api/auth/login`, `/api/auth/login/external`, `/api/auth/register`, `/api/auth/confirm-email`, `/api/auth/resend-confirmation-email`, `/api/auth/forgot-password`, `/api/auth/reset-password`, `/api/user/confirm-email-change`, `/health`) strip `Authorization`.
   - Business `401`s (e.g. wrong current password on `/api/user/change-password` when body carries a business password message) pass through without logging out, never bypassing `hardExpired` session revocation.
   - Because `FCAI.Greyboard.API` validates `UserSessions` & `LockoutEnd` in SQL Server on every request, a failed refresh with `401`/`403` or structured revocation error (`TOKEN_REVOKED`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `USER_INACTIVE`, `ACCOUNT_LOCKED`, `AUTH_SESSION_COMPROMISED`) triggers `SessionManager.logoutAndWipe()` -> wipes all user Hive boxes & preview files -> redirects to `/login`. Transient `5xx` or offline errors NEVER log the user out.
 
@@ -310,7 +310,9 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
   - `.NET` `ExceptionHandlerMiddleware` returns structured Production error envelopes on `401`/`403`/`404` (`TOKEN_REVOKED`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `USER_INACTIVE`, `ACCOUNT_LOCKED`, `AUTH_SESSION_COMPROMISED`) vs. expanded ProblemDetails/Exception messages in Development; `AuthInterceptor` classifies all `401`/`403` and explicit revocation codes on `/api/auth/refresh-token` as hard logout (`logoutAndWipe()`), while keeping `5xx`/network offline non-destructive.
   - `POST /api/auth/logout` passes `extra: {'skipAuthRefresh': true}` with a short timeout and advances `AuthEventBus.advanceSessionEpoch()` before wipe.
   - `"Invalid username or password."` is mapped cleanly to localized EN/AR credentials error copy via `DioErrorParser`.
-  - Unverified account login (`400`, `EmailNotConfirmed`) is detected in the Data layer and mapped to `EmailNotConfirmedFailure` / `EmailNotConfirmedException` so `AuthBloc` prompts navigation to `/confirm-email`. Note: the backend has no `resend-confirmation-email` endpoint yet; in local dev, 32-char GUID confirmation/reset codes are logged via `DevEmailLoggingDecorator` as `[DEV-OTP]`.
+  - Unverified account login (`400`, `EmailNotConfirmed`) is detected in the Data layer and mapped to `EmailNotConfirmedFailure` / `EmailNotConfirmedException` so `AuthBloc` carries the identifier into `/confirm-email` (`0s` initial cooldown).
+  - **Dual-Mode OTP & Resend Confirmation (`f4e1928`):** `POST /api/auth/confirm-email` and `POST /api/auth/reset-password` accept either a GUID link code or a 6-digit numeric OTP (requiring `email` or `usernameOrEmail` for 6-digit OTPs; 15m OTP TTL, 5-attempt lockout mapped to `OtpAttemptsExceededException` / `OtpAttemptsExceededFailure`). `POST /api/auth/resend-confirmation-email` (`ApiConstants.resendConfirmationEmail`, public) enforces a 60s cooldown and returns HTTP `429` + `Retry-After` header parsed by `DioErrorParser.extractRetryAfterSeconds` -> `RateLimitException` / `RateLimitFailure(retryAfterSeconds)`. `ConfirmEmailMode.emailChange` (`POST /api/user/confirm-email-change`) remains strictly **GUID-only**. In local dev, `DevEmailLoggingDecorator` logs `[DEV-OTP]` with both `Code=<6-digit>` and `Link=<guid-url>`.
+  - **In-Place OTP UX Law:** Clipboard paste (`pasteExtractor` -> `AuthCodeExtractor.extractSixDigitOtp`) and manual 6th-digit typing fill all 6 `SegmentedOtpInput` boxes visibly without auto-submitting; manual verification keeps `SegmentedOtpInput` visible (`enabled: !isSubmitting`) with in-place loading on `AppActionButton` (full-screen verifying view reserved strictly for automatic `?code=<guid>` deep links).
 - **SSO (`POST /api/auth/login/external`):**
   - `provider: 1` (Microsoft) or `provider: 2` (Google).
   - **MUST** send the **OIDC ID Token JWT** (never an OAuth access token).
@@ -320,6 +322,9 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
   - `CourseListItemResponse.cs` omits `idGenType` (`null` on `GET /api/course/public`); the Data layer detects `422 StudentIdRequired` -> `StudentIdRequiredFailure` and `422 StudentIdTaken` -> `ValidationFailure(fieldErrors: {'studentIdInCourse': [...]})`.
   - `CreateCourseRequestValidator` enforces `MaxStudents > 0` whenever non-null.
   - Default course covers use folder/file paths containing spaces (`/uploads/courses/Default Covers/Default Image{1..4}.png`) handled via safe path-segment encoding in `MediaUrlResolver`.
+- **Merged `origin/master` (`f4e1928`) Notes for Upcoming Features:**
+  - **Feature 3B (Course Workspace):** `DELETE /api/course/{id}` now accepts `DeleteCourseOptionsRequest` query params (`deleteCourse`, `deleteAnnouncements`, `deleteClasswork`, `deleteContent`, `deletePeople`, `deleteCalendar`, `deleteGrades`, `deleteAttendance`) and returns `{ courseDeleted: bool }`.
+  - **Feature 5 (Classwork / Quizzes):** Web quiz runner auto-submits on timer expiration and records video-only proctoring (`640×360 @ 15fps`, `350 kbps`, `audio: false`) with a 2s `MediaRecorder.onstop` upload fallback.
 
 ---
 
@@ -355,8 +360,8 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 
 ### 7.7 Proctored Quiz Runner & Anti-Cheat Timer
 - **One-Time Launch Guard:** Mirror web's `quizLaunchGuard` using an in-memory one-time launch token per quiz attempt.
-- **Wall-Clock Countdown:** Compute remaining time strictly from `endAtUtc.difference(DateTime.now().toUtc())` (never `Timer.periodic` tick counts). At `0`, stop camera and exit after 2s (**do NOT auto-submit**). Disable Submit after `duration + 120s` grace period.
-- **Continuous Proctoring Recording:** When `enableCheatDetection == true`, require camera + microphone permission before rendering questions; record continuous MP4 video via `camera` and upload as `video` in `FormData` on Submit.
+- **Wall-Clock Countdown:** Compute remaining time strictly from `endAtUtc.difference(DateTime.now().toUtc())` (never `Timer.periodic` tick counts). At `0`, align with web (`f4e1928`) auto-submit on timer expiration (with 120s submission grace window).
+- **Continuous Proctoring Recording:** When `enableCheatDetection == true`, require camera permission before rendering questions; record continuous lower-bitrate video-only stream (`640×360 @ 15fps`, `350 kbps`, `audio: false`) and upload as `video` in `FormData` on Submit (with 2s stop fallback).
 - **Immediate Background Termination:** Listen to root `AppLifecycleNotifier` on **all** quizzes. If `AppLifecycleState.paused` or `inactive` (app switch / notification shade / home button) fires, immediately stop recording, wipe in-memory answers, show `"Session Ended"`, and exit after 3s without submitting.
 - **WakeLock:** Enable `WakelockPlus.enable()` on quiz start and always call `WakelockPlus.disable()` in `dispose()`.
 
@@ -384,8 +389,8 @@ Any other request from an `Admin` session MUST be rejected immediately with a sy
 | Category | Pre-Installed Widgets |
 | :--- | :--- |
 | **Buttons & Actions** | `app_action_button.dart` *(incl. `AppButtonVariant.tonalDanger`)*, `app_floating_action_button.dart`, `app_inline_link.dart` (`Text.rich`), `swap_theme_icon.dart` *(Light <-> OLED only)* |
-| **Branding & Badges** | `core/constants/app_assets.dart`, `app_brand_logo.dart`, `app_header_badge.dart` (`AppHeaderBadge`) |
-| **Inputs & Selection** | `app_text_field.dart`, `app_number_field.dart`, `app_search_bar.dart` *(`52dp` flush height/14dp radius matching `AppTextField`)*, `app_dropdown.dart`, `app_dropdown_field.dart`, `app_selection_modal.dart`, `app_popup_menu.dart`, `segmented_otp_input.dart`, `password_requirements_checklist.dart` |
+| **Branding & Badges** | `core/constants/app_assets.dart`, `app_brand_logo.dart`, `app_header_badge.dart` (`AppHeaderBadge`, `.success()`, `.solidCircle()` `56×56` hero circles matching `AppDialog`) |
+| **Inputs & Selection** | `app_text_field.dart`, `app_number_field.dart`, `app_search_bar.dart` *(`52dp` flush height/14dp radius matching `AppTextField`)*, `app_dropdown.dart`, `app_dropdown_field.dart`, `app_selection_modal.dart`, `app_popup_menu.dart`, `segmented_otp_input.dart` *(`Directionality.ltr`, `LayoutBuilder`, `ArabicNumberUtils`, `pasteExtractor`, `hasError` shake, silent `clear()`)*, `password_requirements_checklist.dart` |
 | **Containers & Layout** | `app_content_card.dart`, `app_collapsible_section.dart`, `app_responsive_grid.dart`, `app_segmented_tabs.dart`, `glass_container.dart`, `glass_navigation_bar.dart` *(double-swipe-down collapse, `_collapsedManually` lock, swipe-up/tap expand)*, `FeatureSubScreenShell` *(`centerContent`, `hideMobileTitle`)* |
 | **Dialogs, Sheets & Feedback** | `app_dialog.dart` *(incl. `solidIconBackground: true` hero circles)*, `app_modal_bottom_sheet.dart` *(`showAppModalBottomSheet` / `AppBottomSheetSurface`)*, `app_editor_sheet.dart`, `processing_dialog.dart`, `empty_state_indicator.dart`, `skeleton_loader.dart`, `app_refresh_indicator.dart`, `app_status_badge.dart` *(theme-aware `>= 4.5:1` Light & OLED/Dark contrast)* |
 | **Security & Guards** | `biometric_lock_overlay.dart`, `rbac_guard.dart` |
@@ -436,7 +441,7 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | Phase | Feature Module | Status | Primary Routes | Hive Boxes (User-Scoped) | Offline Tier |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **0** | Core Bootstrap, Theme, i18n, Shell | `DONE` | `/settings` | `settings_box` | Core |
-| **1** | `auth` (Login, 2-step Signup, Google & MS SSO, Email/Reset, Complete Profile, Deep Links, Dual Role Shells & Admin API Lock) | `DONE` | `/login`, `/signup`, `/confirm-email`, `/forgetpass`, `/reset-password`, `/confirm-email-change`, `/complete-profile`, `/courses`, `/courses/archived`, `/calendar`, `/profile`, `/settings`, `/admin` | None | Tier 1 (Online-Only) |
+| **1** | `auth` (Login, 2-step Signup, 6-digit OTP & Resend Confirmation, Google & MS SSO, Password Reset OTP/GUID, Complete Profile, Deep Links, Dual Role Shells & Admin API Lock) | `DONE` | `/login`, `/signup`, `/confirm-email`, `/forgetpass`, `/reset-password`, `/confirm-email-change`, `/complete-profile`, `/courses`, `/courses/archived`, `/calendar`, `/profile`, `/settings`, `/admin` | None | Tier 1 (Online-Only) |
 | **1–2** | `profile` (Avatar Upload/Delete, Personal Info, Account Security, Post-Boot Hydration `_AuthenticatedSessionHydrator`, Embedded Preferences & Identity Card Logout) | `DONE` | `/profile`, `/change-email`, `/change-password`, `/confirm-email-change` *(User & Admin)* | `profile_box` | Tier 2 (SWR) |
 | **2** | `courses` (Active Enrolled, Archived, Create Course, Join Code + Public Browse, Waitlist, `/courses/:courseId` stub) | `DONE` | `/courses`, `/courses/archived`, `/courses/:courseId` | `courses_box`, `archived_courses_box` *(`/api/course/public` online-only)* | Tier 2 + Tier 3 Lock |
 | **2** | `calendar` (Personal Aggregated Calendar + Recurring CRUD) | `PENDING` | `/calendar` | `personal_calendar_box` | Tier 2 (SWR) |
@@ -520,13 +525,13 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 
 | Target / Integration | Status | Last Verified Date & Notes |
 | :--- | :--- | :--- |
-| Static Analysis, Format & UI Guards (`flutter analyze`, `dart format`, static grep) | `Verified` | 2026-12-14 — Feature 3A + QA Polish: `dart format --output=none --set-exit-if-changed lib test tool` (286 files, 0 changed), `flutter analyze` (`No issues found!`), static guards (`0` raw `Icons.*`/`CupertinoIcons.*`, `0` raw `showModalBottomSheet`, `0` legacy `package:flutter/(material|cupertino).dart` imports) |
-| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-14 — Feature 3A + QA Polish: 204/204 passing standalone |
-| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-14 — Feature 3A + QA Polish: built `build\app\outputs\flutter-apk\app-debug.apk` |
+| Static Analysis, Format & UI Guards (`flutter analyze`, `dart format`, static grep) | `Verified` | 2026-12-14 — 6-Digit OTP + Unified Hero Badge Polish: `dart format --output=none --set-exit-if-changed lib test tool` (292 files, 0 changed), `flutter analyze` (`No issues found!`), static guards (`0` raw `Icons.*`/`CupertinoIcons.*`, `0` raw `showModalBottomSheet`, `0` legacy `package:flutter/(material|cupertino).dart` imports, `0` `core -> features` leaks outside DI & Router) |
+| Unit & Widget Tests (`flutter test --no-pub`) | `Verified` | 2026-12-14 — 6-Digit OTP + Unified Hero Badge Polish: 219/219 passing standalone |
+| Android Debug APK (`flutter build apk --debug`) | `Verified` | 2026-12-14 — 6-Digit OTP + Unified Hero Badge Polish: built `build\app\outputs\flutter-apk\app-debug.apk` |
 | Android R8 Release APK (`flutter build apk --release`) | `UNVERIFIED` | Pending Phase 0 |
 | Real Android Release Signing (`android/key.properties`) | `UNVERIFIED` | Pending |
 | iOS Build & CocoaPods / SPM | `UNVERIFIED` | Pending |
-| Local `.NET` Dev API Auth (Login / Logout) | `Verified` | 2026-12-13 — Feature 1: local `.NET` API login/logout verified; HTTPS production & token rotation pending physical deployment |
+| Local `.NET` Dev API Auth (Login / Logout / 6-Digit OTP & Resend) | `Verified` | 2026-12-14 — Emulator QA passed for 6-digit OTP verification, resend confirmation cooldown, unified `AppHeaderBadge.success()`, and in-place paste/loading UX |
 | Google + Microsoft SSO, Biometrics, QR & Proctoring on Physical Device | `UNVERIFIED` | Pending |
 
 ---
@@ -539,7 +544,7 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | `app_snack_bar.dart` | Styled Liquid Glass toast card rendered by `SnackBarUtils` |
 | `arabic_number_utils.dart` | Eastern Arabic (`٠-٩`), Persian (`۰-۹`) normalization + safe `tryParseInt`/`tryParseDouble` |
 | `date_formatter.dart` | Locale-aware date/time & custom AR/EN `timeago` helpers |
-| `dio_error_parser.dart` | Dual ASP.NET (`List` + `Map`) validation & structured error parser with EN/AR `AppLocalizations` fallbacks |
+| `dio_error_parser.dart` | Dual ASP.NET (`List` + `Map`) validation, `extractRetryAfterSeconds` (`429 Retry-After`), & structured error parser with EN/AR `AppLocalizations` fallbacks |
 | `field_update.dart` | Explicit `FieldUpdate<T>` wrapper for nullable fields in `copyWith` |
 | `jwt_claims_decoder.dart` | *(Feature 1 NEW)* Pure-Dart JWT payload claim extraction (`uid` & case-insensitive `role`) |
 | `localized_field_resolver.dart` | *(Phase 0 NEW)* Dynamic Arabic backend column resolver (`*Ar` / `*_ar`) with zero-error fallback to default |
@@ -556,7 +561,8 @@ Create `lib/core/utils/localized_field_resolver.dart` in Phase 0:
 | `core/network/admin_api_lock_interceptor.dart` | *(Feature 1 NEW)* Client-side Admin API Lock rejecting disallowed non-admin/user endpoints with synthetic `403` |
 | `core/services/course_cache_security_purger.dart` | *(Feature 3A NEW)* Diffs unfiltered enrollments to purge revoked courses from `courses_box`, `archived_courses_box`, `greyboard_previews/<userId>/<courseId>/`, & `greyboard_vault/<userId>/<courseId>/` |
 | `core/services/deep_link_service.dart` | *(Feature 1 NEW)* Cold/warm `app_links` handler with `1500ms` dedup & OAuth callback separation |
-| `core/errors/failures.dart` & `exceptions.dart` | Includes `EmailNotConfirmedFailure` / `EmailNotConfirmedException` & `StudentIdRequiredFailure` |
+| `core/errors/failures.dart` & `exceptions.dart` | Includes `EmailNotConfirmedFailure` / `EmailNotConfirmedException`, `RateLimitFailure` / `RateLimitException`, `OtpAttemptsExceededFailure` / `OtpAttemptsExceededException`, & `StudentIdRequiredFailure` |
+| `core/widgets/app_header_badge.dart` & `segmented_otp_input.dart` | `AppHeaderBadge.success()` / `.solidCircle()` (`56×56` solid circle + `28dp` white icon) matching `AppDialog`; `SegmentedOtpInput` (`Directionality.ltr`, `LayoutBuilder`, `ArabicNumberUtils`, `pasteExtractor`, `hasError` shake, silent `clear()`) |
 
 ---
 

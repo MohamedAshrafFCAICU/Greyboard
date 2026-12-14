@@ -40,3 +40,17 @@ class EmailNotConfirmedException extends ServerException {
         'Email is not confirmed. Please confirm your email before logging in.',
   ]) : super(statusCode: 400, errorCode: 'EMAIL_NOT_CONFIRMED');
 }
+
+class RateLimitException extends ServerException {
+  final int? retryAfterSeconds;
+
+  const RateLimitException(super.message, {this.retryAfterSeconds})
+    : super(statusCode: 429, errorCode: 'TOO_MANY_REQUESTS');
+}
+
+class OtpAttemptsExceededException extends ServerException {
+  const OtpAttemptsExceededException([
+    super.message =
+        'Maximum verification attempts exceeded. Please request a new code.',
+  ]) : super(statusCode: 400, errorCode: 'OTP_ATTEMPTS_EXCEEDED');
+}

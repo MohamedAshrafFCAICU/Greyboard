@@ -10,11 +10,15 @@ class ResetPasswordUseCase {
 
   Future<Either<Failure, String>> call({
     required String code,
+    String? email,
+    String? usernameOrEmail,
     required String newPassword,
     required String confirmNewPassword,
   }) {
     return repository.resetPassword(
       code: code,
+      email: email,
+      usernameOrEmail: usernameOrEmail,
       newPassword: newPassword,
       confirmNewPassword: confirmNewPassword,
     );

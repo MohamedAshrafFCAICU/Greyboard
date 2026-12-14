@@ -9,6 +9,7 @@ class ParsedDioError {
   final String message;
   final String? code;
   final int? statusCode;
+  final int? retryAfterSeconds;
   final Map<String, List<String>> fieldErrors;
   final bool shouldSuppressGlobalToast;
 
@@ -16,6 +17,7 @@ class ParsedDioError {
     required this.message,
     this.code,
     this.statusCode,
+    this.retryAfterSeconds,
     this.fieldErrors = const {},
     this.shouldSuppressGlobalToast = false,
   });
@@ -318,6 +320,7 @@ class DioErrorParser {
       case 'PERMISSION_DENIED':
         return l10n?.forbiddenError ?? forbiddenErrorMessage;
       case 'RATE_LIMITED':
+      case 'TOO_MANY_REQUESTS':
         return l10n?.rateLimitError ?? rateLimitErrorMessage;
       case 'VALIDATION_ERROR':
         return l10n?.validationErrorFallback ?? validationErrorFallbackMessage;
@@ -326,8 +329,17 @@ class DioErrorParser {
     }
   }
 
+  /// Extracts integer seconds from the HTTP `Retry-After` response header.
+  static int? extractRetryAfterSeconds(Response<dynamic>? response) {
+    final raw = response?.headers.value('retry-after')?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    final parsed = int.tryParse(raw);
+    return (parsed != null && parsed > 0) ? parsed : null;
+  }
+
   /// Parses [e] into a structured [ParsedDioError] carrying localized message,
-  /// machine error code, dual ASP.NET field errors, and toast suppression flag.
+  /// machine error code, `Retry-After` seconds, dual ASP.NET field errors, and
+  /// toast suppression flag.
   static ParsedDioError parse(
     DioException e, {
     String? fallback,
@@ -336,6 +348,9 @@ class DioErrorParser {
   }) {
     final fieldErrors = parseFieldErrors(e.response?.data);
     final code = extractErrorCode(e.response?.data);
+    final retryAfterSeconds = e.response?.statusCode == 429
+        ? extractRetryAfterSeconds(e.response)
+        : null;
     final message = parseMessage(
       e,
       fallback: fallback,
@@ -347,6 +362,7 @@ class DioErrorParser {
       message: message,
       code: code,
       statusCode: e.response?.statusCode,
+      retryAfterSeconds: retryAfterSeconds,
       fieldErrors: fieldErrors,
       shouldSuppressGlobalToast: shouldSuppressGlobalToast(e),
     );

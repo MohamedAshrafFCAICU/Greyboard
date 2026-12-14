@@ -18,6 +18,7 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../utils/auth_constants.dart';
+import '../utils/auth_route_args.dart';
 import '../widgets/auth_desktop_hero_panel.dart';
 import '../widgets/components/login_layouts.dart';
 import '../widgets/social_auth_buttons.dart';
@@ -265,7 +266,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       actionLabel: l10n.confirmYourAccountAction,
                       onTap: state.isSubmitting
                           ? null
-                          : () => context.push('/confirm-email'),
+                          : () {
+                              final typed = _usernameController.text.trim();
+                              context.push(
+                                '/confirm-email',
+                                extra: ConfirmEmailRouteArgs(
+                                  identifier: typed.isEmpty ? null : typed,
+                                  isIdentifierEmail: typed.contains('@'),
+                                  initialCooldownSeconds: 0,
+                                ),
+                              );
+                            },
                     ),
                   ],
                   const SizedBox(height: AppSpacing.lg),

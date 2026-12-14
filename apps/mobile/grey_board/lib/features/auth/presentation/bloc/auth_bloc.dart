@@ -15,6 +15,7 @@ import '../../domain/usecases/get_profile_usecase.dart';
 import '../../domain/usecases/login_usecase.dart';
 import '../../domain/usecases/logout_usecase.dart';
 import '../../domain/usecases/register_usecase.dart';
+import '../../domain/usecases/resend_confirmation_email_usecase.dart';
 import '../../domain/usecases/reset_password_usecase.dart';
 import '../../domain/usecases/restore_local_session_usecase.dart';
 import 'auth_event.dart';
@@ -26,6 +27,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final ExternalLoginUseCase externalLoginUseCase;
   final RegisterUseCase registerUseCase;
   final ConfirmEmailUseCase confirmEmailUseCase;
+  final ResendConfirmationEmailUseCase resendConfirmationEmailUseCase;
   final ForgotPasswordUseCase forgotPasswordUseCase;
   final ResetPasswordUseCase resetPasswordUseCase;
   final GetProfileUseCase getProfileUseCase;
@@ -44,6 +46,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required this.externalLoginUseCase,
     required this.registerUseCase,
     required this.confirmEmailUseCase,
+    required this.resendConfirmationEmailUseCase,
     required this.forgotPasswordUseCase,
     required this.resetPasswordUseCase,
     required this.getProfileUseCase,
@@ -57,7 +60,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSsoSubmitted>(_onSsoSubmitted);
     on<AuthRegisterSubmitted>(_onRegisterSubmitted);
     on<AuthConfirmEmailRequested>(_onConfirmEmailRequested);
+    on<AuthResendConfirmationRequested>(_onResendConfirmationRequested);
     on<AuthForgotPasswordRequested>(_onForgotPasswordRequested);
+    on<AuthResendResetCodeRequested>(_onResendResetCodeRequested);
     on<AuthResetPasswordRequested>(_onResetPasswordRequested);
     on<AuthCompleteProfileCheckRequested>(_onCompleteProfileCheckRequested);
     on<AuthCompleteProfileSubmitted>(_onCompleteProfileSubmitted);
@@ -243,6 +248,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     final result = await confirmEmailUseCase(
       code: event.code,
+      email: event.email,
+      usernameOrEmail: event.usernameOrEmail,
       isEmailChange: event.isEmailChange,
     );
 
@@ -255,11 +262,63 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           isSubmitting: false,
           actionOrigin: origin,
           emailConfirmed: true,
+          otpAttemptsLockedOut: false,
           successMessage: FieldUpdate<String?>(msg),
           actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
         ),
       );
     });
+  }
+
+  Future<void> _onResendConfirmationRequested(
+    AuthResendConfirmationRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        isResendingCode: true,
+        actionOrigin: AuthActionOrigin.resendConfirmation,
+        errorMessage: const FieldUpdate(null),
+        fieldErrors: const {},
+        successMessage: const FieldUpdate(null),
+        resendCooldownSeconds: const FieldUpdate(null),
+      ),
+    );
+
+    final result = await resendConfirmationEmailUseCase(
+      email: event.email,
+      usernameOrEmail: event.usernameOrEmail,
+    );
+
+    result.fold(
+      (failure) {
+        final cooldown = failure is RateLimitFailure
+            ? failure.retryAfterSeconds
+            : null;
+        emit(
+          state.copyWith(
+            isResendingCode: false,
+            actionOrigin: AuthActionOrigin.resendConfirmation,
+            errorMessage: FieldUpdate<String?>(failure.message),
+            fieldErrors: failure is ValidationFailure
+                ? (failure.fieldErrors ?? const <String, List<String>>{})
+                : const <String, List<String>>{},
+            resendCooldownSeconds: FieldUpdate<int?>(cooldown),
+            actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+          ),
+        );
+      },
+      (res) => emit(
+        state.copyWith(
+          isResendingCode: false,
+          actionOrigin: AuthActionOrigin.resendConfirmation,
+          otpAttemptsLockedOut: false,
+          resendCooldownSeconds: FieldUpdate<int?>(res.cooldownSeconds),
+          successMessage: FieldUpdate<String?>(res.message),
+          actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+        ),
+      ),
+    );
   }
 
   Future<void> _onForgotPasswordRequested(
@@ -291,6 +350,54 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
+  Future<void> _onResendResetCodeRequested(
+    AuthResendResetCodeRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        isResendingCode: true,
+        actionOrigin: AuthActionOrigin.resendResetCode,
+        errorMessage: const FieldUpdate(null),
+        fieldErrors: const {},
+        successMessage: const FieldUpdate(null),
+        resendCooldownSeconds: const FieldUpdate(null),
+      ),
+    );
+
+    final result = await forgotPasswordUseCase(email: event.email);
+
+    result.fold(
+      (failure) {
+        final cooldown = failure is RateLimitFailure
+            ? failure.retryAfterSeconds
+            : null;
+        emit(
+          state.copyWith(
+            isResendingCode: false,
+            actionOrigin: AuthActionOrigin.resendResetCode,
+            errorMessage: FieldUpdate<String?>(failure.message),
+            fieldErrors: failure is ValidationFailure
+                ? (failure.fieldErrors ?? const <String, List<String>>{})
+                : const <String, List<String>>{},
+            resendCooldownSeconds: FieldUpdate<int?>(cooldown),
+            actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+          ),
+        );
+      },
+      (msg) => emit(
+        state.copyWith(
+          isResendingCode: false,
+          actionOrigin: AuthActionOrigin.resendResetCode,
+          otpAttemptsLockedOut: false,
+          resendCooldownSeconds: const FieldUpdate<int?>(60),
+          successMessage: FieldUpdate<String?>(msg),
+          actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+        ),
+      ),
+    );
+  }
+
   Future<void> _onResetPasswordRequested(
     AuthResetPasswordRequested event,
     Emitter<AuthState> emit,
@@ -306,6 +413,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     final result = await resetPasswordUseCase(
       code: event.code,
+      email: event.email,
+      usernameOrEmail: event.usernameOrEmail,
       newPassword: event.newPassword,
       confirmNewPassword: event.confirmNewPassword,
     );
@@ -317,6 +426,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           isSubmitting: false,
           actionOrigin: AuthActionOrigin.resetPassword,
           passwordResetSuccess: true,
+          otpAttemptsLockedOut: false,
           successMessage: FieldUpdate<String?>(msg),
           actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
         ),
@@ -478,15 +588,22 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         : const <String, List<String>>{};
     final needsVerification =
         origin == AuthActionOrigin.login && failure is EmailNotConfirmedFailure;
+    final isLockedOut = failure is OtpAttemptsExceededFailure;
+    final retryAfter = failure is RateLimitFailure
+        ? failure.retryAfterSeconds
+        : null;
 
     emit(
       state.copyWith(
         isSubmitting: false,
+        isResendingCode: false,
         activeSsoProvider: const FieldUpdate(null),
         actionOrigin: origin,
         errorMessage: FieldUpdate<String?>(failure.message),
         fieldErrors: fieldErrors,
         needsEmailVerification: needsVerification,
+        otpAttemptsLockedOut: isLockedOut,
+        resendCooldownSeconds: FieldUpdate<int?>(retryAfter),
         actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
       ),
     );

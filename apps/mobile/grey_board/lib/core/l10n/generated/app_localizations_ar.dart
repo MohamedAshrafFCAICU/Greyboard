@@ -1192,4 +1192,67 @@ class AppLocalizationsAr extends AppLocalizations {
   String courseWorkspaceStubSubtitle(String courseId) {
     return 'الإعلانات والمحتوى والواجبات والأعضاء والدرجات والحضور للمقرر ⁦$courseId⁩ ستتوفر في المرحلة القادمة.';
   }
+
+  @override
+  String get otpConfirmInstruction =>
+      'أدخل رمز التحقق المكوّن من ⁦6⁩ أرقام المرسل إلى بريدك الإلكتروني.';
+
+  @override
+  String otpConfirmSentToInstruction(String identifier) {
+    return 'أدخل الرمز المكوّن من ⁦6⁩ أرقام المرسل إلى ⁦$identifier⁩.';
+  }
+
+  @override
+  String get otpResetInstruction =>
+      'أدخل الرمز المكوّن من ⁦6⁩ أرقام من بريدك الإلكتروني واختر كلمة مرور جديدة.';
+
+  @override
+  String otpResetSentToInstruction(String email) {
+    return 'أدخل الرمز المكوّن من ⁦6⁩ أرقام المرسل إلى ⁦$email⁩ واختر كلمة مرور جديدة.';
+  }
+
+  @override
+  String get identifierEmailOrUsernameLabel =>
+      'البريد الإلكتروني أو اسم المستخدم';
+
+  @override
+  String get identifierEmailOrUsernameHint => 'you@example.com أو اسم المستخدم';
+
+  @override
+  String get validationIdentifierRequired =>
+      'البريد الإلكتروني أو اسم المستخدم مطلوب.';
+
+  @override
+  String get validationSixDigitOtpRequired =>
+      'يرجى إدخال جميع الأرقام الستة لرمز التحقق.';
+
+  @override
+  String get resendCodeAction => 'إعادة إرسال الرمز';
+
+  @override
+  String get resendingCodeAction => 'جاري الإرسال...';
+
+  @override
+  String resendCodeInSeconds(int seconds) {
+    return 'إعادة الإرسال خلال ⁦$seconds⁩ ث';
+  }
+
+  @override
+  String get resendCodeSuccessToast =>
+      'تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني.';
+
+  @override
+  String get otpLockoutNotice =>
+      'تجاوزت الحد الأقصى للمحاولات الخاطئة. يرجى طلب رمز جديد للمتابعة.';
+
+  @override
+  String get verificationLinkReadyBanner =>
+      'تم التعرف على رابط إعادة التعيين. اختر كلمة مرورك الجديدة أدناه.';
+
+  @override
+  String get otpPasteSuccessToast => 'تم لصق رمز التحقق المكوّن من ⁦6⁩ أرقام.';
+
+  @override
+  String get otpNoCodeInClipboardToast =>
+      'لم يتم العثور على رمز مكوّن من ⁦6⁩ أرقام في الحافظة.';
 }

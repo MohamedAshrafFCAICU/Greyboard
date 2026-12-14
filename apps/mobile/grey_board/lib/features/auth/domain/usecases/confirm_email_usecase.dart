@@ -10,11 +10,17 @@ class ConfirmEmailUseCase {
 
   Future<Either<Failure, String>> call({
     required String code,
+    String? email,
+    String? usernameOrEmail,
     bool isEmailChange = false,
   }) {
     if (isEmailChange) {
       return repository.confirmEmailChange(code: code);
     }
-    return repository.confirmEmail(code: code);
+    return repository.confirmEmail(
+      code: code,
+      email: email,
+      usernameOrEmail: usernameOrEmail,
+    );
   }
 }

@@ -2287,6 +2287,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Announcements, content, classwork, people, grades, and attendance for course ⁦{courseId}⁩ will arrive in Feature 3B+.'**
   String courseWorkspaceStubSubtitle(String courseId);
+
+  /// No description provided for @otpConfirmInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit verification code sent to your email.'**
+  String get otpConfirmInstruction;
+
+  /// No description provided for @otpConfirmSentToInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code sent to ⁦{identifier}⁩.'**
+  String otpConfirmSentToInstruction(String identifier);
+
+  /// No description provided for @otpResetInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code from your email and choose a new password.'**
+  String get otpResetInstruction;
+
+  /// No description provided for @otpResetSentToInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code sent to ⁦{email}⁩ and choose a new password.'**
+  String otpResetSentToInstruction(String email);
+
+  /// No description provided for @identifierEmailOrUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email or Username'**
+  String get identifierEmailOrUsernameLabel;
+
+  /// No description provided for @identifierEmailOrUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'you@example.com or username'**
+  String get identifierEmailOrUsernameHint;
+
+  /// No description provided for @validationIdentifierRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Email or username is required.'**
+  String get validationIdentifierRequired;
+
+  /// No description provided for @validationSixDigitOtpRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter all 6 digits of your verification code.'**
+  String get validationSixDigitOtpRequired;
+
+  /// No description provided for @resendCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get resendCodeAction;
+
+  /// No description provided for @resendingCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending...'**
+  String get resendingCodeAction;
+
+  /// No description provided for @resendCodeInSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in ⁦{seconds}s⁩'**
+  String resendCodeInSeconds(int seconds);
+
+  /// No description provided for @resendCodeSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'A new verification code has been sent to your email.'**
+  String get resendCodeSuccessToast;
+
+  /// No description provided for @otpLockoutNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many incorrect attempts. Please request a new code to continue.'**
+  String get otpLockoutNotice;
+
+  /// No description provided for @verificationLinkReadyBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset link detected. Choose your new password below.'**
+  String get verificationLinkReadyBanner;
+
+  /// No description provided for @otpPasteSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code pasted.'**
+  String get otpPasteSuccessToast;
+
+  /// No description provided for @otpNoCodeInClipboardToast.
+  ///
+  /// In en, this message translates to:
+  /// **'No 6-digit code found in clipboard.'**
+  String get otpNoCodeInClipboardToast;
 }
 
 class _AppLocalizationsDelegate
