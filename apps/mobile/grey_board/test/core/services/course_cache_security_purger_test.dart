@@ -57,6 +57,9 @@ void main() {
     storage.registerUserBox(StorageKeys.coursesBox);
     storage.registerUserBox(StorageKeys.archivedCoursesBox);
     storage.registerUserBox(StorageKeys.courseDetailsBox);
+    storage.registerUserBox(StorageKeys.announcementsBox);
+    storage.registerUserBox(StorageKeys.announcementCommentsBox);
+    storage.registerUserBox(StorageKeys.pdfReaderStateBox);
     await storage.initEncryption(
       _InMemorySecureStorage(),
       bypassEncryptionForTest: true,
@@ -171,5 +174,46 @@ void main() {
 
     expect(detailsBox.containsKey('c_archived_now'), isTrue);
     expect(detailsBox.containsKey('c_gone'), isFalse);
+  });
+
+  test('purgeCourse and purgeCourseAnnouncements evict announcements_box, announcement_comments_box, and pdf_reader_state_box and emit events', () async {
+    final activeBox = storage.getUserBox(StorageKeys.coursesBox)!;
+    final announcementsBox = storage.getUserBox(StorageKeys.announcementsBox)!;
+    final commentsBox = storage.getUserBox(
+      StorageKeys.announcementCommentsBox,
+    )!;
+    final pdfBox = storage.getUserBox(StorageKeys.pdfReaderStateBox)!;
+    await activeBox.put('c1', '{"courseId":"c1"}');
+    await announcementsBox.put('c1', '{"_schemaVersion":1,"items":[]}');
+    await announcementsBox.put('c2', '{"_schemaVersion":1,"items":[]}');
+    await commentsBox.put('c1::a1', '{"_schemaVersion":1,"items":[]}');
+    await commentsBox.put('c1::a2', '{"_schemaVersion":1,"items":[]}');
+    await commentsBox.put('c2::a1', '{"_schemaVersion":1,"items":[]}');
+    await pdfBox.put('c1::att1', '5');
+    await pdfBox.put('c2::att9', '2');
+
+    final purgedAnnouncements = <String>[];
+    final sub = purger.announcementsPurgedEvents.listen(
+      purgedAnnouncements.add,
+    );
+
+    await purger.purgeCourseAnnouncements('c1');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(announcementsBox.containsKey('c1'), isFalse);
+    expect(announcementsBox.containsKey('c2'), isTrue);
+    expect(commentsBox.containsKey('c1::a1'), isFalse);
+    expect(commentsBox.containsKey('c1::a2'), isFalse);
+    expect(commentsBox.containsKey('c2::a1'), isTrue);
+    expect(pdfBox.containsKey('c1::att1'), isFalse);
+    expect(pdfBox.containsKey('c2::att9'), isTrue);
+    expect(activeBox.containsKey('c1'), isTrue);
+    expect(purgedAnnouncements, equals(['c1']));
+
+    await purger.purgeCourse('c2');
+    expect(announcementsBox.containsKey('c2'), isFalse);
+    expect(commentsBox.containsKey('c2::a1'), isFalse);
+    expect(pdfBox.containsKey('c2::att9'), isFalse);
+    await sub.cancel();
   });
 }

@@ -50,7 +50,9 @@ class CourseRepositoryImpl implements ICourseRepository {
       StreamController<String>.broadcast();
 
   Future<Either<Failure, List<CourseSummary>>>? _inFlightEnrolled;
+  Future<Either<Failure, List<CourseSummary>>>? _inFlightForceRefreshEnrolled;
   Future<Either<Failure, List<CourseSummary>>>? _inFlightArchived;
+  Future<Either<Failure, List<CourseSummary>>>? _inFlightForceRefreshArchived;
   final Map<String, Future<Either<Failure, CourseDetail>>>
   _inFlightCourseDetails = <String, Future<Either<Failure, CourseDetail>>>{};
   final Map<String, Future<Either<Failure, CourseDetail>>>
@@ -99,7 +101,9 @@ class CourseRepositoryImpl implements ICourseRepository {
   void resetHydration() {
     _hydratedScopes.clear();
     _inFlightEnrolled = null;
+    _inFlightForceRefreshEnrolled = null;
     _inFlightArchived = null;
+    _inFlightForceRefreshArchived = null;
     _inFlightCourseDetails.clear();
     _inFlightForceRefreshCourseDetails.clear();
   }
@@ -138,13 +142,24 @@ class CourseRepositoryImpl implements ICourseRepository {
       );
     }
 
+    if (_inFlightForceRefreshEnrolled != null) {
+      return _inFlightForceRefreshEnrolled!;
+    }
+
     if (!forceRefresh && _inFlightEnrolled != null) {
       return _inFlightEnrolled!;
     }
 
     // Synchronous assignment before any await prevents duplicate concurrent HTTP calls.
-    final future = _fetchAndCacheEnrolled(capturedUserId: capturedUserId);
-    _inFlightEnrolled = future;
+    final future = _fetchAndCacheEnrolled(
+      capturedUserId: capturedUserId,
+      isForceRefresh: forceRefresh,
+    );
+    if (forceRefresh) {
+      _inFlightForceRefreshEnrolled = future;
+    } else {
+      _inFlightEnrolled = future;
+    }
     return future;
   }
 
@@ -174,6 +189,7 @@ class CourseRepositoryImpl implements ICourseRepository {
 
   Future<Either<Failure, List<CourseSummary>>> _fetchAndCacheEnrolled({
     required String capturedUserId,
+    required bool isForceRefresh,
   }) async {
     try {
       final models = await remoteDataSource.getEnrolledCourses(
@@ -199,7 +215,11 @@ class CourseRepositoryImpl implements ICourseRepository {
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     } finally {
-      _inFlightEnrolled = null;
+      if (isForceRefresh) {
+        _inFlightForceRefreshEnrolled = null;
+      } else {
+        _inFlightEnrolled = null;
+      }
     }
   }
 
@@ -227,12 +247,23 @@ class CourseRepositoryImpl implements ICourseRepository {
       );
     }
 
+    if (_inFlightForceRefreshArchived != null) {
+      return _inFlightForceRefreshArchived!;
+    }
+
     if (!forceRefresh && _inFlightArchived != null) {
       return _inFlightArchived!;
     }
 
-    final future = _fetchAndCacheArchived(capturedUserId: capturedUserId);
-    _inFlightArchived = future;
+    final future = _fetchAndCacheArchived(
+      capturedUserId: capturedUserId,
+      isForceRefresh: forceRefresh,
+    );
+    if (forceRefresh) {
+      _inFlightForceRefreshArchived = future;
+    } else {
+      _inFlightArchived = future;
+    }
     return future;
   }
 
@@ -262,6 +293,7 @@ class CourseRepositoryImpl implements ICourseRepository {
 
   Future<Either<Failure, List<CourseSummary>>> _fetchAndCacheArchived({
     required String capturedUserId,
+    required bool isForceRefresh,
   }) async {
     try {
       final models = await remoteDataSource.getArchivedCourses(
@@ -287,7 +319,11 @@ class CourseRepositoryImpl implements ICourseRepository {
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     } finally {
-      _inFlightArchived = null;
+      if (isForceRefresh) {
+        _inFlightForceRefreshArchived = null;
+      } else {
+        _inFlightArchived = null;
+      }
     }
   }
 
@@ -560,6 +596,9 @@ class CourseRepositoryImpl implements ICourseRepository {
       if (result.courseDeleted) {
         await _handleCourseRevoked(trimmedId);
       } else {
+        if (options.deleteAnnouncements) {
+          await localDataSource.purgeCourseAnnouncements(trimmedId);
+        }
         if (options.deletePeople) {
           final patched = await localDataSource.patchCourseStudentCount(
             trimmedId,

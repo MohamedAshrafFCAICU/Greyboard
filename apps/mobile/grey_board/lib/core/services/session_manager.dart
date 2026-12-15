@@ -121,7 +121,7 @@ class SessionManager {
       }
     }
 
-    // 4. Delete user-scoped Hive boxes, temporary previews & encrypted vault from disk
+    // 4. Delete user-scoped Hive boxes, temporary previews, staged uploads & encrypted vault from disk
     if (targetUserId.trim().isNotEmpty) {
       await storageService.deleteUserBoxes(targetUserId);
       await _deleteUserPreviewDirectory(targetUserId);
@@ -129,6 +129,7 @@ class SessionManager {
     } else {
       await storageService.closeUserBoxes();
     }
+    await _deleteUploadStageDirectory();
 
     // 5. Clear stored tokens, reset Rule 10 hydration flags & clear image cache
     await tokenStorage.clearTokens();
@@ -161,6 +162,19 @@ class SessionManager {
       rootProvider: _supportDirectoryProvider,
       folderName: 'greyboard_vault',
     );
+  }
+
+  Future<void> _deleteUploadStageDirectory() async {
+    try {
+      final rootDir = await _tempDirectoryProvider();
+      final separator = Platform.pathSeparator;
+      final stageDir = Directory(
+        '${rootDir.path}${separator}greyboard_upload_stage',
+      );
+      if (await stageDir.exists()) {
+        await stageDir.delete(recursive: true);
+      }
+    } catch (_) {}
   }
 
   Future<void> _deleteUserDirectory({

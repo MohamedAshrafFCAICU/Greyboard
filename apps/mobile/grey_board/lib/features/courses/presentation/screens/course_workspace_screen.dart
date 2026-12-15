@@ -14,13 +14,22 @@ import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_dialog.dart';
 import '../../../../core/widgets/app_popup_menu.dart';
 import '../../../../core/widgets/empty_state_indicator.dart';
+import '../../../../core/widgets/secure_attachment_viewer_screen.dart';
+import '../../domain/entities/course_announcement.dart';
 import '../../domain/entities/course_detail.dart';
 import '../../domain/entities/course_workspace_tab.dart';
+import '../bloc/announcement_comments_cubit.dart';
+import '../bloc/announcements_bloc.dart';
+import '../bloc/announcements_event.dart';
+import '../bloc/announcements_state.dart';
 import '../bloc/course_settings_cubit.dart';
 import '../bloc/course_workspace_bloc.dart';
 import '../bloc/course_workspace_event.dart';
 import '../bloc/course_workspace_state.dart';
 import '../bloc/remove_course_cubit.dart';
+import '../utils/workspace_scroll_coordinator.dart';
+import '../widgets/announcement_editor_sheet.dart';
+import '../widgets/announcements_tab_sliver.dart';
 import '../widgets/components/course_workspace_desktop_layout.dart';
 import '../widgets/components/course_workspace_mobile_layout.dart';
 import '../widgets/components/course_workspace_tablet_layout.dart';
@@ -42,6 +51,11 @@ class CourseWorkspaceScreen extends StatefulWidget {
   final RemoveCourseCubit? removeCubit;
   final CoverImagePickerCallback? pickCoverImage;
   final MediaUrlResolver? mediaUrlResolver;
+  final AnnouncementsBloc? announcementsBloc;
+  final AnnouncementAttachmentPickerCallback? pickAnnouncementAttachments;
+  final AnnouncementCommentsCubit Function(CourseAnnouncement announcement)?
+  announcementCommentsCubitBuilder;
+  final ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride;
 
   const CourseWorkspaceScreen({
     super.key,
@@ -53,6 +67,10 @@ class CourseWorkspaceScreen extends StatefulWidget {
     this.removeCubit,
     this.pickCoverImage,
     this.mediaUrlResolver,
+    this.announcementsBloc,
+    this.pickAnnouncementAttachments,
+    this.announcementCommentsCubitBuilder,
+    this.onOpenAttachmentOverride,
   });
 
   @override
@@ -62,7 +80,11 @@ class CourseWorkspaceScreen extends StatefulWidget {
 class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
   late final CourseWorkspaceBloc _bloc;
   late final bool _ownsBloc;
+  late final AnnouncementsBloc? _announcementsBloc;
+  late final bool _ownsAnnouncementsBloc;
   late final MediaUrlResolver _mediaUrlResolver;
+  final WorkspaceScrollCoordinator _scrollCoordinator =
+      WorkspaceScrollCoordinator();
   bool _exited = false;
 
   @override
@@ -86,30 +108,76 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       );
       _ownsBloc = true;
     }
+    if (widget.announcementsBloc != null) {
+      _announcementsBloc = widget.announcementsBloc!;
+      _ownsAnnouncementsBloc = false;
+    } else if (sl.isRegistered<AnnouncementsBloc>()) {
+      _announcementsBloc = sl<AnnouncementsBloc>(
+        param1: AnnouncementsBlocParams(courseId: widget.courseId),
+      );
+      _ownsAnnouncementsBloc = true;
+    } else {
+      _announcementsBloc = null;
+      _ownsAnnouncementsBloc = false;
+    }
     _bloc.add(const CourseWorkspaceLoadRequested());
+    if (_bloc.state.activeTab == CourseWorkspaceTab.announcements) {
+      _announcementsBloc?.add(const AnnouncementsLoadRequested());
+    }
   }
 
   @override
   void didUpdateWidget(covariant CourseWorkspaceScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialTab != widget.initialTab) {
-      _bloc.add(CourseWorkspaceTabSelected(widget.initialTab));
+      _selectTab(widget.initialTab);
     }
+  }
+
+  void _selectTab(CourseWorkspaceTab nextTab) {
+    final currentTab = _bloc.state.activeTab;
+    if (currentTab == nextTab) return;
+    _scrollCoordinator.saveOffsetFor(currentTab);
+    _bloc.add(CourseWorkspaceTabSelected(nextTab));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scrollCoordinator.restoreOffsetFor(nextTab);
+    });
   }
 
   @override
   void dispose() {
+    _scrollCoordinator.dispose();
     if (_ownsBloc) {
       _bloc.close();
+    }
+    if (_ownsAnnouncementsBloc) {
+      _announcementsBloc?.close();
     }
     super.dispose();
   }
 
   Future<void> _handleRefresh() async {
+    final announcementsBloc = _announcementsBloc;
+    final refreshAnnouncements =
+        announcementsBloc != null &&
+        _bloc.state.activeTab == CourseWorkspaceTab.announcements;
+
     _bloc.add(const CourseWorkspaceLoadRequested(forceRefresh: true));
-    await _bloc.stream.firstWhere(
-      (s) => !s.isRefreshing && s.status != CourseWorkspaceStatus.loading,
-    );
+    if (refreshAnnouncements) {
+      announcementsBloc.add(
+        const AnnouncementsLoadRequested(forceRefresh: true),
+      );
+    }
+
+    await Future.wait([
+      _bloc.stream.firstWhere(
+        (s) => !s.isRefreshing && s.status != CourseWorkspaceStatus.loading,
+      ),
+      if (refreshAnnouncements)
+        announcementsBloc.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != AnnouncementsStatus.loading,
+        ),
+    ]);
   }
 
   void _exitWorkspace() {
@@ -261,8 +329,14 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         listenWhen: (prev, curr) =>
             prev.actionTimestamp != curr.actionTimestamp ||
             prev.didLeave != curr.didLeave ||
-            prev.accessRevoked != curr.accessRevoked,
+            prev.accessRevoked != curr.accessRevoked ||
+            prev.activeTab != curr.activeTab,
         listener: (context, state) {
+          if (state.activeTab == CourseWorkspaceTab.announcements &&
+              _announcementsBloc != null &&
+              _announcementsBloc.state.status == AnnouncementsStatus.initial) {
+            _announcementsBloc.add(const AnnouncementsLoadRequested());
+          }
           if (ModalRoute.of(context)?.isCurrent != true) return;
 
           if (state.didLeave) {
@@ -328,6 +402,23 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     }
 
     final course = state.course!;
+    final Widget? tabSliver =
+        (state.activeTab == CourseWorkspaceTab.announcements &&
+            _announcementsBloc != null)
+        ? AnnouncementsTabSliver(
+            course: course,
+            bloc: _announcementsBloc,
+            pickAttachments: widget.pickAnnouncementAttachments,
+            commentsCubitBuilder: widget.announcementCommentsCubitBuilder,
+            onOpenAttachmentOverride: widget.onOpenAttachmentOverride,
+            onAccessRevoked: () {
+              if (!mounted) return;
+              SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);
+              _exitWorkspace();
+            },
+          )
+        : null;
+
     return AnimatedOpacity(
       opacity: state.isLeaving ? 0.55 : 1.0,
       duration: const Duration(milliseconds: 180),
@@ -337,23 +428,32 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
           mobileLayout: (_) => CourseWorkspaceMobileLayout(
             course: course,
             activeTab: state.activeTab,
-            onTabSelected: (tab) => _bloc.add(CourseWorkspaceTabSelected(tab)),
+            onTabSelected: _selectTab,
             onRefresh: _handleRefresh,
             mediaUrlResolver: _mediaUrlResolver,
+            tabSliverOverride: tabSliver,
+            scrollController: _scrollCoordinator.verticalController,
+            tabBarScrollController: _scrollCoordinator.tabBarController,
           ),
           tabletLayout: (_) => CourseWorkspaceTabletLayout(
             course: course,
             activeTab: state.activeTab,
-            onTabSelected: (tab) => _bloc.add(CourseWorkspaceTabSelected(tab)),
+            onTabSelected: _selectTab,
             onRefresh: _handleRefresh,
             mediaUrlResolver: _mediaUrlResolver,
+            tabSliverOverride: tabSliver,
+            scrollController: _scrollCoordinator.verticalController,
+            tabBarScrollController: _scrollCoordinator.tabBarController,
           ),
           desktopLayout: (_) => CourseWorkspaceDesktopLayout(
             course: course,
             activeTab: state.activeTab,
-            onTabSelected: (tab) => _bloc.add(CourseWorkspaceTabSelected(tab)),
+            onTabSelected: _selectTab,
             onRefresh: _handleRefresh,
             mediaUrlResolver: _mediaUrlResolver,
+            tabSliverOverride: tabSliver,
+            scrollController: _scrollCoordinator.verticalController,
+            tabBarScrollController: _scrollCoordinator.tabBarController,
           ),
         ),
       ),

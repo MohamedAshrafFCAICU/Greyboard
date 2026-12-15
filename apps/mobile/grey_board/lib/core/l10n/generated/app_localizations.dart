@@ -2767,6 +2767,486 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read-only archive view'**
   String get courseTabArchivedReadOnlyHint;
+
+  /// No description provided for @attachmentPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach Files'**
+  String get attachmentPickerTitle;
+
+  /// No description provided for @attachmentPickerTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take Photo'**
+  String get attachmentPickerTakePhoto;
+
+  /// No description provided for @attachmentPickerTakePhotoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture a document or board photo with camera'**
+  String get attachmentPickerTakePhotoSubtitle;
+
+  /// No description provided for @attachmentPickerPhotoLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo Library'**
+  String get attachmentPickerPhotoLibrary;
+
+  /// No description provided for @attachmentPickerPhotoLibrarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one or more images from gallery'**
+  String get attachmentPickerPhotoLibrarySubtitle;
+
+  /// No description provided for @attachmentPickerChooseFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Files'**
+  String get attachmentPickerChooseFiles;
+
+  /// No description provided for @attachmentPickerChooseFilesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick PDFs, documents, code, or archives (up to 50 MB)'**
+  String get attachmentPickerChooseFilesSubtitle;
+
+  /// No description provided for @attachmentPickerPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera or photo permission denied. Enable it in Settings.'**
+  String get attachmentPickerPermissionDenied;
+
+  /// No description provided for @announcementAttachmentLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You can attach up to {maxCount} files at a time.'**
+  String announcementAttachmentLimitReached(int maxCount);
+
+  /// No description provided for @attachmentViewerLoadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading secure preview...'**
+  String get attachmentViewerLoadingTitle;
+
+  /// No description provided for @attachmentViewerLoadFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open attachment'**
+  String get attachmentViewerLoadFailedTitle;
+
+  /// No description provided for @attachmentViewerLoadFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this file safely. Check your connection and try again.'**
+  String get attachmentViewerLoadFailedBody;
+
+  /// No description provided for @attachmentViewerRestrictedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'In-App Preview Unavailable'**
+  String get attachmentViewerRestrictedTitle;
+
+  /// No description provided for @attachmentViewerRestrictedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'File {fileName} cannot be previewed in-app, and saving files to device storage is disabled by course policy.'**
+  String attachmentViewerRestrictedBody(String fileName);
+
+  /// No description provided for @attachmentDownloadsDisabledBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected Course File'**
+  String get attachmentDownloadsDisabledBadge;
+
+  /// No description provided for @announcementPinnedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get announcementPinnedBadge;
+
+  /// No description provided for @announcementCommentsOffBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments off'**
+  String get announcementCommentsOffBadge;
+
+  /// No description provided for @announcementEditedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'(edited)'**
+  String get announcementEditedTag;
+
+  /// No description provided for @announcementActionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement options'**
+  String get announcementActionsTooltip;
+
+  /// No description provided for @announcementPinAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get announcementPinAction;
+
+  /// No description provided for @announcementUnpinAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get announcementUnpinAction;
+
+  /// No description provided for @announcementEditAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get announcementEditAction;
+
+  /// No description provided for @announcementAttachmentsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments ({count})'**
+  String announcementAttachmentsHeader(String count);
+
+  /// No description provided for @announcementPreviewAttachmentTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview securely in app'**
+  String get announcementPreviewAttachmentTooltip;
+
+  /// No description provided for @announcementCommentsDisabledLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments are disabled'**
+  String get announcementCommentsDisabledLabel;
+
+  /// No description provided for @announcementCommentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 comment} other{{count} comments}}'**
+  String announcementCommentsCount(int count);
+
+  /// No description provided for @announcementViewCommentsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View comments'**
+  String get announcementViewCommentsAction;
+
+  /// No description provided for @announcementAddCommentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a comment...'**
+  String get announcementAddCommentHint;
+
+  /// No description provided for @announcementNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Announcement'**
+  String get announcementNewTitle;
+
+  /// No description provided for @announcementEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Announcement'**
+  String get announcementEditTitle;
+
+  /// No description provided for @announcementTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get announcementTitleLabel;
+
+  /// No description provided for @announcementTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter announcement title...'**
+  String get announcementTitleHint;
+
+  /// No description provided for @announcementTitleRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Title is required.'**
+  String get announcementTitleRequiredError;
+
+  /// No description provided for @announcementTitleMaxLengthError.
+  ///
+  /// In en, this message translates to:
+  /// **'Title must not exceed {maxLength} characters.'**
+  String announcementTitleMaxLengthError(int maxLength);
+
+  /// No description provided for @announcementContentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get announcementContentLabel;
+
+  /// No description provided for @announcementContentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your announcement...'**
+  String get announcementContentHint;
+
+  /// No description provided for @announcementContentRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Content is required.'**
+  String get announcementContentRequiredError;
+
+  /// No description provided for @announcementContentMaxLengthError.
+  ///
+  /// In en, this message translates to:
+  /// **'Content must not exceed {maxLength} characters.'**
+  String announcementContentMaxLengthError(int maxLength);
+
+  /// No description provided for @announcementAttachmentsOptionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments (optional)'**
+  String get announcementAttachmentsOptionalLabel;
+
+  /// No description provided for @announcementRestoreFilesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore removed'**
+  String get announcementRestoreFilesAction;
+
+  /// No description provided for @announcementAddFilesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add files'**
+  String get announcementAddFilesAction;
+
+  /// No description provided for @announcementPinOptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin announcement'**
+  String get announcementPinOptionLabel;
+
+  /// No description provided for @announcementAllowCommentsOptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable comments'**
+  String get announcementAllowCommentsOptionLabel;
+
+  /// No description provided for @announcementPostAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Post Announcement'**
+  String get announcementPostAction;
+
+  /// No description provided for @announcementPostingAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting...'**
+  String get announcementPostingAction;
+
+  /// No description provided for @announcementDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Announcement?'**
+  String get announcementDeleteConfirmTitle;
+
+  /// No description provided for @announcementDeleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{title}\"? This cannot be undone.'**
+  String announcementDeleteConfirmMessage(String title);
+
+  /// No description provided for @announcementNewAction.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get announcementNewAction;
+
+  /// No description provided for @announcementsLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load announcements'**
+  String get announcementsLoadErrorTitle;
+
+  /// No description provided for @announcementsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No announcements yet'**
+  String get announcementsEmptyTitle;
+
+  /// No description provided for @announcementsEmptyInstructorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share course updates, schedules, or files with your students.'**
+  String get announcementsEmptyInstructorSubtitle;
+
+  /// No description provided for @announcementsEmptyStudentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course updates from your instructors will appear here.'**
+  String get announcementsEmptyStudentSubtitle;
+
+  /// No description provided for @announcementCommentsSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get announcementCommentsSheetTitle;
+
+  /// No description provided for @announcementCommentsDisabledNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'New comments are disabled. Showing existing comments.'**
+  String get announcementCommentsDisabledNotice;
+
+  /// No description provided for @announcementCommentsLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load comments'**
+  String get announcementCommentsLoadErrorTitle;
+
+  /// No description provided for @announcementNoCommentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No comments yet'**
+  String get announcementNoCommentsTitle;
+
+  /// No description provided for @announcementNoCommentsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the discussion with a comment.'**
+  String get announcementNoCommentsSubtitle;
+
+  /// No description provided for @announcementCommentActionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment options'**
+  String get announcementCommentActionsTooltip;
+
+  /// No description provided for @announcementReplyingToLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Replying to {authorName}'**
+  String announcementReplyingToLabel(String authorName);
+
+  /// No description provided for @announcementReplyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get announcementReplyAction;
+
+  /// No description provided for @announcementShowRepliesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show ⁦1⁩ reply} other{Show ⁦{count}⁩ replies}}'**
+  String announcementShowRepliesAction(int count);
+
+  /// No description provided for @announcementShowMoreRepliesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show ⁦1⁩ more reply} other{Show ⁦{count}⁩ more replies}}'**
+  String announcementShowMoreRepliesAction(int count);
+
+  /// No description provided for @attachmentErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'File exceeds the ⁦50 MB⁩ limit. Please choose a smaller file.'**
+  String get attachmentErrorTooLarge;
+
+  /// No description provided for @attachmentErrorInvalidFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported or invalid file format. Check allowed file types and try again.'**
+  String get attachmentErrorInvalidFormat;
+
+  /// No description provided for @attachmentErrorUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to read the selected file. Please choose another file.'**
+  String get attachmentErrorUnreadable;
+
+  /// No description provided for @attachmentPickerStageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the selected file for upload. Please try again.'**
+  String get attachmentPickerStageFailed;
+
+  /// No description provided for @pdfViewerPluginUnavailableNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF viewer plugin is not active in this build yet. Run a full app rebuild and reinstall.'**
+  String get pdfViewerPluginUnavailableNotice;
+
+  /// No description provided for @pdfJumpToPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to page'**
+  String get pdfJumpToPageTitle;
+
+  /// No description provided for @pdfJumpToPageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Page (⁦1–{totalPages}⁩)'**
+  String pdfJumpToPageHint(int totalPages);
+
+  /// No description provided for @pdfJumpToPageAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get pdfJumpToPageAction;
+
+  /// No description provided for @pdfJumpToPageInvalidError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a page between ⁦1⁩ and ⁦{totalPages}⁩.'**
+  String pdfJumpToPageInvalidError(int totalPages);
+
+  /// No description provided for @pdfPageIndicatorTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to page'**
+  String get pdfPageIndicatorTooltip;
+
+  /// No description provided for @pdfZoomInTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get pdfZoomInTooltip;
+
+  /// No description provided for @pdfZoomOutTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get pdfZoomOutTooltip;
+
+  /// No description provided for @pdfZoomResetTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset zoom to 100%'**
+  String get pdfZoomResetTooltip;
+
+  /// No description provided for @announcementHideRepliesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide replies'**
+  String get announcementHideRepliesAction;
+
+  /// No description provided for @announcementWriteReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reply...'**
+  String get announcementWriteReplyHint;
+
+  /// No description provided for @announcementSendCommentTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Send comment'**
+  String get announcementSendCommentTooltip;
+
+  /// No description provided for @announcementDeleteCommentConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Comment?'**
+  String get announcementDeleteCommentConfirmTitle;
+
+  /// No description provided for @announcementDeleteCommentConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete this comment and any replies? This cannot be undone.'**
+  String get announcementDeleteCommentConfirmMessage;
 }
 
 class _AppLocalizationsDelegate

@@ -1473,4 +1473,310 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get courseTabArchivedReadOnlyHint => 'عرض أرشيف للقراءة فقط';
+
+  @override
+  String get attachmentPickerTitle => 'إرفاق ملفات';
+
+  @override
+  String get attachmentPickerTakePhoto => 'التقاط صورة';
+
+  @override
+  String get attachmentPickerTakePhotoSubtitle =>
+      'التقط صورة لمستند أو السبورة بالكاميرا';
+
+  @override
+  String get attachmentPickerPhotoLibrary => 'مكتبة الصور';
+
+  @override
+  String get attachmentPickerPhotoLibrarySubtitle =>
+      'اختر صورة أو أكثر من المعرض';
+
+  @override
+  String get attachmentPickerChooseFiles => 'اختيار ملفات';
+
+  @override
+  String get attachmentPickerChooseFilesSubtitle =>
+      'اختر ملفات PDF أو مستندات أو أكواد (حتى 50 ميجابايت)';
+
+  @override
+  String get attachmentPickerPermissionDenied =>
+      'تم رفض إذن الكاميرا أو الصور. يرجى تفعيله من الإعدادات.';
+
+  @override
+  String announcementAttachmentLimitReached(int maxCount) {
+    return 'يمكنك إرفاق ما يصل إلى ⁦$maxCount⁩ ملفات في المرة الواحدة.';
+  }
+
+  @override
+  String get attachmentViewerLoadingTitle => 'جاري تحميل المعاينة الآمنة...';
+
+  @override
+  String get attachmentViewerLoadFailedTitle => 'تعذر فتح المرفق';
+
+  @override
+  String get attachmentViewerLoadFailedBody =>
+      'تعذر تحميل هذا الملف بأمان. تحقق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get attachmentViewerRestrictedTitle =>
+      'المعاينة داخل التطبيق غير متاحة';
+
+  @override
+  String attachmentViewerRestrictedBody(String fileName) {
+    return 'لا يمكن معاينة الملف $fileName داخل التطبيق، كما أن حفظ الملفات على الجهاز معطّل حسب سياسة المقرر.';
+  }
+
+  @override
+  String get attachmentDownloadsDisabledBadge => 'ملف مقرر محمي';
+
+  @override
+  String get announcementPinnedBadge => 'مثبت';
+
+  @override
+  String get announcementCommentsOffBadge => 'التعليقات مغلقة';
+
+  @override
+  String get announcementEditedTag => '(معدّل)';
+
+  @override
+  String get announcementActionsTooltip => 'خيارات الإعلان';
+
+  @override
+  String get announcementPinAction => 'تثبيت';
+
+  @override
+  String get announcementUnpinAction => 'إلغاء التثبيت';
+
+  @override
+  String get announcementEditAction => 'تعديل';
+
+  @override
+  String announcementAttachmentsHeader(String count) {
+    return 'المرفقات ($count)';
+  }
+
+  @override
+  String get announcementPreviewAttachmentTooltip => 'معاينة آمنة داخل التطبيق';
+
+  @override
+  String get announcementCommentsDisabledLabel => 'التعليقات معطلة';
+
+  @override
+  String announcementCommentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ تعليق',
+      many: '⁦$count⁩ تعليقاً',
+      few: '⁦$count⁩ تعليقات',
+      two: 'تعليقان',
+      one: 'تعليق واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get announcementViewCommentsAction => 'عرض التعليقات';
+
+  @override
+  String get announcementAddCommentHint => 'أضف تعليقاً...';
+
+  @override
+  String get announcementNewTitle => 'إعلان جديد';
+
+  @override
+  String get announcementEditTitle => 'تعديل الإعلان';
+
+  @override
+  String get announcementTitleLabel => 'العنوان';
+
+  @override
+  String get announcementTitleHint => 'أدخل عنوان الإعلان...';
+
+  @override
+  String get announcementTitleRequiredError => 'العنوان مطلوب.';
+
+  @override
+  String announcementTitleMaxLengthError(int maxLength) {
+    return 'يجب ألا يتجاوز العنوان ⁦$maxLength⁩ حرفاً.';
+  }
+
+  @override
+  String get announcementContentLabel => 'المحتوى';
+
+  @override
+  String get announcementContentHint => 'اكتب نص الإعلان...';
+
+  @override
+  String get announcementContentRequiredError => 'المحتوى مطلوب.';
+
+  @override
+  String announcementContentMaxLengthError(int maxLength) {
+    return 'يجب ألا يتجاوز المحتوى ⁦$maxLength⁩ حرفاً.';
+  }
+
+  @override
+  String get announcementAttachmentsOptionalLabel => 'المرفقات (اختياري)';
+
+  @override
+  String get announcementRestoreFilesAction => 'استعادة المحذوف';
+
+  @override
+  String get announcementAddFilesAction => 'إضافة ملفات';
+
+  @override
+  String get announcementPinOptionLabel => 'تثبيت الإعلان';
+
+  @override
+  String get announcementAllowCommentsOptionLabel => 'تفعيل التعليقات';
+
+  @override
+  String get announcementPostAction => 'نشر الإعلان';
+
+  @override
+  String get announcementPostingAction => 'جاري النشر...';
+
+  @override
+  String get announcementDeleteConfirmTitle => 'حذف الإعلان؟';
+
+  @override
+  String announcementDeleteConfirmMessage(String title) {
+    return 'هل أنت متأكد من حذف \"$title\"؟ لا يمكن التراجع عن هذا الإجراء.';
+  }
+
+  @override
+  String get announcementNewAction => 'جديد';
+
+  @override
+  String get announcementsLoadErrorTitle => 'تعذر تحميل الإعلانات';
+
+  @override
+  String get announcementsEmptyTitle => 'لا توجد إعلانات بعد';
+
+  @override
+  String get announcementsEmptyInstructorSubtitle =>
+      'شارك تحديثات المقرر أو الجداول أو الملفات مع طلابك.';
+
+  @override
+  String get announcementsEmptyStudentSubtitle =>
+      'ستظهر تحديثات المقرر من المحاضرين هنا.';
+
+  @override
+  String get announcementCommentsSheetTitle => 'التعليقات';
+
+  @override
+  String get announcementCommentsDisabledNotice =>
+      'التعليقات الجديدة معطلة. يتم عرض التعليقات الحالية فقط.';
+
+  @override
+  String get announcementCommentsLoadErrorTitle => 'تعذر تحميل التعليقات';
+
+  @override
+  String get announcementNoCommentsTitle => 'لا توجد تعليقات بعد';
+
+  @override
+  String get announcementNoCommentsSubtitle => 'ابدأ النقاش بإضافة تعليق.';
+
+  @override
+  String get announcementCommentActionsTooltip => 'خيارات التعليق';
+
+  @override
+  String announcementReplyingToLabel(String authorName) {
+    return 'رداً على $authorName';
+  }
+
+  @override
+  String get announcementReplyAction => 'رد';
+
+  @override
+  String announcementShowRepliesAction(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'عرض ⁦$count⁩ رد',
+      many: 'عرض ⁦$count⁩ رداً',
+      few: 'عرض ⁦$count⁩ ردود',
+      two: 'عرض ردين',
+      one: 'عرض رد واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String announcementShowMoreRepliesAction(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'عرض ⁦$count⁩ رد إضافي',
+      many: 'عرض ⁦$count⁩ رداً إضافياً',
+      few: 'عرض ⁦$count⁩ ردود إضافية',
+      two: 'عرض ردين إضافيين',
+      one: 'عرض رد إضافي واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attachmentErrorTooLarge =>
+      'يتجاوز حجم الملف الحد الأقصى ⁦50 MB⁩. يرجى اختيار ملف أصغر.';
+
+  @override
+  String get attachmentErrorInvalidFormat =>
+      'تنسيق الملف غير صالح أو غير مدعوم. تحقق من الأنواع المسموح بها وحاول مرة أخرى.';
+
+  @override
+  String get attachmentErrorUnreadable =>
+      'تعذر قراءة الملف المحدد. يرجى اختيار ملف آخر.';
+
+  @override
+  String get attachmentPickerStageFailed =>
+      'تعذر تجهيز الملف المحدد للرفع. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get pdfViewerPluginUnavailableNotice =>
+      'مكوّن عرض PDF غير مفعّل في هذا البناء بعد. أعد بناء التطبيق وتثبيته بالكامل.';
+
+  @override
+  String get pdfJumpToPageTitle => 'الانتقال إلى صفحة';
+
+  @override
+  String pdfJumpToPageHint(int totalPages) {
+    return 'الصفحة (⁦1–$totalPages⁩)';
+  }
+
+  @override
+  String get pdfJumpToPageAction => 'انتقال';
+
+  @override
+  String pdfJumpToPageInvalidError(int totalPages) {
+    return 'أدخل رقم صفحة بين ⁦1⁩ و ⁦$totalPages⁩.';
+  }
+
+  @override
+  String get pdfPageIndicatorTooltip => 'الانتقال إلى صفحة';
+
+  @override
+  String get pdfZoomInTooltip => 'تكبير';
+
+  @override
+  String get pdfZoomOutTooltip => 'تصغير';
+
+  @override
+  String get pdfZoomResetTooltip => 'إعادة التكبير إلى 100%';
+
+  @override
+  String get announcementHideRepliesAction => 'إخفاء الردود';
+
+  @override
+  String get announcementWriteReplyHint => 'اكتب رداً...';
+
+  @override
+  String get announcementSendCommentTooltip => 'إرسال التعليق';
+
+  @override
+  String get announcementDeleteCommentConfirmTitle => 'حذف التعليق؟';
+
+  @override
+  String get announcementDeleteCommentConfirmMessage =>
+      'هل أنت متأكد من حذف هذا التعليق وأي ردود مرتبطة به؟ لا يمكن التراجع عن هذا الإجراء.';
 }

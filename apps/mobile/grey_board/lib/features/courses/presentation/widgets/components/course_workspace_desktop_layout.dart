@@ -18,6 +18,9 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
   final ValueChanged<CourseWorkspaceTab> onTabSelected;
   final Future<void> Function() onRefresh;
   final MediaUrlResolver? mediaUrlResolver;
+  final Widget? tabSliverOverride;
+  final ScrollController? scrollController;
+  final ScrollController? tabBarScrollController;
 
   const CourseWorkspaceDesktopLayout({
     super.key,
@@ -26,6 +29,9 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
     required this.onTabSelected,
     required this.onRefresh,
     this.mediaUrlResolver,
+    this.tabSliverOverride,
+    this.scrollController,
+    this.tabBarScrollController,
   });
 
   @override
@@ -40,6 +46,10 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
           notificationPredicate: (n) => n.depth == 0,
           onRefresh: onRefresh,
           child: CustomScrollView(
+            key: const PageStorageKey<String>(
+              'course_workspace_scroll_desktop',
+            ),
+            controller: scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
@@ -63,6 +73,7 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
                   activeTab: activeTab,
                   userRole: course.userRole,
                   onTabSelected: onTabSelected,
+                  scrollController: tabBarScrollController,
                   height: tabBarHeight,
                 ),
               ),
@@ -73,9 +84,14 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
                   AppSpacing.xl,
                   AppLayout.subScreenBottomClearance(context),
                 ),
-                sliver: SliverToBoxAdapter(
-                  child: CourseWorkspaceTabStub(course: course, tab: activeTab),
-                ),
+                sliver:
+                    tabSliverOverride ??
+                    SliverToBoxAdapter(
+                      child: CourseWorkspaceTabStub(
+                        course: course,
+                        tab: activeTab,
+                      ),
+                    ),
               ),
             ],
           ),

@@ -129,7 +129,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
     );
     if (!mounted || result == null) return;
 
-    _bloc.add(const CoursesLoadRequested(forceRefresh: true));
+    if (_bloc.state.searchQuery.trim().isNotEmpty) {
+      _bloc.add(const CoursesLoadRequested(forceRefresh: true));
+    }
     final goToCourse = await CourseCreatedDialog.show(context, result: result);
     if (goToCourse && mounted) {
       context.push(AppRouter.courseDetailLocation(result.courseId));
@@ -151,7 +153,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
       return;
     }
 
-    _bloc.add(const CoursesLoadRequested(forceRefresh: true));
+    if (_bloc.state.searchQuery.trim().isNotEmpty) {
+      _bloc.add(const CoursesLoadRequested(forceRefresh: true));
+    }
     SnackBarUtils.showSuccess(
       context,
       context.l10n.joinedCourseSuccessToast(result.courseName),

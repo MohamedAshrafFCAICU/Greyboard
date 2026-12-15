@@ -432,6 +432,166 @@ class MultipartUploadHelper {
     );
   }
 
+  /// Validates and streams multiple general attachments (`<= 50 MB` each,
+  /// `<= 10` files, `<= 100 MB` batch) without loading whole files into RAM.
+  ///
+  /// Expands [Iterable] values in [fields] (such as `RemoveAttachmentIds`) into
+  /// repeated `MapEntry` pairs so ASP.NET `[FromForm] List<Guid>` binds cleanly.
+  static Future<Either<MediaValidationFailure, FormData>>
+  buildMultiAttachmentFormData({
+    required Map<String, dynamic> fields,
+    List<XFile> attachments = const [],
+    List<String>? fileNameOverrides,
+    String fileFieldName = 'attachments',
+    int maxFilesCount = MediaLimits.maxAnnouncementAttachmentsCount,
+    int maxSingleFileBytes = MediaLimits.maxGeneralFileBytes,
+    int maxTotalBytes = MediaLimits.maxAnnouncementBatchBytes,
+  }) async {
+    if (attachments.length > maxFilesCount) {
+      return const Left(
+        MediaValidationFailure(MediaValidationErrorCode.fileTooLarge),
+      );
+    }
+
+    final formData = FormData();
+    _appendFieldEntries(formData, fields);
+
+    var totalBytes = 0;
+    for (var i = 0; i < attachments.length; i++) {
+      final file = attachments[i];
+      final overrideName =
+          (fileNameOverrides != null && i < fileNameOverrides.length)
+          ? fileNameOverrides[i]
+          : null;
+      final validation = await MediaFileValidator.validateAttachment(
+        file,
+        fileNameOverride: overrideName,
+        maxBytes: maxSingleFileBytes,
+      );
+      if (!validation.isValid) {
+        return Left(
+          MediaValidationFailure(
+            validation.errorCode ?? MediaValidationErrorCode.unreadable,
+          ),
+        );
+      }
+
+      final sizeBytes = validation.sizeBytes ?? 0;
+      totalBytes += sizeBytes;
+      if (totalBytes > maxTotalBytes) {
+        return const Left(
+          MediaValidationFailure(MediaValidationErrorCode.fileTooLarge),
+        );
+      }
+
+      formData.files.add(
+        MapEntry(
+          fileFieldName,
+          MultipartFile.fromStream(
+            () => file.openRead(),
+            sizeBytes,
+            filename: validation.safeFileName!,
+            contentType: DioMediaType.parse(validation.detectedMime!),
+          ),
+        ),
+      );
+    }
+
+    return Right(formData);
+  }
+
+  /// Validates [attachments], builds streamed `FormData` with field name
+  /// [fileFieldName] (`attachments` on `POST`), and posts to [endpoint].
+  static Future<Response<dynamic>> postMultiAttachmentMultipart({
+    required Dio dio,
+    required String endpoint,
+    required Map<String, dynamic> fields,
+    List<XFile> attachments = const [],
+    List<String>? fileNameOverrides,
+    String fileFieldName = 'attachments',
+    ProgressCallback? onSendProgress,
+    CancelToken? cancelToken,
+  }) => _dispatchMultiAttachmentMultipart(
+    dio: dio,
+    endpoint: endpoint,
+    method: 'POST',
+    fields: fields,
+    attachments: attachments,
+    fileNameOverrides: fileNameOverrides,
+    fileFieldName: fileFieldName,
+    onSendProgress: onSendProgress,
+    cancelToken: cancelToken,
+  );
+
+  /// Validates [attachments], builds streamed `FormData` with field name
+  /// [fileFieldName] (`newAttachments` on `PUT`) + repeated `RemoveAttachmentIds`,
+  /// and puts to [endpoint].
+  static Future<Response<dynamic>> putMultiAttachmentMultipart({
+    required Dio dio,
+    required String endpoint,
+    required Map<String, dynamic> fields,
+    List<XFile> attachments = const [],
+    List<String>? fileNameOverrides,
+    String fileFieldName = 'newAttachments',
+    ProgressCallback? onSendProgress,
+    CancelToken? cancelToken,
+  }) => _dispatchMultiAttachmentMultipart(
+    dio: dio,
+    endpoint: endpoint,
+    method: 'PUT',
+    fields: fields,
+    attachments: attachments,
+    fileNameOverrides: fileNameOverrides,
+    fileFieldName: fileFieldName,
+    onSendProgress: onSendProgress,
+    cancelToken: cancelToken,
+  );
+
+  static Future<Response<dynamic>> _dispatchMultiAttachmentMultipart({
+    required Dio dio,
+    required String endpoint,
+    required String method,
+    required Map<String, dynamic> fields,
+    required List<XFile> attachments,
+    List<String>? fileNameOverrides,
+    required String fileFieldName,
+    ProgressCallback? onSendProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final formResult = await buildMultiAttachmentFormData(
+      fields: fields,
+      attachments: attachments,
+      fileNameOverrides: fileNameOverrides,
+      fileFieldName: fileFieldName,
+    );
+
+    final formData = formResult.fold(
+      (failure) => throw failure,
+      (data) => data,
+    );
+
+    final options = Options(
+      sendTimeout: MediaLimits.multipartRequestSendTimeout,
+      receiveTimeout: MediaLimits.multipartRequestReceiveTimeout,
+    );
+    if (method == 'PUT') {
+      return dio.put(
+        endpoint,
+        data: formData,
+        options: options,
+        onSendProgress: onSendProgress,
+        cancelToken: cancelToken,
+      );
+    }
+    return dio.post(
+      endpoint,
+      data: formData,
+      options: options,
+      onSendProgress: onSendProgress,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Appends [fields] to [formData], expanding [Iterable] values into repeated
   /// `MapEntry` pairs so ASP.NET Core `[FromForm]` binds `List<int>` /
   /// `List<string>` properly.

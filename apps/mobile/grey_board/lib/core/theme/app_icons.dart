@@ -28,6 +28,7 @@ class AppIcons {
   static const IconData close = Icons.close_rounded;
   static const IconData clear = Icons.close_rounded;
   static const IconData add = Icons.add_rounded;
+  static const IconData remove = Icons.remove_rounded;
   static const IconData search = Icons.search_rounded;
 
   // Auth, Identity & Form Inputs
@@ -69,6 +70,20 @@ class AppIcons {
   static const IconData logout = Icons.logout_rounded;
   static const IconData upload = Icons.cloud_upload_rounded;
   static const IconData link = Icons.link_rounded;
+  static const IconData pin = Icons.push_pin_rounded;
+  static const IconData pinOutlined = Icons.push_pin_outlined;
+  static const IconData comment = Icons.mode_comment_rounded;
+  static const IconData commentOutlined = Icons.chat_bubble_outline_rounded;
+  static const IconData commentsOff = Icons.comments_disabled_rounded;
+  static const IconData reply = Icons.reply_rounded;
+  static const IconData send = Icons.send_rounded;
+  static const IconData attachment = Icons.attach_file_rounded;
+  static const IconData preview = Icons.visibility_rounded;
+  static const IconData filePdf = Icons.picture_as_pdf_rounded;
+  static const IconData fileImage = Icons.image_rounded;
+  static const IconData fileText = Icons.article_rounded;
+  static const IconData fileArchive = Icons.folder_zip_rounded;
+  static const IconData fileGeneric = Icons.insert_drive_file_rounded;
 
   // Courses & Academic Metadata
   static const IconData students = Icons.group_rounded;

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme.dart';
@@ -21,6 +22,9 @@ class AppTextField extends StatelessWidget {
   final Widget? suffixIcon;
   final int maxLines;
   final int? minLines;
+  final int? maxLength;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool hideCounter;
   final bool readOnly;
   final bool enabled;
   final bool autofocus;
@@ -47,6 +51,9 @@ class AppTextField extends StatelessWidget {
     this.suffixIcon,
     this.maxLines = 1,
     this.minLines,
+    this.maxLength,
+    this.inputFormatters,
+    this.hideCounter = false,
     this.readOnly = false,
     this.enabled = true,
     this.autofocus = false,
@@ -129,6 +136,16 @@ class AppTextField extends StatelessWidget {
           onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           maxLines: maxLines,
           minLines: minLines,
+          maxLength: maxLength,
+          inputFormatters: inputFormatters,
+          buildCounter: hideCounter
+              ? (
+                  _, {
+                  required currentLength,
+                  required isFocused,
+                  required maxLength,
+                }) => null
+              : null,
           textAlignVertical: maxLines == 1
               ? TextAlignVertical.center
               : TextAlignVertical.top,

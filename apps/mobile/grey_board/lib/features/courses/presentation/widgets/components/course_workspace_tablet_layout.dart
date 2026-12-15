@@ -18,6 +18,9 @@ class CourseWorkspaceTabletLayout extends StatelessWidget {
   final ValueChanged<CourseWorkspaceTab> onTabSelected;
   final Future<void> Function() onRefresh;
   final MediaUrlResolver? mediaUrlResolver;
+  final Widget? tabSliverOverride;
+  final ScrollController? scrollController;
+  final ScrollController? tabBarScrollController;
 
   const CourseWorkspaceTabletLayout({
     super.key,
@@ -26,6 +29,9 @@ class CourseWorkspaceTabletLayout extends StatelessWidget {
     required this.onTabSelected,
     required this.onRefresh,
     this.mediaUrlResolver,
+    this.tabSliverOverride,
+    this.scrollController,
+    this.tabBarScrollController,
   });
 
   @override
@@ -37,6 +43,8 @@ class CourseWorkspaceTabletLayout extends StatelessWidget {
       notificationPredicate: (n) => n.depth == 0,
       onRefresh: onRefresh,
       child: CustomScrollView(
+        key: const PageStorageKey<String>('course_workspace_scroll_tablet'),
+        controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
@@ -60,6 +68,7 @@ class CourseWorkspaceTabletLayout extends StatelessWidget {
               activeTab: activeTab,
               userRole: course.userRole,
               onTabSelected: onTabSelected,
+              scrollController: tabBarScrollController,
               height: tabBarHeight,
             ),
           ),
@@ -70,9 +79,11 @@ class CourseWorkspaceTabletLayout extends StatelessWidget {
               AppSpacing.lg,
               AppLayout.subScreenBottomClearance(context),
             ),
-            sliver: SliverToBoxAdapter(
-              child: CourseWorkspaceTabStub(course: course, tab: activeTab),
-            ),
+            sliver:
+                tabSliverOverride ??
+                SliverToBoxAdapter(
+                  child: CourseWorkspaceTabStub(course: course, tab: activeTab),
+                ),
           ),
         ],
       ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -9,6 +10,7 @@ import 'storage_service.dart';
 ///
 /// Diffs cached course records against authoritative server enrollment lists
 /// and purges stale/revoked/unenrolled course entries from encrypted Hive boxes
+/// (`courses_box`, `archived_courses_box`, `course_details_box`, `announcements_box`)
 /// as well as app-private temporary preview directories
 /// (`greyboard_previews/<userId>/<courseId>/`) and encrypted vault directories
 /// (`greyboard_vault/<userId>/<courseId>/`).
@@ -17,6 +19,11 @@ class CourseCacheSecurityPurger {
   final Future<Directory> Function() _tempDirectoryProvider;
   final Future<Directory> Function() _supportDirectoryProvider;
 
+  final StreamController<String> _announcementsPurgedController =
+      StreamController<String>.broadcast();
+  final StreamController<String> _coursePurgedController =
+      StreamController<String>.broadcast();
+
   CourseCacheSecurityPurger({
     required this.storageService,
     Future<Directory> Function()? tempDirectoryProvider,
@@ -24,6 +31,14 @@ class CourseCacheSecurityPurger {
   }) : _tempDirectoryProvider = tempDirectoryProvider ?? getTemporaryDirectory,
        _supportDirectoryProvider =
            supportDirectoryProvider ?? getApplicationSupportDirectory;
+
+  /// Emits `courseId` whenever cached announcements for a course are evicted
+  /// (either via selective delete or full course purge).
+  Stream<String> get announcementsPurgedEvents =>
+      _announcementsPurgedController.stream;
+
+  /// Emits `courseId` whenever a course is fully purged (e.g. `403`/`404` or unenroll).
+  Stream<String> get coursePurgedEvents => _coursePurgedController.stream;
 
   static String sanitizeCourseId(String? courseId) {
     if (courseId == null || courseId.trim().isEmpty) return '';
@@ -83,15 +98,20 @@ class CourseCacheSecurityPurger {
           siblingBox.containsKey(courseId);
       if (!existsInSibling) {
         await _deleteKeyFromBox(StorageKeys.courseDetailsBox, courseId);
+        await purgeCourseAnnouncements(courseId);
         await _deleteCourseDirectories(userId: userId, courseId: courseId);
+        if (!_coursePurgedController.isClosed) {
+          _coursePurgedController.add(courseId);
+        }
       }
     }
 
     return List<String>.unmodifiable(purgedIds);
   }
 
-  /// Immediately purges a single [courseId] from both `courses_box` and
-  /// `archived_courses_box` plus its preview & vault directories (e.g. on `403`/`404`).
+  /// Immediately purges a single [courseId] from `courses_box`,
+  /// `archived_courses_box`, `course_details_box`, `announcements_box`, plus
+  /// its preview & vault directories (e.g. on `403`/`404`).
   Future<void> purgeCourse(String courseId, {String? userIdOverride}) async {
     final trimmed = courseId.trim();
     if (trimmed.isEmpty) return;
@@ -100,7 +120,43 @@ class CourseCacheSecurityPurger {
     await _deleteKeyFromBox(StorageKeys.coursesBox, trimmed);
     await _deleteKeyFromBox(StorageKeys.archivedCoursesBox, trimmed);
     await _deleteKeyFromBox(StorageKeys.courseDetailsBox, trimmed);
+    await purgeCourseAnnouncements(trimmed);
     await _deleteCourseDirectories(userId: userId, courseId: trimmed);
+    if (!_coursePurgedController.isClosed) {
+      _coursePurgedController.add(trimmed);
+    }
+  }
+
+  /// Evicts cached announcements, comments, and saved PDF reader positions for
+  /// [courseId] from `announcements_box`, `announcement_comments_box`, and
+  /// `pdf_reader_state_box`
+  /// (e.g. when Creator executes `DELETE /api/course/{id}?deleteAnnouncements=true`).
+  Future<void> purgeCourseAnnouncements(String courseId) async {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    await _deleteKeyFromBox(StorageKeys.announcementsBox, trimmed);
+    await _deleteKeysWithPrefixFromBox(
+      StorageKeys.announcementCommentsBox,
+      '$trimmed::',
+    );
+    await _deleteKeysWithPrefixFromBox(
+      StorageKeys.pdfReaderStateBox,
+      '$trimmed::',
+    );
+    if (!_announcementsPurgedController.isClosed) {
+      _announcementsPurgedController.add(trimmed);
+    }
+  }
+
+  /// Evicts cached comments for a single deleted announcement.
+  Future<void> purgeAnnouncementComments(
+    String courseId,
+    String announcementId,
+  ) async {
+    final cId = courseId.trim();
+    final aId = announcementId.trim();
+    if (cId.isEmpty || aId.isEmpty) return;
+    await _deleteKeyFromBox(StorageKeys.announcementCommentsBox, '$cId::$aId');
   }
 
   Future<void> _deleteKeyFromBox(String boxBaseName, String courseId) async {
@@ -109,6 +165,27 @@ class CourseCacheSecurityPurger {
     final keysToDelete = <dynamic>[];
     for (final rawKey in box.keys) {
       if (rawKey.toString() == courseId) {
+        keysToDelete.add(rawKey);
+      }
+    }
+    if (keysToDelete.isNotEmpty) {
+      await box.deleteAll(keysToDelete);
+    }
+  }
+
+  Future<void> _deleteKeysWithPrefixFromBox(
+    String boxBaseName,
+    String prefix,
+  ) async {
+    final box = storageService.getUserBox(boxBaseName);
+    if (box == null || !box.isOpen) return;
+    final courseIdOnly = prefix.endsWith('::')
+        ? prefix.substring(0, prefix.length - 2)
+        : prefix;
+    final keysToDelete = <dynamic>[];
+    for (final rawKey in box.keys) {
+      final keyStr = rawKey.toString();
+      if (keyStr.startsWith(prefix) || keyStr == courseIdOnly) {
         keysToDelete.add(rawKey);
       }
     }

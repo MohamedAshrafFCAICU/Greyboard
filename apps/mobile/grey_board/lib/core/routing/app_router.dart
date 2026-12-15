@@ -35,6 +35,7 @@ import '../utils/snackbar_utils.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/glass_navigation_bar.dart';
 import '../widgets/rbac_guard.dart';
+import '../widgets/secure_attachment_viewer_screen.dart';
 import 'go_router_refresh_stream.dart';
 
 /// Application routing hub backed by [GoRouter] with RBAC path-traversal
@@ -53,7 +54,12 @@ class AppRouter {
   static const String archivedCoursesPath = '/courses/archived';
   static const String courseDetailPath = '/courses/:courseId';
   static const String courseTabPath = '/courses/:courseId/:tab';
+  static const String attachmentPreviewPath =
+      '/courses/:courseId/attachment-preview';
   static const String calendarPath = '/calendar';
+
+  static String attachmentPreviewLocation(String courseId) =>
+      '/courses/${Uri.encodeComponent(courseId)}/attachment-preview';
 
   static String courseDetailLocation(
     String courseId, {
@@ -378,6 +384,20 @@ class AppRouter {
             courseId: state.pathParameters['courseId'] ?? '',
             isArchivedHint: state.extra is bool ? state.extra as bool : null,
           ),
+        ),
+        GoRoute(
+          path: attachmentPreviewPath,
+          name: 'attachmentPreview',
+          builder: (context, state) {
+            final courseId = state.pathParameters['courseId'] ?? '';
+            final args = state.extra is AttachmentViewerArgs
+                ? state.extra as AttachmentViewerArgs
+                : null;
+            if (args == null) {
+              return CourseWorkspaceScreen(courseId: courseId);
+            }
+            return SecureAttachmentViewerScreen(args: args);
+          },
         ),
         GoRoute(
           path: courseTabPath,

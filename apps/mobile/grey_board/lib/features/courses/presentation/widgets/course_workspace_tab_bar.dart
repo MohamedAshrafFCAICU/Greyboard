@@ -11,12 +11,14 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
   final CourseWorkspaceTab activeTab;
   final CourseUserRole userRole;
   final ValueChanged<CourseWorkspaceTab> onTabSelected;
+  final ScrollController? scrollController;
   final double height;
 
   const CourseWorkspaceTabBarDelegate({
     required this.activeTab,
     required this.userRole,
     required this.onTabSelected,
+    this.scrollController,
     this.height = 56.0,
   });
 
@@ -36,6 +38,7 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
       activeTab: activeTab,
       userRole: userRole,
       onTabSelected: onTabSelected,
+      scrollController: scrollController,
       height: height,
     );
   }
@@ -44,6 +47,7 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(covariant CourseWorkspaceTabBarDelegate oldDelegate) {
     return oldDelegate.activeTab != activeTab ||
         oldDelegate.userRole != userRole ||
+        oldDelegate.scrollController != scrollController ||
         oldDelegate.height != height;
   }
 }
@@ -54,6 +58,7 @@ class CourseWorkspaceTabBar extends StatelessWidget {
   final CourseWorkspaceTab activeTab;
   final CourseUserRole userRole;
   final ValueChanged<CourseWorkspaceTab> onTabSelected;
+  final ScrollController? scrollController;
   final double height;
 
   const CourseWorkspaceTabBar({
@@ -61,6 +66,7 @@ class CourseWorkspaceTabBar extends StatelessWidget {
     required this.activeTab,
     required this.userRole,
     required this.onTabSelected,
+    this.scrollController,
     this.height = 56.0,
   });
 
@@ -83,6 +89,8 @@ class CourseWorkspaceTabBar extends StatelessWidget {
         ),
       ),
       child: ListView.separated(
+        key: const PageStorageKey<String>('course_workspace_tab_bar_scroll'),
+        controller: scrollController,
         scrollDirection: Axis.horizontal,
         physics: const ClampingScrollPhysics(),
         padding: const EdgeInsets.symmetric(

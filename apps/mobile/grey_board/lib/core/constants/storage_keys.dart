@@ -16,6 +16,9 @@ class StorageKeys {
   static const String coursesBox = 'courses_box';
   static const String archivedCoursesBox = 'archived_courses_box';
   static const String courseDetailsBox = 'course_details_box';
+  static const String announcementsBox = 'announcements_box';
+  static const String announcementCommentsBox = 'announcement_comments_box';
+  static const String pdfReaderStateBox = 'pdf_reader_state_box';
 
   // ---------------------------------------------------------------------------
   // Global Preference Keys (Stored in app_prefs_box)

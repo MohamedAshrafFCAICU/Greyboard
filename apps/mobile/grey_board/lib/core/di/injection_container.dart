@@ -25,12 +25,23 @@ import '../../features/auth/domain/usecases/reset_password_usecase.dart';
 import '../../features/auth/domain/usecases/restore_local_session_usecase.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_session_controller.dart';
+import '../../features/courses/data/datasources/announcement_local_data_source.dart';
+import '../../features/courses/data/datasources/announcement_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_local_data_source.dart';
 import '../../features/courses/data/datasources/course_remote_data_source.dart';
+import '../../features/courses/data/repositories/announcement_repository_impl.dart';
 import '../../features/courses/data/repositories/course_repository_impl.dart';
+import '../../features/courses/domain/repositories/i_announcement_repository.dart';
 import '../../features/courses/domain/repositories/i_course_repository.dart';
+import '../../features/courses/domain/usecases/add_announcement_comment_usecase.dart';
+import '../../features/courses/domain/usecases/create_announcement_usecase.dart';
 import '../../features/courses/domain/usecases/create_course_usecase.dart';
+import '../../features/courses/domain/usecases/delete_announcement_comment_usecase.dart';
+import '../../features/courses/domain/usecases/delete_announcement_usecase.dart';
 import '../../features/courses/domain/usecases/delete_course_usecase.dart';
+import '../../features/courses/domain/usecases/get_announcement_comments_usecase.dart';
+import '../../features/courses/domain/usecases/get_announcement_detail_usecase.dart';
+import '../../features/courses/domain/usecases/get_announcements_usecase.dart';
 import '../../features/courses/domain/usecases/get_archived_courses_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_detail_usecase.dart';
 import '../../features/courses/domain/usecases/get_enrolled_courses_usecase.dart';
@@ -38,7 +49,12 @@ import '../../features/courses/domain/usecases/get_public_courses_usecase.dart';
 import '../../features/courses/domain/usecases/join_course_usecase.dart';
 import '../../features/courses/domain/usecases/leave_course_usecase.dart';
 import '../../features/courses/domain/usecases/purge_course_cache_usecase.dart';
+import '../../features/courses/domain/usecases/toggle_pin_announcement_comment_usecase.dart';
+import '../../features/courses/domain/usecases/update_announcement_comment_usecase.dart';
+import '../../features/courses/domain/usecases/update_announcement_usecase.dart';
 import '../../features/courses/domain/usecases/update_course_usecase.dart';
+import '../../features/courses/presentation/bloc/announcement_comments_cubit.dart';
+import '../../features/courses/presentation/bloc/announcements_bloc.dart';
 import '../../features/courses/presentation/bloc/archived_courses_bloc.dart';
 import '../../features/courses/presentation/bloc/course_settings_cubit.dart';
 import '../../features/courses/presentation/bloc/course_workspace_bloc.dart';
@@ -81,6 +97,7 @@ import '../services/notification_service.dart';
 import '../services/optional/fcm_push_service.dart';
 import '../services/optional/i_fcm_push_service.dart';
 import '../services/optional/remote_endpoint_service.dart';
+import '../services/secure_attachment_service.dart';
 import '../services/session_manager.dart';
 import '../services/storage_service.dart';
 import '../theme/theme_cubit.dart';
@@ -147,6 +164,9 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.coursesBox);
   storageService.registerUserBox(StorageKeys.archivedCoursesBox);
   storageService.registerUserBox(StorageKeys.courseDetailsBox);
+  storageService.registerUserBox(StorageKeys.announcementsBox);
+  storageService.registerUserBox(StorageKeys.announcementCommentsBox);
+  storageService.registerUserBox(StorageKeys.pdfReaderStateBox);
   // User-scoped Hive boxes open strictly after authenticated sign-in via
   // SessionManager.switchUserSession(userId) (Guest Mode is disabled).
   if (!sl.isRegistered<StorageService>()) {
@@ -290,6 +310,19 @@ Future<void> initDependencies({
   if (!sl.isRegistered<CourseCacheSecurityPurger>()) {
     sl.registerLazySingleton<CourseCacheSecurityPurger>(
       () => CourseCacheSecurityPurger(storageService: sl<StorageService>()),
+    );
+  }
+
+  if (!sl.isRegistered<SecureAttachmentService>()) {
+    sl.registerLazySingleton<SecureAttachmentService>(
+      () => SecureAttachmentService(
+        apiClient: sl<ApiClient>(),
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<SecureAttachmentService>().clearAll(),
     );
   }
 
@@ -645,6 +678,118 @@ Future<void> initDependencies({
   if (!sl.isRegistered<RemoveCourseCubit>()) {
     sl.registerFactory<RemoveCourseCubit>(
       () => RemoveCourseCubit(deleteCourseUseCase: sl<DeleteCourseUseCase>()),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. Feature: Course Announcements & Threaded Comments
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<IAnnouncementLocalDataSource>()) {
+    sl.registerLazySingleton<IAnnouncementLocalDataSource>(
+      () => AnnouncementLocalDataSourceImpl(
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<IAnnouncementRemoteDataSource>()) {
+    sl.registerLazySingleton<IAnnouncementRemoteDataSource>(
+      () => AnnouncementRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<IAnnouncementRepository>()) {
+    sl.registerLazySingleton<IAnnouncementRepository>(
+      () => AnnouncementRepositoryImpl(
+        localDataSource: sl<IAnnouncementLocalDataSource>(),
+        remoteDataSource: sl<IAnnouncementRemoteDataSource>(),
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<IAnnouncementRepository>().resetHydration(),
+    );
+  }
+  if (!sl.isRegistered<GetAnnouncementsUseCase>()) {
+    sl.registerLazySingleton<GetAnnouncementsUseCase>(
+      () => GetAnnouncementsUseCase(sl<IAnnouncementRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetAnnouncementDetailUseCase>()) {
+    sl.registerLazySingleton<GetAnnouncementDetailUseCase>(
+      () => GetAnnouncementDetailUseCase(sl<IAnnouncementRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CreateAnnouncementUseCase>()) {
+    sl.registerLazySingleton<CreateAnnouncementUseCase>(
+      () => CreateAnnouncementUseCase(sl<IAnnouncementRepository>()),
+    );
+  }
+  if (!sl.isRegistered<UpdateAnnouncementUseCase>()) {
+    sl.registerLazySingleton<UpdateAnnouncementUseCase>(
+      () => UpdateAnnouncementUseCase(sl<IAnnouncementRepository>()),
+    );
+  }
+  if (!sl.isRegistered<DeleteAnnouncementUseCase>()) {
+    sl.registerLazySingleton<DeleteAnnouncementUseCase>(
+      () => DeleteAnnouncementUseCase(sl<IAnnouncementRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetAnnouncementCommentsUseCase>()) {
+    sl.registerLazySingleton<GetAnnouncementCommentsUseCase>(
+      () => GetAnnouncementCommentsUseCase(sl<IAnnouncementRepository>()),
+    );
+  }
+  if (!sl.isRegistered<AddAnnouncementCommentUseCase>()) {
+    sl.registerLazySingleton<AddAnnouncementCommentUseCase>(
+      () => AddAnnouncementCommentUseCase(sl<IAnnouncementRepository>()),
+    );
+  }
+  if (!sl.isRegistered<UpdateAnnouncementCommentUseCase>()) {
+    sl.registerLazySingleton<UpdateAnnouncementCommentUseCase>(
+      () => UpdateAnnouncementCommentUseCase(sl<IAnnouncementRepository>()),
+    );
+  }
+  if (!sl.isRegistered<DeleteAnnouncementCommentUseCase>()) {
+    sl.registerLazySingleton<DeleteAnnouncementCommentUseCase>(
+      () => DeleteAnnouncementCommentUseCase(sl<IAnnouncementRepository>()),
+    );
+  }
+  if (!sl.isRegistered<TogglePinAnnouncementCommentUseCase>()) {
+    sl.registerLazySingleton<TogglePinAnnouncementCommentUseCase>(
+      () => TogglePinAnnouncementCommentUseCase(sl<IAnnouncementRepository>()),
+    );
+  }
+  if (!sl.isRegistered<AnnouncementsBloc>()) {
+    sl.registerFactoryParam<AnnouncementsBloc, AnnouncementsBlocParams, void>(
+      (params, _) => AnnouncementsBloc(
+        courseId: params.courseId,
+        repository: sl<IAnnouncementRepository>(),
+        getAnnouncementsUseCase: sl<GetAnnouncementsUseCase>(),
+        getAnnouncementDetailUseCase: sl<GetAnnouncementDetailUseCase>(),
+        createAnnouncementUseCase: sl<CreateAnnouncementUseCase>(),
+        updateAnnouncementUseCase: sl<UpdateAnnouncementUseCase>(),
+        deleteAnnouncementUseCase: sl<DeleteAnnouncementUseCase>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<AnnouncementCommentsCubit>()) {
+    sl.registerFactoryParam<
+      AnnouncementCommentsCubit,
+      AnnouncementCommentsParams,
+      void
+    >(
+      (params, _) => AnnouncementCommentsCubit(
+        courseId: params.courseId,
+        announcementId: params.announcementId,
+        repository: sl<IAnnouncementRepository>(),
+        getCommentsUseCase: sl<GetAnnouncementCommentsUseCase>(),
+        addCommentUseCase: sl<AddAnnouncementCommentUseCase>(),
+        updateCommentUseCase: sl<UpdateAnnouncementCommentUseCase>(),
+        deleteCommentUseCase: sl<DeleteAnnouncementCommentUseCase>(),
+        togglePinCommentUseCase: sl<TogglePinAnnouncementCommentUseCase>(),
+        sessionController: sl<ISessionController>(),
+      ),
     );
   }
 }

@@ -1484,4 +1484,301 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get courseTabArchivedReadOnlyHint => 'Read-only archive view';
+
+  @override
+  String get attachmentPickerTitle => 'Attach Files';
+
+  @override
+  String get attachmentPickerTakePhoto => 'Take Photo';
+
+  @override
+  String get attachmentPickerTakePhotoSubtitle =>
+      'Capture a document or board photo with camera';
+
+  @override
+  String get attachmentPickerPhotoLibrary => 'Photo Library';
+
+  @override
+  String get attachmentPickerPhotoLibrarySubtitle =>
+      'Select one or more images from gallery';
+
+  @override
+  String get attachmentPickerChooseFiles => 'Choose Files';
+
+  @override
+  String get attachmentPickerChooseFilesSubtitle =>
+      'Pick PDFs, documents, code, or archives (up to 50 MB)';
+
+  @override
+  String get attachmentPickerPermissionDenied =>
+      'Camera or photo permission denied. Enable it in Settings.';
+
+  @override
+  String announcementAttachmentLimitReached(int maxCount) {
+    return 'You can attach up to $maxCount files at a time.';
+  }
+
+  @override
+  String get attachmentViewerLoadingTitle => 'Loading secure preview...';
+
+  @override
+  String get attachmentViewerLoadFailedTitle => 'Unable to open attachment';
+
+  @override
+  String get attachmentViewerLoadFailedBody =>
+      'Could not load this file safely. Check your connection and try again.';
+
+  @override
+  String get attachmentViewerRestrictedTitle => 'In-App Preview Unavailable';
+
+  @override
+  String attachmentViewerRestrictedBody(String fileName) {
+    return 'File $fileName cannot be previewed in-app, and saving files to device storage is disabled by course policy.';
+  }
+
+  @override
+  String get attachmentDownloadsDisabledBadge => 'Protected Course File';
+
+  @override
+  String get announcementPinnedBadge => 'Pinned';
+
+  @override
+  String get announcementCommentsOffBadge => 'Comments off';
+
+  @override
+  String get announcementEditedTag => '(edited)';
+
+  @override
+  String get announcementActionsTooltip => 'Announcement options';
+
+  @override
+  String get announcementPinAction => 'Pin';
+
+  @override
+  String get announcementUnpinAction => 'Unpin';
+
+  @override
+  String get announcementEditAction => 'Edit';
+
+  @override
+  String announcementAttachmentsHeader(String count) {
+    return 'Attachments ($count)';
+  }
+
+  @override
+  String get announcementPreviewAttachmentTooltip => 'Preview securely in app';
+
+  @override
+  String get announcementCommentsDisabledLabel => 'Comments are disabled';
+
+  @override
+  String announcementCommentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comments',
+      one: '1 comment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get announcementViewCommentsAction => 'View comments';
+
+  @override
+  String get announcementAddCommentHint => 'Add a comment...';
+
+  @override
+  String get announcementNewTitle => 'New Announcement';
+
+  @override
+  String get announcementEditTitle => 'Edit Announcement';
+
+  @override
+  String get announcementTitleLabel => 'Title';
+
+  @override
+  String get announcementTitleHint => 'Enter announcement title...';
+
+  @override
+  String get announcementTitleRequiredError => 'Title is required.';
+
+  @override
+  String announcementTitleMaxLengthError(int maxLength) {
+    return 'Title must not exceed $maxLength characters.';
+  }
+
+  @override
+  String get announcementContentLabel => 'Content';
+
+  @override
+  String get announcementContentHint => 'Write your announcement...';
+
+  @override
+  String get announcementContentRequiredError => 'Content is required.';
+
+  @override
+  String announcementContentMaxLengthError(int maxLength) {
+    return 'Content must not exceed $maxLength characters.';
+  }
+
+  @override
+  String get announcementAttachmentsOptionalLabel => 'Attachments (optional)';
+
+  @override
+  String get announcementRestoreFilesAction => 'Restore removed';
+
+  @override
+  String get announcementAddFilesAction => 'Add files';
+
+  @override
+  String get announcementPinOptionLabel => 'Pin announcement';
+
+  @override
+  String get announcementAllowCommentsOptionLabel => 'Enable comments';
+
+  @override
+  String get announcementPostAction => 'Post Announcement';
+
+  @override
+  String get announcementPostingAction => 'Posting...';
+
+  @override
+  String get announcementDeleteConfirmTitle => 'Delete Announcement?';
+
+  @override
+  String announcementDeleteConfirmMessage(String title) {
+    return 'Are you sure you want to delete \"$title\"? This cannot be undone.';
+  }
+
+  @override
+  String get announcementNewAction => 'New';
+
+  @override
+  String get announcementsLoadErrorTitle => 'Failed to load announcements';
+
+  @override
+  String get announcementsEmptyTitle => 'No announcements yet';
+
+  @override
+  String get announcementsEmptyInstructorSubtitle =>
+      'Share course updates, schedules, or files with your students.';
+
+  @override
+  String get announcementsEmptyStudentSubtitle =>
+      'Course updates from your instructors will appear here.';
+
+  @override
+  String get announcementCommentsSheetTitle => 'Comments';
+
+  @override
+  String get announcementCommentsDisabledNotice =>
+      'New comments are disabled. Showing existing comments.';
+
+  @override
+  String get announcementCommentsLoadErrorTitle => 'Failed to load comments';
+
+  @override
+  String get announcementNoCommentsTitle => 'No comments yet';
+
+  @override
+  String get announcementNoCommentsSubtitle =>
+      'Start the discussion with a comment.';
+
+  @override
+  String get announcementCommentActionsTooltip => 'Comment options';
+
+  @override
+  String announcementReplyingToLabel(String authorName) {
+    return 'Replying to $authorName';
+  }
+
+  @override
+  String get announcementReplyAction => 'Reply';
+
+  @override
+  String announcementShowRepliesAction(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show ⁦$count⁩ replies',
+      one: 'Show ⁦1⁩ reply',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String announcementShowMoreRepliesAction(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show ⁦$count⁩ more replies',
+      one: 'Show ⁦1⁩ more reply',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attachmentErrorTooLarge =>
+      'File exceeds the ⁦50 MB⁩ limit. Please choose a smaller file.';
+
+  @override
+  String get attachmentErrorInvalidFormat =>
+      'Unsupported or invalid file format. Check allowed file types and try again.';
+
+  @override
+  String get attachmentErrorUnreadable =>
+      'Unable to read the selected file. Please choose another file.';
+
+  @override
+  String get attachmentPickerStageFailed =>
+      'Could not prepare the selected file for upload. Please try again.';
+
+  @override
+  String get pdfViewerPluginUnavailableNotice =>
+      'PDF viewer plugin is not active in this build yet. Run a full app rebuild and reinstall.';
+
+  @override
+  String get pdfJumpToPageTitle => 'Go to page';
+
+  @override
+  String pdfJumpToPageHint(int totalPages) {
+    return 'Page (⁦1–$totalPages⁩)';
+  }
+
+  @override
+  String get pdfJumpToPageAction => 'Go';
+
+  @override
+  String pdfJumpToPageInvalidError(int totalPages) {
+    return 'Enter a page between ⁦1⁩ and ⁦$totalPages⁩.';
+  }
+
+  @override
+  String get pdfPageIndicatorTooltip => 'Jump to page';
+
+  @override
+  String get pdfZoomInTooltip => 'Zoom in';
+
+  @override
+  String get pdfZoomOutTooltip => 'Zoom out';
+
+  @override
+  String get pdfZoomResetTooltip => 'Reset zoom to 100%';
+
+  @override
+  String get announcementHideRepliesAction => 'Hide replies';
+
+  @override
+  String get announcementWriteReplyHint => 'Write a reply...';
+
+  @override
+  String get announcementSendCommentTooltip => 'Send comment';
+
+  @override
+  String get announcementDeleteCommentConfirmTitle => 'Delete Comment?';
+
+  @override
+  String get announcementDeleteCommentConfirmMessage =>
+      'Are you sure you want to delete this comment and any replies? This cannot be undone.';
 }

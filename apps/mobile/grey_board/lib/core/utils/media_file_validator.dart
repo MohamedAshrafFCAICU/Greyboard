@@ -154,9 +154,59 @@ class MediaValidationResult extends Equatable {
   ];
 }
 
-/// Pure-Dart, `XFile`-based 4-tier image validator enforcing filename hygiene,
-/// extension allowlist, exact byte length bounds, and 12-byte binary magic
-/// signature verification without requiring `dart:io`.
+/// Immutable validation result returned by [MediaFileValidator.validateAttachment].
+class AttachmentValidationResult extends Equatable {
+  final bool isValid;
+  final MediaValidationErrorCode? errorCode;
+  final String? detectedMime;
+  final String? detectedExtension;
+  final int? sizeBytes;
+  final String? safeFileName;
+
+  const AttachmentValidationResult._({
+    required this.isValid,
+    this.errorCode,
+    this.detectedMime,
+    this.detectedExtension,
+    this.sizeBytes,
+    this.safeFileName,
+  });
+
+  const AttachmentValidationResult.valid({
+    required String detectedMime,
+    required String detectedExtension,
+    required int sizeBytes,
+    required String safeFileName,
+  }) : this._(
+         isValid: true,
+         detectedMime: detectedMime,
+         detectedExtension: detectedExtension,
+         sizeBytes: sizeBytes,
+         safeFileName: safeFileName,
+       );
+
+  const AttachmentValidationResult.invalid(
+    MediaValidationErrorCode code, {
+    int? sizeBytes,
+  }) : this._(isValid: false, errorCode: code, sizeBytes: sizeBytes);
+
+  @override
+  List<Object?> get props => [
+    isValid,
+    errorCode,
+    detectedMime,
+    detectedExtension,
+    sizeBytes,
+    safeFileName,
+  ];
+}
+
+/// Classification of downloaded bytes verified by magic signature checks.
+enum DownloadedAttachmentKind { pdf, image, text, unsupportedBinary, invalid }
+
+/// Pure-Dart, `XFile`-based 4-tier image, video, and attachment validator
+/// enforcing filename hygiene, extension allowlist, exact byte length bounds,
+/// and binary magic signature verification without loading large files into RAM.
 class MediaFileValidator {
   const MediaFileValidator._();
 
@@ -372,6 +422,244 @@ class MediaFileValidator {
     );
   }
 
+  /// Validates a general course attachment [XFile] without eagerly loading
+  /// the entire file into RAM (reads at most 512 leading header bytes).
+  ///
+  /// Pass [fileNameOverride] whenever [file] points to a staged temp path on
+  /// `dart:io` (because `XFile(path, name: ...)` ignores `name` and derives it
+  /// from `path`).
+  static Future<AttachmentValidationResult> validateAttachment(
+    XFile file, {
+    String? fileNameOverride,
+    int maxBytes = MediaLimits.maxGeneralFileBytes,
+    Set<String> allowedExtensions = MediaLimits.allowedAnnouncementExtensions,
+  }) async {
+    final overrideName = fileNameOverride?.trim() ?? '';
+    final rawName = overrideName.isNotEmpty
+        ? _extractLeafName(overrideName)
+        : (file.name.isNotEmpty ? file.name : _extractLeafName(file.path));
+    final (nameError, claimedExt) = _validateFileNameAndExtensionWithAllowed(
+      rawName,
+      allowedExtensions,
+      dangerousInnerExts: _attachmentDangerousInnerExtensions,
+    );
+    if (nameError != null || claimedExt == null) {
+      return AttachmentValidationResult.invalid(
+        nameError ?? MediaValidationErrorCode.disallowedExtension,
+      );
+    }
+
+    final int length;
+    try {
+      length = await file.length();
+    } catch (_) {
+      return const AttachmentValidationResult.invalid(
+        MediaValidationErrorCode.unreadable,
+      );
+    }
+
+    if (length <= 0) {
+      return const AttachmentValidationResult.invalid(
+        MediaValidationErrorCode.emptyFile,
+        sizeBytes: 0,
+      );
+    }
+
+    if (length > maxBytes) {
+      return AttachmentValidationResult.invalid(
+        MediaValidationErrorCode.fileTooLarge,
+        sizeBytes: length,
+      );
+    }
+
+    final Uint8List header;
+    try {
+      final headerLen = length < MediaLimits.attachmentValidationHeaderBytes
+          ? length
+          : MediaLimits.attachmentValidationHeaderBytes;
+      header = await _readHeaderBytes(file, headerLen);
+    } catch (_) {
+      return const AttachmentValidationResult.invalid(
+        MediaValidationErrorCode.unreadable,
+      );
+    }
+
+    if (header.isEmpty || _isExecutableHeader(header)) {
+      return AttachmentValidationResult.invalid(
+        MediaValidationErrorCode.invalidSignature,
+        sizeBytes: length,
+      );
+    }
+
+    final resolvedExt = _verifyAttachmentSignature(header, claimedExt);
+    if (resolvedExt == null) {
+      return AttachmentValidationResult.invalid(
+        MediaValidationErrorCode.invalidSignature,
+        sizeBytes: length,
+      );
+    }
+
+    final mime =
+        MediaLimits.attachmentExtensionToMimeType[resolvedExt] ??
+        'application/octet-stream';
+    return AttachmentValidationResult.valid(
+      detectedMime: mime,
+      detectedExtension: resolvedExt,
+      sizeBytes: length,
+      safeFileName: _sanitizeDisplayFileName(rawName, resolvedExt),
+    );
+  }
+
+  /// Checks whether [bytes] begin with the `%PDF` magic header (`25 50 44 46`).
+  static bool isPdfBytes(Uint8List bytes) {
+    return bytes.length >= 4 &&
+        bytes[0] == 0x25 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x44 &&
+        bytes[3] == 0x46;
+  }
+
+  /// Checks whether [bytes] begin with a supported raster image magic header
+  /// (JPEG, PNG, GIF, WebP, BMP) while rejecting PDFs, HTML/XML, JSON, and
+  /// executable signatures.
+  static bool isValidImageBytes(Uint8List bytes) {
+    if (bytes.length < 4) return false;
+    if (isPdfBytes(bytes) || _isExecutableHeader(bytes)) return false;
+    if (bytes[0] == 0x7B || bytes[0] == 0x5B || bytes[0] == 0x3C) {
+      return false;
+    }
+    return _detectPreviewImageExtensionFromHeader(bytes) != null;
+  }
+
+  /// Rejects empty responses, executable binaries (`MZ`, `\x7FELF`, `#!`),
+  /// and HTML/JSON error payloads disguised as attachments.
+  static DownloadedAttachmentKind classifyDownloadedBytes(
+    Uint8List bytes, {
+    required String fileName,
+    String? contentType,
+  }) {
+    if (bytes.isEmpty || _isExecutableHeader(bytes)) {
+      return DownloadedAttachmentKind.invalid;
+    }
+
+    final ext = _extractExtension(fileName);
+    final lowerMime = (contentType ?? '').trim().toLowerCase();
+
+    if (isPdfBytes(bytes)) {
+      return DownloadedAttachmentKind.pdf;
+    }
+    if (isValidImageBytes(bytes)) {
+      return DownloadedAttachmentKind.image;
+    }
+
+    // Reject HTML or JSON error pages when expecting a binary/document file.
+    final trimmedFirst = _firstNonWhitespaceByte(bytes);
+    final expectsJson = ext == 'json' || lowerMime.contains('application/json');
+    if (trimmedFirst == 0x3C && ext != 'txt' && ext != 'md') {
+      return DownloadedAttachmentKind.invalid;
+    }
+    if ((trimmedFirst == 0x7B || trimmedFirst == 0x5B) && !expectsJson) {
+      // Check if server accidentally returned an ApiResponse error envelope.
+      return DownloadedAttachmentKind.invalid;
+    }
+
+    if (MediaLimits.previewableTextExtensions.contains(ext) &&
+        !bytes.contains(0x00)) {
+      return DownloadedAttachmentKind.text;
+    }
+
+    if (ext == 'pdf' || MediaLimits.previewableImageExtensions.contains(ext)) {
+      // Expected PDF or image, but magic bytes did not match.
+      return DownloadedAttachmentKind.invalid;
+    }
+
+    return DownloadedAttachmentKind.unsupportedBinary;
+  }
+
+  static int? _firstNonWhitespaceByte(Uint8List bytes) {
+    final limit = bytes.length < 64 ? bytes.length : 64;
+    for (var i = 0; i < limit; i++) {
+      final b = bytes[i];
+      if (b != 0x20 && b != 0x09 && b != 0x0A && b != 0x0D) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  static String _extractExtension(String fileName) {
+    final clean = _extractLeafName(fileName).trim();
+    final dot = clean.lastIndexOf('.');
+    if (dot <= 0 || dot >= clean.length - 1) return '';
+    return clean.substring(dot + 1).toLowerCase();
+  }
+
+  static String _sanitizeDisplayFileName(String rawName, String ext) {
+    final leaf = _extractLeafName(rawName).trim();
+    final cleaned = leaf.replaceAll(RegExp(r'[\x00-\x1F<>:"/\\|?*]'), '_');
+    return cleaned.isEmpty ? 'attachment.$ext' : cleaned;
+  }
+
+  static String? _verifyAttachmentSignature(
+    Uint8List header,
+    String claimedExt,
+  ) {
+    if (MediaLimits.previewableImageExtensions.contains(claimedExt)) {
+      return _detectPreviewImageExtensionFromHeader(header);
+    }
+    if (claimedExt == 'pdf') {
+      return isPdfBytes(header) ? 'pdf' : null;
+    }
+    if (claimedExt == 'docx' ||
+        claimedExt == 'xlsx' ||
+        claimedExt == 'pptx' ||
+        claimedExt == 'zip') {
+      if (header.length >= 4 &&
+          header[0] == 0x50 &&
+          header[1] == 0x4B &&
+          (header[2] == 0x03 || header[2] == 0x05 || header[2] == 0x07)) {
+        return claimedExt;
+      }
+      return null;
+    }
+    if (claimedExt == 'rar') {
+      if (header.length >= 4 &&
+          header[0] == 0x52 &&
+          header[1] == 0x61 &&
+          header[2] == 0x72 &&
+          header[3] == 0x21) {
+        return 'rar';
+      }
+      return null;
+    }
+    if (MediaLimits.previewableTextExtensions.contains(claimedExt)) {
+      if (header.contains(0x00)) return null;
+      return claimedExt;
+    }
+    if (MediaLimits.allowedVideoExtensions.contains(claimedExt)) {
+      return _detectVideoExtensionFromHeader(header, claimedExt);
+    }
+    return claimedExt;
+  }
+
+  static String? _detectPreviewImageExtensionFromHeader(Uint8List header) {
+    final basic = _detectImageExtensionFromHeader(header);
+    if (basic != null) return basic;
+    // GIF: 'GIF8'
+    if (header.length >= 4 &&
+        header[0] == 0x47 &&
+        header[1] == 0x49 &&
+        header[2] == 0x46 &&
+        header[3] == 0x38) {
+      return 'gif';
+    }
+    // BMP: 'BM'
+    if (header.length >= 2 && header[0] == 0x42 && header[1] == 0x4D) {
+      return 'bmp';
+    }
+    return null;
+  }
+
   /// Validates an image batch against count (`<= 10`) and total byte budget
   /// (`<= 25 MB`), returning a batch-level error code or `null` when valid.
   static MultiMediaValidationErrorCode? validateImageBatchSizes(
@@ -413,11 +701,34 @@ class MediaFileValidator {
     ).$1;
   }
 
+  static const Set<String> _attachmentDangerousInnerExtensions = {
+    'exe',
+    'dll',
+    'bat',
+    'cmd',
+    'sh',
+    'ps1',
+    'vbs',
+    'php',
+    'asp',
+    'aspx',
+    'jsp',
+    'pl',
+    'cgi',
+    'jar',
+    'msi',
+    'com',
+    'scr',
+  };
+
   static (MediaValidationErrorCode?, String?)
   _validateFileNameAndExtensionWithAllowed(
     String fileName,
-    Set<String> allowedExtensions,
-  ) {
+    Set<String> allowedExtensions, {
+    Set<String>? dangerousInnerExts,
+  }) {
+    final effectiveDangerousInner =
+        dangerousInnerExts ?? MediaLimits.dangerousInnerExtensions;
     final trimmed = fileName.trim();
     if (trimmed.isEmpty ||
         trimmed.contains('\x00') ||
@@ -443,7 +754,7 @@ class MediaFileValidator {
     if (parts.length > 1) {
       for (final part in parts.skip(1)) {
         final inner = part.trim().toLowerCase();
-        if (MediaLimits.dangerousInnerExtensions.contains(inner)) {
+        if (effectiveDangerousInner.contains(inner)) {
           return (MediaValidationErrorCode.suspiciousFileName, null);
         }
       }

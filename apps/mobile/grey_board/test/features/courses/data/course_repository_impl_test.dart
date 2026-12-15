@@ -615,4 +615,30 @@ void main() {
     expect(fullRes.getOrElse(() => throw StateError('')).courseDeleted, isTrue);
     expect(localDataSource.getCachedEnrolled(), isEmpty);
   });
+
+  test('concurrent forceRefresh: true calls to getEnrolledCourses coalesce to 1 GET', () async {
+    final completer = Completer<List<CourseSummaryModel>>();
+    when(
+      () => remoteDataSource.getEnrolledCourses(
+        search: any(named: 'search'),
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenAnswer((_) => completer.future);
+
+    final f1 = repository.getEnrolledCourses(forceRefresh: true);
+    final f2 = repository.getEnrolledCourses(forceRefresh: true);
+    final f3 = repository.getEnrolledCourses();
+    completer.complete([makeModel('c1', 'Coalesced Course')]);
+
+    final results = await Future.wait([f1, f2, f3]);
+    for (final res in results) {
+      expect(res.isRight(), isTrue);
+    }
+    verify(
+      () => remoteDataSource.getEnrolledCourses(
+        search: any(named: 'search'),
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).called(1);
+  });
 }

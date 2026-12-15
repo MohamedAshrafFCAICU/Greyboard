@@ -60,6 +60,8 @@ dependencies:
 
   # Optional Plug-in F: Validated Multipart Media Upload
   image_picker: ^1.2.4
+  file_picker: ^13.4.1
+  syncfusion_flutter_pdfviewer: ^33.2.15
 
   # Feature 1: Social Auth SSO & Deep Links
   google_sign_in: ^7.2.0

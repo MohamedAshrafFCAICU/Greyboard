@@ -23,4 +23,28 @@ extension MediaErrorL10nX on AppLocalizations {
         MediaValidationErrorCode.unreadable ||
         MediaValidationErrorCode.emptyFile => mediaErrorUnreadable,
       };
+
+  /// Localized error message tailored for general course attachments (never
+  /// claiming photo-only limits or image formats).
+  String attachmentInputErrorMessage(MediaInputErrorCode code) =>
+      switch (code) {
+        MediaInputErrorCode.fileTooLarge => attachmentErrorTooLarge,
+        MediaInputErrorCode.disallowedExtension ||
+        MediaInputErrorCode.suspiciousFileName ||
+        MediaInputErrorCode.invalidSignature => attachmentErrorInvalidFormat,
+        MediaInputErrorCode.unreadable ||
+        MediaInputErrorCode.emptyFile => attachmentErrorUnreadable,
+      };
+
+  /// Localized validation message tailored for general course attachments.
+  String attachmentValidationErrorMessage(MediaValidationErrorCode code) =>
+      switch (code) {
+        MediaValidationErrorCode.fileTooLarge => attachmentErrorTooLarge,
+        MediaValidationErrorCode.disallowedExtension ||
+        MediaValidationErrorCode.suspiciousFileName ||
+        MediaValidationErrorCode.invalidSignature =>
+          attachmentErrorInvalidFormat,
+        MediaValidationErrorCode.unreadable ||
+        MediaValidationErrorCode.emptyFile => attachmentErrorUnreadable,
+      };
 }

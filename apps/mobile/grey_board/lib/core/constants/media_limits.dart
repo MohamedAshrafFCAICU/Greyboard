@@ -43,6 +43,21 @@ class MediaLimits {
   /// Number of leading header bytes read for binary signature verification.
   static const int signatureHeaderBytes = 12;
 
+  /// Number of leading header bytes read for general attachment validation.
+  static const int attachmentValidationHeaderBytes = 512;
+
+  /// Maximum number of attachments per announcement upload request.
+  static const int maxAnnouncementAttachmentsCount = 10;
+
+  /// Maximum combined size of newly staged attachments per announcement request (`100 MB`).
+  static const int maxAnnouncementBatchBytes = 100 * 1024 * 1024;
+
+  /// Maximum in-memory preview cache entries (`SecureAttachmentService`).
+  static const int maxAttachmentMemoryCacheEntries = 20;
+
+  /// Maximum total bytes held in the in-memory preview LRU cache (`48 MB`).
+  static const int maxAttachmentMemoryCacheBytes = 48 * 1024 * 1024;
+
   /// Picker downscale maximum width in pixels (`ImagePicker.pickImage`).
   static const double pickerMaxWidth = 1920.0;
 
@@ -76,6 +91,102 @@ class MediaLimits {
     'mp4': 'video/mp4',
     'mov': 'video/quicktime',
     'webm': 'video/webm',
+  };
+
+  /// Allowed lowercase extensions for course announcement attachments
+  /// (aligned with backend `FileStorageSettings.AllowedExtensions`).
+  static const Set<String> allowedAnnouncementExtensions = {
+    'pdf',
+    'doc',
+    'docx',
+    'ppt',
+    'pptx',
+    'xls',
+    'xlsx',
+    'txt',
+    'md',
+    'csv',
+    'json',
+    'py',
+    'java',
+    'cpp',
+    'c',
+    'cs',
+    'js',
+    'ts',
+    'zip',
+    'rar',
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'bmp',
+    'mp4',
+    'mov',
+    'webm',
+    'mp3',
+    'wav',
+  };
+
+  /// Extensions rendered via the in-app image viewer.
+  static const Set<String> previewableImageExtensions = {
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'bmp',
+  };
+
+  /// Extensions rendered via the in-app monospace text/code viewer.
+  static const Set<String> previewableTextExtensions = {
+    'txt',
+    'md',
+    'csv',
+    'json',
+    'py',
+    'java',
+    'cpp',
+    'c',
+    'cs',
+    'js',
+    'ts',
+  };
+
+  /// Canonical MIME types for announcement attachment extensions.
+  static const Map<String, String> attachmentExtensionToMimeType = {
+    'pdf': 'application/pdf',
+    'doc': 'application/msword',
+    'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'ppt': 'application/vnd.ms-powerpoint',
+    'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'xls': 'application/vnd.ms-excel',
+    'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'txt': 'text/plain',
+    'md': 'text/markdown',
+    'csv': 'text/csv',
+    'json': 'application/json',
+    'py': 'text/x-python',
+    'java': 'text/x-java-source',
+    'cpp': 'text/x-c++src',
+    'c': 'text/x-csrc',
+    'cs': 'text/plain',
+    'js': 'application/javascript',
+    'ts': 'text/plain',
+    'zip': 'application/zip',
+    'rar': 'application/x-rar-compressed',
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'gif': 'image/gif',
+    'webp': 'image/webp',
+    'bmp': 'image/bmp',
+    'mp4': 'video/mp4',
+    'mov': 'video/quicktime',
+    'webm': 'video/webm',
+    'mp3': 'audio/mpeg',
+    'wav': 'audio/wav',
   };
 
   /// Dangerous inner extensions rejected when checking for double-extension

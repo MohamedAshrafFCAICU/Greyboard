@@ -19,6 +19,9 @@ class CourseWorkspaceMobileLayout extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final MediaUrlResolver? mediaUrlResolver;
   final Widget? tabBodyOverride;
+  final Widget? tabSliverOverride;
+  final ScrollController? scrollController;
+  final ScrollController? tabBarScrollController;
 
   const CourseWorkspaceMobileLayout({
     super.key,
@@ -28,6 +31,9 @@ class CourseWorkspaceMobileLayout extends StatelessWidget {
     required this.onRefresh,
     this.mediaUrlResolver,
     this.tabBodyOverride,
+    this.tabSliverOverride,
+    this.scrollController,
+    this.tabBarScrollController,
   });
 
   @override
@@ -39,6 +45,8 @@ class CourseWorkspaceMobileLayout extends StatelessWidget {
       notificationPredicate: (n) => n.depth == 0,
       onRefresh: onRefresh,
       child: CustomScrollView(
+        key: const PageStorageKey<String>('course_workspace_scroll_mobile'),
+        controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
@@ -63,6 +71,7 @@ class CourseWorkspaceMobileLayout extends StatelessWidget {
               activeTab: activeTab,
               userRole: course.userRole,
               onTabSelected: onTabSelected,
+              scrollController: tabBarScrollController,
               height: tabBarHeight,
             ),
           ),
@@ -73,11 +82,13 @@ class CourseWorkspaceMobileLayout extends StatelessWidget {
               AppSpacing.md,
               AppLayout.subScreenBottomClearance(context),
             ),
-            sliver: SliverToBoxAdapter(
-              child:
-                  tabBodyOverride ??
-                  CourseWorkspaceTabStub(course: course, tab: activeTab),
-            ),
+            sliver:
+                tabSliverOverride ??
+                SliverToBoxAdapter(
+                  child:
+                      tabBodyOverride ??
+                      CourseWorkspaceTabStub(course: course, tab: activeTab),
+                ),
           ),
         ],
       ),

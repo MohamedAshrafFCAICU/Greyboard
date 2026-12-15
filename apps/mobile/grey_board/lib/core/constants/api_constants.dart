@@ -223,6 +223,44 @@ class ApiConstants {
   static String leaveCourse(String courseId) =>
       '$courses/${Uri.encodeComponent(courseId)}/leave';
 
+  static String courseAnnouncements(String courseId) =>
+      '${courseById(courseId)}/announcements';
+
+  static String courseAnnouncementById(
+    String courseId,
+    String announcementId,
+  ) =>
+      '${courseAnnouncements(courseId)}/${Uri.encodeComponent(announcementId)}';
+
+  static String announcementAttachmentDownload(
+    String courseId,
+    String announcementId,
+    String attachmentId,
+  ) =>
+      '${courseAnnouncementById(courseId, announcementId)}/attachments/${Uri.encodeComponent(attachmentId)}/download';
+
+  static String announcementComments(String courseId, String announcementId) =>
+      '${courseAnnouncementById(courseId, announcementId)}/comments';
+
+  static String announcementCommentById(
+    String courseId,
+    String announcementId,
+    String commentId,
+  ) =>
+      '${announcementComments(courseId, announcementId)}/${Uri.encodeComponent(commentId)}';
+
+  static String pinAnnouncementComment(
+    String courseId,
+    String announcementId,
+    String commentId,
+  ) => '${announcementCommentById(courseId, announcementId, commentId)}/pin';
+
+  static String unpinAnnouncementComment(
+    String courseId,
+    String announcementId,
+    String commentId,
+  ) => '${announcementCommentById(courseId, announcementId, commentId)}/unpin';
+
   /// Resolves a potentially relative media/asset path against [baseUrl].
   static String? resolveImageUrl(String? url) {
     if (url == null || url.trim().isEmpty) return null;
