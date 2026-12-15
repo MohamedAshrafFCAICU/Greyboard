@@ -43,6 +43,7 @@ class CourseMaterial extends Equatable {
   final int fileSize;
   final int orderIndex;
   final DateTime createdOn;
+  final bool preventRecording;
 
   const CourseMaterial({
     required this.id,
@@ -53,6 +54,7 @@ class CourseMaterial extends Equatable {
     required this.fileSize,
     required this.orderIndex,
     required this.createdOn,
+    this.preventRecording = false,
   });
 
   /// Lowercase extension without a leading dot (falls back to [fileName]).
@@ -83,5 +85,6 @@ class CourseMaterial extends Equatable {
     fileSize,
     orderIndex,
     createdOn,
+    preventRecording,
   ];
 }

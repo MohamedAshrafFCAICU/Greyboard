@@ -34,6 +34,7 @@ import '../theme/theme.dart';
 import '../utils/snackbar_utils.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/glass_navigation_bar.dart';
+import '../widgets/media_player_screen.dart';
 import '../widgets/rbac_guard.dart';
 import '../widgets/secure_attachment_viewer_screen.dart';
 import 'go_router_refresh_stream.dart';
@@ -56,10 +57,14 @@ class AppRouter {
   static const String courseTabPath = '/courses/:courseId/:tab';
   static const String attachmentPreviewPath =
       '/courses/:courseId/attachment-preview';
+  static const String mediaPlayerPath = '/courses/:courseId/media-player';
   static const String calendarPath = '/calendar';
 
   static String attachmentPreviewLocation(String courseId) =>
       '/courses/${Uri.encodeComponent(courseId)}/attachment-preview';
+
+  static String mediaPlayerLocation(String courseId) =>
+      '/courses/${Uri.encodeComponent(courseId)}/media-player';
 
   static String courseDetailLocation(
     String courseId, {
@@ -397,6 +402,20 @@ class AppRouter {
               return CourseWorkspaceScreen(courseId: courseId);
             }
             return SecureAttachmentViewerScreen(args: args);
+          },
+        ),
+        GoRoute(
+          path: mediaPlayerPath,
+          name: 'mediaPlayer',
+          builder: (context, state) {
+            final courseId = state.pathParameters['courseId'] ?? '';
+            final args = state.extra is MediaPlayerArgs
+                ? state.extra as MediaPlayerArgs
+                : null;
+            if (args == null) {
+              return CourseWorkspaceScreen(courseId: courseId);
+            }
+            return MediaPlayerScreen(args: args);
           },
         ),
         GoRoute(

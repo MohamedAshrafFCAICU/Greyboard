@@ -90,6 +90,16 @@ class AppIcons {
   static const IconData fileArchive = Icons.folder_zip_rounded;
   static const IconData fileGeneric = Icons.insert_drive_file_rounded;
   static const IconData moduleFolder = Icons.folder_rounded;
+  static const IconData play = Icons.play_arrow_rounded;
+  static const IconData pause = Icons.pause_rounded;
+  static const IconData replay10 = Icons.replay_10_rounded;
+  static const IconData forward10 = Icons.forward_10_rounded;
+  static const IconData volumeOn = Icons.volume_up_rounded;
+  static const IconData volumeOff = Icons.volume_off_rounded;
+  static const IconData fullscreenEnter = Icons.fullscreen_rounded;
+  static const IconData fullscreenExit = Icons.fullscreen_exit_rounded;
+  static const IconData speed = Icons.speed_rounded;
+  static const IconData offlineDownload = Icons.download_for_offline_rounded;
 
   // Courses & Academic Metadata
   static const IconData students = Icons.group_rounded;

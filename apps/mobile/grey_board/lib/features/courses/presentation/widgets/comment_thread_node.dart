@@ -351,85 +351,93 @@ class CommentThreadNode extends StatelessWidget {
             ),
           ),
         ),
-        if (visibleReplies.isNotEmpty)
-          Padding(
-            key: Key('comment_replies_container_${comment.id}'),
-            padding: EdgeInsetsDirectional.only(
-              start: indentChildren ? 6.0 : 0.0,
-              top: AppSpacing.sm,
-            ),
-            child: Container(
-              decoration: indentChildren
-                  ? BoxDecoration(
-                      border: BorderDirectional(
-                        start: BorderSide(
-                          color: theme.dividerColor,
-                          width: 1.5,
-                        ),
-                      ),
-                    )
-                  : null,
-              padding: EdgeInsetsDirectional.only(
-                start: indentChildren ? 8.0 : 0.0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < visibleReplies.length; i++) ...[
-                    if (i > 0) const SizedBox(height: AppSpacing.sm),
-                    CommentThreadNode(
-                      comment: visibleReplies[i],
-                      depth: depth + 1,
-                      parentAuthorName: comment.createdByName,
-                      suppressChildren: isTopLevel && !isThreadExpanded,
-                      course: course,
-                      allowComments: allowComments,
-                      state: state,
-                      editController: editController,
-                      onReply: onReply,
-                      onStartEdit: onStartEdit,
-                      onCancelEdit: onCancelEdit,
-                      onSaveEdit: onSaveEdit,
-                      onDelete: onDelete,
-                      onTogglePin: onTogglePin,
-                      onToggleThread: onToggleThread,
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: AlignmentDirectional.topCenter,
+          child: ClipRect(
+            child: visibleReplies.isNotEmpty
+                ? Padding(
+                    key: Key('comment_replies_container_${comment.id}'),
+                    padding: EdgeInsetsDirectional.only(
+                      start: indentChildren ? 6.0 : 0.0,
+                      top: AppSpacing.sm,
                     ),
-                  ],
-                  if (isTopLevel && hiddenRemaining > 0) ...[
-                    const SizedBox(height: AppSpacing.xs + 2),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: InkWell(
-                        key: Key('toggle_replies_${comment.id}'),
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusSm,
-                        ),
-                        onTap: () => onToggleThread(comment.id),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.xs,
-                            vertical: 4,
-                          ),
-                          child: Text(
-                            isThreadExpanded
-                                ? l10n.announcementHideRepliesAction
-                                : l10n.announcementShowMoreRepliesAction(
-                                    hiddenRemaining,
-                                  ),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.primary,
+                    child: Container(
+                      decoration: indentChildren
+                          ? BoxDecoration(
+                              border: BorderDirectional(
+                                start: BorderSide(
+                                  color: theme.dividerColor,
+                                  width: 1.5,
+                                ),
+                              ),
+                            )
+                          : null,
+                      padding: EdgeInsetsDirectional.only(
+                        start: indentChildren ? 8.0 : 0.0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < visibleReplies.length; i++) ...[
+                            if (i > 0) const SizedBox(height: AppSpacing.sm),
+                            CommentThreadNode(
+                              comment: visibleReplies[i],
+                              depth: depth + 1,
+                              parentAuthorName: comment.createdByName,
+                              suppressChildren: isTopLevel && !isThreadExpanded,
+                              course: course,
+                              allowComments: allowComments,
+                              state: state,
+                              editController: editController,
+                              onReply: onReply,
+                              onStartEdit: onStartEdit,
+                              onCancelEdit: onCancelEdit,
+                              onSaveEdit: onSaveEdit,
+                              onDelete: onDelete,
+                              onTogglePin: onTogglePin,
+                              onToggleThread: onToggleThread,
                             ),
-                          ),
-                        ),
+                          ],
+                          if (isTopLevel && hiddenRemaining > 0) ...[
+                            const SizedBox(height: AppSpacing.xs + 2),
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: InkWell(
+                                key: Key('toggle_replies_${comment.id}'),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusSm,
+                                ),
+                                onTap: () => onToggleThread(comment.id),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.xs,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    isThreadExpanded
+                                        ? l10n.announcementHideRepliesAction
+                                        : l10n.announcementShowMoreRepliesAction(
+                                            hiddenRemaining,
+                                          ),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                  ],
-                ],
-              ),
-            ),
+                  )
+                : const SizedBox.shrink(),
           ),
+        ),
       ],
     );
   }

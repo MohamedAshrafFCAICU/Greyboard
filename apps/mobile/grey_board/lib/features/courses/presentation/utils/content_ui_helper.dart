@@ -17,6 +17,21 @@ class ContentUiHelper {
   static bool canManageContent(CourseDetail course) =>
       course.isInstructorOrCreator && !course.isArchived;
 
+  static IconData iconForFile({required String fileName, String? mimeType}) {
+    final trimmed = fileName.trim();
+    if (trimmed.contains('.')) {
+      final icon = iconForExtension(trimmed.split('.').last);
+      if (icon != AppIcons.fileGeneric) return icon;
+    }
+    final mime = (mimeType ?? '').split(';').first.trim().toLowerCase();
+    if (mime == 'application/pdf') return AppIcons.filePdf;
+    if (mime.startsWith('video/')) return AppIcons.fileVideo;
+    if (mime.startsWith('audio/')) return AppIcons.fileAudio;
+    if (mime.startsWith('image/')) return AppIcons.fileImage;
+    if (mime.startsWith('text/')) return AppIcons.fileText;
+    return AppIcons.fileGeneric;
+  }
+
   static IconData iconForExtension(String rawExt) {
     final ext = rawExt.trim().toLowerCase().replaceFirst('.', '');
     if (ext == 'pdf') return AppIcons.filePdf;

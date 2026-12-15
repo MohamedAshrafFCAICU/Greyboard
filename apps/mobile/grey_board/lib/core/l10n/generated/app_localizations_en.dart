@@ -2005,4 +2005,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentAddContentRequiresModuleHint => 'Add a module first';
+
+  @override
+  String get mediaPlayerLoadingTitle => 'Preparing secure playback...';
+
+  @override
+  String get mediaPlayerLoadFailedTitle => 'Unable to play media';
+
+  @override
+  String get mediaPlayerLoadFailedBody =>
+      'This media file could not be loaded. Check your connection and try again.';
+
+  @override
+  String get mediaPlayerCodecUnsupportedTitle => 'Unsupported Media Format';
+
+  @override
+  String mediaPlayerCodecUnsupportedBody(String fileName) {
+    return '\"⁦$fileName⁩\" cannot be decoded by this device. Protected files cannot be exported outside Greyboard.';
+  }
+
+  @override
+  String get mediaPlayerPlayTooltip => 'Play';
+
+  @override
+  String get mediaPlayerPauseTooltip => 'Pause';
+
+  @override
+  String get mediaPlayerReplay10Tooltip => 'Rewind 10 seconds';
+
+  @override
+  String get mediaPlayerForward10Tooltip => 'Forward 10 seconds';
+
+  @override
+  String get mediaPlayerMuteTooltip => 'Mute';
+
+  @override
+  String get mediaPlayerUnmuteTooltip => 'Unmute';
+
+  @override
+  String get mediaPlayerSpeedTooltip => 'Playback speed';
+
+  @override
+  String get mediaPlayerFullscreenTooltip => 'Fullscreen';
+
+  @override
+  String get mediaPlayerExitFullscreenTooltip => 'Exit fullscreen';
+
+  @override
+  String get mediaPlayerProtectedNotice => 'Recording protected';
 }

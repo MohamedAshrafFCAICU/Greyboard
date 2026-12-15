@@ -2007,4 +2007,52 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get contentAddContentRequiresModuleHint => 'أضف وحدة أولاً';
+
+  @override
+  String get mediaPlayerLoadingTitle => 'جاري تجهيز التشغيل المحمي...';
+
+  @override
+  String get mediaPlayerLoadFailedTitle => 'تعذر تشغيل الوسائط';
+
+  @override
+  String get mediaPlayerLoadFailedBody =>
+      'تعذر تحميل ملف الوسائط هذا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.';
+
+  @override
+  String get mediaPlayerCodecUnsupportedTitle => 'تنسيق وسائط غير مدعوم';
+
+  @override
+  String mediaPlayerCodecUnsupportedBody(String fileName) {
+    return 'لا يمكن لهذا الجهاز فك ترميز \"⁦$fileName⁩\". لا يمكن تصدير الملفات المحمية خارج Greyboard.';
+  }
+
+  @override
+  String get mediaPlayerPlayTooltip => 'تشغيل';
+
+  @override
+  String get mediaPlayerPauseTooltip => 'إيقاف مؤقت';
+
+  @override
+  String get mediaPlayerReplay10Tooltip => 'ترجيع 10 ثوانٍ';
+
+  @override
+  String get mediaPlayerForward10Tooltip => 'تقديم 10 ثوانٍ';
+
+  @override
+  String get mediaPlayerMuteTooltip => 'كتم الصوت';
+
+  @override
+  String get mediaPlayerUnmuteTooltip => 'إلغاء كتم الصوت';
+
+  @override
+  String get mediaPlayerSpeedTooltip => 'سرعة التشغيل';
+
+  @override
+  String get mediaPlayerFullscreenTooltip => 'ملء الشاشة';
+
+  @override
+  String get mediaPlayerExitFullscreenTooltip => 'إنهاء ملء الشاشة';
+
+  @override
+  String get mediaPlayerProtectedNotice => 'التسجيل محمي';
 }

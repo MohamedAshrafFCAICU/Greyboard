@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -18,6 +19,8 @@ import io.flutter.plugin.common.MethodChannel
  *    window background so the cold-start native splash matches the active in-app theme.
  * 2. `com.fcai.greyboard/notifications_launch` — clears stale local-notification
  *    launch intents so tapping recents/rotation never re-triggers old notification routes.
+ * 3. `com.fcai.greyboard/window_security` — toggles Android `FLAG_SECURE` for
+ *    recording-restricted media/meetings (`preventRecording == true`).
  */
 class MainActivity : FlutterFragmentActivity() {
     companion object {
@@ -45,6 +48,10 @@ class MainActivity : FlutterFragmentActivity() {
         private const val ACTION_SELECT_NOTIFICATION = "SELECT_NOTIFICATION"
         private const val ACTION_SELECT_FOREGROUND_NOTIFICATION =
             "SELECT_FOREGROUND_NOTIFICATION"
+
+        private const val WINDOW_SECURITY_CHANNEL =
+            "com.fcai.greyboard/window_security"
+        private const val METHOD_SET_SECURE_SCREEN = "setSecureScreen"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,6 +89,27 @@ class MainActivity : FlutterFragmentActivity() {
             } else {
                 result.notImplemented()
             }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            WINDOW_SECURITY_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            if (call.method == METHOD_SET_SECURE_SCREEN) {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                applySecureScreenFlag(enabled)
+                result.success(null)
+            } else {
+                result.notImplemented()
+            }
+        }
+    }
+
+    private fun applySecureScreenFlag(enabled: Boolean) {
+        if (enabled) {
+            window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 

@@ -1,13 +1,19 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dartz/dartz.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grey_board/core/constants/media_limits.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
+import 'package:grey_board/core/services/secure_media_preview_service.dart';
 import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/core/widgets/app_action_button.dart';
 import 'package:grey_board/core/widgets/course_attachment_picker.dart';
+import 'package:grey_board/core/widgets/media_player_screen.dart';
 import 'package:grey_board/core/widgets/secure_attachment_viewer_screen.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:grey_board/features/courses/domain/entities/course_content_inputs.dart';
 import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
@@ -36,6 +42,38 @@ import 'package:mocktail/mocktail.dart';
 class _MockCourseRepository extends Mock implements ICourseRepository {}
 
 class _MockContentRepository extends Mock implements ICourseContentRepository {}
+
+final class _FakePlatformFile extends PlatformFile {
+  final Uint8List bytes;
+  @override
+  final String name;
+  @override
+  final String path;
+
+  _FakePlatformFile({
+    required this.name,
+    required this.path,
+    required this.bytes,
+  });
+
+  @override
+  Uri get uri => Uri.file(path);
+
+  @override
+  XFile get xFile => XFile(path, name: name);
+
+  @override
+  int? lengthSync() => bytes.length;
+
+  @override
+  Future<int?> length() async => bytes.length;
+
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
+
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
+}
 
 void main() {
   late _MockCourseRepository courseRepo;
@@ -183,6 +221,7 @@ void main() {
     double textScale = 1.0,
     ContentFilePickerCallback? pickMaterialFile,
     ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride,
+    ValueChanged<MediaPlayerArgs>? onOpenMediaOverride,
   }) {
     when(
       () => courseRepo.getCachedCourseDetailSync(
@@ -247,6 +286,7 @@ void main() {
         contentBloc: contentBloc,
         pickMaterialFile: pickMaterialFile,
         onOpenAttachmentOverride: onOpenAttachmentOverride,
+        onOpenMediaOverride: onOpenMediaOverride,
       ),
     );
   }
@@ -295,7 +335,7 @@ void main() {
   );
 
   testWidgets(
-    'Creator creates module & uploads material via FAB, opens PDF via SecureAttachmentViewer, and sees Step 4B guard on MP4',
+    'Creator creates module & uploads material via FAB, opens PDF via SecureAttachmentViewer, and opens MP4 via MediaPlayerArgs',
     (tester) async {
       setViewport(tester, const Size(390, 844));
       addTearDown(() => tester.pump());
@@ -321,11 +361,13 @@ void main() {
       });
 
       AttachmentViewerArgs? openedArgs;
+      MediaPlayerArgs? openedMediaArgs;
       await tester.pumpWidget(
         buildApp(
           course: creatorCourse,
           modules: [sampleModule],
           onOpenAttachmentOverride: (args) => openedArgs = args,
+          onOpenMediaOverride: (args) => openedMediaArgs = args,
           pickMaterialFile: (_) async => [
             PickedAttachmentData(
               filePath: '',
@@ -364,9 +406,16 @@ void main() {
 
       await tester.tap(find.byKey(const Key('material_tap_mat2')));
       await tester.pumpAndSettle();
-      expect(find.text('In-App Media Playback Coming Next'), findsOneWidget);
-      await tester.tap(find.text('Got it'));
-      await tester.pumpAndSettle();
+      expect(openedMediaArgs, isNotNull);
+      expect(openedMediaArgs!.scope, MediaPreviewScope.content);
+      expect(openedMediaArgs!.itemId, 'mat2');
+      expect(
+        openedMediaArgs!.endpointPath,
+        '/api/course/c1/modules/m1/content/mat2/download',
+      );
+      expect(openedMediaArgs!.isVideo, isTrue);
+      expect(openedMediaArgs!.preventRecording, isFalse);
+      expect(openedMediaArgs!.allowDeviceDownload, isFalse);
 
       await tester.tap(find.byKey(const Key('content_workspace_fab')));
       await tester.pumpAndSettle();
@@ -475,6 +524,200 @@ void main() {
           expect(tester.takeException(), isNull);
         }
       }
+    },
+  );
+
+  testWidgets(
+    'CourseAttachmentPicker accepts .mp3 with ID3 header and rejects .exe, and MaterialUploadSheet renders audio/video preview icons',
+    (tester) async {
+      setViewport(tester, const Size(390, 844));
+      addTearDown(() => tester.pump());
+
+      final tempDir = Directory.systemTemp.createTempSync('gb_mp3_pick_');
+      addTearDown(() {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+
+      final mp3File = File('${tempDir.path}/lecture_audio.mp3')
+        ..writeAsBytesSync([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00]);
+      final exeFile = File('${tempDir.path}/payload.exe')
+        ..writeAsBytesSync([0x4D, 0x5A, 0x90, 0x00]);
+
+      Future<T> awaitWithRealIo<T>(Future<T> future) async {
+        var done = false;
+        late T value;
+        Object? err;
+        StackTrace? st;
+        unawaited(
+          future.then(
+            (v) {
+              value = v;
+              done = true;
+            },
+            onError: (Object e, StackTrace s) {
+              err = e;
+              st = s;
+              done = true;
+            },
+          ),
+        );
+        for (var i = 0; i < 200 && !done; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump();
+        }
+        if (!done) {
+          throw TimeoutException('Timed out waiting for async I/O');
+        }
+        if (err != null) Error.throwWithStackTrace(err!, st!);
+        return value;
+      }
+
+      final mp3Completer = Completer<List<PickedAttachmentData>>();
+      final exeCompleter = Completer<List<PickedAttachmentData>>();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeData(AppThemeMode.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Column(
+                children: [
+                  TextButton(
+                    key: const Key('pick_mp3_btn'),
+                    onPressed: () async {
+                      final res = await CourseAttachmentPicker.show(
+                        context,
+                        allowMultiple: false,
+                        allowedExtensions:
+                            MediaLimits.allowedCourseContentExtensions,
+                        maxBytesForExtension:
+                            MediaLimits.maxBytesForCourseContentExtension,
+                        tempDirectoryProvider: () async => tempDir,
+                        pickPlatformFiles: (_) async => [
+                          _FakePlatformFile(
+                            name: 'lecture_audio.mp3',
+                            path: mp3File.path,
+                            bytes: Uint8List.fromList([
+                              0x49,
+                              0x44,
+                              0x33,
+                              0x03,
+                              0x00,
+                              0x00,
+                              0x00,
+                            ]),
+                          ),
+                        ],
+                      );
+                      mp3Completer.complete(res);
+                    },
+                    child: const Text('MP3'),
+                  ),
+                  TextButton(
+                    key: const Key('pick_exe_btn'),
+                    onPressed: () async {
+                      final res = await CourseAttachmentPicker.show(
+                        context,
+                        allowMultiple: false,
+                        allowedExtensions:
+                            MediaLimits.allowedCourseContentExtensions,
+                        maxBytesForExtension:
+                            MediaLimits.maxBytesForCourseContentExtension,
+                        tempDirectoryProvider: () async => tempDir,
+                        pickPlatformFiles: (_) async => [
+                          _FakePlatformFile(
+                            name: 'payload.exe',
+                            path: exeFile.path,
+                            bytes: Uint8List.fromList([0x4D, 0x5A, 0x90, 0x00]),
+                          ),
+                        ],
+                      );
+                      exeCompleter.complete(res);
+                    },
+                    child: const Text('EXE'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('pick_mp3_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('attachment_picker_files')));
+      await tester.pumpAndSettle();
+      final mp3Result = await awaitWithRealIo(mp3Completer.future);
+      expect(mp3Result, hasLength(1));
+      expect(mp3Result.first.extension, 'mp3');
+
+      await tester.tap(find.byKey(const Key('pick_exe_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('attachment_picker_files')));
+      await tester.pumpAndSettle();
+      final exeResult = await awaitWithRealIo(exeCompleter.future);
+      expect(exeResult, isEmpty);
+
+      // Verify MaterialUploadSheet preview icons for .mp3 and .mp4
+      var pickCount = 0;
+      await tester.pumpWidget(
+        buildApp(
+          course: creatorCourse,
+          modules: [sampleModule],
+          pickMaterialFile: (_) async {
+            pickCount += 1;
+            if (pickCount == 1) {
+              return [
+                const PickedAttachmentData(
+                  filePath: '',
+                  fileName: 'lecture.mp3',
+                  sizeBytes: 2048,
+                  mimeType: 'audio/mpeg',
+                  extension: 'mp3',
+                ),
+              ];
+            }
+            return [
+              const PickedAttachmentData(
+                filePath: '',
+                fileName: 'demo.mp4',
+                sizeBytes: 4096,
+                mimeType: 'video/mp4',
+                extension: 'mp4',
+              ),
+            ];
+          },
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      await tester.tap(find.byKey(const Key('content_workspace_fab')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('content_fab_add_content')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('upload_pick_file_button')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Icon>(find.byKey(const Key('upload_picked_file_icon')))
+            .icon,
+        AppIcons.fileAudio,
+      );
+
+      await tester.tap(find.byKey(const Key('upload_pick_file_button')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Icon>(find.byKey(const Key('upload_picked_file_icon')))
+            .icon,
+        AppIcons.fileVideo,
+      );
     },
   );
 }

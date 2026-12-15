@@ -16,12 +16,14 @@ class CourseWorkspaceBanner extends StatelessWidget {
   final CourseDetail course;
   final MediaUrlResolver? mediaUrlResolver;
   final bool compact;
+  final Widget? offlineAction;
 
   const CourseWorkspaceBanner({
     super.key,
     required this.course,
     this.mediaUrlResolver,
     this.compact = false,
+    this.offlineAction,
   });
 
   Future<void> _copyJoinCode(BuildContext context, String code) async {
@@ -98,6 +100,10 @@ class CourseWorkspaceBanner extends StatelessWidget {
                             course.userRole,
                           ),
                         ),
+                        if (offlineAction != null) ...[
+                          const SizedBox(width: AppSpacing.xs),
+                          offlineAction!,
+                        ],
                       ],
                     ),
                     if (hasCode) ...[

@@ -117,6 +117,10 @@ class CourseCacheSecurityPurger {
         await _deleteKeyFromBox(StorageKeys.courseDetailsBox, courseId);
         await purgeCourseAnnouncements(courseId);
         await purgeCourseContent(courseId);
+        await _deleteKeysWithPrefixFromBox(
+          StorageKeys.mediaPlayerStateBox,
+          '$courseId::',
+        );
         await _deleteCourseDirectories(userId: userId, courseId: courseId);
         if (!_coursePurgedController.isClosed) {
           _coursePurgedController.add(courseId);
@@ -140,6 +144,10 @@ class CourseCacheSecurityPurger {
     await _deleteKeyFromBox(StorageKeys.courseDetailsBox, trimmed);
     await purgeCourseAnnouncements(trimmed);
     await purgeCourseContent(trimmed);
+    await _deleteKeysWithPrefixFromBox(
+      StorageKeys.mediaPlayerStateBox,
+      '$trimmed::',
+    );
     await _deleteCourseDirectories(userId: userId, courseId: trimmed);
     if (!_coursePurgedController.isClosed) {
       _coursePurgedController.add(trimmed);
@@ -147,21 +155,31 @@ class CourseCacheSecurityPurger {
   }
 
   /// Evicts cached course content modules & materials for [courseId] from
-  /// `course_content_box`, removes saved PDF reader positions for those
-  /// materials from `pdf_reader_state_box`, and broadcasts eviction events.
+  /// `course_content_box`, removes saved PDF/media positions for content
+  /// materials, deletes `greyboard_previews/<user>/<course>/content/`,
+  /// and broadcasts eviction events without touching announcement media.
   Future<void> purgeCourseContent(String courseId) async {
     final trimmed = courseId.trim();
     if (trimmed.isEmpty) return;
     final materialIds = _extractContentMaterialIds(trimmed);
     await _deleteKeyFromBox(StorageKeys.courseContentBox, trimmed);
     await purgeMaterials(trimmed, materialIds);
+    await _deleteKeysWithPrefixFromBox(
+      StorageKeys.mediaPlayerStateBox,
+      '$trimmed::content::',
+    );
+    await _deletePreviewScopeDir(
+      userId: storageService.activeUserId,
+      courseId: trimmed,
+      scopeSegment: 'content',
+    );
     if (!_contentPurgedController.isClosed) {
       _contentPurgedController.add(trimmed);
     }
   }
 
-  /// Evicts saved PDF reader positions and broadcasts RAM-cache eviction for
-  /// specific deleted [materialIds] inside [courseId].
+  /// Evicts saved PDF/media reader positions, matching content preview files,
+  /// and broadcasts RAM/disk-cache eviction for deleted [materialIds] in [courseId].
   Future<void> purgeMaterials(
     String courseId,
     Iterable<String> materialIds,
@@ -187,6 +205,27 @@ class CourseCacheSecurityPurger {
         await pdfBox.deleteAll(keysToDelete);
       }
     }
+
+    final mediaBox = storageService.getUserBox(StorageKeys.mediaPlayerStateBox);
+    if (mediaBox != null && mediaBox.isOpen) {
+      final keysToDelete = <dynamic>[];
+      for (final id in cleanIds) {
+        final compositeKey = '$cId::content::$id';
+        if (mediaBox.containsKey(compositeKey)) {
+          keysToDelete.add(compositeKey);
+        }
+      }
+      if (keysToDelete.isNotEmpty) {
+        await mediaBox.deleteAll(keysToDelete);
+      }
+    }
+
+    await _deleteMatchingScopePreviewFiles(
+      userId: storageService.activeUserId,
+      courseId: cId,
+      scopeSegment: 'content',
+      itemIds: cleanIds,
+    );
 
     if (!_materialsEvictedController.isClosed) {
       _materialsEvictedController.add((courseId: cId, materialIds: cleanIds));
@@ -221,10 +260,8 @@ class CourseCacheSecurityPurger {
     }
   }
 
-  /// Evicts cached announcements, comments, and saved PDF reader positions for
-  /// [courseId] from `announcements_box`, `announcement_comments_box`, and
-  /// `pdf_reader_state_box`
-  /// (e.g. when Creator executes `DELETE /api/course/{id}?deleteAnnouncements=true`).
+  /// Evicts cached announcements, comments, announcement preview media, and
+  /// saved reader/player positions for [courseId] without touching content media.
   Future<void> purgeCourseAnnouncements(String courseId) async {
     final trimmed = courseId.trim();
     if (trimmed.isEmpty) return;
@@ -236,6 +273,15 @@ class CourseCacheSecurityPurger {
     await _deleteKeysWithPrefixFromBox(
       StorageKeys.pdfReaderStateBox,
       '$trimmed::',
+    );
+    await _deleteKeysWithPrefixFromBox(
+      StorageKeys.mediaPlayerStateBox,
+      '$trimmed::announcements::',
+    );
+    await _deletePreviewScopeDir(
+      userId: storageService.activeUserId,
+      courseId: trimmed,
+      scopeSegment: 'announcements',
     );
     if (!_announcementsPurgedController.isClosed) {
       _announcementsPurgedController.add(trimmed);
@@ -328,5 +374,59 @@ class CourseCacheSecurityPurger {
     } catch (_) {
       // Safe no-op in tests without path_provider or if directory is absent.
     }
+  }
+
+  Future<void> _deletePreviewScopeDir({
+    required String userId,
+    required String courseId,
+    required String scopeSegment,
+  }) async {
+    final sanitizedUser = StorageService.sanitizeUserId(userId);
+    final sanitizedCourse = sanitizeCourseId(courseId);
+    if (sanitizedUser.isEmpty || sanitizedCourse.isEmpty) return;
+    try {
+      final root = await _tempDirectoryProvider();
+      final sep = Platform.pathSeparator;
+      final dir = Directory(
+        '${root.path}$sep'
+        'greyboard_previews$sep$sanitizedUser$sep$sanitizedCourse$sep$scopeSegment',
+      );
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _deleteMatchingScopePreviewFiles({
+    required String userId,
+    required String courseId,
+    required String scopeSegment,
+    required List<String> itemIds,
+  }) async {
+    final sanitizedUser = StorageService.sanitizeUserId(userId);
+    final sanitizedCourse = sanitizeCourseId(courseId);
+    if (sanitizedUser.isEmpty || sanitizedCourse.isEmpty || itemIds.isEmpty) {
+      return;
+    }
+    try {
+      final root = await _tempDirectoryProvider();
+      final sep = Platform.pathSeparator;
+      final scopeDir = Directory(
+        '${root.path}$sep'
+        'greyboard_previews$sep$sanitizedUser$sep$sanitizedCourse$sep$scopeSegment',
+      );
+      if (!await scopeDir.exists()) return;
+      final sanitizedIds = itemIds.map(sanitizeCourseId).toSet();
+      await for (final entity in scopeDir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final leaf = entity.uri.pathSegments.isNotEmpty
+            ? entity.uri.pathSegments.last
+            : '';
+        final stem = leaf.contains('.') ? leaf.split('.').first : leaf;
+        if (sanitizedIds.contains(stem)) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {}
   }
 }

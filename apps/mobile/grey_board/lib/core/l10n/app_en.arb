@@ -838,5 +838,25 @@
   },
   "contentGotItAction": "Got it",
   "contentFabTooltip": "Add module or content",
-  "contentAddContentRequiresModuleHint": "Add a module first"
+  "contentAddContentRequiresModuleHint": "Add a module first",
+  "mediaPlayerLoadingTitle": "Preparing secure playback...",
+  "mediaPlayerLoadFailedTitle": "Unable to play media",
+  "mediaPlayerLoadFailedBody": "This media file could not be loaded. Check your connection and try again.",
+  "mediaPlayerCodecUnsupportedTitle": "Unsupported Media Format",
+  "mediaPlayerCodecUnsupportedBody": "\"\u2066{fileName}\u2069\" cannot be decoded by this device. Protected files cannot be exported outside Greyboard.",
+  "@mediaPlayerCodecUnsupportedBody": {
+    "placeholders": {
+      "fileName": { "type": "String" }
+    }
+  },
+  "mediaPlayerPlayTooltip": "Play",
+  "mediaPlayerPauseTooltip": "Pause",
+  "mediaPlayerReplay10Tooltip": "Rewind 10 seconds",
+  "mediaPlayerForward10Tooltip": "Forward 10 seconds",
+  "mediaPlayerMuteTooltip": "Mute",
+  "mediaPlayerUnmuteTooltip": "Unmute",
+  "mediaPlayerSpeedTooltip": "Playback speed",
+  "mediaPlayerFullscreenTooltip": "Fullscreen",
+  "mediaPlayerExitFullscreenTooltip": "Exit fullscreen",
+  "mediaPlayerProtectedNotice": "Recording protected"
 }

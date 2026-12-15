@@ -7,12 +7,14 @@ import 'package:path_provider/path_provider.dart';
 import '../auth/i_token_storage.dart';
 import 'i_notification_service.dart';
 import 'storage_service.dart';
+import 'window_security_service.dart';
 
 /// Orchestrates multi-user session lifecycle transitions and clean cache boundary resets.
 class SessionManager {
   final StorageService storageService;
   final ITokenStorage tokenStorage;
   final INotificationService? notificationService;
+  final WindowSecurityService? windowSecurityService;
   final Future<void> Function(String refreshToken)? onRemoteLogout;
   final Future<void> Function()? onClearHomeWidget;
   final Future<Directory> Function() _tempDirectoryProvider;
@@ -25,6 +27,7 @@ class SessionManager {
     required this.storageService,
     required this.tokenStorage,
     this.notificationService,
+    this.windowSecurityService,
     this.onRemoteLogout,
     this.onClearHomeWidget,
     Future<Directory> Function()? tempDirectoryProvider,
@@ -65,9 +68,12 @@ class SessionManager {
       }
     }
 
-    // 2. Cancel scheduled local notifications for previous session
+    // 2. Cancel scheduled local notifications & clear window security flags
     try {
       await notificationService?.cancelAll();
+    } catch (_) {}
+    try {
+      await windowSecurityService?.clearAll();
     } catch (_) {}
 
     // 3. Disk-First Ordering: close previous boxes (WITHOUT .clear()) and open new boxes
@@ -109,9 +115,12 @@ class SessionManager {
       await onClearHomeWidget?.call();
     } catch (_) {}
 
-    // 3. Cancel local notifications & pause foreground services
+    // 3. Cancel local notifications, clear FLAG_SECURE & pause foreground services
     try {
       await notificationService?.cancelAll();
+    } catch (_) {}
+    try {
+      await windowSecurityService?.clearAll();
     } catch (_) {}
     for (final callback in _sessionDisconnectCallbacks) {
       try {

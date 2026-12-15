@@ -11,6 +11,7 @@ import '../network/api_client.dart';
 import '../utils/dio_error_parser.dart';
 import '../utils/media_file_validator.dart';
 import 'course_cache_security_purger.dart';
+import 'offline_vault_reader.dart';
 import 'storage_service.dart';
 
 /// Validated, decrypted in-memory attachment payload ready for in-app viewing.
@@ -48,6 +49,7 @@ class SecureAttachmentService {
   final ApiClient apiClient;
   final StorageService storageService;
   final CourseCacheSecurityPurger securityPurger;
+  final IOfflineVaultReader? vaultReader;
   final int maxEntries;
   final int maxTotalBytes;
 
@@ -64,6 +66,7 @@ class SecureAttachmentService {
     required this.apiClient,
     required this.storageService,
     required this.securityPurger,
+    this.vaultReader,
     this.maxEntries = MediaLimits.maxAttachmentMemoryCacheEntries,
     this.maxTotalBytes = MediaLimits.maxAttachmentMemoryCacheBytes,
   }) {

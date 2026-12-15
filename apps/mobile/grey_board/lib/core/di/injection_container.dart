@@ -111,8 +111,10 @@ import '../services/optional/fcm_push_service.dart';
 import '../services/optional/i_fcm_push_service.dart';
 import '../services/optional/remote_endpoint_service.dart';
 import '../services/secure_attachment_service.dart';
+import '../services/secure_media_preview_service.dart';
 import '../services/session_manager.dart';
 import '../services/storage_service.dart';
+import '../services/window_security_service.dart';
 import '../theme/theme_cubit.dart';
 import '../utils/media_url_resolver.dart';
 
@@ -181,6 +183,7 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.announcementCommentsBox);
   storageService.registerUserBox(StorageKeys.courseContentBox);
   storageService.registerUserBox(StorageKeys.pdfReaderStateBox);
+  storageService.registerUserBox(StorageKeys.mediaPlayerStateBox);
   // User-scoped Hive boxes open strictly after authenticated sign-in via
   // SessionManager.switchUserSession(userId) (Guest Mode is disabled).
   if (!sl.isRegistered<StorageService>()) {
@@ -300,6 +303,12 @@ Future<void> initDependencies({
   // ---------------------------------------------------------------------------
   // 2. Core Session, Theme, Locale, Lifecycle & Router
   // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<WindowSecurityService>()) {
+    sl.registerLazySingleton<WindowSecurityService>(
+      () => WindowSecurityService(),
+    );
+  }
+
   if (!sl.isRegistered<SessionManager>()) {
     sl.registerLazySingleton<SessionManager>(
       () => SessionManager(
@@ -308,6 +317,7 @@ Future<void> initDependencies({
         notificationService: sl.isRegistered<INotificationService>()
             ? sl<INotificationService>()
             : null,
+        windowSecurityService: sl<WindowSecurityService>(),
         onRemoteLogout: (refreshToken) => sl<ApiClient>().dio.post<void>(
           ApiConstants.logout,
           data: {'refreshToken': refreshToken},
@@ -337,6 +347,19 @@ Future<void> initDependencies({
     );
     sl<SessionManager>().registerHydrationReset(
       () => sl<SecureAttachmentService>().clearAll(),
+    );
+  }
+
+  if (!sl.isRegistered<SecureMediaPreviewService>()) {
+    sl.registerLazySingleton<SecureMediaPreviewService>(
+      () => SecureMediaPreviewService(
+        apiClient: sl<ApiClient>(),
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<SecureMediaPreviewService>().clearSession(),
     );
   }
 

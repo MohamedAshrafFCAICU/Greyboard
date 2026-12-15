@@ -3631,6 +3631,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a module first'**
   String get contentAddContentRequiresModuleHint;
+
+  /// No description provided for @mediaPlayerLoadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing secure playback...'**
+  String get mediaPlayerLoadingTitle;
+
+  /// No description provided for @mediaPlayerLoadFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to play media'**
+  String get mediaPlayerLoadFailedTitle;
+
+  /// No description provided for @mediaPlayerLoadFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This media file could not be loaded. Check your connection and try again.'**
+  String get mediaPlayerLoadFailedBody;
+
+  /// No description provided for @mediaPlayerCodecUnsupportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported Media Format'**
+  String get mediaPlayerCodecUnsupportedTitle;
+
+  /// No description provided for @mediaPlayerCodecUnsupportedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"⁦{fileName}⁩\" cannot be decoded by this device. Protected files cannot be exported outside Greyboard.'**
+  String mediaPlayerCodecUnsupportedBody(String fileName);
+
+  /// No description provided for @mediaPlayerPlayTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get mediaPlayerPlayTooltip;
+
+  /// No description provided for @mediaPlayerPauseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get mediaPlayerPauseTooltip;
+
+  /// No description provided for @mediaPlayerReplay10Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewind 10 seconds'**
+  String get mediaPlayerReplay10Tooltip;
+
+  /// No description provided for @mediaPlayerForward10Tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 10 seconds'**
+  String get mediaPlayerForward10Tooltip;
+
+  /// No description provided for @mediaPlayerMuteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get mediaPlayerMuteTooltip;
+
+  /// No description provided for @mediaPlayerUnmuteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get mediaPlayerUnmuteTooltip;
+
+  /// No description provided for @mediaPlayerSpeedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get mediaPlayerSpeedTooltip;
+
+  /// No description provided for @mediaPlayerFullscreenTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullscreen'**
+  String get mediaPlayerFullscreenTooltip;
+
+  /// No description provided for @mediaPlayerExitFullscreenTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit fullscreen'**
+  String get mediaPlayerExitFullscreenTooltip;
+
+  /// No description provided for @mediaPlayerProtectedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording protected'**
+  String get mediaPlayerProtectedNotice;
 }
 
 class _AppLocalizationsDelegate

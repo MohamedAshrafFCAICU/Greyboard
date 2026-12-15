@@ -23,6 +23,7 @@ class CourseDetailModel {
   final String? studentIdInCourse;
   final StudentIdGenerationType? idGenType;
   final bool isArchived;
+  final bool preventRecording;
 
   const CourseDetailModel({
     required this.courseId,
@@ -42,6 +43,7 @@ class CourseDetailModel {
     this.studentIdInCourse,
     this.idGenType,
     this.isArchived = false,
+    this.preventRecording = false,
   });
 
   factory CourseDetailModel.fromJson(
@@ -124,6 +126,10 @@ class CourseDetailModel {
       ),
       idGenType: parsedIdGen,
       isArchived: parsedArchived,
+      preventRecording: _parseBool(
+        json['preventRecording'] ?? json['PreventRecording'],
+        fallback: false,
+      ),
     );
   }
 
@@ -155,6 +161,7 @@ class CourseDetailModel {
       'studentIdInCourse': studentIdInCourse,
       'idGenType': idGenType?.wireValue,
       'isArchived': isArchived,
+      'preventRecording': preventRecording,
     };
   }
 
@@ -180,6 +187,7 @@ class CourseDetailModel {
       studentIdInCourse: studentIdInCourse,
       idGenType: idGenType ?? idGenTypeOverride,
       isArchived: isArchivedOverride ?? isArchived,
+      preventRecording: preventRecording,
     );
   }
 
@@ -207,6 +215,7 @@ class CourseDetailModel {
       studentIdInCourse: studentIdInCourse,
       idGenType: idGenType ?? this.idGenType,
       isArchived: isArchived ?? this.isArchived,
+      preventRecording: preventRecording,
     );
   }
 

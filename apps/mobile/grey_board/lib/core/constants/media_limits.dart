@@ -58,6 +58,12 @@ class MediaLimits {
   /// Maximum total bytes held in the in-memory preview LRU cache (`48 MB`).
   static const int maxAttachmentMemoryCacheBytes = 48 * 1024 * 1024;
 
+  /// Maximum total bytes kept in the ephemeral disk media preview cache (`750 MB`).
+  static const int maxMediaDiskPreviewBytes = 750 * 1024 * 1024;
+
+  /// Maximum number of files kept in the ephemeral disk media preview cache.
+  static const int maxMediaDiskPreviewFiles = 12;
+
   /// Picker downscale maximum width in pixels (`ImagePicker.pickImage`).
   static const double pickerMaxWidth = 1920.0;
 
@@ -177,6 +183,27 @@ class MediaLimits {
     'avi',
     'mkv',
   };
+
+  static bool isVideoExtension(String rawExtOrName) {
+    final ext = _normalizeExtension(rawExtOrName);
+    return courseContentVideoExtensions.contains(ext);
+  }
+
+  static bool isAudioExtension(String rawExtOrName) {
+    final ext = _normalizeExtension(rawExtOrName);
+    return courseContentAudioExtensions.contains(ext);
+  }
+
+  static bool isAudioVideoExtension(String rawExtOrName) =>
+      isVideoExtension(rawExtOrName) || isAudioExtension(rawExtOrName);
+
+  static String _normalizeExtension(String rawExtOrName) {
+    final cleaned = rawExtOrName.trim().toLowerCase();
+    if (cleaned.contains('.')) {
+      return cleaned.split('.').last.trim();
+    }
+    return cleaned;
+  }
 
   /// Returns the category-specific upload byte cap for a course content file
   /// extension (`30 MB` docs, `10 MB` image/audio, `500 MB` video, `50 MB` archives/other).

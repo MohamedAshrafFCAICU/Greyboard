@@ -14,6 +14,7 @@ import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_dialog.dart';
 import '../../../../core/widgets/app_popup_menu.dart';
 import '../../../../core/widgets/empty_state_indicator.dart';
+import '../../../../core/widgets/media_player_screen.dart';
 import '../../../../core/widgets/secure_attachment_viewer_screen.dart';
 import '../../domain/entities/course_announcement.dart';
 import '../../domain/entities/course_detail.dart';
@@ -63,6 +64,7 @@ class CourseWorkspaceScreen extends StatefulWidget {
   final AnnouncementCommentsCubit Function(CourseAnnouncement announcement)?
   announcementCommentsCubitBuilder;
   final ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride;
+  final ValueChanged<MediaPlayerArgs>? onOpenMediaOverride;
   final CourseContentBloc? contentBloc;
   final ContentFilePickerCallback? pickMaterialFile;
 
@@ -80,6 +82,7 @@ class CourseWorkspaceScreen extends StatefulWidget {
     this.pickAnnouncementAttachments,
     this.announcementCommentsCubitBuilder,
     this.onOpenAttachmentOverride,
+    this.onOpenMediaOverride,
     this.contentBloc,
     this.pickMaterialFile,
   });
@@ -510,6 +513,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         pickAttachments: widget.pickAnnouncementAttachments,
         commentsCubitBuilder: widget.announcementCommentsCubitBuilder,
         onOpenAttachmentOverride: widget.onOpenAttachmentOverride,
+        onOpenMediaOverride: widget.onOpenMediaOverride,
         onAccessRevoked: () {
           if (!mounted) return;
           SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);
@@ -523,6 +527,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         bloc: _contentBloc,
         pickMaterialFile: widget.pickMaterialFile,
         onOpenAttachmentOverride: widget.onOpenAttachmentOverride,
+        onOpenMediaOverride: widget.onOpenMediaOverride,
         onAccessRevoked: () {
           if (!mounted) return;
           SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);

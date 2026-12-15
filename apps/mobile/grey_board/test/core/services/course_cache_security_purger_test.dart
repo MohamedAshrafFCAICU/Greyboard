@@ -261,4 +261,56 @@ void main() {
     await sub1.cancel();
     await sub2.cancel();
   });
+
+  test('purgeCourseContent and purgeCourseAnnouncements isolate content/ vs announcements/ previews and media_player_state_box', () async {
+    storage.registerUserBox(StorageKeys.courseContentBox);
+    storage.registerUserBox(StorageKeys.mediaPlayerStateBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_99');
+
+    final mediaBox = storage.getUserBox(StorageKeys.mediaPlayerStateBox)!;
+    await mediaBox.put('c1::content::mat1', '12000');
+    await mediaBox.put('c1::content::mat2', '24000');
+    await mediaBox.put('c1::announcements::att1', '15000');
+    await mediaBox.put('c2::content::mat9', '30000');
+
+    final sep = Platform.pathSeparator;
+    final contentDir = Directory(
+      '${tempDir.path}${sep}greyboard_previews${sep}user_99${sep}c1${sep}content',
+    )..createSync(recursive: true);
+    final mat1File = File('${contentDir.path}${sep}mat1.mp4')
+      ..writeAsStringSync('v1');
+    final mat2File = File('${contentDir.path}${sep}mat2.mp4')
+      ..writeAsStringSync('v2');
+
+    final annDir = Directory(
+      '${tempDir.path}${sep}greyboard_previews${sep}user_99${sep}c1${sep}announcements',
+    )..createSync(recursive: true);
+    final annFile = File('${annDir.path}${sep}att1.mp3')
+      ..writeAsStringSync('a1');
+
+    // Selective material delete removes only mat1.
+    await purger.purgeMaterials('c1', ['mat1']);
+    expect(await mat1File.exists(), isFalse);
+    expect(await mat2File.exists(), isTrue);
+    expect(mediaBox.containsKey('c1::content::mat1'), isFalse);
+    expect(mediaBox.containsKey('c1::content::mat2'), isTrue);
+    expect(mediaBox.containsKey('c1::announcements::att1'), isTrue);
+
+    // Purge content clears content/ and content:: keys while keeping announcements/.
+    await purger.purgeCourseContent('c1');
+    expect(await contentDir.exists(), isFalse);
+    expect(await annFile.exists(), isTrue);
+    expect(mediaBox.containsKey('c1::content::mat2'), isFalse);
+    expect(mediaBox.containsKey('c1::announcements::att1'), isTrue);
+
+    // Purge announcements clears announcements/ and announcements:: keys.
+    await purger.purgeCourseAnnouncements('c1');
+    expect(await annDir.exists(), isFalse);
+    expect(mediaBox.containsKey('c1::announcements::att1'), isFalse);
+    expect(mediaBox.containsKey('c2::content::mat9'), isTrue);
+
+    await purger.purgeCourse('c2');
+    expect(mediaBox.containsKey('c2::content::mat9'), isFalse);
+  });
 }

@@ -620,10 +620,12 @@ class CourseAttachmentPicker {
           .map((x) => _CandidateAttachment.fromXFile(x, _resolveXFileName(x)))
           .toList(growable: false);
     }
-    final picked = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: allowedExtensions,
-    );
+    final picked = allowMultiple
+        ? await FilePicker.pickFiles(type: FileType.any)
+        : switch (await FilePicker.pickFile(type: FileType.any)) {
+            final pf? => <PlatformFile>[pf],
+            null => const <PlatformFile>[],
+          };
     return picked
         .map(
           (pf) => _CandidateAttachment.fromPlatformFile(

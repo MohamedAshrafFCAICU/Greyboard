@@ -6,10 +6,12 @@ import '../../../../core/constants/api_constants.dart';
 import '../../../../core/constants/media_limits.dart';
 import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/services/secure_media_preview_service.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_dialog.dart';
 import '../../../../core/widgets/empty_state_indicator.dart';
+import '../../../../core/widgets/media_player_screen.dart';
 import '../../../../core/widgets/secure_attachment_viewer_screen.dart';
 import '../../domain/entities/course_detail.dart';
 import '../../domain/entities/course_material.dart';
@@ -31,7 +33,7 @@ class ContentTabSliver extends StatelessWidget {
   final VoidCallback? onAccessRevoked;
   final ContentFilePickerCallback? pickMaterialFile;
   final ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride;
-  final void Function(CourseMaterial material)? onOpenMediaOverride;
+  final ValueChanged<MediaPlayerArgs>? onOpenMediaOverride;
 
   const ContentTabSliver({
     super.key,
@@ -108,21 +110,37 @@ class ContentTabSliver extends StatelessWidget {
     CourseMaterial material,
   ) async {
     if (material.isAudioVideo) {
+      final mediaArgs = MediaPlayerArgs(
+        courseId: course.courseId,
+        scope: MediaPreviewScope.content,
+        itemId: material.id,
+        endpointPath: ApiConstants.moduleMaterialDownload(
+          course.courseId,
+          material.moduleId,
+          material.id,
+        ),
+        fileName: material.fileName,
+        fileSizeBytes: material.fileSize,
+        isVideo: MediaLimits.isVideoExtension(material.normalizedExtension),
+        preventRecording: material.preventRecording || course.preventRecording,
+        allowDeviceDownload: course.allowDeviceDownload,
+      );
       if (onOpenMediaOverride != null) {
-        onOpenMediaOverride!(material);
+        onOpenMediaOverride!(mediaArgs);
         return;
       }
-      await AppDialog.show<void>(
-        context,
-        title: context.l10n.contentMediaPlaybackPendingTitle,
-        message: context.l10n.contentMediaPlaybackPendingBody(
-          material.fileName,
-        ),
-        icon: AppIcons.fileVideo,
-        actions: [
-          AppDialogAction.primary(label: context.l10n.contentGotItAction),
-        ],
-      );
+      if (GoRouter.maybeOf(context) != null) {
+        await context.push(
+          AppRouter.mediaPlayerLocation(course.courseId),
+          extra: mediaArgs,
+        );
+      } else {
+        await Navigator.of(context, rootNavigator: true).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MediaPlayerScreen(args: mediaArgs),
+          ),
+        );
+      }
       return;
     }
 

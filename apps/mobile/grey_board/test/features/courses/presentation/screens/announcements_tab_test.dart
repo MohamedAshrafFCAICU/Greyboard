@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/services/secure_attachment_service.dart';
+import 'package:grey_board/core/services/secure_media_preview_service.dart';
 import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/core/utils/field_update.dart';
 import 'package:grey_board/core/utils/media_file_validator.dart';
 import 'package:grey_board/core/widgets/app_action_button.dart';
+import 'package:grey_board/core/widgets/media_player_screen.dart';
 import 'package:grey_board/core/widgets/secure_attachment_viewer_screen.dart';
 import 'package:grey_board/features/courses/domain/entities/announcement_attachment.dart';
 import 'package:grey_board/features/courses/domain/entities/announcement_comment.dart';
@@ -167,6 +169,8 @@ void main() {
     double textScale = 1.0,
     AppThemeMode themeMode = AppThemeMode.light,
     AnnouncementCommentsCubit Function(CourseAnnouncement)? commentsBuilder,
+    ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride,
+    ValueChanged<MediaPlayerArgs>? onOpenMediaOverride,
   }) {
     when(
       () => courseRepo.getCachedCourseDetailSync(
@@ -229,6 +233,8 @@ void main() {
         bloc: workspaceBloc,
         announcementsBloc: annBloc,
         announcementCommentsCubitBuilder: commentsBuilder,
+        onOpenAttachmentOverride: onOpenAttachmentOverride,
+        onOpenMediaOverride: onOpenMediaOverride,
       ),
     );
   }
@@ -430,6 +436,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Default collapsed preview: root + first reply only + Show 2 more replies
+      expect(find.byType(AnimatedSize), findsWidgets);
       expect(find.byKey(const Key('comment_card_cm1')), findsOneWidget);
       expect(find.byKey(const Key('comment_card_cm2')), findsOneWidget);
       expect(find.byKey(const Key('replying_to_badge_cm2')), findsOneWidget);
@@ -437,8 +444,10 @@ void main() {
       expect(find.byKey(const Key('comment_card_cm4')), findsNothing);
       expect(find.byKey(const Key('toggle_replies_cm1')), findsOneWidget);
 
-      // Expand remaining replies -> 2-level max visual indent (cm1 < cm2 < cm3 == cm4)
+      // Expand remaining replies -> mid-animation frame has zero overflow/errors
       await tester.tap(find.byKey(const Key('toggle_replies_cm1')));
+      await tester.pump(const Duration(milliseconds: 110));
+      expect(tester.takeException(), isNull);
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('comment_card_cm3')), findsOneWidget);
@@ -737,6 +746,120 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Unable to open attachment'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Announcement audio/video attachments route to MediaPlayerArgs while PDFs route to AttachmentViewerArgs',
+    (tester) async {
+      setViewport(tester, const Size(390, 844));
+      addTearDown(tester.pump);
+
+      final detailedMixed = sampleList.first.copyWith(
+        attachmentCount: 2,
+        attachments: FieldUpdate<List<AnnouncementAttachment>?>([
+          AnnouncementAttachment(
+            id: 'att_pdf',
+            fileName: 'slides.pdf',
+            fileExtension: '.pdf',
+            fileSize: 2048,
+            createdOn: DateTime.utc(2026, 12, 10, 12),
+          ),
+          AnnouncementAttachment(
+            id: 'att_mp3',
+            fileName: 'voice_note.mp3',
+            fileExtension: '.mp3',
+            fileSize: 4096,
+            createdOn: DateTime.utc(2026, 12, 10, 12),
+          ),
+        ]),
+      );
+
+      when(() => annRepo.getAnnouncementDetail('c1', 'a0'))
+          .thenAnswer((_) async {
+            annUpdates.add(
+              AnnouncementsCacheUpdate(courseId: 'c1', items: [detailedMixed]),
+            );
+            return Right(detailedMixed);
+          });
+
+      AttachmentViewerArgs? openedDoc;
+      MediaPlayerArgs? openedMedia;
+
+      await tester.pumpWidget(
+        buildWorkspace(
+          course: studentCourse,
+          items: [sampleList.first.copyWith(attachmentCount: 2)],
+          onOpenAttachmentOverride: (a) => openedDoc = a,
+          onOpenMediaOverride: (m) => openedMedia = m,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.byKey(const Key('announcement_header_a0')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const Key('announcement_attachment_att_pdf')),
+      );
+      await tester.pump();
+      expect(openedDoc, isNotNull);
+      expect(openedDoc!.attachmentId, 'att_pdf');
+
+      await tester.tap(
+        find.byKey(const Key('announcement_attachment_att_mp3')),
+      );
+      await tester.pump();
+      expect(openedMedia, isNotNull);
+      expect(openedMedia!.scope, MediaPreviewScope.announcements);
+      expect(openedMedia!.itemId, 'att_mp3');
+      expect(openedMedia!.isVideo, isFalse);
+      expect(
+        openedMedia!.endpointPath,
+        '/api/course/c1/announcements/a0/attachments/att_mp3/download',
+      );
+      expect(openedMedia!.allowDeviceDownload, isFalse);
+    },
+  );
+
+  testWidgets(
+    'AnnouncementCard animates expand/collapse smoothly via AnimatedSize & AnimatedRotation in EN and AR',
+    (tester) async {
+      setViewport(tester, const Size(390, 844));
+      addTearDown(tester.pump);
+
+      for (final locale in [const Locale('en'), const Locale('ar')]) {
+        await tester.pumpWidget(
+          buildWorkspace(
+            course: studentCourse,
+            items: [sampleList.first.copyWith(attachmentCount: 0)],
+            locale: locale,
+            textScale: 1.2,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byType(AnimatedSize), findsWidgets);
+        expect(find.byType(AnimatedRotation), findsWidgets);
+
+        await tester.tap(find.byKey(const Key('announcement_header_a0')));
+        await tester.pump(const Duration(milliseconds: 110));
+        expect(tester.takeException(), isNull);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('announcement_comments_trigger_a0')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const Key('announcement_header_a0')));
+        await tester.pump(const Duration(milliseconds: 110));
+        expect(tester.takeException(), isNull);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('announcement_comments_trigger_a0')),
+          findsNothing,
+        );
+      }
     },
   );
 }

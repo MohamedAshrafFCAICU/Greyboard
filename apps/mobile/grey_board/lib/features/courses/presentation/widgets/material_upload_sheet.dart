@@ -301,9 +301,18 @@ class _MaterialUploadSheetState extends State<MaterialUploadSheet> {
   ) {
     final file = _pickedFile;
     final hasError = _fileError != null;
-    final ext = file != null && file.fileName.contains('.')
-        ? file.fileName.split('.').last
-        : '';
+    final isOled = theme.isOled;
+    final iconBg = isOled
+        ? AppColors.oledSurface
+        : theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: theme.isDark ? 0.6 : 0.75,
+          );
+    final fileIcon = file == null
+        ? AppIcons.upload
+        : ContentUiHelper.iconForFile(
+            fileName: file.fileName,
+            mimeType: file.mimeType,
+          );
 
     return AppContentCard(
       padding: EdgeInsets.zero,
@@ -316,12 +325,20 @@ class _MaterialUploadSheetState extends State<MaterialUploadSheet> {
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(
             children: [
-              Icon(
-                file == null
-                    ? AppIcons.upload
-                    : ContentUiHelper.iconForExtension(ext),
-                size: 24,
-                color: theme.colorScheme.onSurface,
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  fileIcon,
+                  key: const Key('upload_picked_file_icon'),
+                  size: 20,
+                  color: theme.colorScheme.onSurface,
+                ),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(

@@ -204,6 +204,9 @@ class AttachmentValidationResult extends Equatable {
 /// Classification of downloaded bytes verified by magic signature checks.
 enum DownloadedAttachmentKind { pdf, image, text, unsupportedBinary, invalid }
 
+/// Classification of streamed media headers verified by magic signature checks.
+enum DownloadedMediaKind { video, audio, invalid }
+
 /// Pure-Dart, `XFile`-based 4-tier image, video, and attachment validator
 /// enforcing filename hygiene, extension allowlist, exact byte length bounds,
 /// and binary magic signature verification without loading large files into RAM.
@@ -581,6 +584,88 @@ class MediaFileValidator {
     return DownloadedAttachmentKind.unsupportedBinary;
   }
 
+  /// Streams at most 512 leading header bytes from [file] (safe up to 500 MB)
+  /// and classifies it as video, audio, or invalid via magic-byte checks.
+  static Future<DownloadedMediaKind> classifyDownloadedMediaFile(
+    XFile file, {
+    required String fileName,
+    String? contentType,
+  }) async {
+    final int length;
+    try {
+      length = await file.length();
+    } catch (_) {
+      return DownloadedMediaKind.invalid;
+    }
+    if (length <= 0) return DownloadedMediaKind.invalid;
+
+    final Uint8List header;
+    try {
+      final headerLen = length < MediaLimits.attachmentValidationHeaderBytes
+          ? length
+          : MediaLimits.attachmentValidationHeaderBytes;
+      header = await _readHeaderBytes(file, headerLen);
+    } catch (_) {
+      return DownloadedMediaKind.invalid;
+    }
+    return classifyDownloadedMediaHeader(
+      header,
+      fileName: fileName,
+      contentType: contentType,
+    );
+  }
+
+  /// Classifies a downloaded media file strictly from its leading [header]
+  /// bytes, rejecting executables, HTML/JSON error payloads, and mismatched types.
+  static DownloadedMediaKind classifyDownloadedMediaHeader(
+    Uint8List header, {
+    required String fileName,
+    String? contentType,
+  }) {
+    if (header.isEmpty || _isExecutableHeader(header) || isPdfBytes(header)) {
+      return DownloadedMediaKind.invalid;
+    }
+    final trimmedFirst = _firstNonWhitespaceByte(header);
+    if (trimmedFirst == 0x3C || trimmedFirst == 0x7B || trimmedFirst == 0x5B) {
+      return DownloadedMediaKind.invalid;
+    }
+
+    var ext = _extractExtension(fileName);
+    if (ext.isEmpty) {
+      ext = _extensionFromMediaContentType(contentType) ?? '';
+    }
+    if (ext.isEmpty) return DownloadedMediaKind.invalid;
+
+    if (MediaLimits.courseContentVideoExtensions.contains(ext)) {
+      final verified = _verifyMediaSignature(header, ext);
+      return verified != null
+          ? DownloadedMediaKind.video
+          : DownloadedMediaKind.invalid;
+    }
+    if (MediaLimits.courseContentAudioExtensions.contains(ext)) {
+      final verified = _verifyMediaSignature(header, ext);
+      return verified != null
+          ? DownloadedMediaKind.audio
+          : DownloadedMediaKind.invalid;
+    }
+    return DownloadedMediaKind.invalid;
+  }
+
+  static String? _extensionFromMediaContentType(String? contentType) {
+    final mime = (contentType ?? '').split(';').first.trim().toLowerCase();
+    return switch (mime) {
+      'video/mp4' => 'mp4',
+      'video/quicktime' => 'mov',
+      'video/webm' => 'webm',
+      'video/x-msvideo' || 'video/avi' => 'avi',
+      'video/x-matroska' => 'mkv',
+      'audio/mpeg' || 'audio/mp3' => 'mp3',
+      'audio/wav' || 'audio/x-wav' || 'audio/wave' => 'wav',
+      'audio/aac' || 'audio/x-aac' || 'audio/mp4' => 'aac',
+      _ => null,
+    };
+  }
+
   static int? _firstNonWhitespaceByte(Uint8List bytes) {
     final limit = bytes.length < 64 ? bytes.length : 64;
     for (var i = 0; i < limit; i++) {
@@ -641,6 +726,15 @@ class MediaFileValidator {
       if (header.contains(0x00)) return null;
       return claimedExt;
     }
+    if (MediaLimits.allowedVideoExtensions.contains(claimedExt) ||
+        MediaLimits.courseContentVideoExtensions.contains(claimedExt) ||
+        MediaLimits.courseContentAudioExtensions.contains(claimedExt)) {
+      return _verifyMediaSignature(header, claimedExt);
+    }
+    return claimedExt;
+  }
+
+  static String? _verifyMediaSignature(Uint8List header, String claimedExt) {
     if (MediaLimits.allowedVideoExtensions.contains(claimedExt)) {
       return _detectVideoExtensionFromHeader(header, claimedExt);
     }
@@ -668,6 +762,34 @@ class MediaFileValidator {
       }
       return null;
     }
+    if (claimedExt == 'mp3') {
+      final isId3 =
+          header.length >= 3 &&
+          header[0] == 0x49 &&
+          header[1] == 0x44 &&
+          header[2] == 0x33;
+      final isMpegSync =
+          header.length >= 3 &&
+          header[0] == 0xFF &&
+          (header[1] & 0xE0) == 0xE0 &&
+          (header[1] & 0x06) != 0x00 &&
+          (header[2] & 0xF0) != 0xF0;
+      return (isId3 || isMpegSync) ? 'mp3' : null;
+    }
+    if (claimedExt == 'wav') {
+      if (header.length >= 12 &&
+          header[0] == 0x52 &&
+          header[1] == 0x49 &&
+          header[2] == 0x46 &&
+          header[3] == 0x46 &&
+          header[8] == 0x57 &&
+          header[9] == 0x41 &&
+          header[10] == 0x56 &&
+          header[11] == 0x45) {
+        return 'wav';
+      }
+      return null;
+    }
     if (claimedExt == 'aac') {
       final isAdts =
           header.length >= 2 && header[0] == 0xFF && (header[1] & 0xF0) == 0xF0;
@@ -676,7 +798,7 @@ class MediaFileValidator {
           String.fromCharCodes(header.sublist(4, 8)) == 'ftyp';
       return (isAdts || isIsoBmff) ? 'aac' : null;
     }
-    return claimedExt;
+    return null;
   }
 
   static String? _detectPreviewImageExtensionFromHeader(Uint8List header) {

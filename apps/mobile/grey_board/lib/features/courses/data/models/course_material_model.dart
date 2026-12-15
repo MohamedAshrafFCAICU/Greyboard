@@ -12,6 +12,7 @@ class CourseMaterialModel extends CourseMaterial {
     required super.fileSize,
     required super.orderIndex,
     required super.createdOn,
+    super.preventRecording = false,
   });
 
   factory CourseMaterialModel.fromJson(
@@ -31,6 +32,9 @@ class CourseMaterialModel extends CourseMaterial {
       fileSize: _parseInt(json['fileSize'] ?? json['FileSize']),
       orderIndex: _parseInt(json['orderIndex'] ?? json['OrderIndex']),
       createdOn: _parseUtcDate(json['createdOn'] ?? json['CreatedOn']),
+      preventRecording: _parseBool(
+        json['preventRecording'] ?? json['PreventRecording'],
+      ),
     );
   }
 
@@ -48,6 +52,7 @@ class CourseMaterialModel extends CourseMaterial {
       fileSize: _parseInt(json['fileSize']),
       orderIndex: _parseInt(json['orderIndex']),
       createdOn: _parseUtcDate(json['createdOn']),
+      preventRecording: _parseBool(json['preventRecording']),
     );
   }
 
@@ -61,6 +66,7 @@ class CourseMaterialModel extends CourseMaterial {
       fileSize: entity.fileSize,
       orderIndex: entity.orderIndex,
       createdOn: entity.createdOn,
+      preventRecording: entity.preventRecording,
     );
   }
 
@@ -73,6 +79,7 @@ class CourseMaterialModel extends CourseMaterial {
     fileSize: fileSize,
     orderIndex: orderIndex,
     createdOn: createdOn,
+    preventRecording: preventRecording,
   );
 
   Map<String, dynamic> toLocalJson() => {
@@ -85,7 +92,18 @@ class CourseMaterialModel extends CourseMaterial {
     'fileSize': fileSize,
     'orderIndex': orderIndex,
     'createdOn': createdOn.toUtc().toIso8601String(),
+    'preventRecording': preventRecording,
   };
+
+  static bool _parseBool(dynamic raw) {
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    if (raw is String) {
+      final lower = raw.trim().toLowerCase();
+      return lower == 'true' || lower == '1';
+    }
+    return false;
+  }
 
   static int _parseInt(dynamic raw) {
     if (raw is int) return raw;

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart' show IconData;
 
+import '../../../../core/constants/media_limits.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../domain/entities/announcement_comment.dart';
 import '../../domain/entities/course_announcement.dart';
@@ -49,6 +50,8 @@ class AnnouncementUiHelper {
         ? normalized.split('.').last
         : normalized.replaceFirst('.', '');
     if (ext == 'pdf') return AppIcons.filePdf;
+    if (MediaLimits.isVideoExtension(ext)) return AppIcons.fileVideo;
+    if (MediaLimits.isAudioExtension(ext)) return AppIcons.fileAudio;
     if (const {'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'}.contains(ext)) {
       return AppIcons.fileImage;
     }

@@ -23,6 +23,7 @@ class CourseDetail extends Equatable {
   final StudentIdGenerationType? idGenType;
   final bool isArchived;
   final bool allowDeviceDownload;
+  final bool preventRecording;
 
   const CourseDetail({
     required this.courseId,
@@ -43,6 +44,7 @@ class CourseDetail extends Equatable {
     this.idGenType,
     this.isArchived = false,
     this.allowDeviceDownload = false,
+    this.preventRecording = false,
   });
 
   bool get isCreator => userRole == CourseUserRole.creator;
@@ -70,6 +72,7 @@ class CourseDetail extends Equatable {
     StudentIdGenerationType? idGenType,
     bool? isArchived,
     bool? allowDeviceDownload,
+    bool? preventRecording,
   }) {
     return CourseDetail(
       courseId: courseId ?? this.courseId,
@@ -91,6 +94,7 @@ class CourseDetail extends Equatable {
       idGenType: idGenType ?? this.idGenType,
       isArchived: isArchived ?? this.isArchived,
       allowDeviceDownload: allowDeviceDownload ?? this.allowDeviceDownload,
+      preventRecording: preventRecording ?? this.preventRecording,
     );
   }
 
@@ -114,5 +118,6 @@ class CourseDetail extends Equatable {
     idGenType,
     isArchived,
     allowDeviceDownload,
+    preventRecording,
   ];
 }

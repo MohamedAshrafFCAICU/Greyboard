@@ -51,6 +51,7 @@ class AnnouncementCard extends StatelessWidget {
     final localeCode = Localizations.localeOf(context).languageCode;
     final canManage = AnnouncementUiHelper.canManageAnnouncements(course);
 
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final borderColor = announcement.isPinned
         ? theme.colorScheme.primary.withValues(alpha: 0.45)
         : null;
@@ -83,12 +84,15 @@ class AnnouncementCard extends StatelessWidget {
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Icon(
-                          isExpanded
-                              ? AppIcons.chevronDown
-                              : AppIcons.chevronForward,
-                          size: 20,
-                          color: theme.colorScheme.onSurfaceVariant,
+                        child: AnimatedRotation(
+                          turns: isExpanded ? (isRtl ? -0.25 : 0.25) : 0.0,
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          child: Icon(
+                            AppIcons.chevronForward,
+                            size: 20,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -232,38 +236,51 @@ class AnnouncementCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (isExpanded) ...[
-                const Divider(height: 1),
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        announcement.content,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          height: 1.5,
-                        ),
-                      ),
-                      if (announcement.attachmentCount > 0) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        AnnouncementAttachmentsSection(
-                          announcement: announcement,
-                          isLoadingDetail: isLoadingDetail,
-                          onOpenAttachment: onOpenAttachment,
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      AnnouncementCommentsFooterBar(
-                        announcement: announcement,
-                        isArchived: course.isArchived,
-                        onOpenComments: onOpenComments,
-                      ),
-                    ],
-                  ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: AlignmentDirectional.topCenter,
+                child: ClipRect(
+                  child: isExpanded
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Divider(height: 1),
+                            Padding(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    announcement.content,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                  if (announcement.attachmentCount > 0) ...[
+                                    const SizedBox(height: AppSpacing.md),
+                                    AnnouncementAttachmentsSection(
+                                      announcement: announcement,
+                                      isLoadingDetail: isLoadingDetail,
+                                      onOpenAttachment: onOpenAttachment,
+                                    ),
+                                  ],
+                                  const SizedBox(height: AppSpacing.md),
+                                  AnnouncementCommentsFooterBar(
+                                    announcement: announcement,
+                                    isArchived: course.isArchived,
+                                    onOpenComments: onOpenComments,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      : const SizedBox.shrink(),
                 ),
-              ],
+              ),
             ],
           ),
         ),

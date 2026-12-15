@@ -589,5 +589,20 @@
   "contentFileTooLargePreviewBody": "الملف \"\u2066{fileName}\u2069\" (\u2066{size}\u2069) أكبر من حد المعاينة في الذاكرة (\u206650 MB\u2069). سيتوفر العرض من الخزنة دون اتصال في التحديث القادم.",
   "contentGotItAction": "حسناً",
   "contentFabTooltip": "إضافة وحدة أو محتوى",
-  "contentAddContentRequiresModuleHint": "أضف وحدة أولاً"
+  "contentAddContentRequiresModuleHint": "أضف وحدة أولاً",
+  "mediaPlayerLoadingTitle": "جاري تجهيز التشغيل المحمي...",
+  "mediaPlayerLoadFailedTitle": "تعذر تشغيل الوسائط",
+  "mediaPlayerLoadFailedBody": "تعذر تحميل ملف الوسائط هذا. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+  "mediaPlayerCodecUnsupportedTitle": "تنسيق وسائط غير مدعوم",
+  "mediaPlayerCodecUnsupportedBody": "لا يمكن لهذا الجهاز فك ترميز \"\u2066{fileName}\u2069\". لا يمكن تصدير الملفات المحمية خارج Greyboard.",
+  "mediaPlayerPlayTooltip": "تشغيل",
+  "mediaPlayerPauseTooltip": "إيقاف مؤقت",
+  "mediaPlayerReplay10Tooltip": "ترجيع 10 ثوانٍ",
+  "mediaPlayerForward10Tooltip": "تقديم 10 ثوانٍ",
+  "mediaPlayerMuteTooltip": "كتم الصوت",
+  "mediaPlayerUnmuteTooltip": "إلغاء كتم الصوت",
+  "mediaPlayerSpeedTooltip": "سرعة التشغيل",
+  "mediaPlayerFullscreenTooltip": "ملء الشاشة",
+  "mediaPlayerExitFullscreenTooltip": "إنهاء ملء الشاشة",
+  "mediaPlayerProtectedNotice": "التسجيل محمي"
 }

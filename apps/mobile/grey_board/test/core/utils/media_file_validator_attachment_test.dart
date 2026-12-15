@@ -259,4 +259,127 @@ void main() {
       expect(aacRes.isValid, isTrue);
     });
   });
+
+  group('MediaFileValidator.classifyDownloadedMediaFile', () {
+    test('accepts mp4, webm, mkv, avi video and mp3, wav, aac audio', () async {
+      final tempDir = await Directory.systemTemp.createTemp('gb_media_hdr_');
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
+
+      Future<DownloadedMediaKind> check(String name, List<int> header) async {
+        final f = File('${tempDir.path}/$name');
+        await f.writeAsBytes(header);
+        return MediaFileValidator.classifyDownloadedMediaFile(
+          XFile(f.path),
+          fileName: name,
+        );
+      }
+
+      expect(
+        await check('lec.mp4', [
+          0x00,
+          0x00,
+          0x00,
+          0x18,
+          0x66,
+          0x74,
+          0x79,
+          0x70,
+          0x69,
+          0x73,
+          0x6F,
+          0x6D,
+        ]),
+        DownloadedMediaKind.video,
+      );
+      expect(
+        await check('lec.webm', [0x1A, 0x45, 0xDF, 0xA3, 0x9F, 0x42]),
+        DownloadedMediaKind.video,
+      );
+      expect(
+        await check('lec.mkv', [0x1A, 0x45, 0xDF, 0xA3, 0x93, 0x42]),
+        DownloadedMediaKind.video,
+      );
+      expect(
+        await check('lec.avi', [
+          0x52,
+          0x49,
+          0x46,
+          0x46,
+          0x20,
+          0x00,
+          0x00,
+          0x00,
+          0x41,
+          0x56,
+          0x49,
+          0x20,
+        ]),
+        DownloadedMediaKind.video,
+      );
+      expect(
+        await check('voice.mp3', [0x49, 0x44, 0x33, 0x03, 0x00, 0x00]),
+        DownloadedMediaKind.audio,
+      );
+      expect(
+        await check('raw.mp3', [0xFF, 0xFB, 0x90, 0x64, 0x00, 0x00]),
+        DownloadedMediaKind.audio,
+      );
+      expect(
+        await check('clip.wav', [
+          0x52,
+          0x49,
+          0x46,
+          0x46,
+          0x24,
+          0x00,
+          0x00,
+          0x00,
+          0x57,
+          0x41,
+          0x56,
+          0x45,
+        ]),
+        DownloadedMediaKind.audio,
+      );
+      expect(
+        await check('clip.aac', [0xFF, 0xF1, 0x50, 0x80, 0x02, 0x00]),
+        DownloadedMediaKind.audio,
+      );
+    });
+
+    test(
+      'rejects executables, HTML/JSON error responses, and empty files',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp('gb_media_bad_');
+        addTearDown(() async {
+          if (await tempDir.exists()) await tempDir.delete(recursive: true);
+        });
+
+        Future<DownloadedMediaKind> check(String name, List<int> bytes) async {
+          final f = File('${tempDir.path}/$name');
+          await f.writeAsBytes(bytes);
+          return MediaFileValidator.classifyDownloadedMediaFile(
+            XFile(f.path),
+            fileName: name,
+          );
+        }
+
+        expect(await check('empty.mp4', []), DownloadedMediaKind.invalid);
+        expect(
+          await check('spoof.mp4', [0x4D, 0x5A, 0x90, 0x00, 0x03]),
+          DownloadedMediaKind.invalid,
+        );
+        expect(
+          await check('err.mp4', '<html>502</html>'.codeUnits),
+          DownloadedMediaKind.invalid,
+        );
+        expect(
+          await check('err.mp3', '{"statusCode":403}'.codeUnits),
+          DownloadedMediaKind.invalid,
+        );
+      },
+    );
+  });
 }

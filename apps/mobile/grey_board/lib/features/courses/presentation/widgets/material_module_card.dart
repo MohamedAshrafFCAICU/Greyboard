@@ -93,7 +93,7 @@ class MaterialModuleCard extends StatelessWidget {
               ),
               AnimatedSize(
                 duration: const Duration(milliseconds: 220),
-                curve: Curves.easeInOutCubic,
+                curve: Curves.easeOutCubic,
                 alignment: AlignmentDirectional.topCenter,
                 child: ClipRect(
                   child: isExpanded
@@ -260,10 +260,15 @@ class MaterialModuleCard extends StatelessWidget {
                   ),
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
-                  child: Icon(
-                    isExpanded ? AppIcons.chevronUp : AppIcons.chevronDown,
-                    size: 22,
-                    color: theme.colorScheme.onSurfaceVariant,
+                  child: AnimatedRotation(
+                    turns: isExpanded ? 0.5 : 0.0,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: Icon(
+                      AppIcons.chevronDown,
+                      size: 22,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],

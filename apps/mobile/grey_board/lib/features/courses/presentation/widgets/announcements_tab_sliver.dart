@@ -3,13 +3,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/api_constants.dart';
+import '../../../../core/constants/media_limits.dart';
 import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/services/secure_media_preview_service.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_action_button.dart';
 import '../../../../core/widgets/app_dialog.dart';
 import '../../../../core/widgets/empty_state_indicator.dart';
+import '../../../../core/widgets/media_player_screen.dart';
 import '../../../../core/widgets/secure_attachment_viewer_screen.dart';
 import '../../domain/entities/announcement_attachment.dart';
 import '../../domain/entities/course_announcement.dart';
@@ -35,6 +38,7 @@ class AnnouncementsTabSliver extends StatelessWidget {
   final AnnouncementCommentsCubit Function(CourseAnnouncement announcement)?
   commentsCubitBuilder;
   final ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride;
+  final ValueChanged<MediaPlayerArgs>? onOpenMediaOverride;
 
   const AnnouncementsTabSliver({
     super.key,
@@ -44,6 +48,7 @@ class AnnouncementsTabSliver extends StatelessWidget {
     this.pickAttachments,
     this.commentsCubitBuilder,
     this.onOpenAttachmentOverride,
+    this.onOpenMediaOverride,
   });
 
   Future<void> _openCreateSheet(BuildContext context) async {
@@ -88,14 +93,50 @@ class AnnouncementsTabSliver extends StatelessWidget {
     CourseAnnouncement announcement,
     AnnouncementAttachment attachment,
   ) {
+    final extHint = attachment.fileExtension.isNotEmpty
+        ? attachment.fileExtension
+        : attachment.fileName;
+    final endpointPath = ApiConstants.announcementAttachmentDownload(
+      course.courseId,
+      announcement.id,
+      attachment.id,
+    );
+
+    if (MediaLimits.isAudioVideoExtension(extHint)) {
+      final mediaArgs = MediaPlayerArgs(
+        courseId: course.courseId,
+        scope: MediaPreviewScope.announcements,
+        itemId: attachment.id,
+        endpointPath: endpointPath,
+        fileName: attachment.fileName,
+        fileSizeBytes: attachment.fileSize,
+        isVideo: MediaLimits.isVideoExtension(extHint),
+        preventRecording: course.preventRecording,
+        allowDeviceDownload: course.allowDeviceDownload,
+      );
+      if (onOpenMediaOverride != null) {
+        onOpenMediaOverride!(mediaArgs);
+        return;
+      }
+      if (GoRouter.maybeOf(context) != null) {
+        context.push(
+          AppRouter.mediaPlayerLocation(course.courseId),
+          extra: mediaArgs,
+        );
+      } else {
+        Navigator.of(context, rootNavigator: true).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MediaPlayerScreen(args: mediaArgs),
+          ),
+        );
+      }
+      return;
+    }
+
     final args = AttachmentViewerArgs(
       courseId: course.courseId,
       attachmentId: attachment.id,
-      endpointPath: ApiConstants.announcementAttachmentDownload(
-        course.courseId,
-        announcement.id,
-        attachment.id,
-      ),
+      endpointPath: endpointPath,
       fileName: attachment.fileName,
       fileSizeBytes: attachment.fileSize,
       allowDeviceDownload: course.allowDeviceDownload,

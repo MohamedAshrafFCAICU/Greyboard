@@ -27,6 +27,7 @@ class FeatureSubScreenShell extends StatelessWidget {
     this.centerContent = false,
     this.enableScroll = true,
     this.hideMobileTitle = false,
+    this.showAppBar = true,
     this.elevation,
     this.resizeToAvoidBottomInset,
     this.floatingActionButton,
@@ -46,6 +47,7 @@ class FeatureSubScreenShell extends StatelessWidget {
   final bool centerContent;
   final bool enableScroll;
   final bool hideMobileTitle;
+  final bool showAppBar;
   final double? elevation;
   final bool? resizeToAvoidBottomInset;
   final Widget? floatingActionButton;
@@ -204,25 +206,27 @@ class FeatureSubScreenShell extends StatelessWidget {
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       floatingActionButton: floatingActionButton,
       floatingActionButtonLocation: floatingActionButtonLocation,
-      appBar: AppBar(
-        elevation: elevation,
-        automaticallyImplyLeading: false,
-        leadingWidth: isNarrowMultiAction ? 44.0 : null,
-        titleSpacing: isNarrowMultiAction ? 4.0 : null,
-        actionsPadding: isNarrowMultiAction
-            ? const EdgeInsetsDirectional.only(end: 2.0)
-            : null,
-        leading: showBackButton
-            ? IconButton(
-                icon: const Icon(AppIcons.arrowBack),
-                tooltip: context.l10n.backButtonTooltip,
-                onPressed: () => _handleBack(context),
-              )
-            : null,
-        title: effectiveTitle,
-        actions: effectiveActions.isEmpty ? null : effectiveActions,
-      ),
-      body: SafeArea(top: true, bottom: false, child: resolvedBody),
+      appBar: showAppBar
+          ? AppBar(
+              elevation: elevation,
+              automaticallyImplyLeading: false,
+              leadingWidth: isNarrowMultiAction ? 44.0 : null,
+              titleSpacing: isNarrowMultiAction ? 4.0 : null,
+              actionsPadding: isNarrowMultiAction
+                  ? const EdgeInsetsDirectional.only(end: 2.0)
+                  : null,
+              leading: showBackButton
+                  ? IconButton(
+                      icon: const Icon(AppIcons.arrowBack),
+                      tooltip: context.l10n.backButtonTooltip,
+                      onPressed: () => _handleBack(context),
+                    )
+                  : null,
+              title: effectiveTitle,
+              actions: effectiveActions.isEmpty ? null : effectiveActions,
+            )
+          : null,
+      body: SafeArea(top: showAppBar, bottom: false, child: resolvedBody),
     );
   }
 }
