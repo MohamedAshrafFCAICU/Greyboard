@@ -18,6 +18,7 @@ class StorageKeys {
   static const String courseDetailsBox = 'course_details_box';
   static const String announcementsBox = 'announcements_box';
   static const String announcementCommentsBox = 'announcement_comments_box';
+  static const String courseContentBox = 'course_content_box';
   static const String pdfReaderStateBox = 'pdf_reader_state_box';
 
   // ---------------------------------------------------------------------------

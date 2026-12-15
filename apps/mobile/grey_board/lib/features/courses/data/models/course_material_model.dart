@@ -1,0 +1,107 @@
+import '../../domain/entities/course_material.dart';
+
+class CourseMaterialModel extends CourseMaterial {
+  static const int currentSchemaVersion = 1;
+
+  const CourseMaterialModel({
+    required super.id,
+    required super.moduleId,
+    required super.fileName,
+    required super.filePath,
+    required super.fileExtension,
+    required super.fileSize,
+    required super.orderIndex,
+    required super.createdOn,
+  });
+
+  factory CourseMaterialModel.fromJson(
+    Map<String, dynamic> json, {
+    String fallbackModuleId = '',
+  }) {
+    final rawModuleId = (json['moduleId'] ?? json['ModuleId'] ?? '')
+        .toString()
+        .trim();
+    return CourseMaterialModel(
+      id: (json['id'] ?? json['Id'] ?? '').toString().trim(),
+      moduleId: rawModuleId.isNotEmpty ? rawModuleId : fallbackModuleId.trim(),
+      fileName: (json['fileName'] ?? json['FileName'] ?? '').toString(),
+      filePath: (json['filePath'] ?? json['FilePath'] ?? '').toString(),
+      fileExtension: (json['fileExtension'] ?? json['FileExtension'] ?? '')
+          .toString(),
+      fileSize: _parseInt(json['fileSize'] ?? json['FileSize']),
+      orderIndex: _parseInt(json['orderIndex'] ?? json['OrderIndex']),
+      createdOn: _parseUtcDate(json['createdOn'] ?? json['CreatedOn']),
+    );
+  }
+
+  static CourseMaterialModel? fromLocalJson(Map<String, dynamic> json) {
+    if (json['_schemaVersion'] != currentSchemaVersion) return null;
+    final id = (json['id'] ?? '').toString().trim();
+    final moduleId = (json['moduleId'] ?? '').toString().trim();
+    if (id.isEmpty || moduleId.isEmpty) return null;
+    return CourseMaterialModel(
+      id: id,
+      moduleId: moduleId,
+      fileName: (json['fileName'] ?? '').toString(),
+      filePath: (json['filePath'] ?? '').toString(),
+      fileExtension: (json['fileExtension'] ?? '').toString(),
+      fileSize: _parseInt(json['fileSize']),
+      orderIndex: _parseInt(json['orderIndex']),
+      createdOn: _parseUtcDate(json['createdOn']),
+    );
+  }
+
+  factory CourseMaterialModel.fromEntity(CourseMaterial entity) {
+    return CourseMaterialModel(
+      id: entity.id,
+      moduleId: entity.moduleId,
+      fileName: entity.fileName,
+      filePath: entity.filePath,
+      fileExtension: entity.fileExtension,
+      fileSize: entity.fileSize,
+      orderIndex: entity.orderIndex,
+      createdOn: entity.createdOn,
+    );
+  }
+
+  CourseMaterial toEntity() => CourseMaterial(
+    id: id,
+    moduleId: moduleId,
+    fileName: fileName,
+    filePath: filePath,
+    fileExtension: fileExtension,
+    fileSize: fileSize,
+    orderIndex: orderIndex,
+    createdOn: createdOn,
+  );
+
+  Map<String, dynamic> toLocalJson() => {
+    '_schemaVersion': currentSchemaVersion,
+    'id': id,
+    'moduleId': moduleId,
+    'fileName': fileName,
+    'filePath': filePath,
+    'fileExtension': fileExtension,
+    'fileSize': fileSize,
+    'orderIndex': orderIndex,
+    'createdOn': createdOn.toUtc().toIso8601String(),
+  };
+
+  static int _parseInt(dynamic raw) {
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    return int.tryParse(raw?.toString() ?? '') ?? 0;
+  }
+
+  static DateTime _parseUtcDate(dynamic raw) {
+    final s = raw?.toString().trim() ?? '';
+    if (s.isEmpty) return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    final hasTz =
+        s.endsWith('Z') ||
+        s.endsWith('z') ||
+        RegExp(r'[+-]\d{2}:\d{2}$').hasMatch(s);
+    final normalized = hasTz ? s : '${s}Z';
+    return DateTime.tryParse(normalized)?.toUtc() ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+  }
+}

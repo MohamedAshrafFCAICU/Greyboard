@@ -7,7 +7,9 @@ class AppFabAction {
   final Key? key;
   final String label;
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool enabled;
+  final String? disabledHint;
   final Color? accentBackground;
   final Color? accentForeground;
 
@@ -16,6 +18,8 @@ class AppFabAction {
     required this.label,
     required this.icon,
     required this.onTap,
+    this.enabled = true,
+    this.disabledHint,
     this.accentBackground,
     this.accentForeground,
   });
@@ -86,6 +90,20 @@ class _AppFloatingActionButtonState extends State<AppFloatingActionButton>
   void _handleAnimationStatus(AnimationStatus status) {
     if (status == AnimationStatus.dismissed && !_isOpen) {
       _removeOverlay();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AppFloatingActionButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_isOpen) {
+      if (!widget._isMenu || widget.actions.isEmpty) {
+        _dismissImmediate();
+      } else if (oldWidget.actions != widget.actions) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _overlayEntry?.markNeedsBuild();
+        });
+      }
     }
   }
 
@@ -164,6 +182,7 @@ class _AppFloatingActionButtonState extends State<AppFloatingActionButton>
         mediaQuery: capturedMediaQuery,
         onScrimTap: _closeMenu,
         onActionTap: (action) {
+          if (!action.enabled || action.onTap == null) return;
           if (mounted) {
             setState(() => _isOpen = false);
           } else {
@@ -171,7 +190,7 @@ class _AppFloatingActionButtonState extends State<AppFloatingActionButton>
           }
           _controller.reset();
           _removeOverlay();
-          action.onTap();
+          action.onTap!.call();
         },
       ),
     );
@@ -420,6 +439,7 @@ class _FabActionPill extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.isDark;
     final isOled = theme.isOled;
+    final isEnabled = action.enabled && action.onTap != null;
 
     final cardBg = theme.cardColor;
     final cardBorder = isOled
@@ -428,10 +448,19 @@ class _FabActionPill extends StatelessWidget {
     final textPrimary = isOled
         ? AppColors.oledTextPrimary
         : (isDark ? theme.colorScheme.onSurface : AppColors.lightTextPrimary);
+    final textSecondary = isOled
+        ? AppColors.oledTextSecondary
+        : (isDark
+              ? theme.colorScheme.onSurfaceVariant
+              : AppColors.lightTextSecondary);
 
     final Color badgeBg;
     final Color badgeFg;
-    if (action.accentForeground != null || action.accentBackground != null) {
+    if (!isEnabled) {
+      badgeFg = textSecondary;
+      badgeBg = textSecondary.withValues(alpha: isDark ? 0.14 : 0.10);
+    } else if (action.accentForeground != null ||
+        action.accentBackground != null) {
       badgeFg = action.accentForeground ?? theme.colorScheme.primary;
       badgeBg =
           action.accentBackground ??
@@ -441,50 +470,83 @@ class _FabActionPill extends StatelessWidget {
       badgeBg = badgeFg.withValues(alpha: isDark ? 0.18 : 0.12);
     }
 
-    return Material(
-      key: action.key,
-      color: cardBg,
-      elevation: isOled ? 0 : 4,
-      shadowColor: Colors.black26,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        side: BorderSide(color: cardBorder, width: isOled ? 1.0 : 0.8),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.sm + 4,
-            vertical: AppSpacing.sm,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 36.0,
-                height: 36.0,
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm + 2),
-                ),
-                alignment: Alignment.center,
-                child: Icon(action.icon, size: 18.0, color: badgeFg),
+    final hint = !isEnabled ? action.disabledHint?.trim() : null;
+
+    return Semantics(
+      button: true,
+      enabled: isEnabled,
+      child: Material(
+        key: action.key,
+        color: cardBg,
+        elevation: isOled ? 0 : (isEnabled ? 4 : 1),
+        shadowColor: Colors.black26,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          side: BorderSide(color: cardBorder, width: isOled ? 1.0 : 0.8),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: isEnabled ? onTap : null,
+          child: Opacity(
+            opacity: isEnabled ? 1.0 : 0.58,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.sm + 4,
+                vertical: AppSpacing.sm,
               ),
-              const SizedBox(width: AppSpacing.sm + 2),
-              Flexible(
-                child: Text(
-                  action.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: textPrimary,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 36.0,
+                    height: 36.0,
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusSm + 2,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(action.icon, size: 18.0, color: badgeFg),
                   ),
-                ),
+                  const SizedBox(width: AppSpacing.sm + 2),
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          action.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: isEnabled ? textPrimary : textSecondary,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (hint != null && hint.isNotEmpty) ...[
+                          const SizedBox(height: 1),
+                          Text(
+                            hint,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: textSecondary,
+                              fontSize: 11.0,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (!isEnabled) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    Icon(AppIcons.lock, size: 14.0, color: textSecondary),
+                  ],
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

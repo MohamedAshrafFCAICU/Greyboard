@@ -3247,6 +3247,390 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Are you sure you want to delete this comment and any replies? This cannot be undone.'**
   String get announcementDeleteCommentConfirmMessage;
+
+  /// No description provided for @contentSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Materials'**
+  String get contentSectionTitle;
+
+  /// No description provided for @contentAddModuleAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Module'**
+  String get contentAddModuleAction;
+
+  /// No description provided for @contentAddContentAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Content'**
+  String get contentAddContentAction;
+
+  /// No description provided for @contentEditModuleAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit module'**
+  String get contentEditModuleAction;
+
+  /// No description provided for @contentDeleteModuleAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete module'**
+  String get contentDeleteModuleAction;
+
+  /// No description provided for @contentDeleteMaterialAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete file'**
+  String get contentDeleteMaterialAction;
+
+  /// No description provided for @contentViewMaterialAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View file'**
+  String get contentViewMaterialAction;
+
+  /// No description provided for @contentMoveUpAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get contentMoveUpAction;
+
+  /// No description provided for @contentMoveDownAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get contentMoveDownAction;
+
+  /// No description provided for @contentDragReorderTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder'**
+  String get contentDragReorderTooltip;
+
+  /// No description provided for @contentModuleOptionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Module options'**
+  String get contentModuleOptionsTooltip;
+
+  /// No description provided for @contentMaterialOptionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Material options'**
+  String get contentMaterialOptionsTooltip;
+
+  /// No description provided for @contentLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load course materials'**
+  String get contentLoadErrorTitle;
+
+  /// No description provided for @contentEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No modules yet'**
+  String get contentEmptyTitle;
+
+  /// No description provided for @contentEmptyInstructorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a module to organize lecture slides, documents, and course media.'**
+  String get contentEmptyInstructorSubtitle;
+
+  /// No description provided for @contentEmptyStudentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course modules and study materials from your instructors will appear here.'**
+  String get contentEmptyStudentSubtitle;
+
+  /// No description provided for @contentModuleEmptyInstructor.
+  ///
+  /// In en, this message translates to:
+  /// **'No materials in this module yet. Add content to share files.'**
+  String get contentModuleEmptyInstructor;
+
+  /// No description provided for @contentModuleEmptyStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'No materials available in this module yet.'**
+  String get contentModuleEmptyStudent;
+
+  /// No description provided for @contentMaterialsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{⁦1⁩ item} other{⁦{count}⁩ items}}'**
+  String contentMaterialsCount(int count);
+
+  /// No description provided for @contentNewModuleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Module'**
+  String get contentNewModuleTitle;
+
+  /// No description provided for @contentEditModuleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Module'**
+  String get contentEditModuleTitle;
+
+  /// No description provided for @contentModuleNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Module Name'**
+  String get contentModuleNameLabel;
+
+  /// No description provided for @contentModuleNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Week 5: Database Normalization'**
+  String get contentModuleNameHint;
+
+  /// No description provided for @contentModuleNameRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Module name is required.'**
+  String get contentModuleNameRequiredError;
+
+  /// No description provided for @contentModuleNameMaxLengthError.
+  ///
+  /// In en, this message translates to:
+  /// **'Module name must not exceed ⁦{maxLength}⁩ characters.'**
+  String contentModuleNameMaxLengthError(int maxLength);
+
+  /// No description provided for @contentModuleDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get contentModuleDescriptionLabel;
+
+  /// No description provided for @contentModuleDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter module description...'**
+  String get contentModuleDescriptionHint;
+
+  /// No description provided for @contentModuleDescriptionMaxLengthError.
+  ///
+  /// In en, this message translates to:
+  /// **'Description must not exceed ⁦{maxLength}⁩ characters.'**
+  String contentModuleDescriptionMaxLengthError(int maxLength);
+
+  /// No description provided for @contentCreateModuleButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Module'**
+  String get contentCreateModuleButton;
+
+  /// No description provided for @contentCreatingModuleButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating...'**
+  String get contentCreatingModuleButton;
+
+  /// No description provided for @contentUpdateModuleButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get contentUpdateModuleButton;
+
+  /// No description provided for @contentUpdatingModuleButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get contentUpdatingModuleButton;
+
+  /// No description provided for @contentModuleCreatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Module created successfully.'**
+  String get contentModuleCreatedToast;
+
+  /// No description provided for @contentModuleUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Module updated successfully.'**
+  String get contentModuleUpdatedToast;
+
+  /// No description provided for @contentModuleDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Module deleted successfully.'**
+  String get contentModuleDeletedToast;
+
+  /// No description provided for @contentMaterialUploadedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Content uploaded successfully.'**
+  String get contentMaterialUploadedToast;
+
+  /// No description provided for @contentMaterialDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'File deleted successfully.'**
+  String get contentMaterialDeletedToast;
+
+  /// No description provided for @contentModuleDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Module?'**
+  String get contentModuleDeleteConfirmTitle;
+
+  /// No description provided for @contentModuleDeleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\" and all materials inside it? This cannot be undone.'**
+  String contentModuleDeleteConfirmMessage(String name);
+
+  /// No description provided for @contentMaterialDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete File?'**
+  String get contentMaterialDeleteConfirmTitle;
+
+  /// No description provided for @contentMaterialDeleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{fileName}\"? This cannot be undone.'**
+  String contentMaterialDeleteConfirmMessage(String fileName);
+
+  /// No description provided for @contentUploadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Content'**
+  String get contentUploadTitle;
+
+  /// No description provided for @contentSelectModuleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Module'**
+  String get contentSelectModuleLabel;
+
+  /// No description provided for @contentSelectModuleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a module...'**
+  String get contentSelectModuleHint;
+
+  /// No description provided for @contentSelectModuleRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a module.'**
+  String get contentSelectModuleRequiredError;
+
+  /// No description provided for @contentMaterialFileLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Material File'**
+  String get contentMaterialFileLabel;
+
+  /// No description provided for @contentChooseFileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get contentChooseFileAction;
+
+  /// No description provided for @contentReplaceFileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Change file'**
+  String get contentReplaceFileAction;
+
+  /// No description provided for @contentNoFileChosenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'No file chosen'**
+  String get contentNoFileChosenLabel;
+
+  /// No description provided for @contentFilePickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Docs up to ⁦30 MB⁩, images/audio up to ⁦10 MB⁩, videos up to ⁦500 MB⁩.'**
+  String get contentFilePickerHint;
+
+  /// No description provided for @contentFileRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a file to upload.'**
+  String get contentFileRequiredError;
+
+  /// No description provided for @contentUploadButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload Content'**
+  String get contentUploadButton;
+
+  /// No description provided for @contentUploadingButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading...'**
+  String get contentUploadingButton;
+
+  /// No description provided for @contentUploadProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading ⁦{percent}%⁩'**
+  String contentUploadProgressLabel(int percent);
+
+  /// No description provided for @contentUploadTooLargeError.
+  ///
+  /// In en, this message translates to:
+  /// **'File exceeds the maximum allowed upload size.'**
+  String get contentUploadTooLargeError;
+
+  /// No description provided for @contentReorderModulesError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to reorder modules. Order reverted.'**
+  String get contentReorderModulesError;
+
+  /// No description provided for @contentReorderMaterialsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to reorder materials. Order reverted.'**
+  String get contentReorderMaterialsError;
+
+  /// No description provided for @contentMediaPlaybackPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'In-App Media Playback Coming Next'**
+  String get contentMediaPlaybackPendingTitle;
+
+  /// No description provided for @contentMediaPlaybackPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"⁦{fileName}⁩\" is a protected audio/video file. Protected media playback and offline vault support arrive in the next update.'**
+  String contentMediaPlaybackPendingBody(String fileName);
+
+  /// No description provided for @contentFileTooLargePreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File Exceeds Quick Preview Limit'**
+  String get contentFileTooLargePreviewTitle;
+
+  /// No description provided for @contentFileTooLargePreviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"⁦{fileName}⁩\" (⁦{size}⁩) is larger than the ⁦50 MB⁩ in-memory preview limit. Offline vault viewing arrives in the next update.'**
+  String contentFileTooLargePreviewBody(String fileName, String size);
+
+  /// No description provided for @contentGotItAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get contentGotItAction;
+
+  /// No description provided for @contentFabTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add module or content'**
+  String get contentFabTooltip;
+
+  /// No description provided for @contentAddContentRequiresModuleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a module first'**
+  String get contentAddContentRequiresModuleHint;
 }
 
 class _AppLocalizationsDelegate

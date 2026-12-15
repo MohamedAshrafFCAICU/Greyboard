@@ -432,6 +432,92 @@ class MultipartUploadHelper {
     );
   }
 
+  /// Validates and streams a single general attachment/material (`<= maxSingleFileBytes`)
+  /// without loading the whole file into RAM.
+  static Future<Either<MediaValidationFailure, FormData>>
+  buildSingleAttachmentFormData({
+    Map<String, dynamic> fields = const {},
+    required XFile file,
+    String? fileNameOverride,
+    String fileFieldName = 'file',
+    int maxSingleFileBytes = MediaLimits.maxVideoBytes,
+    int Function(String ext)? maxBytesForExtension,
+    Set<String> allowedExtensions = MediaLimits.allowedCourseContentExtensions,
+  }) async {
+    final validation = await MediaFileValidator.validateAttachment(
+      file,
+      fileNameOverride: fileNameOverride,
+      maxBytes: maxSingleFileBytes,
+      maxBytesForExtension: maxBytesForExtension,
+      allowedExtensions: allowedExtensions,
+    );
+    if (!validation.isValid) {
+      return Left(
+        MediaValidationFailure(
+          validation.errorCode ?? MediaValidationErrorCode.unreadable,
+        ),
+      );
+    }
+
+    final sizeBytes = validation.sizeBytes ?? 0;
+    final formData = FormData();
+    _appendFieldEntries(formData, fields);
+    formData.files.add(
+      MapEntry(
+        fileFieldName,
+        MultipartFile.fromStream(
+          () => file.openRead(),
+          sizeBytes,
+          filename: validation.safeFileName!,
+          contentType: DioMediaType.parse(validation.detectedMime!),
+        ),
+      ),
+    );
+    return Right(formData);
+  }
+
+  /// Validates [file], builds streamed `FormData` under [fileFieldName] (`file`),
+  /// and posts it to [endpoint] with extended upload timeouts (`15m` send).
+  static Future<Response<dynamic>> postSingleAttachmentMultipart({
+    required Dio dio,
+    required String endpoint,
+    Map<String, dynamic> fields = const {},
+    required XFile file,
+    String? fileNameOverride,
+    String fileFieldName = 'file',
+    int maxSingleFileBytes = MediaLimits.maxVideoBytes,
+    int Function(String ext)? maxBytesForExtension,
+    Set<String> allowedExtensions = MediaLimits.allowedCourseContentExtensions,
+    ProgressCallback? onSendProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final formResult = await buildSingleAttachmentFormData(
+      fields: fields,
+      file: file,
+      fileNameOverride: fileNameOverride,
+      fileFieldName: fileFieldName,
+      maxSingleFileBytes: maxSingleFileBytes,
+      maxBytesForExtension: maxBytesForExtension,
+      allowedExtensions: allowedExtensions,
+    );
+
+    final formData = formResult.fold(
+      (failure) => throw failure,
+      (data) => data,
+    );
+
+    return dio.post(
+      endpoint,
+      data: formData,
+      options: Options(
+        sendTimeout: MediaLimits.multipartRequestSendTimeout,
+        receiveTimeout: MediaLimits.multipartRequestReceiveTimeout,
+      ),
+      onSendProgress: onSendProgress,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Validates and streams multiple general attachments (`<= 50 MB` each,
   /// `<= 10` files, `<= 100 MB` batch) without loading whole files into RAM.
   ///

@@ -25,6 +25,9 @@ class AppIcons {
   static const IconData menu = Icons.menu_rounded;
   static const IconData sidebarToggle = Icons.menu_rounded;
   static const IconData moreVert = Icons.more_vert_rounded;
+  static const IconData dragHandle = Icons.drag_indicator_rounded;
+  static const IconData moveUp = Icons.arrow_upward_rounded;
+  static const IconData moveDown = Icons.arrow_downward_rounded;
   static const IconData close = Icons.close_rounded;
   static const IconData clear = Icons.close_rounded;
   static const IconData add = Icons.add_rounded;
@@ -82,8 +85,11 @@ class AppIcons {
   static const IconData filePdf = Icons.picture_as_pdf_rounded;
   static const IconData fileImage = Icons.image_rounded;
   static const IconData fileText = Icons.article_rounded;
+  static const IconData fileVideo = Icons.video_file_rounded;
+  static const IconData fileAudio = Icons.audio_file_rounded;
   static const IconData fileArchive = Icons.folder_zip_rounded;
   static const IconData fileGeneric = Icons.insert_drive_file_rounded;
+  static const IconData moduleFolder = Icons.folder_rounded;
 
   // Courses & Academic Metadata
   static const IconData students = Icons.group_rounded;

@@ -261,6 +261,37 @@ class ApiConstants {
     String commentId,
   ) => '${announcementCommentById(courseId, announcementId, commentId)}/unpin';
 
+  static String courseModules(String courseId) =>
+      '${courseById(courseId)}/modules';
+
+  static String courseModulesWithContent(String courseId) =>
+      '${courseModules(courseId)}/with-content';
+
+  static String courseModuleById(String courseId, String moduleId) =>
+      '${courseModules(courseId)}/${Uri.encodeComponent(moduleId)}';
+
+  static String reorderCourseModules(String courseId) =>
+      '${courseModules(courseId)}/reorder';
+
+  static String moduleMaterials(String courseId, String moduleId) =>
+      '${courseModuleById(courseId, moduleId)}/content';
+
+  static String moduleMaterialById(
+    String courseId,
+    String moduleId,
+    String materialId,
+  ) =>
+      '${moduleMaterials(courseId, moduleId)}/${Uri.encodeComponent(materialId)}';
+
+  static String moduleMaterialDownload(
+    String courseId,
+    String moduleId,
+    String materialId,
+  ) => '${moduleMaterialById(courseId, moduleId, materialId)}/download';
+
+  static String reorderModuleMaterials(String courseId, String moduleId) =>
+      '${moduleMaterials(courseId, moduleId)}/reorder';
+
   /// Resolves a potentially relative media/asset path against [baseUrl].
   static String? resolveImageUrl(String? url) {
     if (url == null || url.trim().isEmpty) return null;

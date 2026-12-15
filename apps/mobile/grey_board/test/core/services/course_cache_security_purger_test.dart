@@ -216,4 +216,49 @@ void main() {
     expect(pdfBox.containsKey('c2::att9'), isFalse);
     await sub.cancel();
   });
+
+  test('purgeCourseContent and purgeMaterials evict course_content_box and pdf_reader_state_box and emit events', () async {
+    storage.registerUserBox(StorageKeys.courseContentBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_99');
+
+    final contentBox = storage.getUserBox(StorageKeys.courseContentBox)!;
+    final pdfBox = storage.getUserBox(StorageKeys.pdfReaderStateBox)!;
+
+    await contentBox.put(
+      'c1',
+      '{"_schemaVersion":1,"items":[{"moduleId":"m1","materials":[{"id":"mat1"},{"id":"mat2"}]}]}',
+    );
+    await contentBox.put(
+      'c2',
+      '{"_schemaVersion":1,"items":[{"moduleId":"m2","materials":[{"id":"mat9"}]}]}',
+    );
+    await pdfBox.put('c1::mat1', '3');
+    await pdfBox.put('c1::ann1', '8');
+    await pdfBox.put('c2::mat9', '5');
+
+    final purgedContent = <String>[];
+    final evictedMaterials = <List<String>>[];
+    final sub1 = purger.contentPurgedEvents.listen(purgedContent.add);
+    final sub2 = purger.materialsEvictedEvents.listen(
+      (e) => evictedMaterials.add(e.materialIds),
+    );
+
+    await purger.purgeCourseContent('c1');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(contentBox.containsKey('c1'), isFalse);
+    expect(contentBox.containsKey('c2'), isTrue);
+    expect(pdfBox.containsKey('c1::mat1'), isFalse);
+    expect(pdfBox.containsKey('c1::ann1'), isTrue);
+    expect(pdfBox.containsKey('c2::mat9'), isTrue);
+    expect(purgedContent, equals(['c1']));
+    expect(evictedMaterials.first, equals(['mat1', 'mat2']));
+
+    await purger.purgeCourse('c2');
+    expect(contentBox.containsKey('c2'), isFalse);
+    expect(pdfBox.containsKey('c2::mat9'), isFalse);
+    await sub1.cancel();
+    await sub2.cancel();
+  });
 }

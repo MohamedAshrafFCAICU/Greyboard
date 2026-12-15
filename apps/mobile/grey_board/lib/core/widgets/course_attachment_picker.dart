@@ -103,19 +103,24 @@ class CourseAttachmentPicker {
     BuildContext context, {
     int remainingSlots = MediaLimits.maxAnnouncementAttachmentsCount,
     int maxSingleFileBytes = MediaLimits.maxGeneralFileBytes,
+    int Function(String ext)? maxBytesForExtension,
     Set<String> allowedExtensions = MediaLimits.allowedAnnouncementExtensions,
+    bool allowMultiple = true,
+    String? limitReachedMessage,
     CameraImagePickCallback? pickFromCamera,
     GalleryImagesPickCallback? pickFromGallery,
     DocumentsPickCallback? pickFiles,
     PlatformDocumentsPickCallback? pickPlatformFiles,
     Future<Directory> Function()? tempDirectoryProvider,
   }) async {
-    if (remainingSlots <= 0) {
+    final effectiveSlots = allowMultiple ? remainingSlots : 1;
+    if (effectiveSlots <= 0) {
       SnackBarUtils.showError(
         context,
-        context.l10n.announcementAttachmentLimitReached(
-          MediaLimits.maxAnnouncementAttachmentsCount,
-        ),
+        limitReachedMessage ??
+            context.l10n.announcementAttachmentLimitReached(
+              MediaLimits.maxAnnouncementAttachmentsCount,
+            ),
       );
       return const <PickedAttachmentData>[];
     }
@@ -196,13 +201,14 @@ class CourseAttachmentPicker {
               )
               .toList(growable: false),
         _PickerSourceChoice.gallery =>
-          (await _pickGallery(pickFromGallery))
+          (await _pickGallery(pickFromGallery, allowMultiple: allowMultiple))
               .map(
                 (x) => _CandidateAttachment.fromXFile(x, _resolveXFileName(x)),
               )
               .toList(growable: false),
         _PickerSourceChoice.files => await _pickDocuments(
           allowedExtensions.toList(growable: false),
+          allowMultiple: allowMultiple,
           pickFiles: pickFiles,
           pickPlatformFiles: pickPlatformFiles,
         ),
@@ -244,7 +250,7 @@ class CourseAttachmentPicker {
     }
 
     final limited = pickedCandidates
-        .take(remainingSlots)
+        .take(effectiveSlots)
         .toList(growable: false);
     final validFiles = <PickedAttachmentData>[];
     MediaValidationErrorCode? firstError;
@@ -254,6 +260,7 @@ class CourseAttachmentPicker {
       final staged = await _prepareAndValidateCandidate(
         candidate,
         maxSingleFileBytes: maxSingleFileBytes,
+        maxBytesForExtension: maxBytesForExtension,
         allowedExtensions: allowedExtensions,
         tempDirectoryProvider: dirProvider,
       );
@@ -265,12 +272,13 @@ class CourseAttachmentPicker {
     }
 
     if (context.mounted) {
-      if (pickedCandidates.length > remainingSlots) {
+      if (pickedCandidates.length > effectiveSlots && allowMultiple) {
         SnackBarUtils.showInfo(
           context,
-          context.l10n.announcementAttachmentLimitReached(
-            MediaLimits.maxAnnouncementAttachmentsCount,
-          ),
+          limitReachedMessage ??
+              context.l10n.announcementAttachmentLimitReached(
+                MediaLimits.maxAnnouncementAttachmentsCount,
+              ),
         );
       } else if (firstError != null) {
         SnackBarUtils.showError(
@@ -287,6 +295,7 @@ class CourseAttachmentPicker {
   _prepareAndValidateCandidate(
     _CandidateAttachment candidate, {
     required int maxSingleFileBytes,
+    int Function(String ext)? maxBytesForExtension,
     required Set<String> allowedExtensions,
     required Future<Directory> Function() tempDirectoryProvider,
   }) async {
@@ -295,6 +304,10 @@ class CourseAttachmentPicker {
       XFile validationFile;
       final displayName = candidate.displayName;
       Uint8List? memoryBytes;
+      final ext = _extractExt(displayName);
+      final effectiveMaxBytes = maxBytesForExtension != null && ext.isNotEmpty
+          ? maxBytesForExtension(ext)
+          : maxSingleFileBytes;
 
       if (candidate.platformFile != null) {
         final pf = candidate.platformFile!;
@@ -311,7 +324,7 @@ class CourseAttachmentPicker {
           createdStagedPath = await _streamPlatformFileToStage(
             pf,
             preferredName: displayName,
-            maxBytes: maxSingleFileBytes,
+            maxBytes: effectiveMaxBytes,
             tempDirectoryProvider: tempDirectoryProvider,
           );
           if (createdStagedPath != null) {
@@ -334,7 +347,7 @@ class CourseAttachmentPicker {
           createdStagedPath = await _streamXFileToStage(
             rawFile,
             preferredName: displayName,
-            maxBytes: maxSingleFileBytes,
+            maxBytes: effectiveMaxBytes,
             tempDirectoryProvider: tempDirectoryProvider,
           );
           if (createdStagedPath == null) {
@@ -357,7 +370,8 @@ class CourseAttachmentPicker {
       final result = await MediaFileValidator.validateAttachment(
         validationFile,
         fileNameOverride: displayName,
-        maxBytes: maxSingleFileBytes,
+        maxBytes: effectiveMaxBytes,
+        maxBytesForExtension: maxBytesForExtension,
         allowedExtensions: allowedExtensions,
       );
       if (!result.isValid) {
@@ -553,13 +567,29 @@ class CourseAttachmentPicker {
     return picked == null ? const <XFile>[] : <XFile>[picked];
   }
 
+  static String _extractExt(String fileName) {
+    final dot = fileName.lastIndexOf('.');
+    if (dot < 0 || dot >= fileName.length - 1) return '';
+    return fileName.substring(dot + 1).trim().toLowerCase();
+  }
+
   static Future<List<XFile>> _pickGallery(
-    GalleryImagesPickCallback? override,
-  ) async {
+    GalleryImagesPickCallback? override, {
+    bool allowMultiple = true,
+  }) async {
     if (override != null) {
       return override();
     }
     final picker = ImagePicker();
+    if (!allowMultiple) {
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: MediaLimits.pickerMaxWidth,
+        maxHeight: MediaLimits.pickerMaxHeight,
+        imageQuality: MediaLimits.pickerImageQuality,
+      );
+      return picked == null ? const <XFile>[] : <XFile>[picked];
+    }
     return picker.pickMultiImage(
       maxWidth: MediaLimits.pickerMaxWidth,
       maxHeight: MediaLimits.pickerMaxHeight,
@@ -569,6 +599,7 @@ class CourseAttachmentPicker {
 
   static Future<List<_CandidateAttachment>> _pickDocuments(
     List<String> allowedExtensions, {
+    bool allowMultiple = true,
     DocumentsPickCallback? pickFiles,
     PlatformDocumentsPickCallback? pickPlatformFiles,
   }) async {

@@ -187,4 +187,76 @@ void main() {
       expect(MediaLimits.maxGeneralFileBytes, 50 * 1024 * 1024);
     });
   });
+
+  group('Course Content category limits & extra media headers', () {
+    test(
+      'enforces per-category caps via maxBytesForCourseContentExtension',
+      () {
+        expect(
+          MediaLimits.maxBytesForCourseContentExtension('pdf'),
+          MediaLimits.maxDocumentBytes,
+        );
+        expect(
+          MediaLimits.maxBytesForCourseContentExtension('.jpg'),
+          MediaLimits.maxImageBytes,
+        );
+        expect(
+          MediaLimits.maxBytesForCourseContentExtension('mp3'),
+          MediaLimits.maxAudioBytes,
+        );
+        expect(
+          MediaLimits.maxBytesForCourseContentExtension('.mp4'),
+          MediaLimits.maxVideoBytes,
+        );
+      },
+    );
+
+    test('validates mkv, avi, and aac magic headers', () async {
+      final mkv = XFile.fromData(
+        Uint8List.fromList([0x1A, 0x45, 0xDF, 0xA3, 0x9F, 0x42]),
+        path: 'demo.mkv',
+        name: 'demo.mkv',
+      );
+      final mkvRes = await MediaFileValidator.validateAttachment(
+        mkv,
+        allowedExtensions: MediaLimits.allowedCourseContentExtensions,
+      );
+      expect(mkvRes.isValid, isTrue);
+
+      final avi = XFile.fromData(
+        Uint8List.fromList([
+          0x52,
+          0x49,
+          0x46,
+          0x46,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x41,
+          0x56,
+          0x49,
+          0x20,
+        ]),
+        path: 'demo.avi',
+        name: 'demo.avi',
+      );
+      final aviRes = await MediaFileValidator.validateAttachment(
+        avi,
+        allowedExtensions: MediaLimits.allowedCourseContentExtensions,
+      );
+      expect(aviRes.isValid, isTrue);
+
+      final aac = XFile.fromData(
+        Uint8List.fromList([0xFF, 0xF1, 0x50, 0x80, 0x02, 0x00]),
+        path: 'voice.aac',
+        name: 'voice.aac',
+      );
+      final aacRes = await MediaFileValidator.validateAttachment(
+        aac,
+        allowedExtensions: MediaLimits.allowedCourseContentExtensions,
+      );
+      expect(aacRes.isValid, isTrue);
+    });
+  });
 }

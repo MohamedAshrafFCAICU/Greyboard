@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -10,8 +11,8 @@ import 'storage_service.dart';
 ///
 /// Diffs cached course records against authoritative server enrollment lists
 /// and purges stale/revoked/unenrolled course entries from encrypted Hive boxes
-/// (`courses_box`, `archived_courses_box`, `course_details_box`, `announcements_box`)
-/// as well as app-private temporary preview directories
+/// (`courses_box`, `archived_courses_box`, `course_details_box`, `announcements_box`,
+/// `course_content_box`) as well as app-private temporary preview directories
 /// (`greyboard_previews/<userId>/<courseId>/`) and encrypted vault directories
 /// (`greyboard_vault/<userId>/<courseId>/`).
 class CourseCacheSecurityPurger {
@@ -21,6 +22,13 @@ class CourseCacheSecurityPurger {
 
   final StreamController<String> _announcementsPurgedController =
       StreamController<String>.broadcast();
+  final StreamController<String> _contentPurgedController =
+      StreamController<String>.broadcast();
+  final StreamController<({String courseId, List<String> materialIds})>
+  _materialsEvictedController =
+      StreamController<
+        ({String courseId, List<String> materialIds})
+      >.broadcast();
   final StreamController<String> _coursePurgedController =
       StreamController<String>.broadcast();
 
@@ -36,6 +44,15 @@ class CourseCacheSecurityPurger {
   /// (either via selective delete or full course purge).
   Stream<String> get announcementsPurgedEvents =>
       _announcementsPurgedController.stream;
+
+  /// Emits `courseId` whenever cached course content modules/materials are
+  /// evicted (e.g. `DELETE /api/course/{id}?deleteContent=true` or full purge).
+  Stream<String> get contentPurgedEvents => _contentPurgedController.stream;
+
+  /// Emits evicted `(courseId, materialIds)` whenever specific materials or
+  /// modules are deleted or course content is purged so in-memory caches evict.
+  Stream<({String courseId, List<String> materialIds})>
+  get materialsEvictedEvents => _materialsEvictedController.stream;
 
   /// Emits `courseId` whenever a course is fully purged (e.g. `403`/`404` or unenroll).
   Stream<String> get coursePurgedEvents => _coursePurgedController.stream;
@@ -99,6 +116,7 @@ class CourseCacheSecurityPurger {
       if (!existsInSibling) {
         await _deleteKeyFromBox(StorageKeys.courseDetailsBox, courseId);
         await purgeCourseAnnouncements(courseId);
+        await purgeCourseContent(courseId);
         await _deleteCourseDirectories(userId: userId, courseId: courseId);
         if (!_coursePurgedController.isClosed) {
           _coursePurgedController.add(courseId);
@@ -121,9 +139,85 @@ class CourseCacheSecurityPurger {
     await _deleteKeyFromBox(StorageKeys.archivedCoursesBox, trimmed);
     await _deleteKeyFromBox(StorageKeys.courseDetailsBox, trimmed);
     await purgeCourseAnnouncements(trimmed);
+    await purgeCourseContent(trimmed);
     await _deleteCourseDirectories(userId: userId, courseId: trimmed);
     if (!_coursePurgedController.isClosed) {
       _coursePurgedController.add(trimmed);
+    }
+  }
+
+  /// Evicts cached course content modules & materials for [courseId] from
+  /// `course_content_box`, removes saved PDF reader positions for those
+  /// materials from `pdf_reader_state_box`, and broadcasts eviction events.
+  Future<void> purgeCourseContent(String courseId) async {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    final materialIds = _extractContentMaterialIds(trimmed);
+    await _deleteKeyFromBox(StorageKeys.courseContentBox, trimmed);
+    await purgeMaterials(trimmed, materialIds);
+    if (!_contentPurgedController.isClosed) {
+      _contentPurgedController.add(trimmed);
+    }
+  }
+
+  /// Evicts saved PDF reader positions and broadcasts RAM-cache eviction for
+  /// specific deleted [materialIds] inside [courseId].
+  Future<void> purgeMaterials(
+    String courseId,
+    Iterable<String> materialIds,
+  ) async {
+    final cId = courseId.trim();
+    if (cId.isEmpty) return;
+    final cleanIds = materialIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toList(growable: false);
+    if (cleanIds.isEmpty) return;
+
+    final pdfBox = storageService.getUserBox(StorageKeys.pdfReaderStateBox);
+    if (pdfBox != null && pdfBox.isOpen) {
+      final keysToDelete = <dynamic>[];
+      for (final id in cleanIds) {
+        final compositeKey = '$cId::$id';
+        if (pdfBox.containsKey(compositeKey)) {
+          keysToDelete.add(compositeKey);
+        }
+      }
+      if (keysToDelete.isNotEmpty) {
+        await pdfBox.deleteAll(keysToDelete);
+      }
+    }
+
+    if (!_materialsEvictedController.isClosed) {
+      _materialsEvictedController.add((courseId: cId, materialIds: cleanIds));
+    }
+  }
+
+  List<String> _extractContentMaterialIds(String courseId) {
+    final box = storageService.getUserBox(StorageKeys.courseContentBox);
+    if (box == null || !box.isOpen) return const <String>[];
+    final raw = box.get(courseId);
+    if (raw == null || raw.trim().isEmpty) return const <String>[];
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return const <String>[];
+      final modules = decoded['items'];
+      if (modules is! List) return const <String>[];
+      final ids = <String>[];
+      for (final mod in modules) {
+        if (mod is! Map) continue;
+        final materials = mod['materials'];
+        if (materials is! List) continue;
+        for (final mat in materials) {
+          if (mat is! Map) continue;
+          final id = mat['id']?.toString().trim() ?? '';
+          if (id.isNotEmpty) ids.add(id);
+        }
+      }
+      return ids;
+    } catch (_) {
+      return const <String>[];
     }
   }
 

@@ -733,5 +733,110 @@
   "announcementWriteReplyHint": "Write a reply...",
   "announcementSendCommentTooltip": "Send comment",
   "announcementDeleteCommentConfirmTitle": "Delete Comment?",
-  "announcementDeleteCommentConfirmMessage": "Are you sure you want to delete this comment and any replies? This cannot be undone."
+  "announcementDeleteCommentConfirmMessage": "Are you sure you want to delete this comment and any replies? This cannot be undone.",
+  "contentSectionTitle": "Course Materials",
+  "contentAddModuleAction": "Add Module",
+  "contentAddContentAction": "Add Content",
+  "contentEditModuleAction": "Edit module",
+  "contentDeleteModuleAction": "Delete module",
+  "contentDeleteMaterialAction": "Delete file",
+  "contentViewMaterialAction": "View file",
+  "contentMoveUpAction": "Move up",
+  "contentMoveDownAction": "Move down",
+  "contentDragReorderTooltip": "Drag to reorder",
+  "contentModuleOptionsTooltip": "Module options",
+  "contentMaterialOptionsTooltip": "Material options",
+  "contentLoadErrorTitle": "Failed to load course materials",
+  "contentEmptyTitle": "No modules yet",
+  "contentEmptyInstructorSubtitle": "Create a module to organize lecture slides, documents, and course media.",
+  "contentEmptyStudentSubtitle": "Course modules and study materials from your instructors will appear here.",
+  "contentModuleEmptyInstructor": "No materials in this module yet. Add content to share files.",
+  "contentModuleEmptyStudent": "No materials available in this module yet.",
+  "contentMaterialsCount": "{count, plural, =1{\u20661\u2069 item} other{\u2066{count}\u2069 items}}",
+  "@contentMaterialsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "contentNewModuleTitle": "New Module",
+  "contentEditModuleTitle": "Edit Module",
+  "contentModuleNameLabel": "Module Name",
+  "contentModuleNameHint": "e.g. Week 5: Database Normalization",
+  "contentModuleNameRequiredError": "Module name is required.",
+  "contentModuleNameMaxLengthError": "Module name must not exceed \u2066{maxLength}\u2069 characters.",
+  "@contentModuleNameMaxLengthError": {
+    "placeholders": {
+      "maxLength": { "type": "int" }
+    }
+  },
+  "contentModuleDescriptionLabel": "Description (optional)",
+  "contentModuleDescriptionHint": "Enter module description...",
+  "contentModuleDescriptionMaxLengthError": "Description must not exceed \u2066{maxLength}\u2069 characters.",
+  "@contentModuleDescriptionMaxLengthError": {
+    "placeholders": {
+      "maxLength": { "type": "int" }
+    }
+  },
+  "contentCreateModuleButton": "Create Module",
+  "contentCreatingModuleButton": "Creating...",
+  "contentUpdateModuleButton": "Save Changes",
+  "contentUpdatingModuleButton": "Saving...",
+  "contentModuleCreatedToast": "Module created successfully.",
+  "contentModuleUpdatedToast": "Module updated successfully.",
+  "contentModuleDeletedToast": "Module deleted successfully.",
+  "contentMaterialUploadedToast": "Content uploaded successfully.",
+  "contentMaterialDeletedToast": "File deleted successfully.",
+  "contentModuleDeleteConfirmTitle": "Delete Module?",
+  "contentModuleDeleteConfirmMessage": "Are you sure you want to delete \"{name}\" and all materials inside it? This cannot be undone.",
+  "@contentModuleDeleteConfirmMessage": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "contentMaterialDeleteConfirmTitle": "Delete File?",
+  "contentMaterialDeleteConfirmMessage": "Are you sure you want to delete \"{fileName}\"? This cannot be undone.",
+  "@contentMaterialDeleteConfirmMessage": {
+    "placeholders": {
+      "fileName": { "type": "String" }
+    }
+  },
+  "contentUploadTitle": "Add Content",
+  "contentSelectModuleLabel": "Target Module",
+  "contentSelectModuleHint": "Choose a module...",
+  "contentSelectModuleRequiredError": "Please select a module.",
+  "contentMaterialFileLabel": "Material File",
+  "contentChooseFileAction": "Choose file",
+  "contentReplaceFileAction": "Change file",
+  "contentNoFileChosenLabel": "No file chosen",
+  "contentFilePickerHint": "Docs up to \u206630 MB\u2069, images/audio up to \u206610 MB\u2069, videos up to \u2066500 MB\u2069.",
+  "contentFileRequiredError": "Please select a file to upload.",
+  "contentUploadButton": "Upload Content",
+  "contentUploadingButton": "Uploading...",
+  "contentUploadProgressLabel": "Uploading \u2066{percent}%\u2069",
+  "@contentUploadProgressLabel": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "contentUploadTooLargeError": "File exceeds the maximum allowed upload size.",
+  "contentReorderModulesError": "Failed to reorder modules. Order reverted.",
+  "contentReorderMaterialsError": "Failed to reorder materials. Order reverted.",
+  "contentMediaPlaybackPendingTitle": "In-App Media Playback Coming Next",
+  "contentMediaPlaybackPendingBody": "\"\u2066{fileName}\u2069\" is a protected audio/video file. Protected media playback and offline vault support arrive in the next update.",
+  "@contentMediaPlaybackPendingBody": {
+    "placeholders": {
+      "fileName": { "type": "String" }
+    }
+  },
+  "contentFileTooLargePreviewTitle": "File Exceeds Quick Preview Limit",
+  "contentFileTooLargePreviewBody": "\"\u2066{fileName}\u2069\" (\u2066{size}\u2069) is larger than the \u206650 MB\u2069 in-memory preview limit. Offline vault viewing arrives in the next update.",
+  "@contentFileTooLargePreviewBody": {
+    "placeholders": {
+      "fileName": { "type": "String" },
+      "size": { "type": "String" }
+    }
+  },
+  "contentGotItAction": "Got it",
+  "contentFabTooltip": "Add module or content",
+  "contentAddContentRequiresModuleHint": "Add a module first"
 }

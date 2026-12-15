@@ -129,6 +129,66 @@ class MediaLimits {
     'wav',
   };
 
+  /// Allowed lowercase extensions for Course Content module materials
+  /// (aligned with web `content.component.ts` + backend `AllowedExtensions`).
+  static const Set<String> allowedCourseContentExtensions = {
+    ...allowedAnnouncementExtensions,
+    'aac',
+    'avi',
+    'mkv',
+  };
+
+  static const Set<String> courseContentDocumentExtensions = {
+    'pdf',
+    'doc',
+    'docx',
+    'ppt',
+    'pptx',
+    'xls',
+    'xlsx',
+    'txt',
+    'md',
+    'csv',
+    'json',
+    'py',
+    'java',
+    'cpp',
+    'c',
+    'cs',
+    'js',
+    'ts',
+  };
+
+  static const Set<String> courseContentImageExtensions = {
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'bmp',
+  };
+
+  static const Set<String> courseContentAudioExtensions = {'mp3', 'wav', 'aac'};
+
+  static const Set<String> courseContentVideoExtensions = {
+    'mp4',
+    'mov',
+    'webm',
+    'avi',
+    'mkv',
+  };
+
+  /// Returns the category-specific upload byte cap for a course content file
+  /// extension (`30 MB` docs, `10 MB` image/audio, `500 MB` video, `50 MB` archives/other).
+  static int maxBytesForCourseContentExtension(String rawExt) {
+    final ext = rawExt.trim().toLowerCase().replaceFirst('.', '');
+    if (courseContentVideoExtensions.contains(ext)) return maxVideoBytes;
+    if (courseContentImageExtensions.contains(ext)) return maxImageBytes;
+    if (courseContentAudioExtensions.contains(ext)) return maxAudioBytes;
+    if (courseContentDocumentExtensions.contains(ext)) return maxDocumentBytes;
+    return maxGeneralFileBytes;
+  }
+
   /// Extensions rendered via the in-app image viewer.
   static const Set<String> previewableImageExtensions = {
     'jpg',
@@ -185,8 +245,11 @@ class MediaLimits {
     'mp4': 'video/mp4',
     'mov': 'video/quicktime',
     'webm': 'video/webm',
+    'avi': 'video/x-msvideo',
+    'mkv': 'video/x-matroska',
     'mp3': 'audio/mpeg',
     'wav': 'audio/wav',
+    'aac': 'audio/aac',
   };
 
   /// Dangerous inner extensions rejected when checking for double-extension

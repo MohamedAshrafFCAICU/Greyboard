@@ -599,6 +599,9 @@ class CourseRepositoryImpl implements ICourseRepository {
         if (options.deleteAnnouncements) {
           await localDataSource.purgeCourseAnnouncements(trimmedId);
         }
+        if (options.deleteContent) {
+          await localDataSource.purgeCourseContent(trimmedId);
+        }
         if (options.deletePeople) {
           final patched = await localDataSource.patchCourseStudentCount(
             trimmedId,

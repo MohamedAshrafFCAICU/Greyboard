@@ -57,6 +57,8 @@ class SecureAttachmentService {
       <String, Future<LoadedAttachmentBytes>>{};
   int _currentBytes = 0;
   StreamSubscription<String>? _coursePurgedSub;
+  StreamSubscription<({String courseId, List<String> materialIds})>?
+  _materialsEvictedSub;
 
   SecureAttachmentService({
     required this.apiClient,
@@ -66,6 +68,13 @@ class SecureAttachmentService {
     this.maxTotalBytes = MediaLimits.maxAttachmentMemoryCacheBytes,
   }) {
     _coursePurgedSub = securityPurger.coursePurgedEvents.listen(evictCourse);
+    _materialsEvictedSub = securityPurger.materialsEvictedEvents.listen((
+      event,
+    ) {
+      for (final id in event.materialIds) {
+        evictAttachment(event.courseId, id);
+      }
+    });
   }
 
   String _cacheKey(String userId, String courseId, String attachmentId) =>
@@ -290,6 +299,25 @@ class SecureAttachmentService {
     _currentBytes += entry.byteLength;
   }
 
+  /// Evicts a single cached attachment/material belonging to [courseId] and
+  /// [attachmentId] from the in-memory LRU cache (across any user key).
+  void evictAttachment(String courseId, String attachmentId) {
+    final cId = courseId.trim();
+    final aId = attachmentId.trim();
+    if (cId.isEmpty || aId.isEmpty) return;
+
+    final suffix = '::$cId::$aId';
+    final keysToRemove = _lruCache.keys
+        .where((k) => k.endsWith(suffix))
+        .toList(growable: false);
+    for (final key in keysToRemove) {
+      final removed = _lruCache.remove(key);
+      if (removed != null) {
+        _currentBytes -= removed.byteLength;
+      }
+    }
+  }
+
   /// Evicts all cached attachment bytes belonging to [courseId].
   void evictCourse(String courseId) {
     final trimmed = courseId.trim();
@@ -317,6 +345,7 @@ class SecureAttachmentService {
 
   Future<void> dispose() async {
     await _coursePurgedSub?.cancel();
+    await _materialsEvictedSub?.cancel();
     clearAll();
   }
 }

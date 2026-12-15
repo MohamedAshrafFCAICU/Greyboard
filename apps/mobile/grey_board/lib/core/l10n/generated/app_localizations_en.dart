@@ -1781,4 +1781,228 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get announcementDeleteCommentConfirmMessage =>
       'Are you sure you want to delete this comment and any replies? This cannot be undone.';
+
+  @override
+  String get contentSectionTitle => 'Course Materials';
+
+  @override
+  String get contentAddModuleAction => 'Add Module';
+
+  @override
+  String get contentAddContentAction => 'Add Content';
+
+  @override
+  String get contentEditModuleAction => 'Edit module';
+
+  @override
+  String get contentDeleteModuleAction => 'Delete module';
+
+  @override
+  String get contentDeleteMaterialAction => 'Delete file';
+
+  @override
+  String get contentViewMaterialAction => 'View file';
+
+  @override
+  String get contentMoveUpAction => 'Move up';
+
+  @override
+  String get contentMoveDownAction => 'Move down';
+
+  @override
+  String get contentDragReorderTooltip => 'Drag to reorder';
+
+  @override
+  String get contentModuleOptionsTooltip => 'Module options';
+
+  @override
+  String get contentMaterialOptionsTooltip => 'Material options';
+
+  @override
+  String get contentLoadErrorTitle => 'Failed to load course materials';
+
+  @override
+  String get contentEmptyTitle => 'No modules yet';
+
+  @override
+  String get contentEmptyInstructorSubtitle =>
+      'Create a module to organize lecture slides, documents, and course media.';
+
+  @override
+  String get contentEmptyStudentSubtitle =>
+      'Course modules and study materials from your instructors will appear here.';
+
+  @override
+  String get contentModuleEmptyInstructor =>
+      'No materials in this module yet. Add content to share files.';
+
+  @override
+  String get contentModuleEmptyStudent =>
+      'No materials available in this module yet.';
+
+  @override
+  String contentMaterialsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ items',
+      one: '⁦1⁩ item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contentNewModuleTitle => 'New Module';
+
+  @override
+  String get contentEditModuleTitle => 'Edit Module';
+
+  @override
+  String get contentModuleNameLabel => 'Module Name';
+
+  @override
+  String get contentModuleNameHint => 'e.g. Week 5: Database Normalization';
+
+  @override
+  String get contentModuleNameRequiredError => 'Module name is required.';
+
+  @override
+  String contentModuleNameMaxLengthError(int maxLength) {
+    return 'Module name must not exceed ⁦$maxLength⁩ characters.';
+  }
+
+  @override
+  String get contentModuleDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get contentModuleDescriptionHint => 'Enter module description...';
+
+  @override
+  String contentModuleDescriptionMaxLengthError(int maxLength) {
+    return 'Description must not exceed ⁦$maxLength⁩ characters.';
+  }
+
+  @override
+  String get contentCreateModuleButton => 'Create Module';
+
+  @override
+  String get contentCreatingModuleButton => 'Creating...';
+
+  @override
+  String get contentUpdateModuleButton => 'Save Changes';
+
+  @override
+  String get contentUpdatingModuleButton => 'Saving...';
+
+  @override
+  String get contentModuleCreatedToast => 'Module created successfully.';
+
+  @override
+  String get contentModuleUpdatedToast => 'Module updated successfully.';
+
+  @override
+  String get contentModuleDeletedToast => 'Module deleted successfully.';
+
+  @override
+  String get contentMaterialUploadedToast => 'Content uploaded successfully.';
+
+  @override
+  String get contentMaterialDeletedToast => 'File deleted successfully.';
+
+  @override
+  String get contentModuleDeleteConfirmTitle => 'Delete Module?';
+
+  @override
+  String contentModuleDeleteConfirmMessage(String name) {
+    return 'Are you sure you want to delete \"$name\" and all materials inside it? This cannot be undone.';
+  }
+
+  @override
+  String get contentMaterialDeleteConfirmTitle => 'Delete File?';
+
+  @override
+  String contentMaterialDeleteConfirmMessage(String fileName) {
+    return 'Are you sure you want to delete \"$fileName\"? This cannot be undone.';
+  }
+
+  @override
+  String get contentUploadTitle => 'Add Content';
+
+  @override
+  String get contentSelectModuleLabel => 'Target Module';
+
+  @override
+  String get contentSelectModuleHint => 'Choose a module...';
+
+  @override
+  String get contentSelectModuleRequiredError => 'Please select a module.';
+
+  @override
+  String get contentMaterialFileLabel => 'Material File';
+
+  @override
+  String get contentChooseFileAction => 'Choose file';
+
+  @override
+  String get contentReplaceFileAction => 'Change file';
+
+  @override
+  String get contentNoFileChosenLabel => 'No file chosen';
+
+  @override
+  String get contentFilePickerHint =>
+      'Docs up to ⁦30 MB⁩, images/audio up to ⁦10 MB⁩, videos up to ⁦500 MB⁩.';
+
+  @override
+  String get contentFileRequiredError => 'Please select a file to upload.';
+
+  @override
+  String get contentUploadButton => 'Upload Content';
+
+  @override
+  String get contentUploadingButton => 'Uploading...';
+
+  @override
+  String contentUploadProgressLabel(int percent) {
+    return 'Uploading ⁦$percent%⁩';
+  }
+
+  @override
+  String get contentUploadTooLargeError =>
+      'File exceeds the maximum allowed upload size.';
+
+  @override
+  String get contentReorderModulesError =>
+      'Failed to reorder modules. Order reverted.';
+
+  @override
+  String get contentReorderMaterialsError =>
+      'Failed to reorder materials. Order reverted.';
+
+  @override
+  String get contentMediaPlaybackPendingTitle =>
+      'In-App Media Playback Coming Next';
+
+  @override
+  String contentMediaPlaybackPendingBody(String fileName) {
+    return '\"⁦$fileName⁩\" is a protected audio/video file. Protected media playback and offline vault support arrive in the next update.';
+  }
+
+  @override
+  String get contentFileTooLargePreviewTitle =>
+      'File Exceeds Quick Preview Limit';
+
+  @override
+  String contentFileTooLargePreviewBody(String fileName, String size) {
+    return '\"⁦$fileName⁩\" (⁦$size⁩) is larger than the ⁦50 MB⁩ in-memory preview limit. Offline vault viewing arrives in the next update.';
+  }
+
+  @override
+  String get contentGotItAction => 'Got it';
+
+  @override
+  String get contentFabTooltip => 'Add module or content';
+
+  @override
+  String get contentAddContentRequiresModuleHint => 'Add a module first';
 }

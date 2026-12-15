@@ -432,6 +432,7 @@ class MediaFileValidator {
     XFile file, {
     String? fileNameOverride,
     int maxBytes = MediaLimits.maxGeneralFileBytes,
+    int Function(String ext)? maxBytesForExtension,
     Set<String> allowedExtensions = MediaLimits.allowedAnnouncementExtensions,
   }) async {
     final overrideName = fileNameOverride?.trim() ?? '';
@@ -449,6 +450,10 @@ class MediaFileValidator {
       );
     }
 
+    final effectiveMaxBytes = maxBytesForExtension != null
+        ? maxBytesForExtension(claimedExt)
+        : maxBytes;
+
     final int length;
     try {
       length = await file.length();
@@ -465,7 +470,7 @@ class MediaFileValidator {
       );
     }
 
-    if (length > maxBytes) {
+    if (length > effectiveMaxBytes) {
       return AttachmentValidationResult.invalid(
         MediaValidationErrorCode.fileTooLarge,
         sizeBytes: length,
@@ -638,6 +643,38 @@ class MediaFileValidator {
     }
     if (MediaLimits.allowedVideoExtensions.contains(claimedExt)) {
       return _detectVideoExtensionFromHeader(header, claimedExt);
+    }
+    if (claimedExt == 'avi') {
+      if (header.length >= 12 &&
+          header[0] == 0x52 &&
+          header[1] == 0x49 &&
+          header[2] == 0x46 &&
+          header[3] == 0x46 &&
+          header[8] == 0x41 &&
+          header[9] == 0x56 &&
+          header[10] == 0x49 &&
+          header[11] == 0x20) {
+        return 'avi';
+      }
+      return null;
+    }
+    if (claimedExt == 'mkv') {
+      if (header.length >= 4 &&
+          header[0] == 0x1A &&
+          header[1] == 0x45 &&
+          header[2] == 0xDF &&
+          header[3] == 0xA3) {
+        return 'mkv';
+      }
+      return null;
+    }
+    if (claimedExt == 'aac') {
+      final isAdts =
+          header.length >= 2 && header[0] == 0xFF && (header[1] & 0xF0) == 0xF0;
+      final isIsoBmff =
+          header.length >= 8 &&
+          String.fromCharCodes(header.sublist(4, 8)) == 'ftyp';
+      return (isAdts || isIsoBmff) ? 'aac' : null;
     }
     return claimedExt;
   }

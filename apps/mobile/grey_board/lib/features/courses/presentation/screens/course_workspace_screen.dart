@@ -22,21 +22,28 @@ import '../bloc/announcement_comments_cubit.dart';
 import '../bloc/announcements_bloc.dart';
 import '../bloc/announcements_event.dart';
 import '../bloc/announcements_state.dart';
+import '../bloc/course_content_bloc.dart';
+import '../bloc/course_content_event.dart';
+import '../bloc/course_content_state.dart';
 import '../bloc/course_settings_cubit.dart';
 import '../bloc/course_workspace_bloc.dart';
 import '../bloc/course_workspace_event.dart';
 import '../bloc/course_workspace_state.dart';
 import '../bloc/remove_course_cubit.dart';
+import '../utils/content_ui_helper.dart';
 import '../utils/workspace_scroll_coordinator.dart';
 import '../widgets/announcement_editor_sheet.dart';
 import '../widgets/announcements_tab_sliver.dart';
 import '../widgets/components/course_workspace_desktop_layout.dart';
 import '../widgets/components/course_workspace_mobile_layout.dart';
 import '../widgets/components/course_workspace_tablet_layout.dart';
+import '../widgets/content_fab_menu.dart';
+import '../widgets/content_tab_sliver.dart';
 import '../widgets/course_info_sheet.dart';
 import '../widgets/course_settings_sheet.dart';
 import '../widgets/course_workspace_skeleton.dart';
 import '../widgets/create_course_sheet.dart';
+import '../widgets/material_upload_sheet.dart';
 import '../widgets/remove_course_sheet.dart';
 
 enum _WorkspaceAction { info, settings, leave, remove }
@@ -56,6 +63,8 @@ class CourseWorkspaceScreen extends StatefulWidget {
   final AnnouncementCommentsCubit Function(CourseAnnouncement announcement)?
   announcementCommentsCubitBuilder;
   final ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride;
+  final CourseContentBloc? contentBloc;
+  final ContentFilePickerCallback? pickMaterialFile;
 
   const CourseWorkspaceScreen({
     super.key,
@@ -71,6 +80,8 @@ class CourseWorkspaceScreen extends StatefulWidget {
     this.pickAnnouncementAttachments,
     this.announcementCommentsCubitBuilder,
     this.onOpenAttachmentOverride,
+    this.contentBloc,
+    this.pickMaterialFile,
   });
 
   @override
@@ -82,6 +93,8 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
   late final bool _ownsBloc;
   late final AnnouncementsBloc? _announcementsBloc;
   late final bool _ownsAnnouncementsBloc;
+  late final CourseContentBloc? _contentBloc;
+  late final bool _ownsContentBloc;
   late final MediaUrlResolver _mediaUrlResolver;
   final WorkspaceScrollCoordinator _scrollCoordinator =
       WorkspaceScrollCoordinator();
@@ -120,9 +133,23 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       _announcementsBloc = null;
       _ownsAnnouncementsBloc = false;
     }
+    if (widget.contentBloc != null) {
+      _contentBloc = widget.contentBloc!;
+      _ownsContentBloc = false;
+    } else if (sl.isRegistered<CourseContentBloc>()) {
+      _contentBloc = sl<CourseContentBloc>(
+        param1: CourseContentBlocParams(courseId: widget.courseId),
+      );
+      _ownsContentBloc = true;
+    } else {
+      _contentBloc = null;
+      _ownsContentBloc = false;
+    }
     _bloc.add(const CourseWorkspaceLoadRequested());
     if (_bloc.state.activeTab == CourseWorkspaceTab.announcements) {
       _announcementsBloc?.add(const AnnouncementsLoadRequested());
+    } else if (_bloc.state.activeTab == CourseWorkspaceTab.content) {
+      _contentBloc?.add(const CourseContentLoadRequested());
     }
   }
 
@@ -153,20 +180,30 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     if (_ownsAnnouncementsBloc) {
       _announcementsBloc?.close();
     }
+    if (_ownsContentBloc) {
+      _contentBloc?.close();
+    }
     super.dispose();
   }
 
   Future<void> _handleRefresh() async {
     final announcementsBloc = _announcementsBloc;
+    final contentBloc = _contentBloc;
     final refreshAnnouncements =
         announcementsBloc != null &&
         _bloc.state.activeTab == CourseWorkspaceTab.announcements;
+    final refreshContent =
+        contentBloc != null &&
+        _bloc.state.activeTab == CourseWorkspaceTab.content;
 
     _bloc.add(const CourseWorkspaceLoadRequested(forceRefresh: true));
     if (refreshAnnouncements) {
       announcementsBloc.add(
         const AnnouncementsLoadRequested(forceRefresh: true),
       );
+    }
+    if (refreshContent) {
+      contentBloc.add(const CourseContentLoadRequested(forceRefresh: true));
     }
 
     await Future.wait([
@@ -176,6 +213,10 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       if (refreshAnnouncements)
         announcementsBloc.stream.firstWhere(
           (s) => !s.isRefreshing && s.status != AnnouncementsStatus.loading,
+        ),
+      if (refreshContent)
+        contentBloc.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != CourseContentStatus.loading,
         ),
     ]);
   }
@@ -336,6 +377,10 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
               _announcementsBloc != null &&
               _announcementsBloc.state.status == AnnouncementsStatus.initial) {
             _announcementsBloc.add(const AnnouncementsLoadRequested());
+          } else if (state.activeTab == CourseWorkspaceTab.content &&
+              _contentBloc != null &&
+              _contentBloc.state.status == CourseContentStatus.initial) {
+            _contentBloc.add(const CourseContentLoadRequested());
           }
           if (ModalRoute.of(context)?.isCurrent != true) return;
 
@@ -369,6 +414,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
             title: state.course?.courseName ?? l10n.courseWorkspaceTitle,
             titleIcon: AppIcons.coursesFill,
             leadingActions: _buildAppBarActions(context, state),
+            floatingActionButton: _buildFloatingActionButton(state),
             body: _buildBody(context, state),
           );
         },
@@ -402,22 +448,12 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     }
 
     final course = state.course!;
-    final Widget? tabSliver =
-        (state.activeTab == CourseWorkspaceTab.announcements &&
-            _announcementsBloc != null)
-        ? AnnouncementsTabSliver(
-            course: course,
-            bloc: _announcementsBloc,
-            pickAttachments: widget.pickAnnouncementAttachments,
-            commentsCubitBuilder: widget.announcementCommentsCubitBuilder,
-            onOpenAttachmentOverride: widget.onOpenAttachmentOverride,
-            onAccessRevoked: () {
-              if (!mounted) return;
-              SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);
-              _exitWorkspace();
-            },
-          )
-        : null;
+    final Widget? tabSliver = _buildActiveTabSliver(
+      context,
+      course: course,
+      activeTab: state.activeTab,
+      l10n: l10n,
+    );
 
     return AnimatedOpacity(
       opacity: state.isLeaving ? 0.55 : 1.0,
@@ -457,6 +493,57 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget? _buildActiveTabSliver(
+    BuildContext context, {
+    required CourseDetail course,
+    required CourseWorkspaceTab activeTab,
+    required AppLocalizations l10n,
+  }) {
+    if (activeTab == CourseWorkspaceTab.announcements &&
+        _announcementsBloc != null) {
+      return AnnouncementsTabSliver(
+        course: course,
+        bloc: _announcementsBloc,
+        pickAttachments: widget.pickAnnouncementAttachments,
+        commentsCubitBuilder: widget.announcementCommentsCubitBuilder,
+        onOpenAttachmentOverride: widget.onOpenAttachmentOverride,
+        onAccessRevoked: () {
+          if (!mounted) return;
+          SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);
+          _exitWorkspace();
+        },
+      );
+    }
+    if (activeTab == CourseWorkspaceTab.content && _contentBloc != null) {
+      return ContentTabSliver(
+        course: course,
+        bloc: _contentBloc,
+        pickMaterialFile: widget.pickMaterialFile,
+        onOpenAttachmentOverride: widget.onOpenAttachmentOverride,
+        onAccessRevoked: () {
+          if (!mounted) return;
+          SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);
+          _exitWorkspace();
+        },
+      );
+    }
+    return null;
+  }
+
+  Widget? _buildFloatingActionButton(CourseWorkspaceState state) {
+    final course = state.course;
+    if (course == null ||
+        _contentBloc == null ||
+        state.activeTab != CourseWorkspaceTab.content ||
+        !ContentUiHelper.canManageContent(course)) {
+      return null;
+    }
+    return ContentFabMenu(
+      contentBloc: _contentBloc,
+      pickMaterialFile: widget.pickMaterialFile,
     );
   }
 }

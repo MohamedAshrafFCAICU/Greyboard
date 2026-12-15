@@ -1779,4 +1779,232 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get announcementDeleteCommentConfirmMessage =>
       'هل أنت متأكد من حذف هذا التعليق وأي ردود مرتبطة به؟ لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get contentSectionTitle => 'مواد المقرر';
+
+  @override
+  String get contentAddModuleAction => 'إضافة وحدة';
+
+  @override
+  String get contentAddContentAction => 'إضافة محتوى';
+
+  @override
+  String get contentEditModuleAction => 'تعديل الوحدة';
+
+  @override
+  String get contentDeleteModuleAction => 'حذف الوحدة';
+
+  @override
+  String get contentDeleteMaterialAction => 'حذف الملف';
+
+  @override
+  String get contentViewMaterialAction => 'عرض الملف';
+
+  @override
+  String get contentMoveUpAction => 'نقل للأعلى';
+
+  @override
+  String get contentMoveDownAction => 'نقل للأسفل';
+
+  @override
+  String get contentDragReorderTooltip => 'اسحب لإعادة الترتيب';
+
+  @override
+  String get contentModuleOptionsTooltip => 'خيارات الوحدة';
+
+  @override
+  String get contentMaterialOptionsTooltip => 'خيارات المادة';
+
+  @override
+  String get contentLoadErrorTitle => 'تعذر تحميل مواد المقرر';
+
+  @override
+  String get contentEmptyTitle => 'لا توجد وحدات بعد';
+
+  @override
+  String get contentEmptyInstructorSubtitle =>
+      'أنشئ وحدة لتنظيم شرائح المحاضرات والمستندات والوسائط.';
+
+  @override
+  String get contentEmptyStudentSubtitle =>
+      'ستظهر وحدات المقرر والمواد الدراسية من المحاضرين هنا.';
+
+  @override
+  String get contentModuleEmptyInstructor =>
+      'لا توجد مواد في هذه الوحدة بعد. أضف محتوى لمشاركة الملفات.';
+
+  @override
+  String get contentModuleEmptyStudent =>
+      'لا توجد مواد متاحة في هذه الوحدة بعد.';
+
+  @override
+  String contentMaterialsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ عنصر',
+      many: '⁦$count⁩ عنصراً',
+      few: '⁦$count⁩ عناصر',
+      two: 'عنصران',
+      one: 'عنصر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contentNewModuleTitle => 'وحدة جديدة';
+
+  @override
+  String get contentEditModuleTitle => 'تعديل الوحدة';
+
+  @override
+  String get contentModuleNameLabel => 'اسم الوحدة';
+
+  @override
+  String get contentModuleNameHint =>
+      'مثال: الأسبوع الخامس: تسوية قواعد البيانات';
+
+  @override
+  String get contentModuleNameRequiredError => 'اسم الوحدة مطلوب.';
+
+  @override
+  String contentModuleNameMaxLengthError(int maxLength) {
+    return 'يجب ألا يتجاوز اسم الوحدة ⁦$maxLength⁩ حرفاً.';
+  }
+
+  @override
+  String get contentModuleDescriptionLabel => 'الوصف (اختياري)';
+
+  @override
+  String get contentModuleDescriptionHint => 'أدخل وصف الوحدة...';
+
+  @override
+  String contentModuleDescriptionMaxLengthError(int maxLength) {
+    return 'يجب ألا يتجاوز الوصف ⁦$maxLength⁩ حرفاً.';
+  }
+
+  @override
+  String get contentCreateModuleButton => 'إنشاء وحدة';
+
+  @override
+  String get contentCreatingModuleButton => 'جاري الإنشاء...';
+
+  @override
+  String get contentUpdateModuleButton => 'حفظ التغييرات';
+
+  @override
+  String get contentUpdatingModuleButton => 'جاري الحفظ...';
+
+  @override
+  String get contentModuleCreatedToast => 'تم إنشاء الوحدة بنجاح.';
+
+  @override
+  String get contentModuleUpdatedToast => 'تم تحديث الوحدة بنجاح.';
+
+  @override
+  String get contentModuleDeletedToast => 'تم حذف الوحدة بنجاح.';
+
+  @override
+  String get contentMaterialUploadedToast => 'تم رفع المحتوى بنجاح.';
+
+  @override
+  String get contentMaterialDeletedToast => 'تم حذف الملف بنجاح.';
+
+  @override
+  String get contentModuleDeleteConfirmTitle => 'حذف الوحدة؟';
+
+  @override
+  String contentModuleDeleteConfirmMessage(String name) {
+    return 'هل أنت متأكد من حذف \"$name\" وجميع المواد بداخلها؟ لا يمكن التراجع عن هذا الإجراء.';
+  }
+
+  @override
+  String get contentMaterialDeleteConfirmTitle => 'حذف الملف؟';
+
+  @override
+  String contentMaterialDeleteConfirmMessage(String fileName) {
+    return 'هل أنت متأكد من حذف \"$fileName\"؟ لا يمكن التراجع عن هذا الإجراء.';
+  }
+
+  @override
+  String get contentUploadTitle => 'إضافة محتوى';
+
+  @override
+  String get contentSelectModuleLabel => 'الوحدة المستهدفة';
+
+  @override
+  String get contentSelectModuleHint => 'اختر وحدة...';
+
+  @override
+  String get contentSelectModuleRequiredError => 'يرجى اختيار وحدة.';
+
+  @override
+  String get contentMaterialFileLabel => 'ملف المادة';
+
+  @override
+  String get contentChooseFileAction => 'اختيار ملف';
+
+  @override
+  String get contentReplaceFileAction => 'تغيير الملف';
+
+  @override
+  String get contentNoFileChosenLabel => 'لم يتم اختيار ملف';
+
+  @override
+  String get contentFilePickerHint =>
+      'المستندات حتى ⁦30 MB⁩، الصور/الصوت حتى ⁦10 MB⁩، الفيديو حتى ⁦500 MB⁩.';
+
+  @override
+  String get contentFileRequiredError => 'يرجى اختيار ملف للرفع.';
+
+  @override
+  String get contentUploadButton => 'رفع المحتوى';
+
+  @override
+  String get contentUploadingButton => 'جاري الرفع...';
+
+  @override
+  String contentUploadProgressLabel(int percent) {
+    return 'جاري الرفع ⁦$percent%⁩';
+  }
+
+  @override
+  String get contentUploadTooLargeError =>
+      'يتجاوز الملف الحد الأقصى المسموح به للرفع.';
+
+  @override
+  String get contentReorderModulesError =>
+      'تعذر إعادة ترتيب الوحدات. تمت استعادة الترتيب.';
+
+  @override
+  String get contentReorderMaterialsError =>
+      'تعذر إعادة ترتيب المواد. تمت استعادة الترتيب.';
+
+  @override
+  String get contentMediaPlaybackPendingTitle =>
+      'تشغيل الوسائط داخل التطبيق قريباً';
+
+  @override
+  String contentMediaPlaybackPendingBody(String fileName) {
+    return 'الملف \"⁦$fileName⁩\" هو ملف صوت أو فيديو محمي. سيتوفر التشغيل المحمي والخزنة دون اتصال في التحديث القادم.';
+  }
+
+  @override
+  String get contentFileTooLargePreviewTitle =>
+      'يتجاوز الملف حد المعاينة السريعة';
+
+  @override
+  String contentFileTooLargePreviewBody(String fileName, String size) {
+    return 'الملف \"⁦$fileName⁩\" (⁦$size⁩) أكبر من حد المعاينة في الذاكرة (⁦50 MB⁩). سيتوفر العرض من الخزنة دون اتصال في التحديث القادم.';
+  }
+
+  @override
+  String get contentGotItAction => 'حسناً';
+
+  @override
+  String get contentFabTooltip => 'إضافة وحدة أو محتوى';
+
+  @override
+  String get contentAddContentRequiresModuleHint => 'أضف وحدة أولاً';
 }
