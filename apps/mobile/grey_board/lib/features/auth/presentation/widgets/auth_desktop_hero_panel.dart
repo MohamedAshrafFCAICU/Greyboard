@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/theme.dart';
+import '../../../../core/widgets/app_brand_logo.dart';
 
 /// Hero brand panel displayed alongside forms on desktop/landscape tablets
 /// (`>= 1024px`, bounded within `maxWidth: 1200`).
@@ -34,15 +35,12 @@ class AuthDesktopHeroPanel extends StatelessWidget {
           Container(
             width: 52,
             height: 52,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             ),
-            child: const Icon(
-              AppIcons.coursesFill,
-              color: Colors.white,
-              size: 28,
-            ),
+            child: const AppBrandLogo(size: 32, colorOverride: Colors.white),
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(

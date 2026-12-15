@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n_extension.dart';
 import '../layout_manager/app_layout.dart';
 import '../theme/theme.dart';
+import '../widgets/app_brand_logo.dart';
 import '../widgets/glass_navigation_bar.dart';
 import '../widgets/swap_theme_icon.dart';
 
@@ -383,14 +384,22 @@ class _DesktopSidebar extends StatelessWidget {
                   AppSpacing.lg,
                   AppSpacing.md,
                 ),
-                child: Text(
-                  context.l10n.appName,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: theme.colorScheme.primary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Row(
+                  children: [
+                    const AppBrandLogo(size: 26),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        context.l10n.appName,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: theme.colorScheme.primary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Divider(color: theme.dividerColor, height: 1),

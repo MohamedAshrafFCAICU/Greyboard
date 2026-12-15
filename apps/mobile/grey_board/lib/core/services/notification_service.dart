@@ -66,9 +66,7 @@ class NotificationService implements INotificationService {
   Future<void> init({ValueChanged<String?>? onNotificationTap}) async {
     _pendingLaunchPayload = null;
 
-    const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
-    );
+    const androidSettings = AndroidInitializationSettings('ic_stat_greyboard');
     const darwinSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,

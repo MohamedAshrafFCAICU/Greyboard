@@ -86,7 +86,11 @@ flutter:
 
   assets:
     - assets/fonts/
-    - assets/icons/
+    - assets/icons/greyboard_logo.svg
+    - assets/icons/greyboard_monochrome_hierarchy_logo.svg
+    - assets/icons/greyboard_single_color_logo.svg
+    - assets/icons/google_icon.svg
+    - assets/icons/Microsoft_logo.svg
 
   fonts:
     - family: Tajawal
