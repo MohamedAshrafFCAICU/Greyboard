@@ -2055,4 +2055,121 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mediaPlayerProtectedNotice => 'التسجيل محمي';
+
+  @override
+  String get offlineBannerActionOffline => 'دون اتصال';
+
+  @override
+  String get offlineBannerActionSaved => 'محفوظ';
+
+  @override
+  String offlineBannerActionProgress(int percent) {
+    return '⁦$percent%⁩';
+  }
+
+  @override
+  String get offlineBannerActionTooltip => 'إدارة النسخة المحفوظة دون اتصال';
+
+  @override
+  String get offlineVaultSheetTitle => 'حفظ المقرر دون اتصال';
+
+  @override
+  String get offlineVaultSheetSubtitle =>
+      'تُحفظ الملفات مشفرة بـ ⁦AES-256⁩ داخل Greyboard للقراءة والتشغيل دون اتصال ودون تصديرها لذاكرة الجهاز.';
+
+  @override
+  String get offlineVaultScopeAllTitle => 'جميع التبويبات المتاحة';
+
+  @override
+  String get offlineVaultScopeAllSubtitle =>
+      'مرفقات الإعلانات وملفات محتوى المقرر';
+
+  @override
+  String get offlineVaultScopeCustomTitle => 'اختيار تبويبات محددة';
+
+  @override
+  String get offlineVaultScopeCustomSubtitle =>
+      'حدد التبويبات التي تريد تشفيرها على هذا الجهاز';
+
+  @override
+  String get offlineVaultTabAnnouncementsDesc => 'مرفقات ملفات الإعلانات';
+
+  @override
+  String get offlineVaultTabContentDesc =>
+      'ملفات المحاضرات والعروض والفيديو والصوت';
+
+  @override
+  String offlineVaultTabSavedCount(int count) {
+    return '⁦$count⁩ محفوظ';
+  }
+
+  @override
+  String offlineVaultProgressItems(int completed, int total) {
+    return '⁦$completed / $total⁩ عنصر';
+  }
+
+  @override
+  String get offlineVaultProgressPreparing => 'جاري تجهيز الملفات دون اتصال...';
+
+  @override
+  String offlineVaultProgressBytes(String received, String total) {
+    return '⁦$received / $total⁩';
+  }
+
+  @override
+  String get offlineVaultCancelAction => 'إلغاء';
+
+  @override
+  String get offlineVaultSaveAction => 'حفظ دون اتصال';
+
+  @override
+  String get offlineVaultSyncAction => 'تحديث / مزامنة النسخة';
+
+  @override
+  String get offlineVaultRemoveAction => 'إزالة النسخة المحفوظة';
+
+  @override
+  String get offlineVaultRemoveConfirmTitle => 'إزالة النسخة المحفوظة؟';
+
+  @override
+  String offlineVaultRemoveConfirmMessage(String courseName) {
+    return 'سيتم حذف الملفات المشفرة دون اتصال لمقرر \"⁦$courseName⁩\" من هذا الجهاز. يمكنك إعادة تنزيلها في أي وقت.';
+  }
+
+  @override
+  String get offlineVaultStorageSummaryTitle => 'سعة الخزنة المشفرة';
+
+  @override
+  String offlineVaultCourseSizeLabel(String size) {
+    return 'حجم المقرر: ⁦$size⁩';
+  }
+
+  @override
+  String offlineVaultTotalUsageLabel(String used, String limit) {
+    return 'إجمالي الخزنة: ⁦$used / $limit⁩';
+  }
+
+  @override
+  String get offlineVaultNearQuotaWarning =>
+      'مساحة التخزين دون اتصال تجاوزت ⁦1.5 GB⁩. يُنصح بإزالة المقررات القديمة قريباً.';
+
+  @override
+  String get offlineVaultQuotaExceededError =>
+      'تعذر الحفظ: ستتجاوز الخزنة الحد الأقصى ⁦2 GB⁩. أزل نسخة مقرر لتوفير مساحة.';
+
+  @override
+  String offlineVaultSyncSuccessToast(int count) {
+    return 'النسخة دون اتصال جاهزة (تم حفظ ⁦$count⁩ عنصر).';
+  }
+
+  @override
+  String offlineVaultPartialErrorToast(int count) {
+    return 'تم الحفظ مع تخطي ⁦$count⁩ عنصر بسبب التحقق أو خطأ الخادم.';
+  }
+
+  @override
+  String get offlineVaultCancelledToast => 'تم إلغاء التنزيل دون اتصال.';
+
+  @override
+  String get offlineVaultRemovedToast => 'تمت إزالة النسخة المحفوظة.';
 }

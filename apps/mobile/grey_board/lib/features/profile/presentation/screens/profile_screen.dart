@@ -210,7 +210,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               key: const Key('profile_identity_logout_button'),
               label: l10n.logout,
               icon: AppIcons.logout,
-              variant: AppButtonVariant.tonalDanger,
+              variant: AppButtonVariant.danger,
               height: 44.0,
               isLoading: overview.isLoggingOut,
               onPressed: overview.isLoggingOut

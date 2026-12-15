@@ -457,18 +457,9 @@ class AppDialog<T> extends StatelessWidget {
     BorderSide? side;
 
     if (action.isDestructive) {
-      if (action.isPrimary) {
-        backgroundColor = theme.colorScheme.error;
-        foregroundColor = Colors.white;
-        side = BorderSide.none;
-      } else {
-        backgroundColor = theme.colorScheme.error.withValues(alpha: 0.10);
-        foregroundColor = theme.colorScheme.error;
-        side = BorderSide(
-          color: theme.colorScheme.error.withValues(alpha: 0.30),
-          width: 1.0,
-        );
-      }
+      backgroundColor = theme.colorScheme.error;
+      foregroundColor = Colors.white;
+      side = BorderSide.none;
     } else if (action.isPrimary) {
       backgroundColor = theme.colorScheme.primary;
       foregroundColor = theme.colorScheme.onPrimary;

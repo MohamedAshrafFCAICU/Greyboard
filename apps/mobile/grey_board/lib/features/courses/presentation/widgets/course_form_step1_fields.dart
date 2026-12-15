@@ -296,7 +296,7 @@ class _CoverUploadCard extends StatelessWidget {
                       key: Key('${keyPrefix}_remove_cover_button'),
                       label: l10n.removeCoverImageAction,
                       icon: AppIcons.trash,
-                      variant: AppButtonVariant.tonalDanger,
+                      variant: AppButtonVariant.danger,
                       isFullWidth: false,
                       height: 44,
                       onPressed: onRemoveCover,

@@ -26,6 +26,8 @@ import '../bloc/announcements_state.dart';
 import '../bloc/course_content_bloc.dart';
 import '../bloc/course_content_event.dart';
 import '../bloc/course_content_state.dart';
+import '../bloc/course_offline_vault_cubit.dart';
+import '../bloc/course_offline_vault_state.dart';
 import '../bloc/course_settings_cubit.dart';
 import '../bloc/course_workspace_bloc.dart';
 import '../bloc/course_workspace_event.dart';
@@ -41,6 +43,8 @@ import '../widgets/components/course_workspace_tablet_layout.dart';
 import '../widgets/content_fab_menu.dart';
 import '../widgets/content_tab_sliver.dart';
 import '../widgets/course_info_sheet.dart';
+import '../widgets/course_offline_banner_button.dart';
+import '../widgets/course_offline_vault_sheet.dart';
 import '../widgets/course_settings_sheet.dart';
 import '../widgets/course_workspace_skeleton.dart';
 import '../widgets/create_course_sheet.dart';
@@ -67,6 +71,7 @@ class CourseWorkspaceScreen extends StatefulWidget {
   final ValueChanged<MediaPlayerArgs>? onOpenMediaOverride;
   final CourseContentBloc? contentBloc;
   final ContentFilePickerCallback? pickMaterialFile;
+  final CourseOfflineVaultCubit? offlineVaultCubit;
 
   const CourseWorkspaceScreen({
     super.key,
@@ -85,6 +90,7 @@ class CourseWorkspaceScreen extends StatefulWidget {
     this.onOpenMediaOverride,
     this.contentBloc,
     this.pickMaterialFile,
+    this.offlineVaultCubit,
   });
 
   @override
@@ -98,6 +104,8 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
   late final bool _ownsAnnouncementsBloc;
   late final CourseContentBloc? _contentBloc;
   late final bool _ownsContentBloc;
+  late final CourseOfflineVaultCubit? _offlineVaultCubit;
+  late final bool _ownsOfflineVaultCubit;
   late final MediaUrlResolver _mediaUrlResolver;
   final WorkspaceScrollCoordinator _scrollCoordinator =
       WorkspaceScrollCoordinator();
@@ -148,6 +156,18 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       _contentBloc = null;
       _ownsContentBloc = false;
     }
+    if (widget.offlineVaultCubit != null) {
+      _offlineVaultCubit = widget.offlineVaultCubit!;
+      _ownsOfflineVaultCubit = false;
+    } else if (sl.isRegistered<CourseOfflineVaultCubit>()) {
+      _offlineVaultCubit = sl<CourseOfflineVaultCubit>(
+        param1: CourseOfflineVaultCubitParams(courseId: widget.courseId),
+      );
+      _ownsOfflineVaultCubit = true;
+    } else {
+      _offlineVaultCubit = null;
+      _ownsOfflineVaultCubit = false;
+    }
     _bloc.add(const CourseWorkspaceLoadRequested());
     if (_bloc.state.activeTab == CourseWorkspaceTab.announcements) {
       _announcementsBloc?.add(const AnnouncementsLoadRequested());
@@ -185,6 +205,9 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     }
     if (_ownsContentBloc) {
       _contentBloc?.close();
+    }
+    if (_ownsOfflineVaultCubit) {
+      _offlineVaultCubit?.close();
     }
     super.dispose();
   }
@@ -412,13 +435,37 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
           }
         },
         builder: (context, state) {
-          return FeatureSubScreenShell(
+          final shell = FeatureSubScreenShell(
             enableScroll: false,
             title: state.course?.courseName ?? l10n.courseWorkspaceTitle,
             titleIcon: AppIcons.coursesFill,
             leadingActions: _buildAppBarActions(context, state),
             floatingActionButton: _buildFloatingActionButton(state),
             body: _buildBody(context, state),
+          );
+          final vaultCubit = _offlineVaultCubit;
+          if (vaultCubit == null) return shell;
+          return BlocListener<CourseOfflineVaultCubit, CourseOfflineVaultState>(
+            bloc: vaultCubit,
+            listenWhen: (prev, curr) =>
+                prev.feedbackTimestamp != curr.feedbackTimestamp ||
+                prev.accessRevoked != curr.accessRevoked,
+            listener: (context, vaultState) {
+              if (ModalRoute.of(context)?.isCurrent != true) return;
+              CourseOfflineVaultSheet.handleFeedback(
+                context,
+                vaultState,
+                vaultCubit,
+                onAccessRevoked: () {
+                  SnackBarUtils.showError(
+                    context,
+                    l10n.courseAccessRevokedToast,
+                  );
+                  _exitWorkspace();
+                },
+              );
+            },
+            child: shell,
           );
         },
       ),
@@ -457,6 +504,17 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       activeTab: state.activeTab,
       l10n: l10n,
     );
+    final vaultCubit = _offlineVaultCubit;
+    final Widget? offlineAction = vaultCubit != null
+        ? CourseOfflineBannerButton(
+            cubit: vaultCubit,
+            onPressed: () => CourseOfflineVaultSheet.show(
+              context,
+              course: course,
+              cubit: vaultCubit,
+            ),
+          )
+        : null;
 
     return AnimatedOpacity(
       opacity: state.isLeaving ? 0.55 : 1.0,
@@ -471,6 +529,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
             onRefresh: _handleRefresh,
             mediaUrlResolver: _mediaUrlResolver,
             tabSliverOverride: tabSliver,
+            offlineAction: offlineAction,
             scrollController: _scrollCoordinator.verticalController,
             tabBarScrollController: _scrollCoordinator.tabBarController,
           ),
@@ -481,6 +540,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
             onRefresh: _handleRefresh,
             mediaUrlResolver: _mediaUrlResolver,
             tabSliverOverride: tabSliver,
+            offlineAction: offlineAction,
             scrollController: _scrollCoordinator.verticalController,
             tabBarScrollController: _scrollCoordinator.tabBarController,
           ),
@@ -491,6 +551,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
             onRefresh: _handleRefresh,
             mediaUrlResolver: _mediaUrlResolver,
             tabSliverOverride: tabSliver,
+            offlineAction: offlineAction,
             scrollController: _scrollCoordinator.verticalController,
             tabBarScrollController: _scrollCoordinator.tabBarController,
           ),

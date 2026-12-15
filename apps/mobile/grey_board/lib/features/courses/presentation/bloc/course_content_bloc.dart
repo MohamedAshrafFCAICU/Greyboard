@@ -115,15 +115,23 @@ class CourseContentBloc extends Bloc<CourseContentEvent, CourseContentState> {
     if (seq != _loadSeq) return;
 
     result.fold(
-      (failure) => emit(
-        _applyFailure(
-          state.copyWith(
-            status: hasVisible ? state.status : CourseContentStatus.error,
-            isRefreshing: false,
+      (failure) {
+        if (hasVisible &&
+            !event.forceRefresh &&
+            failure.isPassiveConnectivityFailure) {
+          emit(state.copyWith(isRefreshing: false));
+          return;
+        }
+        emit(
+          _applyFailure(
+            state.copyWith(
+              status: hasVisible ? state.status : CourseContentStatus.error,
+              isRefreshing: false,
+            ),
+            failure,
           ),
-          failure,
-        ),
-      ),
+        );
+      },
       (modules) => emit(
         state.copyWith(
           status: CourseContentStatus.loaded,

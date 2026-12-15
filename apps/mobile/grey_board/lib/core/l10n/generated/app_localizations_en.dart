@@ -2053,4 +2053,122 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaPlayerProtectedNotice => 'Recording protected';
+
+  @override
+  String get offlineBannerActionOffline => 'Offline';
+
+  @override
+  String get offlineBannerActionSaved => 'Saved';
+
+  @override
+  String offlineBannerActionProgress(int percent) {
+    return '⁦$percent%⁩';
+  }
+
+  @override
+  String get offlineBannerActionTooltip => 'Manage offline course copy';
+
+  @override
+  String get offlineVaultSheetTitle => 'Save Course for Offline';
+
+  @override
+  String get offlineVaultSheetSubtitle =>
+      'Files stay AES-256 encrypted inside Greyboard for offline viewing and playback without exporting to device storage.';
+
+  @override
+  String get offlineVaultScopeAllTitle => 'All available tabs';
+
+  @override
+  String get offlineVaultScopeAllSubtitle =>
+      'Announcements attachments & Course Content files';
+
+  @override
+  String get offlineVaultScopeCustomTitle => 'Choose specific tabs';
+
+  @override
+  String get offlineVaultScopeCustomSubtitle =>
+      'Select which tabs to encrypt on this device';
+
+  @override
+  String get offlineVaultTabAnnouncementsDesc =>
+      'Announcement file attachments';
+
+  @override
+  String get offlineVaultTabContentDesc =>
+      'Lecture PDFs, slides, videos & audio';
+
+  @override
+  String offlineVaultTabSavedCount(int count) {
+    return '⁦$count⁩ saved';
+  }
+
+  @override
+  String offlineVaultProgressItems(int completed, int total) {
+    return '⁦$completed / $total⁩ items';
+  }
+
+  @override
+  String get offlineVaultProgressPreparing => 'Preparing offline files...';
+
+  @override
+  String offlineVaultProgressBytes(String received, String total) {
+    return '⁦$received / $total⁩';
+  }
+
+  @override
+  String get offlineVaultCancelAction => 'Cancel';
+
+  @override
+  String get offlineVaultSaveAction => 'Save for Offline';
+
+  @override
+  String get offlineVaultSyncAction => 'Update / Sync Offline Copy';
+
+  @override
+  String get offlineVaultRemoveAction => 'Remove Offline Copy';
+
+  @override
+  String get offlineVaultRemoveConfirmTitle => 'Remove offline copy?';
+
+  @override
+  String offlineVaultRemoveConfirmMessage(String courseName) {
+    return 'Encrypted offline files for \"⁦$courseName⁩\" will be deleted from this device. You can download them again anytime.';
+  }
+
+  @override
+  String get offlineVaultStorageSummaryTitle => 'Encrypted Vault Storage';
+
+  @override
+  String offlineVaultCourseSizeLabel(String size) {
+    return 'Course size: ⁦$size⁩';
+  }
+
+  @override
+  String offlineVaultTotalUsageLabel(String used, String limit) {
+    return 'Device vault: ⁦$used / $limit⁩';
+  }
+
+  @override
+  String get offlineVaultNearQuotaWarning =>
+      'Offline storage is above ⁦1.5 GB⁩. Consider clearing older courses soon.';
+
+  @override
+  String get offlineVaultQuotaExceededError =>
+      'Cannot save: offline vault would exceed the ⁦2 GB⁩ device cap. Remove an offline course to free space.';
+
+  @override
+  String offlineVaultSyncSuccessToast(int count) {
+    return 'Offline copy ready (⁦$count⁩ items saved).';
+  }
+
+  @override
+  String offlineVaultPartialErrorToast(int count) {
+    return 'Saved with ⁦$count⁩ item(s) skipped due to validation or server error.';
+  }
+
+  @override
+  String get offlineVaultCancelledToast => 'Offline download cancelled.';
+
+  @override
+  String get offlineVaultRemovedToast => 'Offline copy removed.';
 }

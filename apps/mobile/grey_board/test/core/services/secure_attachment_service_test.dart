@@ -8,6 +8,7 @@ import 'package:grey_board/core/constants/storage_keys.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/network/api_client.dart';
 import 'package:grey_board/core/services/course_cache_security_purger.dart';
+import 'package:grey_board/core/services/offline_vault_reader.dart';
 import 'package:grey_board/core/services/secure_attachment_service.dart';
 import 'package:grey_board/core/services/storage_service.dart';
 import 'package:grey_board/core/utils/media_file_validator.dart';
@@ -330,4 +331,44 @@ void main() {
       );
     },
   );
+
+  test('loadAttachmentBytes returns decrypted vault bytes offline with zero HTTP calls', () async {
+    final vaultReader = _MockOfflineVaultReader();
+    final pdfPayload = Uint8List.fromList([
+      0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x37, // %PDF-1.7
+      0x0A, 0x25,
+    ]);
+    when(() => vaultReader.hasItem(courseId: 'c1', itemId: 'att_off'))
+        .thenAnswer((_) async => true);
+    when(
+      () => vaultReader.readDecryptedBytes(courseId: 'c1', itemId: 'att_off'),
+    ).thenAnswer((_) async => pdfPayload);
+
+    final offlineService = SecureAttachmentService(
+      apiClient: apiClient,
+      storageService: storage,
+      securityPurger: purger,
+      vaultReader: vaultReader,
+    );
+
+    final loaded = await offlineService.loadAttachmentBytes(
+      courseId: 'c1',
+      endpointPath:
+          '/api/course/c1/announcements/a1/attachments/att_off/download',
+      attachmentId: 'att_off',
+      fileName: 'syllabus.pdf',
+    );
+    expect(loaded.kind, equals(DownloadedAttachmentKind.pdf));
+    expect(loaded.bytes, equals(pdfPayload));
+    verifyNever(
+      () => dio.get<List<int>>(
+        any(),
+        options: any(named: 'options'),
+        onReceiveProgress: any(named: 'onReceiveProgress'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    );
+  });
 }
+
+class _MockOfflineVaultReader extends Mock implements IOfflineVaultReader {}

@@ -155,6 +155,38 @@ class SecureAttachmentService {
       return cached;
     }
 
+    if (vaultReader != null &&
+        await vaultReader!.hasItem(
+          courseId: trimmedCourseId,
+          itemId: trimmedAttId,
+        )) {
+      final vaultBytes = await vaultReader!.readDecryptedBytes(
+        courseId: trimmedCourseId,
+        itemId: trimmedAttId,
+      );
+      if (vaultBytes != null && vaultBytes.isNotEmpty) {
+        final kind = MediaFileValidator.classifyDownloadedBytes(
+          vaultBytes,
+          fileName: fileName,
+        );
+        if (kind != DownloadedAttachmentKind.invalid) {
+          final loaded = LoadedAttachmentBytes(bytes: vaultBytes, kind: kind);
+          if (capturedUserId.isNotEmpty &&
+              storageService.activeUserId == capturedUserId) {
+            _putInCache(
+              key: _cacheKey(capturedUserId, trimmedCourseId, trimmedAttId),
+              entry: _CachedAttachmentEntry(
+                payload: loaded,
+                courseId: trimmedCourseId,
+                userId: capturedUserId,
+              ),
+            );
+          }
+          return loaded;
+        }
+      }
+    }
+
     final key = _cacheKey(capturedUserId, trimmedCourseId, trimmedAttId);
     if (cancelToken == null && _inFlight.containsKey(key)) {
       return _inFlight[key]!;

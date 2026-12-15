@@ -8,12 +8,15 @@ import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
 import 'package:grey_board/features/courses/domain/entities/course_workspace_tab.dart';
 import 'package:grey_board/features/courses/domain/entities/delete_course_options.dart';
+import 'package:grey_board/features/courses/domain/entities/offline_vault_entities.dart';
 import 'package:grey_board/features/courses/domain/entities/update_course_input.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_course_offline_vault_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_repository.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_detail_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/leave_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_course_usecase.dart';
+import 'package:grey_board/features/courses/presentation/bloc/course_offline_vault_cubit.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_settings_cubit.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_workspace_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/remove_course_cubit.dart';
@@ -25,6 +28,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockCourseRepository extends Mock implements ICourseRepository {}
+
+class _MockOfflineVaultRepo extends Mock
+    implements ICourseOfflineVaultRepository {}
 
 void main() {
   late _MockCourseRepository repository;
@@ -483,6 +489,86 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         expect(
           find.byKey(const Key('course_workspace_banner_card')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets(
+    'CourseWorkspaceScreen renders CourseOfflineBannerButton cleanly at 360dp and 1.2x scale in EN & AR on Archived course',
+    (tester) async {
+      final vaultRepo = _MockOfflineVaultRepo();
+      when(() => vaultRepo.getCourseSummarySync('c1')).thenReturn(null);
+      when(() => vaultRepo.watchCourseSummary('c1'))
+          .thenAnswer((_) => const Stream<OfflineVaultCourseSummary?>.empty());
+      when(() => vaultRepo.getTotalVaultUsageBytes())
+          .thenAnswer((_) async => 0);
+
+      const archivedStudent = CourseDetail(
+        courseId: 'c1',
+        courseName: 'Distributed Systems and Fault Tolerant Architecture',
+        courseCode: 'CS 410',
+        generatedCode: 'DIST2026',
+        numberOfStudentsEnrolled: 42,
+        allowWaitlist: false,
+        visibility: CourseVisibility.private,
+        userRole: CourseUserRole.student,
+        isArchived: true,
+        allowDeviceDownload: false,
+      );
+
+      for (final locale in const [Locale('en'), Locale('ar')]) {
+        final vaultCubit = CourseOfflineVaultCubit(
+          courseId: 'c1',
+          repository: vaultRepo,
+        );
+        addTearDown(vaultCubit.close);
+        setViewport(tester, const Size(360, 800));
+        when(
+          () => repository.getCachedCourseDetailSync(
+            'c1',
+            isArchivedHint: any(named: 'isArchivedHint'),
+          ),
+        ).thenReturn(archivedStudent);
+        when(
+          () => repository.getCourseDetail(
+            'c1',
+            forceRefresh: any(named: 'forceRefresh'),
+            isArchivedHint: any(named: 'isArchivedHint'),
+          ),
+        ).thenAnswer((_) async => const Right(archivedStudent));
+
+        final bloc = CourseWorkspaceBloc(
+          courseId: 'c1',
+          repository: repository,
+          getCourseDetailUseCase: GetCourseDetailUseCase(repository),
+          leaveCourseUseCase: LeaveCourseUseCase(repository),
+        );
+        addTearDown(bloc.close);
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey<Locale>(locale),
+            locale: locale,
+            theme: AppTheme.getThemeData(AppThemeMode.light),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.2)),
+              child: child!,
+            ),
+            home: CourseWorkspaceScreen(
+              courseId: 'c1',
+              bloc: bloc,
+              offlineVaultCubit: vaultCubit,
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(
+          find.byKey(const Key('course_offline_banner_button')),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);

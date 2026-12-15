@@ -21,6 +21,7 @@ class StorageKeys {
   static const String courseContentBox = 'course_content_box';
   static const String pdfReaderStateBox = 'pdf_reader_state_box';
   static const String mediaPlayerStateBox = 'media_player_state_box';
+  static const String offlineVaultIndexBox = 'offline_vault_index_box';
 
   // ---------------------------------------------------------------------------
   // Global Preference Keys (Stored in app_prefs_box)
@@ -52,6 +53,11 @@ class StorageKeys {
       'auth_needs_profile_completion';
   static const String ephemeralUserIdKey = 'auth_ephemeral_user_id';
   static const String hiveEncryptionKey = 'HIVE_ENCRYPTION_KEY_V1';
+
+  /// Returns the user-scoped FlutterSecureStorage key holding the 256-bit AES
+  /// key for the encrypted `.gbenc` offline vault.
+  static String offlineVaultMasterKey(String sanitizedUserId) =>
+      'gb_offline_vault_key_${sanitizedUserId}_v1';
 
   // ---------------------------------------------------------------------------
   // Optional Remote Endpoint Failover Secure Storage Keys

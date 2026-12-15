@@ -9,6 +9,7 @@ import 'package:grey_board/core/constants/storage_keys.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/network/api_client.dart';
 import 'package:grey_board/core/services/course_cache_security_purger.dart';
+import 'package:grey_board/core/services/offline_vault_reader.dart';
 import 'package:grey_board/core/services/secure_media_preview_service.dart';
 import 'package:grey_board/core/services/storage_service.dart';
 import 'package:grey_board/core/utils/media_file_validator.dart';
@@ -95,6 +96,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(Options());
+    registerFallbackValue(File('dummy'));
   });
 
   setUp(() async {
@@ -349,4 +351,58 @@ void main() {
       isNull,
     );
   });
+
+  test('loadMediaFile decrypts from IOfflineVaultReader into ephemeral preview file with zero HTTP calls', () async {
+    final vaultReader = _MockMediaVaultReader();
+    final mp4Bytes = Uint8List.fromList([
+      0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, // ftyp
+      0x6D, 0x70, 0x34, 0x32, 0x00, 0x00, 0x00, 0x00,
+    ]);
+
+    when(() => vaultReader.hasItem(courseId: 'c1', itemId: 'vid_off'))
+        .thenAnswer((_) async => true);
+    when(
+      () => vaultReader.decryptToFile(
+        courseId: 'c1',
+        itemId: 'vid_off',
+        destinationFile: any(named: 'destinationFile'),
+        onProgress: any(named: 'onProgress'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer((invocation) async {
+      final dest = invocation.namedArguments[#destinationFile] as File;
+      await dest.writeAsBytes(mp4Bytes);
+      return dest;
+    });
+
+    final offlineMediaService = SecureMediaPreviewService(
+      apiClient: apiClient,
+      storageService: storage,
+      securityPurger: purger,
+      vaultReader: vaultReader,
+      tempDirectoryProvider: () async => tempDir,
+    );
+
+    final loaded = await offlineMediaService.loadMediaFile(
+      courseId: 'c1',
+      scope: MediaPreviewScope.content,
+      itemId: 'vid_off',
+      endpointPath: '/api/dl',
+      fileName: 'lecture.mp4',
+    );
+    expect(loaded.kind, equals(DownloadedMediaKind.video));
+    expect(await loaded.file.readAsBytes(), equals(mp4Bytes));
+    verifyNever(
+      () => dio.download(
+        any(),
+        any(),
+        options: any(named: 'options'),
+        deleteOnError: any(named: 'deleteOnError'),
+        cancelToken: any(named: 'cancelToken'),
+        onReceiveProgress: any(named: 'onReceiveProgress'),
+      ),
+    );
+  });
 }
+
+class _MockMediaVaultReader extends Mock implements IOfflineVaultReader {}

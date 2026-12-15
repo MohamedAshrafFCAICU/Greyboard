@@ -858,5 +858,84 @@
   "mediaPlayerSpeedTooltip": "Playback speed",
   "mediaPlayerFullscreenTooltip": "Fullscreen",
   "mediaPlayerExitFullscreenTooltip": "Exit fullscreen",
-  "mediaPlayerProtectedNotice": "Recording protected"
+  "mediaPlayerProtectedNotice": "Recording protected",
+  "offlineBannerActionOffline": "Offline",
+  "offlineBannerActionSaved": "Saved",
+  "offlineBannerActionProgress": "\u2066{percent}%\u2069",
+  "@offlineBannerActionProgress": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "offlineBannerActionTooltip": "Manage offline course copy",
+  "offlineVaultSheetTitle": "Save Course for Offline",
+  "offlineVaultSheetSubtitle": "Files stay AES-256 encrypted inside Greyboard for offline viewing and playback without exporting to device storage.",
+  "offlineVaultScopeAllTitle": "All available tabs",
+  "offlineVaultScopeAllSubtitle": "Announcements attachments & Course Content files",
+  "offlineVaultScopeCustomTitle": "Choose specific tabs",
+  "offlineVaultScopeCustomSubtitle": "Select which tabs to encrypt on this device",
+  "offlineVaultTabAnnouncementsDesc": "Announcement file attachments",
+  "offlineVaultTabContentDesc": "Lecture PDFs, slides, videos & audio",
+  "offlineVaultTabSavedCount": "\u2066{count}\u2069 saved",
+  "@offlineVaultTabSavedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "offlineVaultProgressItems": "\u2066{completed} / {total}\u2069 items",
+  "@offlineVaultProgressItems": {
+    "placeholders": {
+      "completed": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "offlineVaultProgressPreparing": "Preparing offline files...",
+  "offlineVaultProgressBytes": "\u2066{received} / {total}\u2069",
+  "@offlineVaultProgressBytes": {
+    "placeholders": {
+      "received": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "offlineVaultCancelAction": "Cancel",
+  "offlineVaultSaveAction": "Save for Offline",
+  "offlineVaultSyncAction": "Update / Sync Offline Copy",
+  "offlineVaultRemoveAction": "Remove Offline Copy",
+  "offlineVaultRemoveConfirmTitle": "Remove offline copy?",
+  "offlineVaultRemoveConfirmMessage": "Encrypted offline files for \"\u2066{courseName}\u2069\" will be deleted from this device. You can download them again anytime.",
+  "@offlineVaultRemoveConfirmMessage": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "offlineVaultStorageSummaryTitle": "Encrypted Vault Storage",
+  "offlineVaultCourseSizeLabel": "Course size: \u2066{size}\u2069",
+  "@offlineVaultCourseSizeLabel": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "offlineVaultTotalUsageLabel": "Device vault: \u2066{used} / {limit}\u2069",
+  "@offlineVaultTotalUsageLabel": {
+    "placeholders": {
+      "used": { "type": "String" },
+      "limit": { "type": "String" }
+    }
+  },
+  "offlineVaultNearQuotaWarning": "Offline storage is above \u20661.5 GB\u2069. Consider clearing older courses soon.",
+  "offlineVaultQuotaExceededError": "Cannot save: offline vault would exceed the \u20662 GB\u2069 device cap. Remove an offline course to free space.",
+  "offlineVaultSyncSuccessToast": "Offline copy ready (\u2066{count}\u2069 items saved).",
+  "@offlineVaultSyncSuccessToast": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "offlineVaultPartialErrorToast": "Saved with \u2066{count}\u2069 item(s) skipped due to validation or server error.",
+  "@offlineVaultPartialErrorToast": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "offlineVaultCancelledToast": "Offline download cancelled.",
+  "offlineVaultRemovedToast": "Offline copy removed."
 }

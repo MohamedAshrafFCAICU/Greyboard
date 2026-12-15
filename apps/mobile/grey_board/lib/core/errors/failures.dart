@@ -6,6 +6,17 @@ abstract class Failure extends Equatable {
 
   const Failure([this.message = 'An unexpected error occurred']);
 
+  /// True for transient offline / transport failures that have no HTTP response
+  /// and no server error code (`NetworkFailure` or transport `ServerFailure`).
+  bool get isPassiveConnectivityFailure {
+    if (this is NetworkFailure) return true;
+    final self = this;
+    return self is ServerFailure &&
+        self.statusCode == null &&
+        self.errorCode == null &&
+        self.message.toLowerCase().contains('internet connection');
+  }
+
   @override
   List<Object?> get props => [message];
 }
@@ -110,5 +121,35 @@ class EntryCodeRequiredFailure extends Failure {
 class CourseAccessRevokedFailure extends Failure {
   const CourseAccessRevokedFailure([
     super.message = 'You no longer have access to this course.',
+  ]);
+}
+
+/// Typed domain failure emitted when encrypted offline vault storage would
+/// exceed the device quota limit.
+class OfflineVaultQuotaFailure extends Failure {
+  final int usedBytes;
+  final int estimatedAdditionalBytes;
+  final int limitBytes;
+
+  const OfflineVaultQuotaFailure({
+    required this.usedBytes,
+    required this.estimatedAdditionalBytes,
+    required this.limitBytes,
+    String message = 'Offline vault storage limit exceeded.',
+  }) : super(message);
+
+  @override
+  List<Object?> get props => [
+    message,
+    usedBytes,
+    estimatedAdditionalBytes,
+    limitBytes,
+  ];
+}
+
+/// Typed domain failure emitted when the user cancels an active offline sync.
+class OfflineVaultCancelledFailure extends Failure {
+  const OfflineVaultCancelledFailure([
+    super.message = 'Offline download cancelled.',
   ]);
 }

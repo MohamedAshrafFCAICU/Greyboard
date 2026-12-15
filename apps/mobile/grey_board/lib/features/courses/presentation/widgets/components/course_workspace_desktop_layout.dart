@@ -19,6 +19,7 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final MediaUrlResolver? mediaUrlResolver;
   final Widget? tabSliverOverride;
+  final Widget? offlineAction;
   final ScrollController? scrollController;
   final ScrollController? tabBarScrollController;
 
@@ -30,6 +31,7 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
     required this.onRefresh,
     this.mediaUrlResolver,
     this.tabSliverOverride,
+    this.offlineAction,
     this.scrollController,
     this.tabBarScrollController,
   });
@@ -64,6 +66,7 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
                   child: CourseWorkspaceBanner(
                     course: course,
                     mediaUrlResolver: mediaUrlResolver,
+                    offlineAction: offlineAction,
                   ),
                 ),
               ),

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
 enum AppButtonVariant { primary, secondary, outline, danger, tonalDanger }
@@ -69,32 +68,39 @@ class AppActionButton extends StatelessWidget {
         color ?? theme.colorScheme.onSurface,
         theme.colorScheme.outline,
       ),
-      AppButtonVariant.danger => (
-        color ?? AppColors.danger,
+      AppButtonVariant.danger || AppButtonVariant.tonalDanger => (
+        color ?? theme.colorScheme.error,
         Colors.white,
         Colors.transparent,
-      ),
-      AppButtonVariant.tonalDanger => (
-        (color ?? AppColors.danger).withValues(alpha: 0.10),
-        color ?? AppColors.danger,
-        (color ?? AppColors.danger).withValues(alpha: 0.28),
       ),
     };
 
     final isFilled = variant != AppButtonVariant.outline;
-    final containerColor = isFilled ? variantBg : Colors.transparent;
-
-    // Use contrast estimation only for opaque custom colors.
-    final contentColor = isFilled
-        ? (color != null && variant != AppButtonVariant.tonalDanger
-              ? (ThemeData.estimateBrightnessForColor(containerColor) ==
-                        Brightness.dark
-                    ? Colors.white
-                    : Colors.black)
-              : variantFg)
-        : variantFg;
-
     final isEnabled = onPressed != null && !isLoading;
+
+    final Color effectiveContainerColor = !isEnabled
+        ? (isFilled
+              ? theme.colorScheme.onSurface.withValues(alpha: 0.12)
+              : Colors.transparent)
+        : (isFilled ? variantBg : Colors.transparent);
+
+    // Use contrast estimation only for opaque custom colors when enabled.
+    final Color contentColor = !isEnabled
+        ? theme.colorScheme.onSurface.withValues(alpha: 0.38)
+        : (isFilled
+              ? (color != null
+                    ? (ThemeData.estimateBrightnessForColor(variantBg) ==
+                              Brightness.dark
+                          ? Colors.white
+                          : Colors.black)
+                    : variantFg)
+              : variantFg);
+
+    final Color effectiveBorderColor = !isEnabled
+        ? (variantBorder == Colors.transparent
+              ? Colors.transparent
+              : variantBorder.withValues(alpha: 0.4))
+        : variantBorder;
 
     final Widget leading =
         leadingIcon ??
@@ -153,9 +159,7 @@ class AppActionButton extends StatelessWidget {
       height: height,
       width: isFullWidth ? double.infinity : null,
       child: Material(
-        color: isEnabled
-            ? containerColor
-            : containerColor.withValues(alpha: 0.4),
+        color: effectiveContainerColor,
         borderRadius: BorderRadius.circular(borderRadius),
         child: InkWell(
           onTap: isEnabled ? onPressed : null,
@@ -165,15 +169,12 @@ class AppActionButton extends StatelessWidget {
             padding:
                 padding ??
                 const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(borderRadius),
-              border: Border.all(
-                color: isEnabled
-                    ? variantBorder
-                    : variantBorder.withValues(alpha: 0.4),
-                width: 1.0,
-              ),
-            ),
+            decoration: effectiveBorderColor == Colors.transparent
+                ? null
+                : BoxDecoration(
+                    borderRadius: BorderRadius.circular(borderRadius),
+                    border: Border.all(color: effectiveBorderColor, width: 1.0),
+                  ),
             alignment: Alignment.center,
             child: content,
           ),

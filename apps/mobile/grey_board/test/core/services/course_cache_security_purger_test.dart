@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/constants/storage_keys.dart';
 import 'package:grey_board/core/services/course_cache_security_purger.dart';
+import 'package:grey_board/core/services/offline_vault_manifest.dart';
 import 'package:grey_board/core/services/storage_service.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -312,5 +313,96 @@ void main() {
 
     await purger.purgeCourse('c2');
     expect(mediaBox.containsKey('c2::content::mat9'), isFalse);
+  });
+
+  test('purgeVaultScope, purgeVaultItems, purgeCourseContent, and purgeCourseAnnouncements selectively clean .gbenc and offline_vault_index_box', () async {
+    storage.registerUserBox(StorageKeys.courseContentBox);
+    storage.registerUserBox(StorageKeys.offlineVaultIndexBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_99');
+
+    final vaultBox = storage.getUserBox(StorageKeys.offlineVaultIndexBox)!;
+    final now = DateTime.now().toUtc();
+    await vaultBox.put(
+      'c1',
+      OfflineVaultCourseManifest(
+        courseId: 'c1',
+        updatedAt: now,
+        savedTabs: const {'announcements', 'content'},
+        itemsById: {
+          'att1': OfflineVaultItemRecord(
+            itemId: 'att1',
+            scope: 'announcements',
+            fileName: 'a.pdf',
+            fileExtension: 'pdf',
+            originalSizeBytes: 100,
+            encryptedSizeBytes: 136,
+            endpointPath: '/a',
+            savedAt: now,
+          ),
+          'mat1': OfflineVaultItemRecord(
+            itemId: 'mat1',
+            scope: 'content',
+            fileName: 'v1.mp4',
+            fileExtension: 'mp4',
+            originalSizeBytes: 200,
+            encryptedSizeBytes: 236,
+            endpointPath: '/m1',
+            savedAt: now,
+          ),
+          'mat2': OfflineVaultItemRecord(
+            itemId: 'mat2',
+            scope: 'content',
+            fileName: 'v2.mp4',
+            fileExtension: 'mp4',
+            originalSizeBytes: 300,
+            encryptedSizeBytes: 336,
+            endpointPath: '/m2',
+            savedAt: now,
+          ),
+        },
+      ).encodeEnvelope(),
+    );
+
+    final sep = Platform.pathSeparator;
+    final annFile =
+        File(
+            '${supportDir.path}${sep}greyboard_vault${sep}user_99${sep}c1${sep}announcements${sep}att1.gbenc',
+          )
+          ..createSync(recursive: true)
+          ..writeAsStringSync('enc_a');
+    final mat1File =
+        File(
+            '${supportDir.path}${sep}greyboard_vault${sep}user_99${sep}c1${sep}content${sep}mat1.gbenc',
+          )
+          ..createSync(recursive: true)
+          ..writeAsStringSync('enc_m1');
+    final mat2File =
+        File(
+            '${supportDir.path}${sep}greyboard_vault${sep}user_99${sep}c1${sep}content${sep}mat2.gbenc',
+          )
+          ..createSync(recursive: true)
+          ..writeAsStringSync('enc_m2');
+
+    // Delete single material mat1
+    await purger.purgeMaterials('c1', ['mat1']);
+    expect(await mat1File.exists(), isFalse);
+    expect(await mat2File.exists(), isTrue);
+    expect(await annFile.exists(), isTrue);
+
+    // Purge content scope keeps announcements intact
+    await purger.purgeCourseContent('c1');
+    expect(await mat2File.exists(), isFalse);
+    expect(await annFile.exists(), isTrue);
+    final afterContent = OfflineVaultCourseManifest.decodeEnvelope(
+      vaultBox.get('c1'),
+    )!;
+    expect(afterContent.savedTabs, equals({'announcements'}));
+    expect(afterContent.itemsById.keys, equals(['att1']));
+
+    // Purge announcements clears remaining entry & key
+    await purger.purgeCourseAnnouncements('c1');
+    expect(await annFile.exists(), isFalse);
+    expect(vaultBox.containsKey('c1'), isFalse);
   });
 }

@@ -117,6 +117,10 @@ class AnnouncementsBloc extends Bloc<AnnouncementsEvent, AnnouncementsState> {
           return;
         }
         if (hasVisible) {
+          if (!event.forceRefresh && failure.isPassiveConnectivityFailure) {
+            emit(state.copyWith(isRefreshing: false));
+            return;
+          }
           emit(
             state.copyWith(
               isRefreshing: false,

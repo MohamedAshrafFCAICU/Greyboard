@@ -3721,6 +3721,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recording protected'**
   String get mediaPlayerProtectedNotice;
+
+  /// No description provided for @offlineBannerActionOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offlineBannerActionOffline;
+
+  /// No description provided for @offlineBannerActionSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get offlineBannerActionSaved;
+
+  /// No description provided for @offlineBannerActionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{percent}%⁩'**
+  String offlineBannerActionProgress(int percent);
+
+  /// No description provided for @offlineBannerActionTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage offline course copy'**
+  String get offlineBannerActionTooltip;
+
+  /// No description provided for @offlineVaultSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Course for Offline'**
+  String get offlineVaultSheetTitle;
+
+  /// No description provided for @offlineVaultSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Files stay AES-256 encrypted inside Greyboard for offline viewing and playback without exporting to device storage.'**
+  String get offlineVaultSheetSubtitle;
+
+  /// No description provided for @offlineVaultScopeAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All available tabs'**
+  String get offlineVaultScopeAllTitle;
+
+  /// No description provided for @offlineVaultScopeAllSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements attachments & Course Content files'**
+  String get offlineVaultScopeAllSubtitle;
+
+  /// No description provided for @offlineVaultScopeCustomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose specific tabs'**
+  String get offlineVaultScopeCustomTitle;
+
+  /// No description provided for @offlineVaultScopeCustomSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select which tabs to encrypt on this device'**
+  String get offlineVaultScopeCustomSubtitle;
+
+  /// No description provided for @offlineVaultTabAnnouncementsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement file attachments'**
+  String get offlineVaultTabAnnouncementsDesc;
+
+  /// No description provided for @offlineVaultTabContentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lecture PDFs, slides, videos & audio'**
+  String get offlineVaultTabContentDesc;
+
+  /// No description provided for @offlineVaultTabSavedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{count}⁩ saved'**
+  String offlineVaultTabSavedCount(int count);
+
+  /// No description provided for @offlineVaultProgressItems.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{completed} / {total}⁩ items'**
+  String offlineVaultProgressItems(int completed, int total);
+
+  /// No description provided for @offlineVaultProgressPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing offline files...'**
+  String get offlineVaultProgressPreparing;
+
+  /// No description provided for @offlineVaultProgressBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{received} / {total}⁩'**
+  String offlineVaultProgressBytes(String received, String total);
+
+  /// No description provided for @offlineVaultCancelAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get offlineVaultCancelAction;
+
+  /// No description provided for @offlineVaultSaveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save for Offline'**
+  String get offlineVaultSaveAction;
+
+  /// No description provided for @offlineVaultSyncAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Update / Sync Offline Copy'**
+  String get offlineVaultSyncAction;
+
+  /// No description provided for @offlineVaultRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Offline Copy'**
+  String get offlineVaultRemoveAction;
+
+  /// No description provided for @offlineVaultRemoveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove offline copy?'**
+  String get offlineVaultRemoveConfirmTitle;
+
+  /// No description provided for @offlineVaultRemoveConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted offline files for \"⁦{courseName}⁩\" will be deleted from this device. You can download them again anytime.'**
+  String offlineVaultRemoveConfirmMessage(String courseName);
+
+  /// No description provided for @offlineVaultStorageSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted Vault Storage'**
+  String get offlineVaultStorageSummaryTitle;
+
+  /// No description provided for @offlineVaultCourseSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Course size: ⁦{size}⁩'**
+  String offlineVaultCourseSizeLabel(String size);
+
+  /// No description provided for @offlineVaultTotalUsageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Device vault: ⁦{used} / {limit}⁩'**
+  String offlineVaultTotalUsageLabel(String used, String limit);
+
+  /// No description provided for @offlineVaultNearQuotaWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline storage is above ⁦1.5 GB⁩. Consider clearing older courses soon.'**
+  String get offlineVaultNearQuotaWarning;
+
+  /// No description provided for @offlineVaultQuotaExceededError.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot save: offline vault would exceed the ⁦2 GB⁩ device cap. Remove an offline course to free space.'**
+  String get offlineVaultQuotaExceededError;
+
+  /// No description provided for @offlineVaultSyncSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline copy ready (⁦{count}⁩ items saved).'**
+  String offlineVaultSyncSuccessToast(int count);
+
+  /// No description provided for @offlineVaultPartialErrorToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved with ⁦{count}⁩ item(s) skipped due to validation or server error.'**
+  String offlineVaultPartialErrorToast(int count);
+
+  /// No description provided for @offlineVaultCancelledToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline download cancelled.'**
+  String get offlineVaultCancelledToast;
+
+  /// No description provided for @offlineVaultRemovedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline copy removed.'**
+  String get offlineVaultRemovedToast;
 }
 
 class _AppLocalizationsDelegate

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 import '../constants/storage_keys.dart';
+import 'offline_vault_manifest.dart';
 import 'storage_service.dart';
 
 /// Tier-3 Offline Course Security Lock enforcer.
@@ -121,6 +122,7 @@ class CourseCacheSecurityPurger {
           StorageKeys.mediaPlayerStateBox,
           '$courseId::',
         );
+        await _deleteKeyFromBox(StorageKeys.offlineVaultIndexBox, courseId);
         await _deleteCourseDirectories(userId: userId, courseId: courseId);
         if (!_coursePurgedController.isClosed) {
           _coursePurgedController.add(courseId);
@@ -148,6 +150,7 @@ class CourseCacheSecurityPurger {
       StorageKeys.mediaPlayerStateBox,
       '$trimmed::',
     );
+    await _deleteKeyFromBox(StorageKeys.offlineVaultIndexBox, trimmed);
     await _deleteCourseDirectories(userId: userId, courseId: trimmed);
     if (!_coursePurgedController.isClosed) {
       _coursePurgedController.add(trimmed);
@@ -173,6 +176,7 @@ class CourseCacheSecurityPurger {
       courseId: trimmed,
       scopeSegment: 'content',
     );
+    await purgeVaultScope(courseId: trimmed, scopeSegment: 'content');
     if (!_contentPurgedController.isClosed) {
       _contentPurgedController.add(trimmed);
     }
@@ -226,6 +230,7 @@ class CourseCacheSecurityPurger {
       scopeSegment: 'content',
       itemIds: cleanIds,
     );
+    await purgeVaultItems(courseId: cId, itemIds: cleanIds);
 
     if (!_materialsEvictedController.isClosed) {
       _materialsEvictedController.add((courseId: cId, materialIds: cleanIds));
@@ -283,6 +288,7 @@ class CourseCacheSecurityPurger {
       courseId: trimmed,
       scopeSegment: 'announcements',
     );
+    await purgeVaultScope(courseId: trimmed, scopeSegment: 'announcements');
     if (!_announcementsPurgedController.isClosed) {
       _announcementsPurgedController.add(trimmed);
     }
@@ -428,5 +434,132 @@ class CourseCacheSecurityPurger {
         }
       }
     } catch (_) {}
+  }
+
+  /// Removes all encrypted `.gbenc` files for [courseId] under
+  /// `greyboard_vault/<userId>/<courseId>/<scopeSegment>/` and prunes matching
+  /// entries from `offline_vault_index_box`.
+  Future<void> purgeVaultScope({
+    required String courseId,
+    required String scopeSegment,
+    String? userIdOverride,
+  }) async {
+    final cId = courseId.trim();
+    final scope = scopeSegment.trim();
+    final userId = userIdOverride ?? storageService.activeUserId;
+    if (cId.isEmpty || scope.isEmpty || userId.isEmpty) return;
+
+    await _deleteSubDir(
+      provider: _supportDirectoryProvider,
+      folderName: 'greyboard_vault',
+      sanitizedUser: StorageService.sanitizeUserId(userId),
+      sanitizedCourse:
+          '${sanitizeCourseId(cId)}${Platform.pathSeparator}$scope',
+    );
+    await _pruneVaultManifest(courseId: cId, removeScope: scope);
+  }
+
+  /// Removes specific [itemIds] from `greyboard_vault/<userId>/<courseId>/`
+  /// and `offline_vault_index_box` without touching sibling items or tabs.
+  Future<void> purgeVaultItems({
+    required String courseId,
+    required Iterable<String> itemIds,
+    String? userIdOverride,
+  }) async {
+    final cId = courseId.trim();
+    final userId = userIdOverride ?? storageService.activeUserId;
+    final cleanIds = itemIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    if (cId.isEmpty || userId.isEmpty || cleanIds.isEmpty) return;
+
+    final sUser = StorageService.sanitizeUserId(userId);
+    final sCourse = sanitizeCourseId(cId);
+    if (sUser.isNotEmpty && sCourse.isNotEmpty) {
+      try {
+        final root = await _supportDirectoryProvider();
+        final sep = Platform.pathSeparator;
+        final courseDir = Directory(
+          '${root.path}${sep}greyboard_vault$sep$sUser$sep$sCourse',
+        );
+        if (await courseDir.exists()) {
+          final sIds = cleanIds.map(sanitizeCourseId).toSet();
+          await for (final entity in courseDir.list(
+            recursive: true,
+            followLinks: false,
+          )) {
+            if (entity is! File) continue;
+            final leaf = entity.uri.pathSegments.isNotEmpty
+                ? entity.uri.pathSegments.last
+                : '';
+            final stem = leaf.contains('.') ? leaf.split('.').first : leaf;
+            if (sIds.contains(stem)) {
+              await entity.delete();
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    await _pruneVaultManifest(courseId: cId, removeItemIds: cleanIds);
+  }
+
+  /// Removes the entire `.gbenc` vault directory and `offline_vault_index_box`
+  /// entry for [courseId] without clearing online course/announcement/content
+  /// SWR caches.
+  Future<void> purgeCourseVault(
+    String courseId, {
+    String? userIdOverride,
+  }) async {
+    final cId = courseId.trim();
+    final userId = userIdOverride ?? storageService.activeUserId;
+    if (cId.isEmpty) return;
+    await _deleteKeyFromBox(StorageKeys.offlineVaultIndexBox, cId);
+    final sUser = StorageService.sanitizeUserId(userId);
+    final sCourse = sanitizeCourseId(cId);
+    if (sUser.isNotEmpty && sCourse.isNotEmpty) {
+      await _deleteSubDir(
+        provider: _supportDirectoryProvider,
+        folderName: 'greyboard_vault',
+        sanitizedUser: sUser,
+        sanitizedCourse: sCourse,
+      );
+    }
+  }
+
+  Future<void> _pruneVaultManifest({
+    required String courseId,
+    String? removeScope,
+    Set<String> removeItemIds = const <String>{},
+  }) async {
+    final box = storageService.getUserBox(StorageKeys.offlineVaultIndexBox);
+    if (box == null || !box.isOpen) return;
+    final manifest = OfflineVaultCourseManifest.decodeEnvelope(
+      box.get(courseId),
+    );
+    if (manifest == null) return;
+
+    final nextTabs = Set<String>.of(manifest.savedTabs);
+    if (removeScope != null) {
+      nextTabs.remove(removeScope);
+    }
+    final nextItems = <String, OfflineVaultItemRecord>{};
+    for (final entry in manifest.itemsById.entries) {
+      if (removeScope != null && entry.value.scope == removeScope) continue;
+      if (removeItemIds.contains(entry.key)) continue;
+      nextItems[entry.key] = entry.value;
+    }
+
+    if (nextTabs.isEmpty && nextItems.isEmpty) {
+      await box.delete(courseId);
+    } else {
+      final updated = manifest.copyWith(
+        updatedAt: DateTime.now().toUtc(),
+        savedTabs: Set<String>.unmodifiable(nextTabs),
+        itemsById: Map<String, OfflineVaultItemRecord>.unmodifiable(nextItems),
+      );
+      await box.put(courseId, updated.encodeEnvelope());
+    }
   }
 }

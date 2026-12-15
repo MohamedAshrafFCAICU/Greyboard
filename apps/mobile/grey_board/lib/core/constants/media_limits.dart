@@ -64,6 +64,15 @@ class MediaLimits {
   /// Maximum number of files kept in the ephemeral disk media preview cache.
   static const int maxMediaDiskPreviewFiles = 12;
 
+  /// Streaming chunk size (`1 MB`) for `.gbenc` AES-256-GCM encryption/decryption.
+  static const int offlineVaultChunkBytes = 1024 * 1024;
+
+  /// Soft warning threshold (`1500 MB`) for encrypted offline course vault storage.
+  static const int offlineVaultSoftWarningBytes = 1500 * 1024 * 1024;
+
+  /// Hard cap (`2 GB`) for encrypted offline course vault storage.
+  static const int offlineVaultHardLimitBytes = 2 * 1024 * 1024 * 1024;
+
   /// Picker downscale maximum width in pixels (`ImagePicker.pickImage`).
   static const double pickerMaxWidth = 1920.0;
 

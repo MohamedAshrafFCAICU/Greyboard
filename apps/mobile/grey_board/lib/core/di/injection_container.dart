@@ -33,9 +33,11 @@ import '../../features/courses/data/datasources/course_local_data_source.dart';
 import '../../features/courses/data/datasources/course_remote_data_source.dart';
 import '../../features/courses/data/repositories/announcement_repository_impl.dart';
 import '../../features/courses/data/repositories/course_content_repository_impl.dart';
+import '../../features/courses/data/repositories/course_offline_vault_repository_impl.dart';
 import '../../features/courses/data/repositories/course_repository_impl.dart';
 import '../../features/courses/domain/repositories/i_announcement_repository.dart';
 import '../../features/courses/domain/repositories/i_course_content_repository.dart';
+import '../../features/courses/domain/repositories/i_course_offline_vault_repository.dart';
 import '../../features/courses/domain/repositories/i_course_repository.dart';
 import '../../features/courses/domain/usecases/add_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/create_announcement_usecase.dart';
@@ -69,6 +71,7 @@ import '../../features/courses/presentation/bloc/announcement_comments_cubit.dar
 import '../../features/courses/presentation/bloc/announcements_bloc.dart';
 import '../../features/courses/presentation/bloc/archived_courses_bloc.dart';
 import '../../features/courses/presentation/bloc/course_content_bloc.dart';
+import '../../features/courses/presentation/bloc/course_offline_vault_cubit.dart';
 import '../../features/courses/presentation/bloc/course_settings_cubit.dart';
 import '../../features/courses/presentation/bloc/course_workspace_bloc.dart';
 import '../../features/courses/presentation/bloc/courses_bloc.dart';
@@ -105,8 +108,10 @@ import '../services/app_lifecycle_notifier.dart';
 import '../services/biometric_service.dart';
 import '../services/course_cache_security_purger.dart';
 import '../services/deep_link_service.dart';
+import '../services/encrypted_course_vault_service.dart';
 import '../services/i_notification_service.dart';
 import '../services/notification_service.dart';
+import '../services/offline_vault_reader.dart';
 import '../services/optional/fcm_push_service.dart';
 import '../services/optional/i_fcm_push_service.dart';
 import '../services/optional/remote_endpoint_service.dart';
@@ -184,6 +189,7 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.courseContentBox);
   storageService.registerUserBox(StorageKeys.pdfReaderStateBox);
   storageService.registerUserBox(StorageKeys.mediaPlayerStateBox);
+  storageService.registerUserBox(StorageKeys.offlineVaultIndexBox);
   // User-scoped Hive boxes open strictly after authenticated sign-in via
   // SessionManager.switchUserSession(userId) (Guest Mode is disabled).
   if (!sl.isRegistered<StorageService>()) {
@@ -314,6 +320,7 @@ Future<void> initDependencies({
       () => SessionManager(
         storageService: sl<StorageService>(),
         tokenStorage: sl<ITokenStorage>(),
+        secureStorage: sl<FlutterSecureStorage>(),
         notificationService: sl.isRegistered<INotificationService>()
             ? sl<INotificationService>()
             : null,
@@ -337,12 +344,29 @@ Future<void> initDependencies({
     );
   }
 
+  if (!sl.isRegistered<EncryptedCourseVaultService>()) {
+    sl.registerLazySingleton<EncryptedCourseVaultService>(
+      () => EncryptedCourseVaultService(
+        apiClient: sl<ApiClient>(),
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+        secureStorage: sl<FlutterSecureStorage>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<IOfflineVaultReader>()) {
+    sl.registerLazySingleton<IOfflineVaultReader>(
+      () => sl<EncryptedCourseVaultService>(),
+    );
+  }
+
   if (!sl.isRegistered<SecureAttachmentService>()) {
     sl.registerLazySingleton<SecureAttachmentService>(
       () => SecureAttachmentService(
         apiClient: sl<ApiClient>(),
         storageService: sl<StorageService>(),
         securityPurger: sl<CourseCacheSecurityPurger>(),
+        vaultReader: sl<IOfflineVaultReader>(),
       ),
     );
     sl<SessionManager>().registerHydrationReset(
@@ -356,6 +380,7 @@ Future<void> initDependencies({
         apiClient: sl<ApiClient>(),
         storageService: sl<StorageService>(),
         securityPurger: sl<CourseCacheSecurityPurger>(),
+        vaultReader: sl<IOfflineVaultReader>(),
       ),
     );
     sl<SessionManager>().registerHydrationReset(
@@ -912,6 +937,31 @@ Future<void> initDependencies({
         uploadMaterialUseCase: sl<UploadCourseMaterialUseCase>(),
         deleteMaterialUseCase: sl<DeleteCourseMaterialUseCase>(),
         reorderMaterialsUseCase: sl<ReorderCourseMaterialsUseCase>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8. Feature: Encrypted Offline Course Vault (Feature 4B-2)
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<ICourseOfflineVaultRepository>()) {
+    sl.registerLazySingleton<ICourseOfflineVaultRepository>(
+      () => CourseOfflineVaultRepositoryImpl(
+        vaultService: sl<EncryptedCourseVaultService>(),
+        announcementRepository: sl<IAnnouncementRepository>(),
+        contentRepository: sl<ICourseContentRepository>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<CourseOfflineVaultCubit>()) {
+    sl.registerFactoryParam<
+      CourseOfflineVaultCubit,
+      CourseOfflineVaultCubitParams,
+      void
+    >(
+      (params, _) => CourseOfflineVaultCubit(
+        courseId: params.courseId,
+        repository: sl<ICourseOfflineVaultRepository>(),
       ),
     );
   }

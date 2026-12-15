@@ -20,6 +20,7 @@ class CourseWorkspaceMobileLayout extends StatelessWidget {
   final MediaUrlResolver? mediaUrlResolver;
   final Widget? tabBodyOverride;
   final Widget? tabSliverOverride;
+  final Widget? offlineAction;
   final ScrollController? scrollController;
   final ScrollController? tabBarScrollController;
 
@@ -32,6 +33,7 @@ class CourseWorkspaceMobileLayout extends StatelessWidget {
     this.mediaUrlResolver,
     this.tabBodyOverride,
     this.tabSliverOverride,
+    this.offlineAction,
     this.scrollController,
     this.tabBarScrollController,
   });
@@ -62,6 +64,7 @@ class CourseWorkspaceMobileLayout extends StatelessWidget {
                 course: course,
                 mediaUrlResolver: mediaUrlResolver,
                 compact: true,
+                offlineAction: offlineAction,
               ),
             ),
           ),

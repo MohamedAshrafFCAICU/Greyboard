@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../auth/i_token_storage.dart';
+import '../constants/storage_keys.dart';
 import 'i_notification_service.dart';
 import 'storage_service.dart';
 import 'window_security_service.dart';
@@ -13,6 +15,7 @@ import 'window_security_service.dart';
 class SessionManager {
   final StorageService storageService;
   final ITokenStorage tokenStorage;
+  final FlutterSecureStorage? secureStorage;
   final INotificationService? notificationService;
   final WindowSecurityService? windowSecurityService;
   final Future<void> Function(String refreshToken)? onRemoteLogout;
@@ -26,6 +29,7 @@ class SessionManager {
   SessionManager({
     required this.storageService,
     required this.tokenStorage,
+    this.secureStorage,
     this.notificationService,
     this.windowSecurityService,
     this.onRemoteLogout,
@@ -130,11 +134,12 @@ class SessionManager {
       }
     }
 
-    // 4. Delete user-scoped Hive boxes, temporary previews, staged uploads & encrypted vault from disk
+    // 4. Delete user-scoped Hive boxes, temporary previews, staged uploads, encrypted vault & per-user vault key
     if (targetUserId.trim().isNotEmpty) {
       await storageService.deleteUserBoxes(targetUserId);
       await _deleteUserPreviewDirectory(targetUserId);
       await _deleteUserVaultDirectory(targetUserId);
+      await _deleteUserVaultKey(targetUserId);
     } else {
       await storageService.closeUserBoxes();
     }
@@ -171,6 +176,15 @@ class SessionManager {
       rootProvider: _supportDirectoryProvider,
       folderName: 'greyboard_vault',
     );
+  }
+
+  Future<void> _deleteUserVaultKey(String userId) async {
+    final storage = secureStorage;
+    final sanitized = StorageService.sanitizeUserId(userId);
+    if (storage == null || sanitized.isEmpty) return;
+    try {
+      await storage.delete(key: StorageKeys.offlineVaultMasterKey(sanitized));
+    } catch (_) {}
   }
 
   Future<void> _deleteUploadStageDirectory() async {

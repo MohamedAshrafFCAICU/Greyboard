@@ -28,7 +28,7 @@ class AppColors {
   // -------------------------
   static const Color success = Color(0xFF198754);
   static const Color successLight = Color(0xFFD1FAE5);
-  static const Color danger = Color(0xFFDC3545);
+  static const Color danger = Color(0xFFDC2626);
   static const Color dangerLight = Color(0xFFFEE2E2);
   static const Color warning = Color(0xFFD97706);
   static const Color warningLight = Color(0xFFFEF3C7);
