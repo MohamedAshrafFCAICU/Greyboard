@@ -25,6 +25,7 @@ class FeatureSubScreenShell extends StatelessWidget {
     this.onBack,
     this.isStandalone = true,
     this.centerContent = false,
+    this.enableScroll = true,
     this.hideMobileTitle = false,
     this.elevation,
     this.resizeToAvoidBottomInset,
@@ -43,6 +44,7 @@ class FeatureSubScreenShell extends StatelessWidget {
   final VoidCallback? onBack;
   final bool isStandalone;
   final bool centerContent;
+  final bool enableScroll;
   final bool hideMobileTitle;
   final double? elevation;
   final bool? resizeToAvoidBottomInset;
@@ -168,7 +170,7 @@ class FeatureSubScreenShell extends StatelessWidget {
     final effectiveTitle = (hideMobileTitle && isMobile) ? null : resolvedTitle;
     final topPad = isMobile ? AppSpacing.md : AppSpacing.xl;
 
-    final Widget resolvedBody = centerContent
+    final Widget resolvedBody = (centerContent && enableScroll)
         ? LayoutBuilder(
             builder: (ctx, constraints) {
               final bottomPad = AppLayout.subScreenBottomClearance(ctx);

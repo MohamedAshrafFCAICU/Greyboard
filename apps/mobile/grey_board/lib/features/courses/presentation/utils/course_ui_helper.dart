@@ -1,7 +1,11 @@
+import 'package:material_ui/material_ui.dart' show IconData;
+
 import '../../../../core/l10n/generated/app_localizations.dart';
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/utils/arabic_number_utils.dart';
 import '../../../../core/widgets/app_status_badge.dart';
 import '../../domain/entities/course_enums.dart';
+import '../../domain/entities/course_workspace_tab.dart';
 
 /// Pure presentation helpers and validators for Courses UI.
 class CourseUiHelper {
@@ -32,6 +36,33 @@ class CourseUiHelper {
       CourseUserRole.creator => AppStatusBadgeVariant.info,
       CourseUserRole.instructor => AppStatusBadgeVariant.success,
       CourseUserRole.student => AppStatusBadgeVariant.neutral,
+    };
+  }
+
+  static String localizedTabLabel(
+    CourseWorkspaceTab tab,
+    AppLocalizations l10n,
+  ) {
+    return switch (tab) {
+      CourseWorkspaceTab.announcements => l10n.courseTabAnnouncements,
+      CourseWorkspaceTab.classwork => l10n.courseTabClasswork,
+      CourseWorkspaceTab.content => l10n.courseTabContent,
+      CourseWorkspaceTab.people => l10n.courseTabPeople,
+      CourseWorkspaceTab.calendar => l10n.courseTabCalendar,
+      CourseWorkspaceTab.grades => l10n.courseTabGrades,
+      CourseWorkspaceTab.attendance => l10n.courseTabAttendance,
+    };
+  }
+
+  static IconData tabIcon(CourseWorkspaceTab tab) {
+    return switch (tab) {
+      CourseWorkspaceTab.announcements => AppIcons.announcements,
+      CourseWorkspaceTab.classwork => AppIcons.classwork,
+      CourseWorkspaceTab.content => AppIcons.content,
+      CourseWorkspaceTab.people => AppIcons.students,
+      CourseWorkspaceTab.calendar => AppIcons.calendarFill,
+      CourseWorkspaceTab.grades => AppIcons.grades,
+      CourseWorkspaceTab.attendance => AppIcons.attendance,
     };
   }
 

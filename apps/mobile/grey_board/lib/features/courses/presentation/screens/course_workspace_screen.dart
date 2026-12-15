@@ -1,0 +1,362 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/di/injection_container.dart';
+import '../../../../core/l10n/l10n_extension.dart';
+import '../../../../core/layout_manager/adaptive_layout_manager.dart';
+import '../../../../core/layout_manager/app_layout.dart';
+import '../../../../core/routing/app_router.dart';
+import '../../../../core/shell/feature_sub_screen_shell.dart';
+import '../../../../core/theme/theme.dart';
+import '../../../../core/utils/media_url_resolver.dart';
+import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/app_dialog.dart';
+import '../../../../core/widgets/app_popup_menu.dart';
+import '../../../../core/widgets/empty_state_indicator.dart';
+import '../../domain/entities/course_detail.dart';
+import '../../domain/entities/course_workspace_tab.dart';
+import '../bloc/course_settings_cubit.dart';
+import '../bloc/course_workspace_bloc.dart';
+import '../bloc/course_workspace_event.dart';
+import '../bloc/course_workspace_state.dart';
+import '../bloc/remove_course_cubit.dart';
+import '../widgets/components/course_workspace_desktop_layout.dart';
+import '../widgets/components/course_workspace_mobile_layout.dart';
+import '../widgets/components/course_workspace_tablet_layout.dart';
+import '../widgets/course_info_sheet.dart';
+import '../widgets/course_settings_sheet.dart';
+import '../widgets/course_workspace_skeleton.dart';
+import '../widgets/create_course_sheet.dart';
+import '../widgets/remove_course_sheet.dart';
+
+enum _WorkspaceAction { info, settings, leave, remove }
+
+/// Course Workspace shell for `/courses/:courseId` and `/courses/:courseId/:tab`.
+class CourseWorkspaceScreen extends StatefulWidget {
+  final String courseId;
+  final CourseWorkspaceTab initialTab;
+  final bool? isArchivedHint;
+  final CourseWorkspaceBloc? bloc;
+  final CourseSettingsCubit? settingsCubit;
+  final RemoveCourseCubit? removeCubit;
+  final CoverImagePickerCallback? pickCoverImage;
+  final MediaUrlResolver? mediaUrlResolver;
+
+  const CourseWorkspaceScreen({
+    super.key,
+    required this.courseId,
+    this.initialTab = CourseWorkspaceTab.announcements,
+    this.isArchivedHint,
+    this.bloc,
+    this.settingsCubit,
+    this.removeCubit,
+    this.pickCoverImage,
+    this.mediaUrlResolver,
+  });
+
+  @override
+  State<CourseWorkspaceScreen> createState() => _CourseWorkspaceScreenState();
+}
+
+class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
+  late final CourseWorkspaceBloc _bloc;
+  late final bool _ownsBloc;
+  late final MediaUrlResolver _mediaUrlResolver;
+  bool _exited = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _mediaUrlResolver =
+        widget.mediaUrlResolver ??
+        (sl.isRegistered<MediaUrlResolver>()
+            ? sl<MediaUrlResolver>()
+            : const MediaUrlResolver());
+    if (widget.bloc != null) {
+      _bloc = widget.bloc!;
+      _ownsBloc = false;
+    } else {
+      _bloc = sl<CourseWorkspaceBloc>(
+        param1: CourseWorkspaceBlocParams(
+          courseId: widget.courseId,
+          initialTab: widget.initialTab,
+          isArchivedHint: widget.isArchivedHint,
+        ),
+      );
+      _ownsBloc = true;
+    }
+    _bloc.add(const CourseWorkspaceLoadRequested());
+  }
+
+  @override
+  void didUpdateWidget(covariant CourseWorkspaceScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTab != widget.initialTab) {
+      _bloc.add(CourseWorkspaceTabSelected(widget.initialTab));
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsBloc) {
+      _bloc.close();
+    }
+    super.dispose();
+  }
+
+  Future<void> _handleRefresh() async {
+    _bloc.add(const CourseWorkspaceLoadRequested(forceRefresh: true));
+    await _bloc.stream.firstWhere(
+      (s) => !s.isRefreshing && s.status != CourseWorkspaceStatus.loading,
+    );
+  }
+
+  void _exitWorkspace() {
+    if (_exited || !mounted) return;
+    _exited = true;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else if (GoRouter.maybeOf(context) != null) {
+      context.go(AppRouter.coursesPath);
+    }
+  }
+
+  Future<void> _openInfoSheet(CourseDetail course) async {
+    await CourseInfoSheet.show(context, course: course);
+  }
+
+  Future<void> _openSettingsSheet(CourseDetail course) async {
+    final outcome = await CourseSettingsSheet.show(
+      context,
+      course: course,
+      cubit: widget.settingsCubit,
+      pickCoverImage: widget.pickCoverImage,
+      mediaUrlResolver: _mediaUrlResolver,
+    );
+    if (!mounted || outcome == null) return;
+    if (outcome.accessRevoked) {
+      SnackBarUtils.showError(context, context.l10n.courseAccessRevokedToast);
+      _exitWorkspace();
+      return;
+    }
+    if (outcome.updatedCourse != null) {
+      SnackBarUtils.showSuccess(context, context.l10n.courseUpdatedToast);
+    }
+  }
+
+  Future<void> _confirmLeaveCourse(CourseDetail course) async {
+    final l10n = context.l10n;
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: l10n.leaveCourseConfirmTitle,
+      message: l10n.leaveCourseConfirmMessage(course.courseName),
+      confirmLabel: l10n.leaveCourseAction,
+      cancelLabel: l10n.cancel,
+      isDestructive: true,
+      icon: AppIcons.leaveCourse,
+    );
+    if (!confirmed || !mounted) return;
+    _bloc.add(const CourseWorkspaceLeaveRequested());
+  }
+
+  Future<void> _openRemoveSheet(CourseDetail course) async {
+    final outcome = await RemoveCourseSheet.show(
+      context,
+      course: course,
+      cubit: widget.removeCubit,
+    );
+    if (!mounted || outcome == null) return;
+    if (outcome.accessRevoked) {
+      SnackBarUtils.showError(context, context.l10n.courseAccessRevokedToast);
+      _exitWorkspace();
+      return;
+    }
+    final result = outcome.result;
+    if (result == null) return;
+    if (result.courseDeleted) {
+      SnackBarUtils.showSuccess(
+        context,
+        context.l10n.courseDeletedSuccessToast,
+      );
+      _exitWorkspace();
+    } else {
+      SnackBarUtils.showSuccess(
+        context,
+        context.l10n.courseDataClearedSuccessToast,
+      );
+    }
+  }
+
+  List<Widget> _buildAppBarActions(
+    BuildContext context,
+    CourseWorkspaceState state,
+  ) {
+    final course = state.course;
+    if (course == null) return const [];
+    final l10n = context.l10n;
+
+    final menuItems = <AppPopupMenuItem<_WorkspaceAction>>[
+      AppPopupMenuItem<_WorkspaceAction>(
+        itemKey: const Key('workspace_menu_info'),
+        value: _WorkspaceAction.info,
+        label: l10n.courseInfoAction,
+        icon: AppIcons.statusInfo,
+      ),
+      if (course.isCreator && !course.isArchived)
+        AppPopupMenuItem<_WorkspaceAction>(
+          itemKey: const Key('workspace_menu_settings'),
+          value: _WorkspaceAction.settings,
+          label: l10n.courseSettingsAction,
+          icon: AppIcons.settingsFill,
+        ),
+      if (course.isCreator)
+        AppPopupMenuItem<_WorkspaceAction>(
+          itemKey: const Key('workspace_menu_remove'),
+          value: _WorkspaceAction.remove,
+          label: l10n.removeCourseAction,
+          icon: AppIcons.trash,
+          isDestructive: true,
+        )
+      else
+        AppPopupMenuItem<_WorkspaceAction>(
+          itemKey: const Key('workspace_menu_leave'),
+          value: _WorkspaceAction.leave,
+          label: l10n.leaveCourseAction,
+          icon: AppIcons.leaveCourse,
+          isDestructive: true,
+        ),
+    ];
+
+    return [
+      AppPopupMenu<_WorkspaceAction>(
+        key: const Key('workspace_actions_menu'),
+        tooltip: l10n.courseWorkspaceTitle,
+        showTriggerBackground: false,
+        items: menuItems,
+        onSelected: (action) {
+          if (state.isLeaving) return;
+          switch (action) {
+            case _WorkspaceAction.info:
+              _openInfoSheet(course);
+            case _WorkspaceAction.settings:
+              _openSettingsSheet(course);
+            case _WorkspaceAction.leave:
+              _confirmLeaveCourse(course);
+            case _WorkspaceAction.remove:
+              _openRemoveSheet(course);
+          }
+        },
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    return BlocProvider<CourseWorkspaceBloc>.value(
+      value: _bloc,
+      child: BlocConsumer<CourseWorkspaceBloc, CourseWorkspaceState>(
+        listenWhen: (prev, curr) =>
+            prev.actionTimestamp != curr.actionTimestamp ||
+            prev.didLeave != curr.didLeave ||
+            prev.accessRevoked != curr.accessRevoked,
+        listener: (context, state) {
+          if (ModalRoute.of(context)?.isCurrent != true) return;
+
+          if (state.didLeave) {
+            final name = state.course?.courseName ?? l10n.courseWorkspaceTitle;
+            SnackBarUtils.showSuccess(
+              context,
+              l10n.leftCourseSuccessToast(name),
+            );
+            _exitWorkspace();
+            return;
+          }
+
+          if (state.accessRevoked) {
+            SnackBarUtils.showError(
+              context,
+              state.actionError ?? l10n.courseAccessRevokedToast,
+            );
+            _exitWorkspace();
+            return;
+          }
+
+          if (state.actionError != null && state.actionError!.isNotEmpty) {
+            SnackBarUtils.showError(context, state.actionError!);
+            _bloc.add(const CourseWorkspaceFeedbackCleared());
+          }
+        },
+        builder: (context, state) {
+          return FeatureSubScreenShell(
+            enableScroll: false,
+            title: state.course?.courseName ?? l10n.courseWorkspaceTitle,
+            titleIcon: AppIcons.coursesFill,
+            leadingActions: _buildAppBarActions(context, state),
+            body: _buildBody(context, state),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, CourseWorkspaceState state) {
+    final l10n = context.l10n;
+
+    if (!state.hasCourse &&
+        (state.status == CourseWorkspaceStatus.initial ||
+            state.status == CourseWorkspaceStatus.loading)) {
+      return const CourseWorkspaceSkeleton();
+    }
+
+    if (!state.hasCourse) {
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: AppLayout.subScreenBottomClearance(context),
+        ),
+        child: EmptyStateIndicator(
+          icon: AppIcons.statusError,
+          title: l10n.courseWorkspaceLoadErrorTitle,
+          message: state.actionError ?? l10n.unexpectedError,
+          actionText: l10n.retry,
+          onAction: () =>
+              _bloc.add(const CourseWorkspaceLoadRequested(forceRefresh: true)),
+        ),
+      );
+    }
+
+    final course = state.course!;
+    return AnimatedOpacity(
+      opacity: state.isLeaving ? 0.55 : 1.0,
+      duration: const Duration(milliseconds: 180),
+      child: IgnorePointer(
+        ignoring: state.isLeaving,
+        child: AdaptiveLayoutManager(
+          mobileLayout: (_) => CourseWorkspaceMobileLayout(
+            course: course,
+            activeTab: state.activeTab,
+            onTabSelected: (tab) => _bloc.add(CourseWorkspaceTabSelected(tab)),
+            onRefresh: _handleRefresh,
+            mediaUrlResolver: _mediaUrlResolver,
+          ),
+          tabletLayout: (_) => CourseWorkspaceTabletLayout(
+            course: course,
+            activeTab: state.activeTab,
+            onTabSelected: (tab) => _bloc.add(CourseWorkspaceTabSelected(tab)),
+            onRefresh: _handleRefresh,
+            mediaUrlResolver: _mediaUrlResolver,
+          ),
+          desktopLayout: (_) => CourseWorkspaceDesktopLayout(
+            course: course,
+            activeTab: state.activeTab,
+            onTabSelected: (tab) => _bloc.add(CourseWorkspaceTabSelected(tab)),
+            onRefresh: _handleRefresh,
+            mediaUrlResolver: _mediaUrlResolver,
+          ),
+        ),
+      ),
+    );
+  }
+}

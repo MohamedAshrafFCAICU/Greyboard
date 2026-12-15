@@ -15,6 +15,7 @@ class StorageKeys {
   static const String profileRecordKey = 'current_profile';
   static const String coursesBox = 'courses_box';
   static const String archivedCoursesBox = 'archived_courses_box';
+  static const String courseDetailsBox = 'course_details_box';
 
   // ---------------------------------------------------------------------------
   // Global Preference Keys (Stored in app_prefs_box)

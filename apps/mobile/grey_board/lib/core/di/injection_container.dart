@@ -30,15 +30,22 @@ import '../../features/courses/data/datasources/course_remote_data_source.dart';
 import '../../features/courses/data/repositories/course_repository_impl.dart';
 import '../../features/courses/domain/repositories/i_course_repository.dart';
 import '../../features/courses/domain/usecases/create_course_usecase.dart';
+import '../../features/courses/domain/usecases/delete_course_usecase.dart';
 import '../../features/courses/domain/usecases/get_archived_courses_usecase.dart';
+import '../../features/courses/domain/usecases/get_course_detail_usecase.dart';
 import '../../features/courses/domain/usecases/get_enrolled_courses_usecase.dart';
 import '../../features/courses/domain/usecases/get_public_courses_usecase.dart';
 import '../../features/courses/domain/usecases/join_course_usecase.dart';
+import '../../features/courses/domain/usecases/leave_course_usecase.dart';
 import '../../features/courses/domain/usecases/purge_course_cache_usecase.dart';
+import '../../features/courses/domain/usecases/update_course_usecase.dart';
 import '../../features/courses/presentation/bloc/archived_courses_bloc.dart';
+import '../../features/courses/presentation/bloc/course_settings_cubit.dart';
+import '../../features/courses/presentation/bloc/course_workspace_bloc.dart';
 import '../../features/courses/presentation/bloc/courses_bloc.dart';
 import '../../features/courses/presentation/bloc/create_course_cubit.dart';
 import '../../features/courses/presentation/bloc/join_course_bloc.dart';
+import '../../features/courses/presentation/bloc/remove_course_cubit.dart';
 import '../../features/profile/data/datasources/profile_local_data_source.dart';
 import '../../features/profile/data/datasources/profile_remote_data_source.dart';
 import '../../features/profile/data/repositories/profile_repository_impl.dart';
@@ -139,6 +146,7 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.profileBox);
   storageService.registerUserBox(StorageKeys.coursesBox);
   storageService.registerUserBox(StorageKeys.archivedCoursesBox);
+  storageService.registerUserBox(StorageKeys.courseDetailsBox);
   // User-scoped Hive boxes open strictly after authenticated sign-in via
   // SessionManager.switchUserSession(userId) (Guest Mode is disabled).
   if (!sl.isRegistered<StorageService>()) {
@@ -564,6 +572,26 @@ Future<void> initDependencies({
       () => PurgeCourseCacheUseCase(sl<ICourseRepository>()),
     );
   }
+  if (!sl.isRegistered<GetCourseDetailUseCase>()) {
+    sl.registerLazySingleton<GetCourseDetailUseCase>(
+      () => GetCourseDetailUseCase(sl<ICourseRepository>()),
+    );
+  }
+  if (!sl.isRegistered<UpdateCourseUseCase>()) {
+    sl.registerLazySingleton<UpdateCourseUseCase>(
+      () => UpdateCourseUseCase(sl<ICourseRepository>()),
+    );
+  }
+  if (!sl.isRegistered<LeaveCourseUseCase>()) {
+    sl.registerLazySingleton<LeaveCourseUseCase>(
+      () => LeaveCourseUseCase(sl<ICourseRepository>()),
+    );
+  }
+  if (!sl.isRegistered<DeleteCourseUseCase>()) {
+    sl.registerLazySingleton<DeleteCourseUseCase>(
+      () => DeleteCourseUseCase(sl<ICourseRepository>()),
+    );
+  }
   if (!sl.isRegistered<CoursesBloc>()) {
     sl.registerFactory<CoursesBloc>(
       () => CoursesBloc(
@@ -591,6 +619,32 @@ Future<void> initDependencies({
         getPublicCoursesUseCase: sl<GetPublicCoursesUseCase>(),
         joinCourseUseCase: sl<JoinCourseUseCase>(),
       ),
+    );
+  }
+  if (!sl.isRegistered<CourseWorkspaceBloc>()) {
+    sl.registerFactoryParam<
+      CourseWorkspaceBloc,
+      CourseWorkspaceBlocParams,
+      void
+    >(
+      (params, _) => CourseWorkspaceBloc(
+        courseId: params.courseId,
+        initialTab: params.initialTab,
+        isArchivedHint: params.isArchivedHint,
+        repository: sl<ICourseRepository>(),
+        getCourseDetailUseCase: sl<GetCourseDetailUseCase>(),
+        leaveCourseUseCase: sl<LeaveCourseUseCase>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<CourseSettingsCubit>()) {
+    sl.registerFactory<CourseSettingsCubit>(
+      () => CourseSettingsCubit(updateCourseUseCase: sl<UpdateCourseUseCase>()),
+    );
+  }
+  if (!sl.isRegistered<RemoveCourseCubit>()) {
+    sl.registerFactory<RemoveCourseCubit>(
+      () => RemoveCourseCubit(deleteCourseUseCase: sl<DeleteCourseUseCase>()),
     );
   }
 }

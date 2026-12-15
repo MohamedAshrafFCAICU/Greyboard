@@ -482,5 +482,116 @@
   "otpLockoutNotice": "Too many incorrect attempts. Please request a new code to continue.",
   "verificationLinkReadyBanner": "Reset link detected. Choose your new password below.",
   "otpPasteSuccessToast": "6-digit code pasted.",
-  "otpNoCodeInClipboardToast": "No 6-digit code found in clipboard."
+  "otpNoCodeInClipboardToast": "No 6-digit code found in clipboard.",
+  "courseTabAnnouncements": "Announcements",
+  "courseTabClasswork": "Classwork",
+  "courseTabContent": "Content",
+  "courseTabPeople": "People",
+  "courseTabCalendar": "Calendar",
+  "courseTabGrades": "Grades",
+  "courseTabAttendance": "Attendance",
+  "courseWorkspaceLoadErrorTitle": "Could not load course",
+  "courseArchivedReadOnlyBanner": "This course is archived and in read-only mode.",
+  "courseAccessRevokedToast": "You no longer have access to this course.",
+  "courseJoinCodeChipLabel": "Code: \u2066{code}\u2069",
+  "@courseJoinCodeChipLabel": {
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "courseStudentIdChipLabel": "ID: \u2066{studentId}\u2069",
+  "@courseStudentIdChipLabel": {
+    "placeholders": {
+      "studentId": { "type": "String" }
+    }
+  },
+  "courseCapacityUnlimited": "Unlimited",
+  "courseCapacityLimited": "\u2066{enrolled}\u2069 / \u2066{max}\u2069 students",
+  "@courseCapacityLimited": {
+    "placeholders": {
+      "enrolled": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "courseInfoAction": "Course Info & Policies",
+  "courseSettingsAction": "Course Settings",
+  "leaveCourseAction": "Leave Course",
+  "removeCourseAction": "Remove Course",
+  "courseInfoSheetTitle": "Course Information",
+  "coursePolicySectionTitle": "Course Policy",
+  "gradingPolicySectionTitle": "Grading Policy",
+  "noCoursePolicyProvided": "No course policy provided.",
+  "noGradingPolicyProvided": "No grading policy provided.",
+  "courseDetailsSectionTitle": "Enrollment & Access",
+  "courseCapacityLabel": "Capacity",
+  "courseWaitlistStatusLabel": "Waitlist",
+  "courseWaitlistEnabled": "Enabled",
+  "courseWaitlistDisabled": "Disabled",
+  "courseDomainValue": "@\u2066{domain}\u2069",
+  "@courseDomainValue": {
+    "placeholders": {
+      "domain": { "type": "String" }
+    }
+  },
+  "courseSettingsTitle": "Course Settings",
+  "saveChangesAction": "Save Changes",
+  "savingChangesAction": "Saving...",
+  "courseUpdatedToast": "Course settings updated.",
+  "currentCoverImageLabel": "Current Cover Image",
+  "keepExistingCoverHint": "Existing cover image will be kept unless replaced or removed.",
+  "leaveCourseConfirmTitle": "Leave Course",
+  "leaveCourseConfirmMessage": "Are you sure you want to leave {courseName}? You will lose access to its materials and announcements.",
+  "@leaveCourseConfirmMessage": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "leftCourseSuccessToast": "You have left {courseName}.",
+  "@leftCourseSuccessToast": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "removeCourseSheetTitle": "Remove Course / Data",
+  "removeCourseWarning": "Choose whether to remove the entire course, specific course data sections, or both. This action cannot be undone.",
+  "deleteEntireCourseLabel": "Delete entire course",
+  "deleteEntireCourseSubtitle": "Removes the course and all access from your courses list.",
+  "specificCourseDataLabel": "Specific Course Data",
+  "selectAllAction": "Select all",
+  "clearAllAction": "Clear all",
+  "removeSectionAnnouncements": "Announcements",
+  "removeSectionClasswork": "Classwork (Assignments & Quizzes)",
+  "removeSectionContent": "Content (Modules & Materials)",
+  "removeSectionPeople": "People (Enrollments & Waitlist)",
+  "removeSectionCalendar": "Calendar Events",
+  "removeSectionGrades": "Grades",
+  "removeSectionAttendance": "Attendance",
+  "validationRemoveSelectionRequired": "Select the course or at least one data section to remove.",
+  "deleteCourseConfirmTitle": "Delete Entire Course?",
+  "deleteCourseConfirmMessage": "Deleting {courseName} permanently removes the course for all members and cannot be undone.",
+  "@deleteCourseConfirmMessage": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "deleteCourseAction": "Delete Course",
+  "removeSelectedDataAction": "Remove Selected Data",
+  "removingCourseDataAction": "Removing...",
+  "courseDeletedSuccessToast": "Course deleted successfully.",
+  "courseDataClearedSuccessToast": "Selected course data removed successfully.",
+  "courseTabAnnouncementsReadyTitle": "Announcements Stream",
+  "courseTabAnnouncementsReadyBody": "Course announcements, multi-file attachments, and threaded comments arrive in the next update.",
+  "courseTabPendingBodyInstructor": "{tabName} management tools for instructors will appear here.",
+  "@courseTabPendingBodyInstructor": {
+    "placeholders": {
+      "tabName": { "type": "String" }
+    }
+  },
+  "courseTabPendingBodyStudent": "Your {tabName} updates and items for this course will appear here.",
+  "@courseTabPendingBodyStudent": {
+    "placeholders": {
+      "tabName": { "type": "String" }
+    }
+  },
+  "courseTabArchivedReadOnlyHint": "Read-only archive view"
 }

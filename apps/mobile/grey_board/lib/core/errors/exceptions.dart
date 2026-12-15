@@ -66,3 +66,10 @@ class EntryCodeRequiredException extends ServerException {
     super.message = 'This course requires an entry code to join.',
   ]) : super(statusCode: 422, errorCode: 'ENTRY_CODE_REQUIRED');
 }
+
+class CourseAccessRevokedException extends ServerException {
+  const CourseAccessRevokedException([
+    super.message = 'You no longer have access to this course.',
+    int? statusCode,
+  ]) : super(statusCode: statusCode ?? 403, errorCode: 'COURSE_ACCESS_REVOKED');
+}

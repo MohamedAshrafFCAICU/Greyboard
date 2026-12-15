@@ -15,8 +15,9 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/utils/auth_route_args.dart';
+import '../../features/courses/domain/entities/course_workspace_tab.dart';
 import '../../features/courses/presentation/screens/archived_courses_screen.dart';
-import '../../features/courses/presentation/screens/course_workspace_placeholder_screen.dart';
+import '../../features/courses/presentation/screens/course_workspace_screen.dart';
 import '../../features/courses/presentation/screens/courses_screen.dart';
 import '../../features/home/presentation/screens/settings_placeholder_screen.dart';
 import '../../features/home/presentation/screens/user_tab_placeholders.dart';
@@ -51,10 +52,20 @@ class AppRouter {
   static const String coursesPath = '/courses';
   static const String archivedCoursesPath = '/courses/archived';
   static const String courseDetailPath = '/courses/:courseId';
+  static const String courseTabPath = '/courses/:courseId/:tab';
   static const String calendarPath = '/calendar';
 
-  static String courseDetailLocation(String courseId) =>
-      '/courses/${Uri.encodeComponent(courseId)}';
+  static String courseDetailLocation(
+    String courseId, {
+    CourseWorkspaceTab? tab,
+  }) {
+    final encodedId = Uri.encodeComponent(courseId);
+    if (tab == null) {
+      return '/courses/$encodedId';
+    }
+    return '/courses/$encodedId/${tab.routeSegment}';
+  }
+
   static const String profilePath = '/profile';
   static const String changeEmailPath = '/change-email';
   static const String changePasswordPath = '/change-password';
@@ -363,8 +374,20 @@ class AppRouter {
         GoRoute(
           path: courseDetailPath,
           name: 'courseDetail',
-          builder: (context, state) => CourseWorkspacePlaceholderScreen(
+          builder: (context, state) => CourseWorkspaceScreen(
             courseId: state.pathParameters['courseId'] ?? '',
+            isArchivedHint: state.extra is bool ? state.extra as bool : null,
+          ),
+        ),
+        GoRoute(
+          path: courseTabPath,
+          name: 'courseTab',
+          builder: (context, state) => CourseWorkspaceScreen(
+            courseId: state.pathParameters['courseId'] ?? '',
+            initialTab: CourseWorkspaceTab.fromRouteSegment(
+              state.pathParameters['tab'],
+            ),
+            isArchivedHint: state.extra is bool ? state.extra as bool : null,
           ),
         ),
         ...extraRoutes,

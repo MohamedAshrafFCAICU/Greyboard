@@ -56,6 +56,7 @@ void main() {
     storage = StorageService()..resetForTest();
     storage.registerUserBox(StorageKeys.coursesBox);
     storage.registerUserBox(StorageKeys.archivedCoursesBox);
+    storage.registerUserBox(StorageKeys.courseDetailsBox);
     await storage.initEncryption(
       _InMemorySecureStorage(),
       bypassEncryptionForTest: true,
@@ -125,11 +126,13 @@ void main() {
     expect(await kickedVault.exists(), isFalse);
   });
 
-  test('purgeCourse removes course from both active and archived boxes plus disk directories', () async {
+  test('purgeCourse removes course from active, archived, and details boxes plus disk directories', () async {
     final activeBox = storage.getUserBox(StorageKeys.coursesBox)!;
     final archivedBox = storage.getUserBox(StorageKeys.archivedCoursesBox)!;
+    final detailsBox = storage.getUserBox(StorageKeys.courseDetailsBox)!;
     await activeBox.put('c_revoked', '{"courseId":"c_revoked"}');
     await archivedBox.put('c_revoked', '{"courseId":"c_revoked"}');
+    await detailsBox.put('c_revoked', '{"courseId":"c_revoked"}');
 
     final previewDir = createCourseDir(
       tempDir,
@@ -146,7 +149,27 @@ void main() {
 
     expect(activeBox.containsKey('c_revoked'), isFalse);
     expect(archivedBox.containsKey('c_revoked'), isFalse);
+    expect(detailsBox.containsKey('c_revoked'), isFalse);
     expect(await previewDir.exists(), isFalse);
     expect(await vaultDir.exists(), isFalse);
+  });
+
+  test('purgeRemovedCourses keeps course_details_box when course still exists in sibling box', () async {
+    final activeBox = storage.getUserBox(StorageKeys.coursesBox)!;
+    final archivedBox = storage.getUserBox(StorageKeys.archivedCoursesBox)!;
+    final detailsBox = storage.getUserBox(StorageKeys.courseDetailsBox)!;
+    await activeBox.put('c_archived_now', '{"courseId":"c_archived_now"}');
+    await archivedBox.put('c_archived_now', '{"courseId":"c_archived_now"}');
+    await detailsBox.put('c_archived_now', '{"courseId":"c_archived_now"}');
+    await activeBox.put('c_gone', '{"courseId":"c_gone"}');
+    await detailsBox.put('c_gone', '{"courseId":"c_gone"}');
+
+    await purger.purgeRemovedCourses(
+      boxBaseName: StorageKeys.coursesBox,
+      authoritativeCourseIds: const [],
+    );
+
+    expect(detailsBox.containsKey('c_archived_now'), isTrue);
+    expect(detailsBox.containsKey('c_gone'), isFalse);
   });
 }

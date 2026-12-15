@@ -11,7 +11,10 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/optional/multipart_upload_helper.dart';
 import '../../../../core/utils/dio_error_parser.dart';
 import '../../domain/entities/create_course_input.dart';
+import '../../domain/entities/delete_course_options.dart';
 import '../../domain/entities/join_course_result.dart';
+import '../../domain/entities/update_course_input.dart';
+import '../models/course_detail_model.dart';
 import '../models/course_summary_model.dart';
 import '../models/create_course_result_model.dart';
 import '../models/join_course_result_model.dart';
@@ -37,6 +40,23 @@ abstract class ICourseRemoteDataSource {
   Future<CreateCourseResultModel> createCourse(CreateCourseInput input);
 
   Future<JoinCourseResultModel> joinCourse(JoinCourseInput input);
+
+  Future<CourseDetailModel> getCourseById(
+    String courseId, {
+    bool isArabic = false,
+  });
+
+  Future<CourseDetailModel> updateCourse(
+    UpdateCourseInput input, {
+    bool isArabic = false,
+  });
+
+  Future<void> leaveCourse(String courseId);
+
+  Future<DeleteCourseResult> deleteCourse(
+    String courseId,
+    DeleteCourseOptions options,
+  );
 }
 
 class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
@@ -281,6 +301,194 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
     }
   }
 
+  @override
+  Future<CourseDetailModel> getCourseById(
+    String courseId, {
+    bool isArabic = false,
+  }) async {
+    try {
+      final response = await apiClient.dio.get<dynamic>(
+        ApiConstants.courseById(courseId),
+      );
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected course detail response.');
+      }
+
+      final envelope = ApiResponse<CourseDetailModel>.fromJson(
+        data,
+        (raw) => CourseDetailModel.fromJson(
+          Map<String, dynamic>.from(raw as Map),
+          isArabic: isArabic,
+        ),
+      );
+      if (!envelope.isSuccess || envelope.data == null) {
+        throw ServerException(
+          envelope.message ?? DioErrorParser.serverErrorMessage,
+          statusCode: response.statusCode,
+          validationErrors: envelope.extractValidationErrors(),
+        );
+      }
+      return envelope.data!;
+    } on DioException catch (e) {
+      throw _toWorkspaceServerException(e);
+    }
+  }
+
+  @override
+  Future<CourseDetailModel> updateCourse(
+    UpdateCourseInput input, {
+    bool isArabic = false,
+  }) async {
+    try {
+      final fields = <String, dynamic>{
+        'CourseName': input.courseName.trim(),
+        if (input.courseCode != null && input.courseCode!.trim().isNotEmpty)
+          'CourseCode': input.courseCode!.trim(),
+        if (input.description != null && input.description!.trim().isNotEmpty)
+          'Description': input.description!.trim(),
+        if (input.maxStudents != null) 'MaxStudents': input.maxStudents,
+        if (input.specifiedDomain != null &&
+            input.specifiedDomain!.trim().isNotEmpty)
+          'SpecifiedDomain': input.specifiedDomain!.trim(),
+        if (input.coursePolicy != null && input.coursePolicy!.trim().isNotEmpty)
+          'CoursePolicy': input.coursePolicy!.trim(),
+        if (input.gradingPolicy != null &&
+            input.gradingPolicy!.trim().isNotEmpty)
+          'GradingPolicy': input.gradingPolicy!.trim(),
+        'IdGenType': input.idGenType.wireValue,
+        'AllowWaitlist': input.allowWaitlist,
+        'Visibility': input.visibility.wireValue,
+      };
+
+      if (input.coverImage == null) {
+        if (input.removeCoverImage) {
+          fields['CoverImageUrl'] = '';
+        } else if (input.coverImageUrl != null &&
+            input.coverImageUrl!.trim().isNotEmpty) {
+          fields['CoverImageUrl'] = input.coverImageUrl!.trim();
+        } else if (input.existingCoverImageUrl != null &&
+            input.existingCoverImageUrl!.trim().isNotEmpty) {
+          fields['CoverImageUrl'] = input.existingCoverImageUrl!.trim();
+        }
+      }
+
+      final XFile? imageFile = input.coverImage != null
+          ? (input.coverImage!.bytes != null
+                ? XFile.fromData(
+                    input.coverImage!.bytes!,
+                    name: input.coverImage!.fileName,
+                    path: input.coverImage!.filePath,
+                  )
+                : XFile(
+                    input.coverImage!.filePath,
+                    name: input.coverImage!.fileName,
+                  ))
+          : null;
+
+      final response = await MultipartUploadHelper.putSingleImageMultipart(
+        dio: apiClient.dio,
+        endpoint: ApiConstants.courseById(input.courseId),
+        fields: fields,
+        imageFile: imageFile,
+        fileFieldName: 'coverImage',
+        filePrefix: 'course_cover',
+        maxBytes: MediaLimits.maxProfilePictureBytes,
+      );
+
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected update course response.');
+      }
+
+      final envelope = ApiResponse<CourseDetailModel>.fromJson(
+        data,
+        (raw) => CourseDetailModel.fromJson(
+          Map<String, dynamic>.from(raw as Map),
+          isArabic: isArabic,
+          idGenTypeOverride: input.idGenType,
+        ),
+      );
+      if (!envelope.isSuccess || envelope.data == null) {
+        throw ServerException(
+          envelope.message ?? DioErrorParser.serverErrorMessage,
+          statusCode: response.statusCode,
+          validationErrors: envelope.extractValidationErrors(),
+        );
+      }
+      return envelope.data!;
+    } on MediaValidationFailure {
+      rethrow;
+    } on DioException catch (e) {
+      throw _toWorkspaceServerException(e);
+    }
+  }
+
+  @override
+  Future<void> leaveCourse(String courseId) async {
+    try {
+      final response = await apiClient.dio.post<dynamic>(
+        ApiConstants.leaveCourse(courseId),
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        final envelope = ApiResponse<dynamic>.fromJson(data, (raw) => raw);
+        if (!envelope.isSuccess) {
+          throw ServerException(
+            envelope.message ?? DioErrorParser.serverErrorMessage,
+            statusCode: response.statusCode,
+            validationErrors: envelope.extractValidationErrors(),
+          );
+        }
+      }
+    } on DioException catch (e) {
+      throw _toWorkspaceServerException(e);
+    }
+  }
+
+  @override
+  Future<DeleteCourseResult> deleteCourse(
+    String courseId,
+    DeleteCourseOptions options,
+  ) async {
+    try {
+      final response = await apiClient.dio.delete<dynamic>(
+        ApiConstants.courseById(courseId),
+        queryParameters: options.toQueryParameters(),
+      );
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected delete course response.');
+      }
+
+      final envelope = ApiResponse<DeleteCourseResult>.fromJson(data, (raw) {
+        if (raw is Map) {
+          final map = Map<String, dynamic>.from(raw);
+          final rawDeleted = map['courseDeleted'] ?? map['CourseDeleted'];
+          final deleted = switch (rawDeleted) {
+            bool b => b,
+            num n => n != 0,
+            String s => s.trim().toLowerCase() == 'true' || s.trim() == '1',
+            _ => options.deleteCourse,
+          };
+          return DeleteCourseResult(courseDeleted: deleted);
+        }
+        return DeleteCourseResult(courseDeleted: options.deleteCourse);
+      });
+      if (!envelope.isSuccess) {
+        throw ServerException(
+          envelope.message ?? DioErrorParser.serverErrorMessage,
+          statusCode: response.statusCode,
+          validationErrors: envelope.extractValidationErrors(),
+        );
+      }
+      return envelope.data ??
+          DeleteCourseResult(courseDeleted: options.deleteCourse);
+    } on DioException catch (e) {
+      throw _toWorkspaceServerException(e);
+    }
+  }
+
   ApiResponse<List<CourseSummaryModel>> _parseListEnvelope(
     dynamic rawData, {
     required bool isArabic,
@@ -369,6 +577,30 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
       }
     }
     return result.map((k, v) => MapEntry(k, List<String>.unmodifiable(v)));
+  }
+
+  ServerException _toWorkspaceServerException(DioException e) {
+    final parsed = DioErrorParser.parse(e);
+    final status = parsed.statusCode;
+    final codeUpper = parsed.code?.trim().toUpperCase() ?? '';
+    final msgLower = parsed.message.toLowerCase();
+
+    final isCourseDeleted =
+        codeUpper == 'COURSE_DELETED' ||
+        codeUpper == 'COURSEDELETED' ||
+        msgLower.contains('course has been deleted') ||
+        msgLower.contains('already been deleted');
+
+    if (status == 403 || status == 404 || isCourseDeleted) {
+      return CourseAccessRevokedException(parsed.message, status);
+    }
+
+    return ServerException(
+      parsed.message,
+      statusCode: parsed.statusCode,
+      errorCode: parsed.code,
+      validationErrors: parsed.fieldErrors.isEmpty ? null : parsed.fieldErrors,
+    );
   }
 
   ServerException _toServerException(DioException e) {

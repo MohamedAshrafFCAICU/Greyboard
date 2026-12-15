@@ -13,13 +13,18 @@ import 'package:grey_board/core/services/storage_service.dart';
 import 'package:grey_board/core/utils/media_file_validator.dart';
 import 'package:grey_board/features/courses/data/datasources/course_local_data_source.dart';
 import 'package:grey_board/features/courses/data/datasources/course_remote_data_source.dart';
+import 'package:grey_board/features/courses/data/models/course_detail_model.dart';
 import 'package:grey_board/features/courses/data/models/course_summary_model.dart';
 import 'package:grey_board/features/courses/data/models/create_course_result_model.dart';
 import 'package:grey_board/features/courses/data/models/join_course_result_model.dart';
 import 'package:grey_board/features/courses/data/repositories/course_repository_impl.dart';
+import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
+import 'package:grey_board/features/courses/domain/entities/course_summary.dart';
 import 'package:grey_board/features/courses/domain/entities/create_course_input.dart';
+import 'package:grey_board/features/courses/domain/entities/delete_course_options.dart';
 import 'package:grey_board/features/courses/domain/entities/join_course_result.dart';
+import 'package:grey_board/features/courses/domain/entities/update_course_input.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -72,6 +77,10 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const CreateCourseInput(courseName: 'Fallback'));
     registerFallbackValue(const JoinCourseInput(generatedCode: 'CODE1234'));
+    registerFallbackValue(
+      const UpdateCourseInput(courseId: 'c1', courseName: 'Fallback'),
+    );
+    registerFallbackValue(const DeleteCourseOptions(deleteCourse: true));
   });
 
   setUp(() async {
@@ -83,6 +92,7 @@ void main() {
     storage = StorageService()..resetForTest();
     storage.registerUserBox(StorageKeys.coursesBox);
     storage.registerUserBox(StorageKeys.archivedCoursesBox);
+    storage.registerUserBox(StorageKeys.courseDetailsBox);
     await storage.initEncryption(
       _InMemorySecureStorage(),
       bypassEncryptionForTest: true,
@@ -376,5 +386,233 @@ void main() {
       const CreateCourseInput(courseName: 'Created'),
     );
     expect(okCreate.isRight(), isTrue);
+  });
+
+  test('getCourseDetail Rule 10 dedup, archived detection, and 403/404 CourseAccessRevokedFailure purge', () async {
+    await localDataSource.replaceArchivedCourses([
+      makeModel('c_arch', 'Archived Course', isArchived: true),
+    ]);
+    final detailCompleter = Completer<CourseDetailModel>();
+    when(
+      () => remoteDataSource.getCourseById(
+        'c_arch',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenAnswer((_) => detailCompleter.future);
+
+    final f1 = repository.getCourseDetail('c_arch');
+    final f2 = repository.getCourseDetail('c_arch');
+    detailCompleter.complete(
+      const CourseDetailModel(
+        courseId: 'c_arch',
+        courseName: 'Archived Course',
+        generatedCode: 'ARCH01',
+        numberOfStudentsEnrolled: 12,
+        allowWaitlist: false,
+        visibility: CourseVisibility.private,
+        userRole: CourseUserRole.student,
+      ),
+    );
+    final res1 = await f1;
+    final res2 = await f2;
+    expect(res1.isRight(), isTrue);
+    expect(res2.isRight(), isTrue);
+    expect(res1.getOrElse(() => throw StateError('')).isArchived, isTrue);
+    verify(
+      () => remoteDataSource.getCourseById(
+        'c_arch',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).called(1);
+
+    // 0ms sync read hits course_details_box
+    expect(
+      repository.getCachedCourseDetailSync('c_arch')?.courseName,
+      'Archived Course',
+    );
+
+    // Revocation triggers full purge & CourseAccessRevokedFailure
+    await localDataSource.replaceEnrolledCourses([
+      makeModel('c_kicked', 'Kicked'),
+    ]);
+    final sep = Platform.pathSeparator;
+    final previewDir = Directory(
+      '${tempDir.path}${sep}greyboard_previews${sep}user_a${sep}c_kicked',
+    )..createSync(recursive: true);
+
+    final removedIds = <String>[];
+    final sub = repository.courseRemovedEvents.listen(removedIds.add);
+    addTearDown(sub.cancel);
+
+    when(
+      () => remoteDataSource.getCourseById(
+        'c_kicked',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenThrow(const CourseAccessRevokedException('Forbidden', 403));
+
+    final revokedRes = await repository.getCourseDetail('c_kicked');
+    expect(
+      revokedRes.fold((l) => l, (_) => null),
+      isA<CourseAccessRevokedFailure>(),
+    );
+    expect(localDataSource.getCachedEnrolled(), isEmpty);
+    expect(await previewDir.exists(), isFalse);
+    expect(removedIds, contains('c_kicked'));
+  });
+
+  test('updateCourse patches summary list and deleteCourse handles courseDeleted true vs false', () async {
+    await localDataSource.replaceEnrolledCourses([makeModel('c1', 'Old Name')]);
+    when(
+      () => remoteDataSource.updateCourse(
+        any(),
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenAnswer(
+      (_) async => const CourseDetailModel(
+        courseId: 'c1',
+        courseName: 'New Name',
+        generatedCode: 'CODE1234',
+        numberOfStudentsEnrolled: 15,
+        allowWaitlist: true,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.creator,
+        idGenType: StudentIdGenerationType.auto,
+      ),
+    );
+
+    final updated = await repository.updateCourse(
+      const UpdateCourseInput(
+        courseId: 'c1',
+        courseName: 'New Name',
+        idGenType: StudentIdGenerationType.auto,
+      ),
+    );
+    expect(updated.isRight(), isTrue);
+    expect(localDataSource.getCachedEnrolled().single.courseName, 'New Name');
+    expect(
+      localDataSource.getKnownIdGenTypeSync('c1'),
+      equals(StudentIdGenerationType.auto),
+    );
+
+    // Partial delete (courseDeleted: false) optimistically patches student count
+    // to 0 BEFORE background safety GET completes, and fires only 1 GET.
+    await localDataSource.saveCourseDetail(
+      const CourseDetailModel(
+        courseId: 'c1',
+        courseName: 'New Name',
+        generatedCode: 'CODE1234',
+        numberOfStudentsEnrolled: 15,
+        allowWaitlist: true,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.creator,
+        idGenType: StudentIdGenerationType.auto,
+      ),
+    );
+    final detailStreamEvents = <CourseDetail>[];
+    final enrolledStreamEvents = <List<CourseSummary>>[];
+    final detailSub = repository.courseDetailUpdates.listen(
+      detailStreamEvents.add,
+    );
+    final enrolledSub = repository.enrolledCoursesUpdates.listen(
+      enrolledStreamEvents.add,
+    );
+    addTearDown(() async {
+      await detailSub.cancel();
+      await enrolledSub.cancel();
+    });
+
+    final safetyGetCompleter = Completer<CourseDetailModel>();
+    when(
+      () => remoteDataSource.deleteCourse('c1', any()),
+    ).thenAnswer((_) async => const DeleteCourseResult(courseDeleted: false));
+    when(
+      () => remoteDataSource.getCourseById(
+        'c1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenAnswer((_) => safetyGetCompleter.future);
+
+    final partialRes = await repository.deleteCourse(
+      'c1',
+      const DeleteCourseOptions(deletePeople: true),
+    );
+    expect(
+      partialRes.getOrElse(() => throw StateError('')).courseDeleted,
+      isFalse,
+    );
+
+    // 0ms optimistic patch applied before safety GET completes
+    expect(
+      repository.getCachedCourseDetailSync('c1')?.numberOfStudentsEnrolled,
+      0,
+    );
+    expect(
+      localDataSource.getCachedEnrolled().single.numberOfStudentsEnrolled,
+      0,
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(detailStreamEvents.last.numberOfStudentsEnrolled, 0);
+    expect(enrolledStreamEvents.last.single.numberOfStudentsEnrolled, 0);
+
+    final postSafetyDetail = repository.courseDetailUpdates.first;
+    safetyGetCompleter.complete(
+      const CourseDetailModel(
+        courseId: 'c1',
+        courseName: 'New Name',
+        generatedCode: 'CODE1234',
+        numberOfStudentsEnrolled: 0,
+        allowWaitlist: true,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.creator,
+      ),
+    );
+    await postSafetyDetail;
+    await Future<void>.delayed(Duration.zero);
+    verify(
+      () => remoteDataSource.getCourseById(
+        'c1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).called(1);
+
+    // Concurrent forceRefresh: true calls coalesce to 1 network GET
+    final coalescedCompleter = Completer<CourseDetailModel>();
+    when(
+      () => remoteDataSource.getCourseById(
+        'c1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenAnswer((_) => coalescedCompleter.future);
+    final f1 = repository.getCourseDetail('c1', forceRefresh: true);
+    final f2 = repository.getCourseDetail('c1', forceRefresh: true);
+    coalescedCompleter.complete(
+      const CourseDetailModel(
+        courseId: 'c1',
+        courseName: 'New Name',
+        generatedCode: 'CODE1234',
+        numberOfStudentsEnrolled: 0,
+        allowWaitlist: true,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.creator,
+      ),
+    );
+    await Future.wait([f1, f2]);
+    verify(
+      () => remoteDataSource.getCourseById(
+        'c1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).called(1);
+
+    // Full delete (courseDeleted: true) purges cache
+    when(() => remoteDataSource.deleteCourse('c1', any()))
+        .thenAnswer((_) async => const DeleteCourseResult(courseDeleted: true));
+    final fullRes = await repository.deleteCourse(
+      'c1',
+      const DeleteCourseOptions(deleteCourse: true),
+    );
+    expect(fullRes.getOrElse(() => throw StateError('')).courseDeleted, isTrue);
+    expect(localDataSource.getCachedEnrolled(), isEmpty);
   });
 }

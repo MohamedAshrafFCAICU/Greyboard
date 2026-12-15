@@ -104,7 +104,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   void _openCourseWorkspace(CourseSummary course) {
     FocusManager.instance.primaryFocus?.unfocus();
-    context.push(AppRouter.courseDetailLocation(course.courseId));
+    context.push(
+      AppRouter.courseDetailLocation(course.courseId),
+      extra: course.isArchived,
+    );
   }
 
   Future<void> _openCourseActionsChooser() async {

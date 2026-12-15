@@ -8,13 +8,14 @@ import '../../../../core/widgets/app_number_field.dart';
 import '../../../../core/widgets/app_segmented_tabs.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../domain/entities/course_enums.dart';
-import '../bloc/create_course_state.dart';
 import '../utils/course_ui_helper.dart';
 
-/// Step 2 form inside [CreateCourseSheet] covering enrollment capacity,
-/// policies, visibility, and student-ID / waitlist toggles.
-class CreateCourseStep2Form extends StatelessWidget {
+/// Shared Step 2 form fields for both `CreateCourseSheet` and
+/// `CourseSettingsSheet` covering enrollment capacity, policies, visibility,
+/// and student-ID / waitlist toggles.
+class CourseFormStep2Fields extends StatelessWidget {
   final GlobalKey<FormState> formKey;
+  final String keyPrefix;
   final TextEditingController maxStudentsController;
   final TextEditingController domainController;
   final TextEditingController coursePolicyController;
@@ -22,16 +23,21 @@ class CreateCourseStep2Form extends StatelessWidget {
   final CourseVisibility visibility;
   final bool autoStudentId;
   final bool allowWaitlist;
-  final CreateCourseState state;
+  final bool isSubmitting;
+  final bool isSubmitEnabled;
+  final String submitLabel;
+  final String loadingLabel;
+  final String? Function(String field) firstFieldError;
   final ValueChanged<CourseVisibility> onVisibilityChanged;
   final ValueChanged<bool> onAutoStudentIdChanged;
   final ValueChanged<bool> onAllowWaitlistChanged;
   final VoidCallback onBack;
   final VoidCallback onSubmit;
 
-  const CreateCourseStep2Form({
+  const CourseFormStep2Fields({
     super.key,
     required this.formKey,
+    this.keyPrefix = 'create_course',
     required this.maxStudentsController,
     required this.domainController,
     required this.coursePolicyController,
@@ -39,7 +45,11 @@ class CreateCourseStep2Form extends StatelessWidget {
     required this.visibility,
     required this.autoStudentId,
     required this.allowWaitlist,
-    required this.state,
+    required this.isSubmitting,
+    this.isSubmitEnabled = true,
+    required this.submitLabel,
+    required this.loadingLabel,
+    required this.firstFieldError,
     required this.onVisibilityChanged,
     required this.onAutoStudentIdChanged,
     required this.onAllowWaitlistChanged,
@@ -58,7 +68,7 @@ class CreateCourseStep2Form extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppNumberField(
-            key: const Key('create_course_max_students_field'),
+            key: Key('${keyPrefix}_max_students_field'),
             controller: maxStudentsController,
             label: l10n.maxStudentsLabel,
             hint: l10n.maxStudentsHint,
@@ -72,13 +82,13 @@ class CreateCourseStep2Form extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           AppTextField(
-            key: const Key('create_course_domain_field'),
+            key: Key('${keyPrefix}_domain_field'),
             controller: domainController,
             label: l10n.specifiedDomainLabel,
             hintText: l10n.specifiedDomainHint,
             keyboardType: TextInputType.url,
             textInputAction: TextInputAction.next,
-            errorText: state.firstFieldError('specifiedDomain'),
+            errorText: firstFieldError('specifiedDomain'),
             validator: (val) {
               if (!CourseUiHelper.isValidDomain(val ?? '')) {
                 return l10n.validationDomainInvalid;
@@ -88,23 +98,23 @@ class CreateCourseStep2Form extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           AppTextField(
-            key: const Key('create_course_policy_field'),
+            key: Key('${keyPrefix}_policy_field'),
             controller: coursePolicyController,
             label: l10n.coursePolicyLabel,
             hintText: l10n.coursePolicyHint,
             minLines: 2,
             maxLines: 4,
-            errorText: state.firstFieldError('coursePolicy'),
+            errorText: firstFieldError('coursePolicy'),
           ),
           const SizedBox(height: AppSpacing.md),
           AppTextField(
-            key: const Key('create_course_grading_policy_field'),
+            key: Key('${keyPrefix}_grading_policy_field'),
             controller: gradingPolicyController,
             label: l10n.gradingPolicyLabel,
             hintText: l10n.gradingPolicyHint,
             minLines: 2,
             maxLines: 4,
-            errorText: state.firstFieldError('gradingPolicy'),
+            errorText: firstFieldError('gradingPolicy'),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -121,13 +131,13 @@ class CreateCourseStep2Form extends StatelessWidget {
             onChanged: onVisibilityChanged,
             items: [
               AppSegmentedTabItem(
-                buttonKey: const Key('create_course_visibility_private'),
+                buttonKey: Key('${keyPrefix}_visibility_private'),
                 value: CourseVisibility.private,
                 label: l10n.visibilityPrivate,
                 icon: AppIcons.visibilityPrivate,
               ),
               AppSegmentedTabItem(
-                buttonKey: const Key('create_course_visibility_public'),
+                buttonKey: Key('${keyPrefix}_visibility_public'),
                 value: CourseVisibility.public,
                 label: l10n.visibilityPublic,
                 icon: AppIcons.visibilityPublic,
@@ -140,9 +150,9 @@ class CreateCourseStep2Form extends StatelessWidget {
             child: Column(
               children: [
                 SwitchListTile.adaptive(
-                  key: const Key('create_course_auto_student_id_switch'),
+                  key: Key('${keyPrefix}_auto_student_id_switch'),
                   value: autoStudentId,
-                  onChanged: state.isSubmitting ? null : onAutoStudentIdChanged,
+                  onChanged: isSubmitting ? null : onAutoStudentIdChanged,
                   title: Text(
                     l10n.autoStudentIdLabel,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -158,9 +168,9 @@ class CreateCourseStep2Form extends StatelessWidget {
                 ),
                 const Divider(height: 1),
                 SwitchListTile.adaptive(
-                  key: const Key('create_course_allow_waitlist_switch'),
+                  key: Key('${keyPrefix}_allow_waitlist_switch'),
                   value: allowWaitlist,
-                  onChanged: state.isSubmitting ? null : onAllowWaitlistChanged,
+                  onChanged: isSubmitting ? null : onAllowWaitlistChanged,
                   title: Text(
                     l10n.allowWaitlistLabel,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -181,20 +191,22 @@ class CreateCourseStep2Form extends StatelessWidget {
           Row(
             children: [
               AppActionButton(
-                key: const Key('create_course_back_step_button'),
+                key: Key('${keyPrefix}_back_step_button'),
                 label: l10n.backStepAction,
                 variant: AppButtonVariant.outline,
                 isFullWidth: false,
-                onPressed: state.isSubmitting ? null : onBack,
+                onPressed: isSubmitting ? null : onBack,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: AppActionButton(
-                  key: const Key('create_course_submit_button'),
-                  label: l10n.createCourseAction,
-                  loadingLabel: l10n.creatingCourse,
-                  isLoading: state.isSubmitting,
-                  onPressed: state.isSubmitting ? null : onSubmit,
+                  key: Key('${keyPrefix}_submit_button'),
+                  label: submitLabel,
+                  loadingLabel: loadingLabel,
+                  isLoading: isSubmitting,
+                  onPressed: (isSubmitting || !isSubmitEnabled)
+                      ? null
+                      : onSubmit,
                 ),
               ),
             ],

@@ -1255,4 +1255,222 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get otpNoCodeInClipboardToast =>
       'لم يتم العثور على رمز مكوّن من ⁦6⁩ أرقام في الحافظة.';
+
+  @override
+  String get courseTabAnnouncements => 'الإعلانات';
+
+  @override
+  String get courseTabClasswork => 'الواجبات والاختبارات';
+
+  @override
+  String get courseTabContent => 'المحتوى';
+
+  @override
+  String get courseTabPeople => 'الأعضاء';
+
+  @override
+  String get courseTabCalendar => 'التقويم';
+
+  @override
+  String get courseTabGrades => 'الدرجات';
+
+  @override
+  String get courseTabAttendance => 'الحضور';
+
+  @override
+  String get courseWorkspaceLoadErrorTitle => 'تعذر تحميل المقرر';
+
+  @override
+  String get courseArchivedReadOnlyBanner =>
+      'هذا المقرر مؤرشف ويعمل بوضع القراءة فقط.';
+
+  @override
+  String get courseAccessRevokedToast =>
+      'لم تعد تملك صلاحية الوصول إلى هذا المقرر.';
+
+  @override
+  String courseJoinCodeChipLabel(String code) {
+    return 'الرمز: ⁦$code⁩';
+  }
+
+  @override
+  String courseStudentIdChipLabel(String studentId) {
+    return 'الرقم: ⁦$studentId⁩';
+  }
+
+  @override
+  String get courseCapacityUnlimited => 'غير محدود';
+
+  @override
+  String courseCapacityLimited(int enrolled, int max) {
+    return '⁦$enrolled⁩ / ⁦$max⁩ طالب';
+  }
+
+  @override
+  String get courseInfoAction => 'معلومات وسياسات المقرر';
+
+  @override
+  String get courseSettingsAction => 'إعدادات المقرر';
+
+  @override
+  String get leaveCourseAction => 'مغادرة المقرر';
+
+  @override
+  String get removeCourseAction => 'حذف المقرر';
+
+  @override
+  String get courseInfoSheetTitle => 'معلومات المقرر';
+
+  @override
+  String get coursePolicySectionTitle => 'سياسة المقرر';
+
+  @override
+  String get gradingPolicySectionTitle => 'سياسة التقييم';
+
+  @override
+  String get noCoursePolicyProvided => 'لم تتم إضافة سياسة للمقرر.';
+
+  @override
+  String get noGradingPolicyProvided => 'لم تتم إضافة سياسة تقييم.';
+
+  @override
+  String get courseDetailsSectionTitle => 'التسجيل والوصول';
+
+  @override
+  String get courseCapacityLabel => 'السعة الاستيعابية';
+
+  @override
+  String get courseWaitlistStatusLabel => 'قائمة الانتظار';
+
+  @override
+  String get courseWaitlistEnabled => 'مفعّلة';
+
+  @override
+  String get courseWaitlistDisabled => 'معطّلة';
+
+  @override
+  String courseDomainValue(String domain) {
+    return '@⁦$domain⁩';
+  }
+
+  @override
+  String get courseSettingsTitle => 'إعدادات المقرر';
+
+  @override
+  String get savingChangesAction => 'جاري الحفظ...';
+
+  @override
+  String get courseUpdatedToast => 'تم تحديث إعدادات المقرر.';
+
+  @override
+  String get currentCoverImageLabel => 'صورة الغلاف الحالية';
+
+  @override
+  String get keepExistingCoverHint =>
+      'سيتم الاحتفاظ بصورة الغلاف الحالية ما لم تقم باستبدالها أو إزالتها.';
+
+  @override
+  String get leaveCourseConfirmTitle => 'مغادرة المقرر';
+
+  @override
+  String leaveCourseConfirmMessage(String courseName) {
+    return 'هل أنت متأكد من مغادرة مقرر $courseName؟ ستفقد الوصول إلى مواده وإعلاناته.';
+  }
+
+  @override
+  String leftCourseSuccessToast(String courseName) {
+    return 'تمت مغادرة مقرر $courseName.';
+  }
+
+  @override
+  String get removeCourseSheetTitle => 'حذف المقرر / البيانات';
+
+  @override
+  String get removeCourseWarning =>
+      'اختر حذف المقرر بالكامل أو أقسام محددة من بياناته أو كليهما. لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get deleteEntireCourseLabel => 'حذف المقرر بالكامل';
+
+  @override
+  String get deleteEntireCourseSubtitle =>
+      'يزيل المقرر وكافة صلاحيات الوصول من قائمة مقرراتك.';
+
+  @override
+  String get specificCourseDataLabel => 'بيانات محددة من المقرر';
+
+  @override
+  String get selectAllAction => 'تحديد الكل';
+
+  @override
+  String get clearAllAction => 'مسح الكل';
+
+  @override
+  String get removeSectionAnnouncements => 'الإعلانات';
+
+  @override
+  String get removeSectionClasswork => 'الواجبات والاختبارات';
+
+  @override
+  String get removeSectionContent => 'المحتوى (الوحدات والمواد)';
+
+  @override
+  String get removeSectionPeople => 'الأعضاء (المسجلون وقائمة الانتظار)';
+
+  @override
+  String get removeSectionCalendar => 'أحداث التقويم';
+
+  @override
+  String get removeSectionGrades => 'الدرجات';
+
+  @override
+  String get removeSectionAttendance => 'الحضور';
+
+  @override
+  String get validationRemoveSelectionRequired =>
+      'يرجى تحديد المقرر أو قسم بيانات واحد على الأقل للحذف.';
+
+  @override
+  String get deleteCourseConfirmTitle => 'حذف المقرر بالكامل؟';
+
+  @override
+  String deleteCourseConfirmMessage(String courseName) {
+    return 'حذف مقرر $courseName يزيل المقرر نهائياً لجميع الأعضاء ولا يمكن التراجع عنه.';
+  }
+
+  @override
+  String get deleteCourseAction => 'حذف المقرر';
+
+  @override
+  String get removeSelectedDataAction => 'حذف البيانات المحددة';
+
+  @override
+  String get removingCourseDataAction => 'جاري الحذف...';
+
+  @override
+  String get courseDeletedSuccessToast => 'تم حذف المقرر بنجاح.';
+
+  @override
+  String get courseDataClearedSuccessToast =>
+      'تمت إزالة بيانات المقرر المحددة بنجاح.';
+
+  @override
+  String get courseTabAnnouncementsReadyTitle => 'ساحة الإعلانات';
+
+  @override
+  String get courseTabAnnouncementsReadyBody =>
+      'ستتوفر إعلانات المقرر والمرفقات المتعددة والتعليقات المتسلسلة في التحديث القادم.';
+
+  @override
+  String courseTabPendingBodyInstructor(String tabName) {
+    return 'ستظهر أدوات إدارة $tabName للمحاضرين هنا.';
+  }
+
+  @override
+  String courseTabPendingBodyStudent(String tabName) {
+    return 'ستظهر عناصر وتحديثات $tabName الخاصة بك لهذا المقرر هنا.';
+  }
+
+  @override
+  String get courseTabArchivedReadOnlyHint => 'عرض أرشيف للقراءة فقط';
 }

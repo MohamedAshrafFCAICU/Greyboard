@@ -10,6 +10,7 @@ import 'package:grey_board/core/models/paginated_result.dart';
 import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/core/widgets/app_header_badge.dart';
 import 'package:grey_board/features/courses/domain/entities/course_cache_snapshot.dart';
+import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
 import 'package:grey_board/features/courses/domain/entities/course_summary.dart';
 import 'package:grey_board/features/courses/domain/entities/cover_image_upload_input.dart';
@@ -19,15 +20,18 @@ import 'package:grey_board/features/courses/domain/entities/join_course_result.d
 import 'package:grey_board/features/courses/domain/repositories/i_course_repository.dart';
 import 'package:grey_board/features/courses/domain/usecases/create_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_archived_courses_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_course_detail_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_enrolled_courses_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_public_courses_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/join_course_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/leave_course_usecase.dart';
 import 'package:grey_board/features/courses/presentation/bloc/archived_courses_bloc.dart';
+import 'package:grey_board/features/courses/presentation/bloc/course_workspace_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/courses_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/create_course_cubit.dart';
 import 'package:grey_board/features/courses/presentation/bloc/join_course_bloc.dart';
 import 'package:grey_board/features/courses/presentation/screens/archived_courses_screen.dart';
-import 'package:grey_board/features/courses/presentation/screens/course_workspace_placeholder_screen.dart';
+import 'package:grey_board/features/courses/presentation/screens/course_workspace_screen.dart';
 import 'package:grey_board/features/courses/presentation/screens/courses_screen.dart';
 import 'package:grey_board/features/courses/presentation/widgets/course_card.dart';
 import 'package:grey_board/features/courses/presentation/widgets/course_created_dialog.dart';
@@ -91,6 +95,47 @@ void main() {
         .thenAnswer((_) => enrolledUpdates.stream);
     when(() => repository.archivedCoursesUpdates)
         .thenAnswer((_) => archivedUpdates.stream);
+    when(() => repository.courseDetailUpdates)
+        .thenAnswer((_) => const Stream.empty());
+    when(() => repository.courseRemovedEvents)
+        .thenAnswer((_) => const Stream.empty());
+    when(
+      () => repository.getCachedCourseDetailSync(
+        any(),
+        isArchivedHint: any(named: 'isArchivedHint'),
+      ),
+    ).thenReturn(
+      const CourseDetail(
+        courseId: 'c1',
+        courseName: 'Algorithms & Data Structures',
+        courseCode: 'CS 201',
+        generatedCode: 'ALG12345',
+        numberOfStudentsEnrolled: 48,
+        allowWaitlist: false,
+        visibility: CourseVisibility.private,
+        userRole: CourseUserRole.creator,
+      ),
+    );
+    when(
+      () => repository.getCourseDetail(
+        any(),
+        forceRefresh: any(named: 'forceRefresh'),
+        isArchivedHint: any(named: 'isArchivedHint'),
+      ),
+    ).thenAnswer(
+      (_) async => const Right(
+        CourseDetail(
+          courseId: 'c1',
+          courseName: 'Algorithms & Data Structures',
+          courseCode: 'CS 201',
+          generatedCode: 'ALG12345',
+          numberOfStudentsEnrolled: 48,
+          allowWaitlist: false,
+          visibility: CourseVisibility.private,
+          userRole: CourseUserRole.creator,
+        ),
+      ),
+    );
     when(() => repository.getCachedEnrolledSync()).thenReturn(
       const CourseCacheSnapshot(items: activeCourses, isHydrated: true),
     );
@@ -139,9 +184,18 @@ void main() {
         ),
         GoRoute(
           path: '/courses/:courseId',
-          builder: (_, state) => CourseWorkspacePlaceholderScreen(
-            courseId: state.pathParameters['courseId'] ?? '',
-          ),
+          builder: (_, state) {
+            final cid = state.pathParameters['courseId'] ?? '';
+            return CourseWorkspaceScreen(
+              courseId: cid,
+              bloc: CourseWorkspaceBloc(
+                courseId: cid,
+                repository: repository,
+                getCourseDetailUseCase: GetCourseDetailUseCase(repository),
+                leaveCourseUseCase: LeaveCourseUseCase(repository),
+              ),
+            );
+          },
         ),
       ],
     );
@@ -196,8 +250,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('course_card_c1')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CourseWorkspacePlaceholderScreen), findsOneWidget);
-      expect(find.textContaining('c1'), findsOneWidget);
+      expect(find.byType(CourseWorkspaceScreen), findsOneWidget);
+      expect(find.text('Algorithms & Data Structures'), findsWidgets);
     },
   );
 

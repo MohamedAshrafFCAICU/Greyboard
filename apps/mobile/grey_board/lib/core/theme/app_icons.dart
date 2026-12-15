@@ -80,6 +80,13 @@ class AppIcons {
   static const IconData visibilityPrivate = Icons.lock_outline_rounded;
   static const IconData joinByCode = Icons.pin_rounded;
   static const IconData courseCode = Icons.tag_rounded;
+  static const IconData announcements = Icons.campaign_rounded;
+  static const IconData classwork = Icons.assignment_rounded;
+  static const IconData content = Icons.folder_copy_rounded;
+  static const IconData grades = Icons.grade_rounded;
+  static const IconData attendance = Icons.fact_check_rounded;
+  static const IconData leaveCourse = Icons.exit_to_app_rounded;
+  static const IconData capacity = Icons.groups_rounded;
 
   // Theme & Appearance
   static const IconData appearance = Icons.palette_rounded;

@@ -2383,6 +2383,390 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No 6-digit code found in clipboard.'**
   String get otpNoCodeInClipboardToast;
+
+  /// No description provided for @courseTabAnnouncements.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get courseTabAnnouncements;
+
+  /// No description provided for @courseTabClasswork.
+  ///
+  /// In en, this message translates to:
+  /// **'Classwork'**
+  String get courseTabClasswork;
+
+  /// No description provided for @courseTabContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get courseTabContent;
+
+  /// No description provided for @courseTabPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get courseTabPeople;
+
+  /// No description provided for @courseTabCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get courseTabCalendar;
+
+  /// No description provided for @courseTabGrades.
+  ///
+  /// In en, this message translates to:
+  /// **'Grades'**
+  String get courseTabGrades;
+
+  /// No description provided for @courseTabAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get courseTabAttendance;
+
+  /// No description provided for @courseWorkspaceLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load course'**
+  String get courseWorkspaceLoadErrorTitle;
+
+  /// No description provided for @courseArchivedReadOnlyBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'This course is archived and in read-only mode.'**
+  String get courseArchivedReadOnlyBanner;
+
+  /// No description provided for @courseAccessRevokedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer have access to this course.'**
+  String get courseAccessRevokedToast;
+
+  /// No description provided for @courseJoinCodeChipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code: ⁦{code}⁩'**
+  String courseJoinCodeChipLabel(String code);
+
+  /// No description provided for @courseStudentIdChipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ID: ⁦{studentId}⁩'**
+  String courseStudentIdChipLabel(String studentId);
+
+  /// No description provided for @courseCapacityUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get courseCapacityUnlimited;
+
+  /// No description provided for @courseCapacityLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{enrolled}⁩ / ⁦{max}⁩ students'**
+  String courseCapacityLimited(int enrolled, int max);
+
+  /// No description provided for @courseInfoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Info & Policies'**
+  String get courseInfoAction;
+
+  /// No description provided for @courseSettingsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Settings'**
+  String get courseSettingsAction;
+
+  /// No description provided for @leaveCourseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Course'**
+  String get leaveCourseAction;
+
+  /// No description provided for @removeCourseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Course'**
+  String get removeCourseAction;
+
+  /// No description provided for @courseInfoSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Information'**
+  String get courseInfoSheetTitle;
+
+  /// No description provided for @coursePolicySectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Policy'**
+  String get coursePolicySectionTitle;
+
+  /// No description provided for @gradingPolicySectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Grading Policy'**
+  String get gradingPolicySectionTitle;
+
+  /// No description provided for @noCoursePolicyProvided.
+  ///
+  /// In en, this message translates to:
+  /// **'No course policy provided.'**
+  String get noCoursePolicyProvided;
+
+  /// No description provided for @noGradingPolicyProvided.
+  ///
+  /// In en, this message translates to:
+  /// **'No grading policy provided.'**
+  String get noGradingPolicyProvided;
+
+  /// No description provided for @courseDetailsSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrollment & Access'**
+  String get courseDetailsSectionTitle;
+
+  /// No description provided for @courseCapacityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Capacity'**
+  String get courseCapacityLabel;
+
+  /// No description provided for @courseWaitlistStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Waitlist'**
+  String get courseWaitlistStatusLabel;
+
+  /// No description provided for @courseWaitlistEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get courseWaitlistEnabled;
+
+  /// No description provided for @courseWaitlistDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get courseWaitlistDisabled;
+
+  /// No description provided for @courseDomainValue.
+  ///
+  /// In en, this message translates to:
+  /// **'@⁦{domain}⁩'**
+  String courseDomainValue(String domain);
+
+  /// No description provided for @courseSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course Settings'**
+  String get courseSettingsTitle;
+
+  /// No description provided for @savingChangesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get savingChangesAction;
+
+  /// No description provided for @courseUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Course settings updated.'**
+  String get courseUpdatedToast;
+
+  /// No description provided for @currentCoverImageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Cover Image'**
+  String get currentCoverImageLabel;
+
+  /// No description provided for @keepExistingCoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing cover image will be kept unless replaced or removed.'**
+  String get keepExistingCoverHint;
+
+  /// No description provided for @leaveCourseConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Course'**
+  String get leaveCourseConfirmTitle;
+
+  /// No description provided for @leaveCourseConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to leave {courseName}? You will lose access to its materials and announcements.'**
+  String leaveCourseConfirmMessage(String courseName);
+
+  /// No description provided for @leftCourseSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'You have left {courseName}.'**
+  String leftCourseSuccessToast(String courseName);
+
+  /// No description provided for @removeCourseSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Course / Data'**
+  String get removeCourseSheetTitle;
+
+  /// No description provided for @removeCourseWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whether to remove the entire course, specific course data sections, or both. This action cannot be undone.'**
+  String get removeCourseWarning;
+
+  /// No description provided for @deleteEntireCourseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete entire course'**
+  String get deleteEntireCourseLabel;
+
+  /// No description provided for @deleteEntireCourseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the course and all access from your courses list.'**
+  String get deleteEntireCourseSubtitle;
+
+  /// No description provided for @specificCourseDataLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Specific Course Data'**
+  String get specificCourseDataLabel;
+
+  /// No description provided for @selectAllAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAllAction;
+
+  /// No description provided for @clearAllAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get clearAllAction;
+
+  /// No description provided for @removeSectionAnnouncements.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get removeSectionAnnouncements;
+
+  /// No description provided for @removeSectionClasswork.
+  ///
+  /// In en, this message translates to:
+  /// **'Classwork (Assignments & Quizzes)'**
+  String get removeSectionClasswork;
+
+  /// No description provided for @removeSectionContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Content (Modules & Materials)'**
+  String get removeSectionContent;
+
+  /// No description provided for @removeSectionPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People (Enrollments & Waitlist)'**
+  String get removeSectionPeople;
+
+  /// No description provided for @removeSectionCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar Events'**
+  String get removeSectionCalendar;
+
+  /// No description provided for @removeSectionGrades.
+  ///
+  /// In en, this message translates to:
+  /// **'Grades'**
+  String get removeSectionGrades;
+
+  /// No description provided for @removeSectionAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get removeSectionAttendance;
+
+  /// No description provided for @validationRemoveSelectionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the course or at least one data section to remove.'**
+  String get validationRemoveSelectionRequired;
+
+  /// No description provided for @deleteCourseConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Entire Course?'**
+  String get deleteCourseConfirmTitle;
+
+  /// No description provided for @deleteCourseConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting {courseName} permanently removes the course for all members and cannot be undone.'**
+  String deleteCourseConfirmMessage(String courseName);
+
+  /// No description provided for @deleteCourseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Course'**
+  String get deleteCourseAction;
+
+  /// No description provided for @removeSelectedDataAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Selected Data'**
+  String get removeSelectedDataAction;
+
+  /// No description provided for @removingCourseDataAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing...'**
+  String get removingCourseDataAction;
+
+  /// No description provided for @courseDeletedSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Course deleted successfully.'**
+  String get courseDeletedSuccessToast;
+
+  /// No description provided for @courseDataClearedSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected course data removed successfully.'**
+  String get courseDataClearedSuccessToast;
+
+  /// No description provided for @courseTabAnnouncementsReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements Stream'**
+  String get courseTabAnnouncementsReadyTitle;
+
+  /// No description provided for @courseTabAnnouncementsReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Course announcements, multi-file attachments, and threaded comments arrive in the next update.'**
+  String get courseTabAnnouncementsReadyBody;
+
+  /// No description provided for @courseTabPendingBodyInstructor.
+  ///
+  /// In en, this message translates to:
+  /// **'{tabName} management tools for instructors will appear here.'**
+  String courseTabPendingBodyInstructor(String tabName);
+
+  /// No description provided for @courseTabPendingBodyStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {tabName} updates and items for this course will appear here.'**
+  String courseTabPendingBodyStudent(String tabName);
+
+  /// No description provided for @courseTabArchivedReadOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only archive view'**
+  String get courseTabArchivedReadOnlyHint;
 }
 
 class _AppLocalizationsDelegate

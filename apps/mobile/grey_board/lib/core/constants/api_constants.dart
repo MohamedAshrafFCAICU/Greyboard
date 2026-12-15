@@ -217,6 +217,12 @@ class ApiConstants {
   static const String publicCourses = '$prefix/course/public';
   static const String joinCourse = '$prefix/course/join';
 
+  static String courseById(String courseId) =>
+      '$courses/${Uri.encodeComponent(courseId)}';
+
+  static String leaveCourse(String courseId) =>
+      '$courses/${Uri.encodeComponent(courseId)}/leave';
+
   /// Resolves a potentially relative media/asset path against [baseUrl].
   static String? resolveImageUrl(String? url) {
     if (url == null || url.trim().isEmpty) return null;

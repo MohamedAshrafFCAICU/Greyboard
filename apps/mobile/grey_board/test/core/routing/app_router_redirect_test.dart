@@ -202,6 +202,29 @@ void main() {
         ),
         isNull,
       );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/courses/abc-123/people',
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/admin/../courses/abc-123/grades',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/courses/abc-123/announcements',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        isNull,
+      );
     });
   });
 }

@@ -103,3 +103,12 @@ class EntryCodeRequiredFailure extends Failure {
     super.message = 'This course requires an entry code to join.',
   ]);
 }
+
+/// Typed domain failure emitted when access to a course is revoked (`403`),
+/// missing (`404`), or deleted (`CourseDeleted`), triggering immediate local
+/// cache purge and workspace exit.
+class CourseAccessRevokedFailure extends Failure {
+  const CourseAccessRevokedFailure([
+    super.message = 'You no longer have access to this course.',
+  ]);
+}

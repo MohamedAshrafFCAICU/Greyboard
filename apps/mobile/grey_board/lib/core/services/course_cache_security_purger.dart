@@ -69,7 +69,22 @@ class CourseCacheSecurityPurger {
     }
 
     for (final courseId in purgedIds) {
-      await _deleteCourseDirectories(userId: userId, courseId: courseId);
+      final siblingBoxName = boxBaseName == StorageKeys.coursesBox
+          ? StorageKeys.archivedCoursesBox
+          : (boxBaseName == StorageKeys.archivedCoursesBox
+                ? StorageKeys.coursesBox
+                : null);
+      final siblingBox = siblingBoxName != null
+          ? storageService.getUserBox(siblingBoxName)
+          : null;
+      final existsInSibling =
+          siblingBox != null &&
+          siblingBox.isOpen &&
+          siblingBox.containsKey(courseId);
+      if (!existsInSibling) {
+        await _deleteKeyFromBox(StorageKeys.courseDetailsBox, courseId);
+        await _deleteCourseDirectories(userId: userId, courseId: courseId);
+      }
     }
 
     return List<String>.unmodifiable(purgedIds);
@@ -84,6 +99,7 @@ class CourseCacheSecurityPurger {
     final userId = userIdOverride ?? storageService.activeUserId;
     await _deleteKeyFromBox(StorageKeys.coursesBox, trimmed);
     await _deleteKeyFromBox(StorageKeys.archivedCoursesBox, trimmed);
+    await _deleteKeyFromBox(StorageKeys.courseDetailsBox, trimmed);
     await _deleteCourseDirectories(userId: userId, courseId: trimmed);
   }
 

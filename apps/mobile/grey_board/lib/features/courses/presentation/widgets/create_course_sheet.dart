@@ -20,8 +20,8 @@ import '../../domain/entities/create_course_result.dart';
 import '../bloc/create_course_cubit.dart';
 import '../bloc/create_course_state.dart';
 import '../utils/course_ui_helper.dart';
-import 'create_course_step1_form.dart';
-import 'create_course_step2_form.dart';
+import 'course_form_step1_fields.dart';
+import 'course_form_step2_fields.dart';
 
 typedef CoverImagePickerCallback = Future<CoverImageUploadInput?> Function();
 
@@ -282,8 +282,9 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 if (_step == 0)
-                  CreateCourseStep1Form(
+                  CourseFormStep1Fields(
                     formKey: _step1FormKey,
+                    keyPrefix: 'create_course',
                     courseNameController: _courseNameController,
                     courseCodeController: _courseCodeController,
                     descriptionController: _descriptionController,
@@ -291,7 +292,7 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
                     coverMode: _coverMode,
                     pickedCover: _pickedCover,
                     coverFileError: _coverFileError,
-                    state: state,
+                    firstFieldError: state.firstFieldError,
                     onCoverModeChanged: _onCoverModeChanged,
                     onPickCover: _handlePickCover,
                     onRemoveCover: () => setState(() {
@@ -301,8 +302,9 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
                     onContinue: _continueToStep2,
                   )
                 else
-                  CreateCourseStep2Form(
+                  CourseFormStep2Fields(
                     formKey: _step2FormKey,
+                    keyPrefix: 'create_course',
                     maxStudentsController: _maxStudentsController,
                     domainController: _domainController,
                     coursePolicyController: _coursePolicyController,
@@ -310,7 +312,10 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
                     visibility: _visibility,
                     autoStudentId: _autoStudentId,
                     allowWaitlist: _allowWaitlist,
-                    state: state,
+                    isSubmitting: state.isSubmitting,
+                    submitLabel: l10n.createCourseAction,
+                    loadingLabel: l10n.creatingCourse,
+                    firstFieldError: state.firstFieldError,
                     onVisibilityChanged: (v) => setState(() => _visibility = v),
                     onAutoStudentIdChanged: (v) =>
                         setState(() => _autoStudentId = v),

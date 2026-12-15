@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 class AppRefreshIndicator extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final Widget child;
+  final ScrollNotificationPredicate notificationPredicate;
 
   const AppRefreshIndicator({
     super.key,
     required this.onRefresh,
     required this.child,
+    this.notificationPredicate = defaultScrollNotificationPredicate,
   });
 
   @override
@@ -16,6 +18,7 @@ class AppRefreshIndicator extends StatelessWidget {
     final theme = Theme.of(context);
     return RefreshIndicator(
       onRefresh: onRefresh,
+      notificationPredicate: notificationPredicate,
       color: theme.colorScheme.primary,
       backgroundColor: theme.cardColor,
       child: child,

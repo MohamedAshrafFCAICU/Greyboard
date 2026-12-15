@@ -10,10 +10,13 @@ import '../../../../core/network/optional/multipart_upload_helper.dart';
 import '../../../../core/services/storage_service.dart';
 import '../../../../core/utils/media_file_validator.dart';
 import '../../domain/entities/course_cache_snapshot.dart';
+import '../../domain/entities/course_detail.dart';
 import '../../domain/entities/course_summary.dart';
 import '../../domain/entities/create_course_input.dart';
 import '../../domain/entities/create_course_result.dart';
+import '../../domain/entities/delete_course_options.dart';
 import '../../domain/entities/join_course_result.dart';
+import '../../domain/entities/update_course_input.dart';
 import '../../domain/repositories/i_course_repository.dart';
 import '../datasources/course_local_data_source.dart';
 import '../datasources/course_remote_data_source.dart';
@@ -41,9 +44,18 @@ class CourseRepositoryImpl implements ICourseRepository {
       StreamController<List<CourseSummary>>.broadcast();
   final StreamController<List<CourseSummary>> _archivedUpdatesController =
       StreamController<List<CourseSummary>>.broadcast();
+  final StreamController<CourseDetail> _courseDetailUpdatesController =
+      StreamController<CourseDetail>.broadcast();
+  final StreamController<String> _courseRemovedController =
+      StreamController<String>.broadcast();
 
   Future<Either<Failure, List<CourseSummary>>>? _inFlightEnrolled;
   Future<Either<Failure, List<CourseSummary>>>? _inFlightArchived;
+  final Map<String, Future<Either<Failure, CourseDetail>>>
+  _inFlightCourseDetails = <String, Future<Either<Failure, CourseDetail>>>{};
+  final Map<String, Future<Either<Failure, CourseDetail>>>
+  _inFlightForceRefreshCourseDetails =
+      <String, Future<Either<Failure, CourseDetail>>>{};
 
   CourseRepositoryImpl({
     required this.localDataSource,
@@ -60,6 +72,13 @@ class CourseRepositoryImpl implements ICourseRepository {
       _archivedUpdatesController.stream;
 
   @override
+  Stream<CourseDetail> get courseDetailUpdates =>
+      _courseDetailUpdatesController.stream;
+
+  @override
+  Stream<String> get courseRemovedEvents => _courseRemovedController.stream;
+
+  @override
   CourseCacheSnapshot? getCachedEnrolledSync() =>
       localDataSource.getCachedEnrolledSync();
 
@@ -68,10 +87,21 @@ class CourseRepositoryImpl implements ICourseRepository {
       localDataSource.getCachedArchivedSync();
 
   @override
+  CourseDetail? getCachedCourseDetailSync(
+    String courseId, {
+    bool? isArchivedHint,
+  }) => localDataSource.getCachedCourseDetailSync(
+    courseId,
+    isArchivedHint: isArchivedHint,
+  );
+
+  @override
   void resetHydration() {
     _hydratedScopes.clear();
     _inFlightEnrolled = null;
     _inFlightArchived = null;
+    _inFlightCourseDetails.clear();
+    _inFlightForceRefreshCourseDetails.clear();
   }
 
   String _scopeKey(String userId, String scope) => '$userId::$scope';
@@ -351,8 +381,219 @@ class CourseRepositoryImpl implements ICourseRepository {
   }
 
   @override
-  Future<void> purgeCourseCache(String courseId) async {
-    await localDataSource.purgeCourse(courseId);
+  Future<Either<Failure, CourseDetail>> getCourseDetail(
+    String courseId, {
+    bool forceRefresh = false,
+    bool? isArchivedHint,
+  }) {
+    final trimmedId = courseId.trim();
+    final capturedUserId = storageService.activeUserId;
+    final scope = _scopeKey(capturedUserId, 'course_detail::$trimmedId');
+
+    if (!forceRefresh &&
+        capturedUserId.isNotEmpty &&
+        _hydratedScopes.contains(scope)) {
+      final cached = localDataSource.getCachedCourseDetailSync(
+        trimmedId,
+        isArchivedHint: isArchivedHint,
+      );
+      if (cached != null) {
+        return Future.value(Right(cached));
+      }
+    }
+
+    if (_inFlightForceRefreshCourseDetails.containsKey(trimmedId)) {
+      return _inFlightForceRefreshCourseDetails[trimmedId]!;
+    }
+
+    if (!forceRefresh && _inFlightCourseDetails.containsKey(trimmedId)) {
+      return _inFlightCourseDetails[trimmedId]!;
+    }
+
+    final future = _fetchAndCacheCourseDetail(
+      courseId: trimmedId,
+      capturedUserId: capturedUserId,
+      isArchivedHint: isArchivedHint,
+      isForceRefresh: forceRefresh,
+    );
+    if (forceRefresh) {
+      _inFlightForceRefreshCourseDetails[trimmedId] = future;
+    } else {
+      _inFlightCourseDetails[trimmedId] = future;
+    }
+    return future;
+  }
+
+  Future<Either<Failure, CourseDetail>> _fetchAndCacheCourseDetail({
+    required String courseId,
+    required String capturedUserId,
+    bool? isArchivedHint,
+    required bool isForceRefresh,
+  }) async {
+    try {
+      final rawModel = await remoteDataSource.getCourseById(
+        courseId,
+        isArabic: _isArabic,
+      );
+      if (storageService.activeUserId != capturedUserId ||
+          capturedUserId.isEmpty) {
+        return const Left(CacheFailure('Session changed mid-flight.'));
+      }
+
+      final resolvedArchived =
+          isArchivedHint ?? localDataSource.isCourseArchivedSync(courseId);
+      final knownIdGen =
+          rawModel.idGenType ?? localDataSource.getKnownIdGenTypeSync(courseId);
+      final model = rawModel.copyWith(
+        isArchived: resolvedArchived,
+        idGenType: knownIdGen,
+      );
+
+      await localDataSource.saveCourseDetail(model);
+      await localDataSource.patchCourseSummaryFromDetail(model);
+      _hydratedScopes.add(
+        _scopeKey(capturedUserId, 'course_detail::$courseId'),
+      );
+
+      final entity = model.toEntity();
+      if (!_courseDetailUpdatesController.isClosed) {
+        _courseDetailUpdatesController.add(entity);
+      }
+      _broadcastSummaryLists();
+      return Right(entity);
+    } on CourseAccessRevokedException catch (e) {
+      await _handleCourseRevoked(courseId);
+      return Left(CourseAccessRevokedFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(_mapServerException(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    } finally {
+      if (isForceRefresh) {
+        _inFlightForceRefreshCourseDetails.remove(courseId);
+      } else {
+        _inFlightCourseDetails.remove(courseId);
+      }
+    }
+  }
+
+  @override
+  Future<Either<Failure, CourseDetail>> updateCourse(
+    UpdateCourseInput input,
+  ) async {
+    final capturedUserId = storageService.activeUserId;
+    final courseId = input.courseId.trim();
+    try {
+      final rawModel = await remoteDataSource.updateCourse(
+        input,
+        isArabic: _isArabic,
+      );
+      if (storageService.activeUserId != capturedUserId ||
+          capturedUserId.isEmpty) {
+        return const Left(CacheFailure('Session changed mid-flight.'));
+      }
+
+      final resolvedArchived = localDataSource.isCourseArchivedSync(courseId);
+      final model = rawModel.copyWith(
+        isArchived: resolvedArchived,
+        idGenType: input.idGenType,
+      );
+      await localDataSource.saveCourseDetail(model);
+      await localDataSource.patchCourseSummaryFromDetail(model);
+      _hydratedScopes.add(
+        _scopeKey(capturedUserId, 'course_detail::$courseId'),
+      );
+
+      final entity = model.toEntity();
+      if (!_courseDetailUpdatesController.isClosed) {
+        _courseDetailUpdatesController.add(entity);
+      }
+      _broadcastSummaryLists();
+      return Right(entity);
+    } on MediaValidationFailure catch (e) {
+      return Left(_mapMediaFailure(e));
+    } on CourseAccessRevokedException catch (e) {
+      await _handleCourseRevoked(courseId);
+      return Left(CourseAccessRevokedFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(_mapServerException(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> leaveCourse(String courseId) async {
+    final trimmedId = courseId.trim();
+    final capturedUserId = storageService.activeUserId;
+    try {
+      await remoteDataSource.leaveCourse(trimmedId);
+      if (storageService.activeUserId != capturedUserId ||
+          capturedUserId.isEmpty) {
+        return const Left(CacheFailure('Session changed mid-flight.'));
+      }
+      await _handleCourseRevoked(trimmedId);
+      return const Right(unit);
+    } on CourseAccessRevokedException catch (e) {
+      await _handleCourseRevoked(trimmedId);
+      return Left(CourseAccessRevokedFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(_mapServerException(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, DeleteCourseResult>> deleteCourse(
+    String courseId,
+    DeleteCourseOptions options,
+  ) async {
+    final trimmedId = courseId.trim();
+    final capturedUserId = storageService.activeUserId;
+    try {
+      final result = await remoteDataSource.deleteCourse(trimmedId, options);
+      if (storageService.activeUserId != capturedUserId ||
+          capturedUserId.isEmpty) {
+        return const Left(CacheFailure('Session changed mid-flight.'));
+      }
+      if (result.courseDeleted) {
+        await _handleCourseRevoked(trimmedId);
+      } else {
+        if (options.deletePeople) {
+          final patched = await localDataSource.patchCourseStudentCount(
+            trimmedId,
+            0,
+          );
+          if (patched != null && !_courseDetailUpdatesController.isClosed) {
+            _courseDetailUpdatesController.add(patched);
+          }
+          _broadcastSummaryLists();
+        }
+        unawaited(getCourseDetail(trimmedId, forceRefresh: true));
+      }
+      return Right(result);
+    } on CourseAccessRevokedException catch (e) {
+      await _handleCourseRevoked(trimmedId);
+      return Left(CourseAccessRevokedFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(_mapServerException(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  Future<void> _handleCourseRevoked(String courseId) async {
+    _hydratedScopes.removeWhere(
+      (s) => s.endsWith('::course_detail::$courseId'),
+    );
+    await purgeCourseCache(courseId);
+    if (!_courseRemovedController.isClosed) {
+      _courseRemovedController.add(courseId);
+    }
+  }
+
+  void _broadcastSummaryLists() {
     if (!_enrolledUpdatesController.isClosed) {
       final remainingEnrolled = List<CourseSummary>.unmodifiable(
         localDataSource.getCachedEnrolled().map((m) => m.toEntity()),
@@ -365,6 +606,12 @@ class CourseRepositoryImpl implements ICourseRepository {
       );
       _archivedUpdatesController.add(remainingArchived);
     }
+  }
+
+  @override
+  Future<void> purgeCourseCache(String courseId) async {
+    await localDataSource.purgeCourse(courseId);
+    _broadcastSummaryLists();
   }
 
   MediaInputFailure _mapMediaFailure(MediaValidationFailure failure) {

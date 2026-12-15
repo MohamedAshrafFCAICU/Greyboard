@@ -34,6 +34,7 @@ class AppPopupMenu<T> extends StatelessWidget {
   final IconData triggerIcon;
   final double triggerHeight;
   final Offset offset;
+  final bool showTriggerBackground;
 
   const AppPopupMenu({
     super.key,
@@ -44,6 +45,7 @@ class AppPopupMenu<T> extends StatelessWidget {
     this.triggerIcon = AppIcons.moreVert,
     this.triggerHeight = 38,
     this.offset = const Offset(0, 42),
+    this.showTriggerBackground = true,
   });
 
   @override
@@ -66,6 +68,21 @@ class AppPopupMenu<T> extends StatelessWidget {
     final primaryTextColor = isOled
         ? AppColors.oledTextPrimary
         : (isDark ? theme.colorScheme.onSurface : AppColors.lightTextPrimary);
+
+    final Widget? resolvedChild =
+        child ??
+        (showTriggerBackground
+            ? Container(
+                height: triggerHeight,
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: triggerBg,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Icon(triggerIcon, size: 18, color: primaryTextColor),
+              )
+            : null);
 
     return PopupMenuButton<T>(
       tooltip: tooltip ?? '',
@@ -121,18 +138,10 @@ class AppPopupMenu<T> extends StatelessWidget {
             ),
           ),
       ],
-      child:
-          child ??
-          Container(
-            height: triggerHeight,
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: triggerBg,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              border: Border.all(color: borderColor),
-            ),
-            child: Icon(triggerIcon, size: 18, color: primaryTextColor),
-          ),
+      icon: resolvedChild == null
+          ? Icon(triggerIcon, size: 22, color: primaryTextColor)
+          : null,
+      child: resolvedChild,
     );
   }
 }

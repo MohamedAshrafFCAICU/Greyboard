@@ -1266,4 +1266,222 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get otpNoCodeInClipboardToast => 'No 6-digit code found in clipboard.';
+
+  @override
+  String get courseTabAnnouncements => 'Announcements';
+
+  @override
+  String get courseTabClasswork => 'Classwork';
+
+  @override
+  String get courseTabContent => 'Content';
+
+  @override
+  String get courseTabPeople => 'People';
+
+  @override
+  String get courseTabCalendar => 'Calendar';
+
+  @override
+  String get courseTabGrades => 'Grades';
+
+  @override
+  String get courseTabAttendance => 'Attendance';
+
+  @override
+  String get courseWorkspaceLoadErrorTitle => 'Could not load course';
+
+  @override
+  String get courseArchivedReadOnlyBanner =>
+      'This course is archived and in read-only mode.';
+
+  @override
+  String get courseAccessRevokedToast =>
+      'You no longer have access to this course.';
+
+  @override
+  String courseJoinCodeChipLabel(String code) {
+    return 'Code: ⁦$code⁩';
+  }
+
+  @override
+  String courseStudentIdChipLabel(String studentId) {
+    return 'ID: ⁦$studentId⁩';
+  }
+
+  @override
+  String get courseCapacityUnlimited => 'Unlimited';
+
+  @override
+  String courseCapacityLimited(int enrolled, int max) {
+    return '⁦$enrolled⁩ / ⁦$max⁩ students';
+  }
+
+  @override
+  String get courseInfoAction => 'Course Info & Policies';
+
+  @override
+  String get courseSettingsAction => 'Course Settings';
+
+  @override
+  String get leaveCourseAction => 'Leave Course';
+
+  @override
+  String get removeCourseAction => 'Remove Course';
+
+  @override
+  String get courseInfoSheetTitle => 'Course Information';
+
+  @override
+  String get coursePolicySectionTitle => 'Course Policy';
+
+  @override
+  String get gradingPolicySectionTitle => 'Grading Policy';
+
+  @override
+  String get noCoursePolicyProvided => 'No course policy provided.';
+
+  @override
+  String get noGradingPolicyProvided => 'No grading policy provided.';
+
+  @override
+  String get courseDetailsSectionTitle => 'Enrollment & Access';
+
+  @override
+  String get courseCapacityLabel => 'Capacity';
+
+  @override
+  String get courseWaitlistStatusLabel => 'Waitlist';
+
+  @override
+  String get courseWaitlistEnabled => 'Enabled';
+
+  @override
+  String get courseWaitlistDisabled => 'Disabled';
+
+  @override
+  String courseDomainValue(String domain) {
+    return '@⁦$domain⁩';
+  }
+
+  @override
+  String get courseSettingsTitle => 'Course Settings';
+
+  @override
+  String get savingChangesAction => 'Saving...';
+
+  @override
+  String get courseUpdatedToast => 'Course settings updated.';
+
+  @override
+  String get currentCoverImageLabel => 'Current Cover Image';
+
+  @override
+  String get keepExistingCoverHint =>
+      'Existing cover image will be kept unless replaced or removed.';
+
+  @override
+  String get leaveCourseConfirmTitle => 'Leave Course';
+
+  @override
+  String leaveCourseConfirmMessage(String courseName) {
+    return 'Are you sure you want to leave $courseName? You will lose access to its materials and announcements.';
+  }
+
+  @override
+  String leftCourseSuccessToast(String courseName) {
+    return 'You have left $courseName.';
+  }
+
+  @override
+  String get removeCourseSheetTitle => 'Remove Course / Data';
+
+  @override
+  String get removeCourseWarning =>
+      'Choose whether to remove the entire course, specific course data sections, or both. This action cannot be undone.';
+
+  @override
+  String get deleteEntireCourseLabel => 'Delete entire course';
+
+  @override
+  String get deleteEntireCourseSubtitle =>
+      'Removes the course and all access from your courses list.';
+
+  @override
+  String get specificCourseDataLabel => 'Specific Course Data';
+
+  @override
+  String get selectAllAction => 'Select all';
+
+  @override
+  String get clearAllAction => 'Clear all';
+
+  @override
+  String get removeSectionAnnouncements => 'Announcements';
+
+  @override
+  String get removeSectionClasswork => 'Classwork (Assignments & Quizzes)';
+
+  @override
+  String get removeSectionContent => 'Content (Modules & Materials)';
+
+  @override
+  String get removeSectionPeople => 'People (Enrollments & Waitlist)';
+
+  @override
+  String get removeSectionCalendar => 'Calendar Events';
+
+  @override
+  String get removeSectionGrades => 'Grades';
+
+  @override
+  String get removeSectionAttendance => 'Attendance';
+
+  @override
+  String get validationRemoveSelectionRequired =>
+      'Select the course or at least one data section to remove.';
+
+  @override
+  String get deleteCourseConfirmTitle => 'Delete Entire Course?';
+
+  @override
+  String deleteCourseConfirmMessage(String courseName) {
+    return 'Deleting $courseName permanently removes the course for all members and cannot be undone.';
+  }
+
+  @override
+  String get deleteCourseAction => 'Delete Course';
+
+  @override
+  String get removeSelectedDataAction => 'Remove Selected Data';
+
+  @override
+  String get removingCourseDataAction => 'Removing...';
+
+  @override
+  String get courseDeletedSuccessToast => 'Course deleted successfully.';
+
+  @override
+  String get courseDataClearedSuccessToast =>
+      'Selected course data removed successfully.';
+
+  @override
+  String get courseTabAnnouncementsReadyTitle => 'Announcements Stream';
+
+  @override
+  String get courseTabAnnouncementsReadyBody =>
+      'Course announcements, multi-file attachments, and threaded comments arrive in the next update.';
+
+  @override
+  String courseTabPendingBodyInstructor(String tabName) {
+    return '$tabName management tools for instructors will appear here.';
+  }
+
+  @override
+  String courseTabPendingBodyStudent(String tabName) {
+    return 'Your $tabName updates and items for this course will appear here.';
+  }
+
+  @override
+  String get courseTabArchivedReadOnlyHint => 'Read-only archive view';
 }

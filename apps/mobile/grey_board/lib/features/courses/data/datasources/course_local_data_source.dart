@@ -7,13 +7,25 @@ import '../../../../core/constants/storage_keys.dart';
 import '../../../../core/services/course_cache_security_purger.dart';
 import '../../../../core/services/storage_service.dart';
 import '../../domain/entities/course_cache_snapshot.dart';
+import '../../domain/entities/course_detail.dart';
+import '../../domain/entities/course_enums.dart';
 import '../../domain/entities/course_summary.dart';
+import '../models/course_detail_model.dart';
 import '../models/course_summary_model.dart';
 
 abstract class ICourseLocalDataSource {
   CourseCacheSnapshot? getCachedEnrolledSync();
 
   CourseCacheSnapshot? getCachedArchivedSync();
+
+  CourseDetail? getCachedCourseDetailSync(
+    String courseId, {
+    bool? isArchivedHint,
+  });
+
+  bool isCourseArchivedSync(String courseId);
+
+  StudentIdGenerationType? getKnownIdGenTypeSync(String courseId);
 
   List<CourseSummaryModel> getCachedEnrolled();
 
@@ -22,6 +34,15 @@ abstract class ICourseLocalDataSource {
   Future<void> replaceEnrolledCourses(List<CourseSummaryModel> models);
 
   Future<void> replaceArchivedCourses(List<CourseSummaryModel> models);
+
+  Future<void> saveCourseDetail(CourseDetailModel model);
+
+  Future<void> patchCourseSummaryFromDetail(CourseDetailModel model);
+
+  Future<CourseDetail?> patchCourseStudentCount(
+    String courseId,
+    int studentCount,
+  );
 
   Future<void> purgeCourse(String courseId);
 }
@@ -43,6 +64,90 @@ class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
 
   Box<String>? get _archivedBox =>
       storageService.getUserBox(StorageKeys.archivedCoursesBox);
+
+  Box<String>? get _detailsBox =>
+      storageService.getUserBox(StorageKeys.courseDetailsBox);
+
+  @override
+  bool isCourseArchivedSync(String courseId) {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return false;
+    final archivedBox = _archivedBox;
+    if (archivedBox != null &&
+        archivedBox.isOpen &&
+        archivedBox.containsKey(trimmed)) {
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  StudentIdGenerationType? getKnownIdGenTypeSync(String courseId) {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return null;
+
+    final detailRaw = _detailsBox?.isOpen == true
+        ? _detailsBox!.get(trimmed)
+        : null;
+    if (detailRaw != null && detailRaw.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(detailRaw);
+        if (decoded is Map) {
+          final model = CourseDetailModel.fromLocalJson(
+            Map<String, dynamic>.from(decoded),
+          );
+          if (model?.idGenType != null) return model!.idGenType;
+        }
+      } catch (_) {}
+    }
+
+    for (final box in [_enrolledBox, _archivedBox]) {
+      if (box == null || !box.isOpen) continue;
+      final raw = box.get(trimmed);
+      if (raw == null || raw.trim().isEmpty) continue;
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          final summary = CourseSummaryModel.fromLocalJson(
+            Map<String, dynamic>.from(decoded),
+          );
+          if (summary?.idGenType != null) return summary!.idGenType;
+        }
+      } catch (_) {}
+    }
+
+    return null;
+  }
+
+  @override
+  CourseDetail? getCachedCourseDetailSync(
+    String courseId, {
+    bool? isArchivedHint,
+  }) {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return null;
+    final box = _detailsBox;
+    if (box == null || !box.isOpen) return null;
+
+    final raw = box.get(trimmed);
+    if (raw == null || raw.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      final model = CourseDetailModel.fromLocalJson(
+        Map<String, dynamic>.from(decoded),
+      );
+      if (model == null) return null;
+      final resolvedArchived =
+          isArchivedHint ?? (isCourseArchivedSync(trimmed) || model.isArchived);
+      return model.toEntity(
+        isArchivedOverride: resolvedArchived,
+        idGenTypeOverride: model.idGenType ?? getKnownIdGenTypeSync(trimmed),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   CourseCacheSnapshot? getCachedEnrolledSync() {
@@ -183,6 +288,140 @@ class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
     );
 
     await storageService.setBoxHydrated(hydrationDomain, true);
+  }
+
+  @override
+  Future<void> saveCourseDetail(CourseDetailModel model) async {
+    final box = _detailsBox;
+    if (box == null || !box.isOpen || model.courseId.trim().isEmpty) return;
+    await box.put(model.courseId.trim(), jsonEncode(model.toLocalJson()));
+  }
+
+  @override
+  Future<void> patchCourseSummaryFromDetail(CourseDetailModel model) async {
+    final id = model.courseId.trim();
+    if (id.isEmpty) return;
+
+    await _patchSingleBoxSummary(_enrolledBox, id, model, isArchived: false);
+    await _patchSingleBoxSummary(_archivedBox, id, model, isArchived: true);
+  }
+
+  @override
+  Future<CourseDetail?> patchCourseStudentCount(
+    String courseId,
+    int studentCount,
+  ) async {
+    final id = courseId.trim();
+    if (id.isEmpty) return null;
+    final clampedCount = studentCount < 0 ? 0 : studentCount;
+
+    CourseDetail? updatedDetail;
+    final detailsBox = _detailsBox;
+    if (detailsBox != null && detailsBox.isOpen) {
+      final raw = detailsBox.get(id);
+      if (raw != null && raw.trim().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            final model = CourseDetailModel.fromLocalJson(
+              Map<String, dynamic>.from(decoded),
+            );
+            if (model != null) {
+              final patchedModel = model.copyWith(
+                numberOfStudentsEnrolled: clampedCount,
+              );
+              await saveCourseDetail(patchedModel);
+              updatedDetail = patchedModel.toEntity(
+                isArchivedOverride:
+                    isCourseArchivedSync(id) || patchedModel.isArchived,
+                idGenTypeOverride:
+                    patchedModel.idGenType ?? getKnownIdGenTypeSync(id),
+              );
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    CourseSummaryModel updateCount(CourseSummaryModel existing, bool archived) {
+      return CourseSummaryModel(
+        courseId: existing.courseId,
+        courseName: existing.courseName,
+        courseCode: existing.courseCode,
+        description: existing.description,
+        coverImageUrl: existing.coverImageUrl,
+        numberOfStudentsEnrolled: clampedCount,
+        creatorName: existing.creatorName,
+        userRole: existing.userRole,
+        enrollmentDate: existing.enrollmentDate,
+        idGenType: existing.idGenType,
+        isArchived: archived,
+      );
+    }
+
+    await _updateBoxSummary(
+      _enrolledBox,
+      id,
+      isArchived: false,
+      transform: (existing) => updateCount(existing, false),
+    );
+    await _updateBoxSummary(
+      _archivedBox,
+      id,
+      isArchived: true,
+      transform: (existing) => updateCount(existing, true),
+    );
+
+    return updatedDetail;
+  }
+
+  Future<void> _patchSingleBoxSummary(
+    Box<String>? box,
+    String courseId,
+    CourseDetailModel detail, {
+    required bool isArchived,
+  }) async {
+    await _updateBoxSummary(
+      box,
+      courseId,
+      isArchived: isArchived,
+      transform: (existing) => CourseSummaryModel(
+        courseId: existing.courseId,
+        courseName: detail.courseName,
+        courseCode: detail.courseCode,
+        description: detail.description,
+        coverImageUrl: detail.coverImageUrl,
+        numberOfStudentsEnrolled: detail.numberOfStudentsEnrolled,
+        creatorName: existing.creatorName,
+        userRole: detail.userRole,
+        enrollmentDate: existing.enrollmentDate,
+        idGenType: detail.idGenType ?? existing.idGenType,
+        isArchived: isArchived,
+      ),
+    );
+  }
+
+  Future<void> _updateBoxSummary(
+    Box<String>? box,
+    String courseId, {
+    required bool isArchived,
+    required CourseSummaryModel Function(CourseSummaryModel existing) transform,
+  }) async {
+    if (box == null || !box.isOpen || !box.containsKey(courseId)) return;
+    final raw = box.get(courseId);
+    if (raw == null || raw.trim().isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final existing = CourseSummaryModel.fromLocalJson(
+        Map<String, dynamic>.from(decoded),
+        isArchivedFallback: isArchived,
+      );
+      if (existing == null) return;
+
+      final updated = transform(existing);
+      await box.put(courseId, jsonEncode(updated.toLocalJson()));
+    } catch (_) {}
   }
 
   @override
