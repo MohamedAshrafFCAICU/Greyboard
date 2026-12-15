@@ -1,0 +1,99 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/entities/course_workspace_tab.dart';
+import '../bloc/announcements_bloc.dart';
+import '../bloc/announcements_state.dart';
+import '../bloc/course_content_bloc.dart';
+import '../bloc/course_content_state.dart';
+import '../bloc/course_people_bloc.dart';
+import '../bloc/course_people_state.dart';
+
+/// Reactively computes live tab pill counts from seeded/loaded workspace BLoCs
+/// with zero extra network `GET` requests.
+class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
+  final AnnouncementsBloc? announcementsBloc;
+  final CourseContentBloc? contentBloc;
+  final CoursePeopleBloc? peopleBloc;
+  final Widget Function(
+    BuildContext context,
+    Map<CourseWorkspaceTab, int> tabCounts,
+  )
+  builder;
+
+  const CourseWorkspaceTabCountsBuilder({
+    super.key,
+    this.announcementsBloc,
+    this.contentBloc,
+    this.peopleBloc,
+    required this.builder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget buildWithPeople(
+      BuildContext ctx,
+      Map<CourseWorkspaceTab, int> counts,
+    ) {
+      final pBloc = peopleBloc;
+      if (pBloc == null) return builder(ctx, counts);
+      return BlocBuilder<CoursePeopleBloc, CoursePeopleState>(
+        bloc: pBloc,
+        buildWhen: (prev, curr) =>
+            prev.hasVisibleContent != curr.hasVisibleContent ||
+            (prev.instructors.length + prev.students.length) !=
+                (curr.instructors.length + curr.students.length),
+        builder: (context, pState) {
+          final next = Map<CourseWorkspaceTab, int>.of(counts);
+          if (pState.hasVisibleContent) {
+            next[CourseWorkspaceTab.people] =
+                pState.instructors.length + pState.students.length;
+          }
+          return builder(
+            context,
+            Map<CourseWorkspaceTab, int>.unmodifiable(next),
+          );
+        },
+      );
+    }
+
+    Widget buildWithContent(
+      BuildContext ctx,
+      Map<CourseWorkspaceTab, int> counts,
+    ) {
+      final cBloc = contentBloc;
+      if (cBloc == null) return buildWithPeople(ctx, counts);
+      return BlocBuilder<CourseContentBloc, CourseContentState>(
+        bloc: cBloc,
+        buildWhen: (prev, curr) =>
+            prev.hasVisibleContent != curr.hasVisibleContent ||
+            prev.modules.length != curr.modules.length,
+        builder: (context, cState) {
+          final next = Map<CourseWorkspaceTab, int>.of(counts);
+          if (cState.hasVisibleContent) {
+            next[CourseWorkspaceTab.content] = cState.modules.length;
+          }
+          return buildWithPeople(context, next);
+        },
+      );
+    }
+
+    final aBloc = announcementsBloc;
+    if (aBloc == null) {
+      return buildWithContent(context, const <CourseWorkspaceTab, int>{});
+    }
+    return BlocBuilder<AnnouncementsBloc, AnnouncementsState>(
+      bloc: aBloc,
+      buildWhen: (prev, curr) =>
+          prev.hasVisibleContent != curr.hasVisibleContent ||
+          prev.announcements.length != curr.announcements.length,
+      builder: (context, aState) {
+        final next = <CourseWorkspaceTab, int>{};
+        if (aState.hasVisibleContent) {
+          next[CourseWorkspaceTab.announcements] = aState.announcements.length;
+        }
+        return buildWithContent(context, next);
+      },
+    );
+  }
+}

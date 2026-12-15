@@ -25,6 +25,8 @@ class CourseCacheSecurityPurger {
       StreamController<String>.broadcast();
   final StreamController<String> _contentPurgedController =
       StreamController<String>.broadcast();
+  final StreamController<String> _peoplePurgedController =
+      StreamController<String>.broadcast();
   final StreamController<({String courseId, List<String> materialIds})>
   _materialsEvictedController =
       StreamController<
@@ -49,6 +51,10 @@ class CourseCacheSecurityPurger {
   /// Emits `courseId` whenever cached course content modules/materials are
   /// evicted (e.g. `DELETE /api/course/{id}?deleteContent=true` or full purge).
   Stream<String> get contentPurgedEvents => _contentPurgedController.stream;
+
+  /// Emits `courseId` whenever cached course people & waitlist entries are
+  /// evicted (e.g. `DELETE /api/course/{id}?deletePeople=true` or full purge).
+  Stream<String> get peoplePurgedEvents => _peoplePurgedController.stream;
 
   /// Emits evicted `(courseId, materialIds)` whenever specific materials or
   /// modules are deleted or course content is purged so in-memory caches evict.
@@ -118,6 +124,7 @@ class CourseCacheSecurityPurger {
         await _deleteKeyFromBox(StorageKeys.courseDetailsBox, courseId);
         await purgeCourseAnnouncements(courseId);
         await purgeCourseContent(courseId);
+        await purgeCoursePeople(courseId);
         await _deleteKeysWithPrefixFromBox(
           StorageKeys.mediaPlayerStateBox,
           '$courseId::',
@@ -146,6 +153,7 @@ class CourseCacheSecurityPurger {
     await _deleteKeyFromBox(StorageKeys.courseDetailsBox, trimmed);
     await purgeCourseAnnouncements(trimmed);
     await purgeCourseContent(trimmed);
+    await purgeCoursePeople(trimmed);
     await _deleteKeysWithPrefixFromBox(
       StorageKeys.mediaPlayerStateBox,
       '$trimmed::',
@@ -179,6 +187,17 @@ class CourseCacheSecurityPurger {
     await purgeVaultScope(courseId: trimmed, scopeSegment: 'content');
     if (!_contentPurgedController.isClosed) {
       _contentPurgedController.add(trimmed);
+    }
+  }
+
+  /// Evicts cached course roster & waitlist entries for [courseId] from
+  /// `course_people_box` and broadcasts eviction without touching other tabs.
+  Future<void> purgeCoursePeople(String courseId) async {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    await _deleteKeyFromBox(StorageKeys.coursePeopleBox, trimmed);
+    if (!_peoplePurgedController.isClosed) {
+      _peoplePurgedController.add(trimmed);
     }
   }
 

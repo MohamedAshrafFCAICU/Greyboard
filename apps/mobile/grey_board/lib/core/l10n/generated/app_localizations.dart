@@ -3907,6 +3907,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline copy removed.'**
   String get offlineVaultRemovedToast;
+
+  /// No description provided for @peopleMembersSegment.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get peopleMembersSegment;
+
+  /// No description provided for @peopleRequestsSegment.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests (⁦{count}⁩)'**
+  String peopleRequestsSegment(int count);
+
+  /// No description provided for @peopleSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name, email, or student ID...'**
+  String get peopleSearchHint;
+
+  /// No description provided for @peopleInstructorsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructors'**
+  String get peopleInstructorsSection;
+
+  /// No description provided for @peopleStudentsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Students'**
+  String get peopleStudentsSection;
+
+  /// No description provided for @peopleWaitlistSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Waitlist Requests'**
+  String get peopleWaitlistSection;
+
+  /// No description provided for @peopleYouTag.
+  ///
+  /// In en, this message translates to:
+  /// **'(You)'**
+  String get peopleYouTag;
+
+  /// No description provided for @peopleStudentIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ID: ⁦{id}⁩'**
+  String peopleStudentIdLabel(String id);
+
+  /// No description provided for @peopleRequestedOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested ⁦{date}⁩'**
+  String peopleRequestedOnLabel(String date);
+
+  /// No description provided for @peopleSelectModeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get peopleSelectModeAction;
+
+  /// No description provided for @peopleSelectAllAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Select All'**
+  String get peopleSelectAllAction;
+
+  /// No description provided for @peopleClearSelectionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get peopleClearSelectionAction;
+
+  /// No description provided for @peopleSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{count}⁩ selected'**
+  String peopleSelectedCount(int count);
+
+  /// No description provided for @peopleAcceptAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get peopleAcceptAction;
+
+  /// No description provided for @peopleRejectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get peopleRejectAction;
+
+  /// No description provided for @peopleAcceptSelectedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept Selected'**
+  String get peopleAcceptSelectedAction;
+
+  /// No description provided for @peopleRejectSelectedAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject Selected'**
+  String get peopleRejectSelectedAction;
+
+  /// No description provided for @peoplePromoteToInstructorAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Promote to Instructor'**
+  String get peoplePromoteToInstructorAction;
+
+  /// No description provided for @peopleRemoveMemberAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Course'**
+  String get peopleRemoveMemberAction;
+
+  /// No description provided for @peoplePromoteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Promote to Instructor?'**
+  String get peoplePromoteConfirmTitle;
+
+  /// No description provided for @peoplePromoteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{name}⁩ will gain instructor permissions to manage announcements, content, classwork, grades, attendance, and student requests.'**
+  String peoplePromoteConfirmMessage(String name);
+
+  /// No description provided for @peopleRemoveStudentConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Student?'**
+  String get peopleRemoveStudentConfirmTitle;
+
+  /// No description provided for @peopleRemoveInstructorConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Instructor?'**
+  String get peopleRemoveInstructorConfirmTitle;
+
+  /// No description provided for @peopleRemoveMemberConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{name}⁩ (⁦{email}⁩) will lose access to this course immediately.'**
+  String peopleRemoveMemberConfirmMessage(String name, String email);
+
+  /// No description provided for @peopleRejectRequestConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject Join Request?'**
+  String get peopleRejectRequestConfirmTitle;
+
+  /// No description provided for @peopleRejectRequestConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject enrollment request from ⁦{name}⁩ (⁦{email}⁩)?'**
+  String peopleRejectRequestConfirmMessage(String name, String email);
+
+  /// No description provided for @peopleBulkAcceptConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept Selected Requests?'**
+  String get peopleBulkAcceptConfirmTitle;
+
+  /// No description provided for @peopleBulkAcceptConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept ⁦{count}⁩ pending join request(s)? Requests exceeding course capacity will be rejected automatically.'**
+  String peopleBulkAcceptConfirmMessage(int count);
+
+  /// No description provided for @peopleBulkRejectConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject Selected Requests?'**
+  String get peopleBulkRejectConfirmTitle;
+
+  /// No description provided for @peopleBulkRejectConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject ⁦{count}⁩ pending join request(s)?'**
+  String peopleBulkRejectConfirmMessage(int count);
+
+  /// No description provided for @peopleLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load course people'**
+  String get peopleLoadErrorTitle;
+
+  /// No description provided for @peopleEmptyMembersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No members yet'**
+  String get peopleEmptyMembersTitle;
+
+  /// No description provided for @peopleEmptyMembersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the course join code so students can enroll.'**
+  String get peopleEmptyMembersSubtitle;
+
+  /// No description provided for @peopleEmptyRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending requests'**
+  String get peopleEmptyRequestsTitle;
+
+  /// No description provided for @peopleEmptyRequestsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New student join requests awaiting approval will appear here.'**
+  String get peopleEmptyRequestsSubtitle;
+
+  /// No description provided for @peopleNoSearchResultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching people'**
+  String get peopleNoSearchResultsTitle;
+
+  /// No description provided for @peopleNoSearchResultsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different name, email, or student ID.'**
+  String get peopleNoSearchResultsSubtitle;
+
+  /// No description provided for @peopleAcceptedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Request accepted.'**
+  String get peopleAcceptedToast;
+
+  /// No description provided for @peopleRejectedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Request rejected.'**
+  String get peopleRejectedToast;
+
+  /// No description provided for @peoplePromotedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Member promoted to instructor.'**
+  String get peoplePromotedToast;
+
+  /// No description provided for @peopleRemovedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Member removed from course.'**
+  String get peopleRemovedToast;
+
+  /// No description provided for @peopleBulkAcceptedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted ⁦{accepted}⁩ request(s).'**
+  String peopleBulkAcceptedToast(int accepted);
+
+  /// No description provided for @peopleBulkAcceptedPartialToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted ⁦{accepted}⁩ request(s); ⁦{rejectedCapacity}⁩ rejected due to course capacity.'**
+  String peopleBulkAcceptedPartialToast(int accepted, int rejectedCapacity);
+
+  /// No description provided for @peopleBulkRejectedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected ⁦{rejected}⁩ request(s).'**
+  String peopleBulkRejectedToast(int rejected);
+
+  /// No description provided for @peopleBulkRejectedCapacityOnlyToast.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{rejectedCapacity}⁩ request(s) could not be accepted because the course is full.'**
+  String peopleBulkRejectedCapacityOnlyToast(int rejectedCapacity);
+
+  /// No description provided for @peopleCourseFullError.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot accept: this course has reached its maximum number of students.'**
+  String get peopleCourseFullError;
+
+  /// No description provided for @peopleCreatorOnlyActionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the course creator can perform this action.'**
+  String get peopleCreatorOnlyActionError;
+
+  /// No description provided for @peopleAlreadyInstructorError.
+  ///
+  /// In en, this message translates to:
+  /// **'This member is already an instructor.'**
+  String get peopleAlreadyInstructorError;
+
+  /// No description provided for @peopleEnrollmentNotPendingError.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is no longer pending.'**
+  String get peopleEnrollmentNotPendingError;
+
+  /// No description provided for @peopleWaitlistDisabledError.
+  ///
+  /// In en, this message translates to:
+  /// **'Waitlist is not enabled for this course.'**
+  String get peopleWaitlistDisabledError;
 }
 
 class _AppLocalizationsDelegate

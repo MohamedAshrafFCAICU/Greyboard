@@ -30,14 +30,18 @@ import '../../features/courses/data/datasources/announcement_remote_data_source.
 import '../../features/courses/data/datasources/course_content_local_data_source.dart';
 import '../../features/courses/data/datasources/course_content_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_local_data_source.dart';
+import '../../features/courses/data/datasources/course_people_local_data_source.dart';
+import '../../features/courses/data/datasources/course_people_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_remote_data_source.dart';
 import '../../features/courses/data/repositories/announcement_repository_impl.dart';
 import '../../features/courses/data/repositories/course_content_repository_impl.dart';
 import '../../features/courses/data/repositories/course_offline_vault_repository_impl.dart';
+import '../../features/courses/data/repositories/course_people_repository_impl.dart';
 import '../../features/courses/data/repositories/course_repository_impl.dart';
 import '../../features/courses/domain/repositories/i_announcement_repository.dart';
 import '../../features/courses/domain/repositories/i_course_content_repository.dart';
 import '../../features/courses/domain/repositories/i_course_offline_vault_repository.dart';
+import '../../features/courses/domain/repositories/i_course_people_repository.dart';
 import '../../features/courses/domain/repositories/i_course_repository.dart';
 import '../../features/courses/domain/usecases/add_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/create_announcement_usecase.dart';
@@ -54,13 +58,17 @@ import '../../features/courses/domain/usecases/get_announcements_usecase.dart';
 import '../../features/courses/domain/usecases/get_archived_courses_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_content_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_detail_usecase.dart';
+import '../../features/courses/domain/usecases/get_course_people_usecase.dart';
 import '../../features/courses/domain/usecases/get_enrolled_courses_usecase.dart';
 import '../../features/courses/domain/usecases/get_public_courses_usecase.dart';
 import '../../features/courses/domain/usecases/join_course_usecase.dart';
 import '../../features/courses/domain/usecases/leave_course_usecase.dart';
+import '../../features/courses/domain/usecases/manage_enrollment_usecase.dart';
 import '../../features/courses/domain/usecases/purge_course_cache_usecase.dart';
 import '../../features/courses/domain/usecases/reorder_course_materials_usecase.dart';
 import '../../features/courses/domain/usecases/reorder_material_modules_usecase.dart';
+import '../../features/courses/domain/usecases/respond_to_enrollment_usecase.dart';
+import '../../features/courses/domain/usecases/respond_to_enrollments_bulk_usecase.dart';
 import '../../features/courses/domain/usecases/toggle_pin_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/update_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/update_announcement_usecase.dart';
@@ -72,6 +80,7 @@ import '../../features/courses/presentation/bloc/announcements_bloc.dart';
 import '../../features/courses/presentation/bloc/archived_courses_bloc.dart';
 import '../../features/courses/presentation/bloc/course_content_bloc.dart';
 import '../../features/courses/presentation/bloc/course_offline_vault_cubit.dart';
+import '../../features/courses/presentation/bloc/course_people_bloc.dart';
 import '../../features/courses/presentation/bloc/course_settings_cubit.dart';
 import '../../features/courses/presentation/bloc/course_workspace_bloc.dart';
 import '../../features/courses/presentation/bloc/courses_bloc.dart';
@@ -187,6 +196,7 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.announcementsBox);
   storageService.registerUserBox(StorageKeys.announcementCommentsBox);
   storageService.registerUserBox(StorageKeys.courseContentBox);
+  storageService.registerUserBox(StorageKeys.coursePeopleBox);
   storageService.registerUserBox(StorageKeys.pdfReaderStateBox);
   storageService.registerUserBox(StorageKeys.mediaPlayerStateBox);
   storageService.registerUserBox(StorageKeys.offlineVaultIndexBox);
@@ -962,6 +972,69 @@ Future<void> initDependencies({
       (params, _) => CourseOfflineVaultCubit(
         courseId: params.courseId,
         repository: sl<ICourseOfflineVaultRepository>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. Feature: Course People (Roster, Waitlist & Role Management)
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<ICoursePeopleLocalDataSource>()) {
+    sl.registerLazySingleton<ICoursePeopleLocalDataSource>(
+      () => CoursePeopleLocalDataSourceImpl(
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<ICoursePeopleRemoteDataSource>()) {
+    sl.registerLazySingleton<ICoursePeopleRemoteDataSource>(
+      () => CoursePeopleRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<ICoursePeopleRepository>()) {
+    sl.registerLazySingleton<ICoursePeopleRepository>(
+      () => CoursePeopleRepositoryImpl(
+        localDataSource: sl<ICoursePeopleLocalDataSource>(),
+        remoteDataSource: sl<ICoursePeopleRemoteDataSource>(),
+        courseRepository: sl<ICourseRepository>(),
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<ICoursePeopleRepository>().resetHydration(),
+    );
+  }
+  if (!sl.isRegistered<GetCoursePeopleUseCase>()) {
+    sl.registerLazySingleton<GetCoursePeopleUseCase>(
+      () => GetCoursePeopleUseCase(sl<ICoursePeopleRepository>()),
+    );
+  }
+  if (!sl.isRegistered<RespondToEnrollmentUseCase>()) {
+    sl.registerLazySingleton<RespondToEnrollmentUseCase>(
+      () => RespondToEnrollmentUseCase(sl<ICoursePeopleRepository>()),
+    );
+  }
+  if (!sl.isRegistered<RespondToEnrollmentsBulkUseCase>()) {
+    sl.registerLazySingleton<RespondToEnrollmentsBulkUseCase>(
+      () => RespondToEnrollmentsBulkUseCase(sl<ICoursePeopleRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ManageEnrollmentUseCase>()) {
+    sl.registerLazySingleton<ManageEnrollmentUseCase>(
+      () => ManageEnrollmentUseCase(sl<ICoursePeopleRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CoursePeopleBloc>()) {
+    sl.registerFactoryParam<CoursePeopleBloc, CoursePeopleBlocParams, void>(
+      (params, _) => CoursePeopleBloc(
+        courseId: params.courseId,
+        repository: sl<ICoursePeopleRepository>(),
+        getCoursePeopleUseCase: sl<GetCoursePeopleUseCase>(),
+        respondToEnrollmentUseCase: sl<RespondToEnrollmentUseCase>(),
+        respondToEnrollmentsBulkUseCase: sl<RespondToEnrollmentsBulkUseCase>(),
+        manageEnrollmentUseCase: sl<ManageEnrollmentUseCase>(),
       ),
     );
   }

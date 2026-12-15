@@ -4,19 +4,45 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/theme/theme.dart';
+import 'package:grey_board/features/courses/domain/entities/course_announcement.dart';
 import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
+import 'package:grey_board/features/courses/domain/entities/course_member.dart';
 import 'package:grey_board/features/courses/domain/entities/course_workspace_tab.dart';
 import 'package:grey_board/features/courses/domain/entities/delete_course_options.dart';
+import 'package:grey_board/features/courses/domain/entities/material_module.dart';
 import 'package:grey_board/features/courses/domain/entities/offline_vault_entities.dart';
 import 'package:grey_board/features/courses/domain/entities/update_course_input.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_announcement_repository.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_course_content_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_offline_vault_repository.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_course_people_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_repository.dart';
+import 'package:grey_board/features/courses/domain/usecases/create_announcement_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/create_material_module_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/delete_announcement_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/delete_course_material_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_course_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/delete_material_module_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_announcement_detail_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_announcements_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_course_content_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_detail_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_course_people_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/leave_course_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/manage_enrollment_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/reorder_course_materials_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/reorder_material_modules_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/respond_to_enrollment_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/respond_to_enrollments_bulk_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/update_announcement_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_course_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/update_material_module_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/upload_course_material_usecase.dart';
+import 'package:grey_board/features/courses/presentation/bloc/announcements_bloc.dart';
+import 'package:grey_board/features/courses/presentation/bloc/course_content_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_offline_vault_cubit.dart';
+import 'package:grey_board/features/courses/presentation/bloc/course_people_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_settings_cubit.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_workspace_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/remove_course_cubit.dart';
@@ -31,6 +57,12 @@ class _MockCourseRepository extends Mock implements ICourseRepository {}
 
 class _MockOfflineVaultRepo extends Mock
     implements ICourseOfflineVaultRepository {}
+
+class _MockAnnRepo extends Mock implements IAnnouncementRepository {}
+
+class _MockContentRepo extends Mock implements ICourseContentRepository {}
+
+class _MockPeopleRepo extends Mock implements ICoursePeopleRepository {}
 
 void main() {
   late _MockCourseRepository repository;
@@ -573,6 +605,259 @@ void main() {
         );
         expect(tester.takeException(), isNull);
       }
+    },
+  );
+
+  testWidgets(
+    'CourseWorkspaceTabBar renders live seeded counts for Announcements, Content, and People with zero extra GETs for unvisited tabs',
+    (tester) async {
+      setViewport(tester, const Size(430, 844));
+      addTearDown(tester.pump);
+
+      final annRepo = _MockAnnRepo();
+      final contentRepo = _MockContentRepo();
+      final peopleRepo = _MockPeopleRepo();
+      final annStream = StreamController<AnnouncementsCacheUpdate>.broadcast();
+      final annRemoved = StreamController<String>.broadcast();
+      final contentStream =
+          StreamController<CourseContentCacheUpdate>.broadcast();
+      final contentRemoved = StreamController<String>.broadcast();
+      final peopleStream = StreamController<CoursePeopleSnapshot>.broadcast();
+      final peopleRemoved = StreamController<String>.broadcast();
+      addTearDown(() async {
+        await annStream.close();
+        await annRemoved.close();
+        await contentStream.close();
+        await contentRemoved.close();
+        await peopleStream.close();
+        await peopleRemoved.close();
+      });
+
+      when(() => annRepo.announcementsUpdates)
+          .thenAnswer((_) => annStream.stream);
+      when(() => annRepo.courseRemovedEvents)
+          .thenAnswer((_) => annRemoved.stream);
+      when(() => contentRepo.contentUpdates)
+          .thenAnswer((_) => contentStream.stream);
+      when(() => contentRepo.courseRemovedEvents)
+          .thenAnswer((_) => contentRemoved.stream);
+      when(() => peopleRepo.peopleUpdates)
+          .thenAnswer((_) => peopleStream.stream);
+      when(() => peopleRepo.courseRemovedEvents)
+          .thenAnswer((_) => peopleRemoved.stream);
+
+      when(
+        () => repository.getCachedCourseDetailSync(
+          'c1',
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenReturn(creatorCourse);
+      when(
+        () => repository.getCourseDetail(
+          'c1',
+          forceRefresh: any(named: 'forceRefresh'),
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenAnswer((_) async => const Right(creatorCourse));
+
+      final annItems = [
+        CourseAnnouncement(
+          id: 'a1',
+          courseId: 'c1',
+          createdByUserId: 'u1',
+          createdByName: 'Prof',
+          title: 'Hello',
+          content: 'World',
+          isPinned: false,
+          allowComments: true,
+          isEdited: false,
+          commentCount: 0,
+          attachmentCount: 0,
+          createdOn: DateTime.utc(2026, 12, 10),
+        ),
+      ];
+      when(() => annRepo.getCachedAnnouncementsSync('c1')).thenReturn(
+        AnnouncementsCacheSnapshot(items: annItems, isHydrated: true),
+      );
+      when(
+        () => annRepo.getAnnouncements(
+          'c1',
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      ).thenAnswer((_) async => Right(annItems));
+
+      final modules = [
+        MaterialModule(
+          moduleId: 'm1',
+          courseId: 'c1',
+          name: 'Week 1',
+          orderIndex: 1,
+          createdOn: DateTime.utc(2026, 12, 10),
+        ),
+        MaterialModule(
+          moduleId: 'm2',
+          courseId: 'c1',
+          name: 'Week 2',
+          orderIndex: 2,
+          createdOn: DateTime.utc(2026, 12, 11),
+        ),
+      ];
+      when(() => contentRepo.getCachedContentSync('c1')).thenReturn(
+        CourseContentCacheSnapshot(items: modules, isHydrated: true),
+      );
+
+      const peopleSnap = CoursePeopleSnapshot(
+        courseId: 'c1',
+        numberOfStudents: 2,
+        instructors: [
+          CourseMember(
+            userId: 'i1',
+            firstName: 'Ada',
+            lastName: 'L',
+            email: 'ada@fcai.edu',
+            role: CourseMemberRole.instructor,
+          ),
+        ],
+        students: [
+          CourseMember(
+            userId: 's1',
+            firstName: 'Omar',
+            lastName: 'A',
+            email: 'omar@fcai.edu',
+            role: CourseMemberRole.student,
+          ),
+          CourseMember(
+            userId: 's2',
+            firstName: 'Lina',
+            lastName: 'B',
+            email: 'lina@fcai.edu',
+            role: CourseMemberRole.student,
+          ),
+        ],
+      );
+      when(() => peopleRepo.getCachedPeopleSync('c1')).thenReturn(
+        const CoursePeopleCacheSnapshot(snapshot: peopleSnap, isHydrated: true),
+      );
+
+      final workspaceBloc = CourseWorkspaceBloc(
+        courseId: 'c1',
+        initialTab: CourseWorkspaceTab.announcements,
+        repository: repository,
+        getCourseDetailUseCase: GetCourseDetailUseCase(repository),
+        leaveCourseUseCase: LeaveCourseUseCase(repository),
+      );
+      final annBloc = AnnouncementsBloc(
+        courseId: 'c1',
+        repository: annRepo,
+        getAnnouncementsUseCase: GetAnnouncementsUseCase(annRepo),
+        getAnnouncementDetailUseCase: GetAnnouncementDetailUseCase(annRepo),
+        createAnnouncementUseCase: CreateAnnouncementUseCase(annRepo),
+        updateAnnouncementUseCase: UpdateAnnouncementUseCase(annRepo),
+        deleteAnnouncementUseCase: DeleteAnnouncementUseCase(annRepo),
+      );
+      final contentBloc = CourseContentBloc(
+        courseId: 'c1',
+        repository: contentRepo,
+        getCourseContentUseCase: GetCourseContentUseCase(contentRepo),
+        createModuleUseCase: CreateMaterialModuleUseCase(contentRepo),
+        updateModuleUseCase: UpdateMaterialModuleUseCase(contentRepo),
+        deleteModuleUseCase: DeleteMaterialModuleUseCase(contentRepo),
+        reorderModulesUseCase: ReorderMaterialModulesUseCase(contentRepo),
+        uploadMaterialUseCase: UploadCourseMaterialUseCase(contentRepo),
+        deleteMaterialUseCase: DeleteCourseMaterialUseCase(contentRepo),
+        reorderMaterialsUseCase: ReorderCourseMaterialsUseCase(contentRepo),
+      );
+      final peopleBloc = CoursePeopleBloc(
+        courseId: 'c1',
+        repository: peopleRepo,
+        getCoursePeopleUseCase: GetCoursePeopleUseCase(peopleRepo),
+        respondToEnrollmentUseCase: RespondToEnrollmentUseCase(peopleRepo),
+        respondToEnrollmentsBulkUseCase: RespondToEnrollmentsBulkUseCase(
+          peopleRepo,
+        ),
+        manageEnrollmentUseCase: ManageEnrollmentUseCase(peopleRepo),
+      );
+      addTearDown(() async {
+        await workspaceBloc.close();
+        await annBloc.close();
+        await contentBloc.close();
+        await peopleBloc.close();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeData(AppThemeMode.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CourseWorkspaceScreen(
+            courseId: 'c1',
+            initialTab: CourseWorkspaceTab.announcements,
+            bloc: workspaceBloc,
+            announcementsBloc: annBloc,
+            contentBloc: contentBloc,
+            peopleBloc: peopleBloc,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('workspace_tab_count_announcements')),
+          matching: find.text('\u20661\u2069'),
+        ),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('workspace_tab_content')),
+        120,
+        scrollable: find.descendant(
+          of: find.byType(CourseWorkspaceTabBar),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('workspace_tab_count_content')),
+          matching: find.text('\u20662\u2069'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('workspace_tab_count_classwork')),
+        findsNothing,
+      );
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('workspace_tab_people')),
+        120,
+        scrollable: find.descendant(
+          of: find.byType(CourseWorkspaceTabBar),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('workspace_tab_count_people')),
+          matching: find.text('\u20663\u2069'),
+        ),
+        findsOneWidget,
+      );
+
+      // Zero extra HTTP GETs fired for unvisited Content or People tabs.
+      verifyNever(
+        () => contentRepo.getModulesWithContent(
+          any(),
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      );
+      verifyNever(
+        () => peopleRepo.getCoursePeople(
+          any(),
+          allowWaitlist: any(named: 'allowWaitlist'),
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      );
     },
   );
 }

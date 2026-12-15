@@ -937,5 +937,123 @@
     }
   },
   "offlineVaultCancelledToast": "Offline download cancelled.",
-  "offlineVaultRemovedToast": "Offline copy removed."
+  "offlineVaultRemovedToast": "Offline copy removed.",
+  "peopleMembersSegment": "Members",
+  "peopleRequestsSegment": "Requests (\u2066{count}\u2069)",
+  "@peopleRequestsSegment": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "peopleSearchHint": "Search by name, email, or student ID...",
+  "peopleInstructorsSection": "Instructors",
+  "peopleStudentsSection": "Students",
+  "peopleWaitlistSection": "Waitlist Requests",
+  "peopleYouTag": "(You)",
+  "peopleStudentIdLabel": "ID: \u2066{id}\u2069",
+  "@peopleStudentIdLabel": {
+    "placeholders": {
+      "id": { "type": "String" }
+    }
+  },
+  "peopleRequestedOnLabel": "Requested \u2066{date}\u2069",
+  "@peopleRequestedOnLabel": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "peopleSelectModeAction": "Select",
+  "peopleSelectAllAction": "Select All",
+  "peopleClearSelectionAction": "Clear",
+  "peopleSelectedCount": "\u2066{count}\u2069 selected",
+  "@peopleSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "peopleAcceptAction": "Accept",
+  "peopleRejectAction": "Reject",
+  "peopleAcceptSelectedAction": "Accept Selected",
+  "peopleRejectSelectedAction": "Reject Selected",
+  "peoplePromoteToInstructorAction": "Promote to Instructor",
+  "peopleRemoveMemberAction": "Remove from Course",
+  "peoplePromoteConfirmTitle": "Promote to Instructor?",
+  "peoplePromoteConfirmMessage": "\u2066{name}\u2069 will gain instructor permissions to manage announcements, content, classwork, grades, attendance, and student requests.",
+  "@peoplePromoteConfirmMessage": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "peopleRemoveStudentConfirmTitle": "Remove Student?",
+  "peopleRemoveInstructorConfirmTitle": "Remove Instructor?",
+  "peopleRemoveMemberConfirmMessage": "\u2066{name}\u2069 (\u2066{email}\u2069) will lose access to this course immediately.",
+  "@peopleRemoveMemberConfirmMessage": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "email": { "type": "String" }
+    }
+  },
+  "peopleRejectRequestConfirmTitle": "Reject Join Request?",
+  "peopleRejectRequestConfirmMessage": "Reject enrollment request from \u2066{name}\u2069 (\u2066{email}\u2069)?",
+  "@peopleRejectRequestConfirmMessage": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "email": { "type": "String" }
+    }
+  },
+  "peopleBulkAcceptConfirmTitle": "Accept Selected Requests?",
+  "peopleBulkAcceptConfirmMessage": "Accept \u2066{count}\u2069 pending join request(s)? Requests exceeding course capacity will be rejected automatically.",
+  "@peopleBulkAcceptConfirmMessage": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "peopleBulkRejectConfirmTitle": "Reject Selected Requests?",
+  "peopleBulkRejectConfirmMessage": "Reject \u2066{count}\u2069 pending join request(s)?",
+  "@peopleBulkRejectConfirmMessage": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "peopleLoadErrorTitle": "Could not load course people",
+  "peopleEmptyMembersTitle": "No members yet",
+  "peopleEmptyMembersSubtitle": "Share the course join code so students can enroll.",
+  "peopleEmptyRequestsTitle": "No pending requests",
+  "peopleEmptyRequestsSubtitle": "New student join requests awaiting approval will appear here.",
+  "peopleNoSearchResultsTitle": "No matching people",
+  "peopleNoSearchResultsSubtitle": "Try a different name, email, or student ID.",
+  "peopleAcceptedToast": "Request accepted.",
+  "peopleRejectedToast": "Request rejected.",
+  "peoplePromotedToast": "Member promoted to instructor.",
+  "peopleRemovedToast": "Member removed from course.",
+  "peopleBulkAcceptedToast": "Accepted \u2066{accepted}\u2069 request(s).",
+  "@peopleBulkAcceptedToast": {
+    "placeholders": {
+      "accepted": { "type": "int" }
+    }
+  },
+  "peopleBulkAcceptedPartialToast": "Accepted \u2066{accepted}\u2069 request(s); \u2066{rejectedCapacity}\u2069 rejected due to course capacity.",
+  "@peopleBulkAcceptedPartialToast": {
+    "placeholders": {
+      "accepted": { "type": "int" },
+      "rejectedCapacity": { "type": "int" }
+    }
+  },
+  "peopleBulkRejectedToast": "Rejected \u2066{rejected}\u2069 request(s).",
+  "@peopleBulkRejectedToast": {
+    "placeholders": {
+      "rejected": { "type": "int" }
+    }
+  },
+  "peopleBulkRejectedCapacityOnlyToast": "\u2066{rejectedCapacity}\u2069 request(s) could not be accepted because the course is full.",
+  "@peopleBulkRejectedCapacityOnlyToast": {
+    "placeholders": {
+      "rejectedCapacity": { "type": "int" }
+    }
+  },
+  "peopleCourseFullError": "Cannot accept: this course has reached its maximum number of students.",
+  "peopleCreatorOnlyActionError": "Only the course creator can perform this action.",
+  "peopleAlreadyInstructorError": "This member is already an instructor.",
+  "peopleEnrollmentNotPendingError": "This request is no longer pending.",
+  "peopleWaitlistDisabledError": "Waitlist is not enabled for this course."
 }

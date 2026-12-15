@@ -104,6 +104,10 @@ class AppIcons {
   // Courses & Academic Metadata
   static const IconData students = Icons.group_rounded;
   static const IconData waitlist = Icons.schedule_rounded;
+  static const IconData personRemove = Icons.person_remove_rounded;
+  static const IconData promoteInstructor = Icons.school_rounded;
+  static const IconData selectAll = Icons.done_all_rounded;
+  static const IconData checklist = Icons.checklist_rounded;
   static const IconData domain = Icons.alternate_email_rounded;
   static const IconData policy = Icons.description_rounded;
   static const IconData grading = Icons.grading_rounded;

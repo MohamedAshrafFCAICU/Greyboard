@@ -35,6 +35,7 @@ import 'package:grey_board/features/courses/domain/usecases/upload_course_materi
 import 'package:grey_board/features/courses/presentation/bloc/course_content_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_workspace_bloc.dart';
 import 'package:grey_board/features/courses/presentation/screens/course_workspace_screen.dart';
+import 'package:grey_board/features/courses/presentation/widgets/course_workspace_tab_bar.dart';
 import 'package:grey_board/features/courses/presentation/widgets/material_upload_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -308,7 +309,22 @@ void main() {
         find.byKey(const Key('content_add_material_button')),
         findsNothing,
       );
-      expect(find.text('Course Materials'), findsOneWidget);
+      expect(find.text('Course Materials'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('workspace_tab_content')),
+        120,
+        scrollable: find.descendant(
+          of: find.byType(CourseWorkspaceTabBar),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('workspace_tab_count_content')),
+          matching: find.text('\u20660\u2069'),
+        ),
+        findsOneWidget,
+      );
 
       expect(find.text('No modules yet'), findsOneWidget);
       expect(
@@ -388,8 +404,23 @@ void main() {
         find.byKey(const Key('content_add_material_button')),
         findsNothing,
       );
-      expect(find.text('Course Materials'), findsOneWidget);
-      expect(find.text('\u2066(1)\u2069'), findsOneWidget);
+      expect(find.text('Course Materials'), findsNothing);
+      expect(find.text('\u2066(1)\u2069'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('workspace_tab_content')),
+        120,
+        scrollable: find.descendant(
+          of: find.byType(CourseWorkspaceTabBar),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('workspace_tab_count_content')),
+          matching: find.text('\u20661\u2069'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('content_workspace_fab')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('module_header_m1')));

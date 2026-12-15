@@ -2171,4 +2171,188 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineVaultRemovedToast => 'Offline copy removed.';
+
+  @override
+  String get peopleMembersSegment => 'Members';
+
+  @override
+  String peopleRequestsSegment(int count) {
+    return 'Requests (⁦$count⁩)';
+  }
+
+  @override
+  String get peopleSearchHint => 'Search by name, email, or student ID...';
+
+  @override
+  String get peopleInstructorsSection => 'Instructors';
+
+  @override
+  String get peopleStudentsSection => 'Students';
+
+  @override
+  String get peopleWaitlistSection => 'Waitlist Requests';
+
+  @override
+  String get peopleYouTag => '(You)';
+
+  @override
+  String peopleStudentIdLabel(String id) {
+    return 'ID: ⁦$id⁩';
+  }
+
+  @override
+  String peopleRequestedOnLabel(String date) {
+    return 'Requested ⁦$date⁩';
+  }
+
+  @override
+  String get peopleSelectModeAction => 'Select';
+
+  @override
+  String get peopleSelectAllAction => 'Select All';
+
+  @override
+  String get peopleClearSelectionAction => 'Clear';
+
+  @override
+  String peopleSelectedCount(int count) {
+    return '⁦$count⁩ selected';
+  }
+
+  @override
+  String get peopleAcceptAction => 'Accept';
+
+  @override
+  String get peopleRejectAction => 'Reject';
+
+  @override
+  String get peopleAcceptSelectedAction => 'Accept Selected';
+
+  @override
+  String get peopleRejectSelectedAction => 'Reject Selected';
+
+  @override
+  String get peoplePromoteToInstructorAction => 'Promote to Instructor';
+
+  @override
+  String get peopleRemoveMemberAction => 'Remove from Course';
+
+  @override
+  String get peoplePromoteConfirmTitle => 'Promote to Instructor?';
+
+  @override
+  String peoplePromoteConfirmMessage(String name) {
+    return '⁦$name⁩ will gain instructor permissions to manage announcements, content, classwork, grades, attendance, and student requests.';
+  }
+
+  @override
+  String get peopleRemoveStudentConfirmTitle => 'Remove Student?';
+
+  @override
+  String get peopleRemoveInstructorConfirmTitle => 'Remove Instructor?';
+
+  @override
+  String peopleRemoveMemberConfirmMessage(String name, String email) {
+    return '⁦$name⁩ (⁦$email⁩) will lose access to this course immediately.';
+  }
+
+  @override
+  String get peopleRejectRequestConfirmTitle => 'Reject Join Request?';
+
+  @override
+  String peopleRejectRequestConfirmMessage(String name, String email) {
+    return 'Reject enrollment request from ⁦$name⁩ (⁦$email⁩)?';
+  }
+
+  @override
+  String get peopleBulkAcceptConfirmTitle => 'Accept Selected Requests?';
+
+  @override
+  String peopleBulkAcceptConfirmMessage(int count) {
+    return 'Accept ⁦$count⁩ pending join request(s)? Requests exceeding course capacity will be rejected automatically.';
+  }
+
+  @override
+  String get peopleBulkRejectConfirmTitle => 'Reject Selected Requests?';
+
+  @override
+  String peopleBulkRejectConfirmMessage(int count) {
+    return 'Reject ⁦$count⁩ pending join request(s)?';
+  }
+
+  @override
+  String get peopleLoadErrorTitle => 'Could not load course people';
+
+  @override
+  String get peopleEmptyMembersTitle => 'No members yet';
+
+  @override
+  String get peopleEmptyMembersSubtitle =>
+      'Share the course join code so students can enroll.';
+
+  @override
+  String get peopleEmptyRequestsTitle => 'No pending requests';
+
+  @override
+  String get peopleEmptyRequestsSubtitle =>
+      'New student join requests awaiting approval will appear here.';
+
+  @override
+  String get peopleNoSearchResultsTitle => 'No matching people';
+
+  @override
+  String get peopleNoSearchResultsSubtitle =>
+      'Try a different name, email, or student ID.';
+
+  @override
+  String get peopleAcceptedToast => 'Request accepted.';
+
+  @override
+  String get peopleRejectedToast => 'Request rejected.';
+
+  @override
+  String get peoplePromotedToast => 'Member promoted to instructor.';
+
+  @override
+  String get peopleRemovedToast => 'Member removed from course.';
+
+  @override
+  String peopleBulkAcceptedToast(int accepted) {
+    return 'Accepted ⁦$accepted⁩ request(s).';
+  }
+
+  @override
+  String peopleBulkAcceptedPartialToast(int accepted, int rejectedCapacity) {
+    return 'Accepted ⁦$accepted⁩ request(s); ⁦$rejectedCapacity⁩ rejected due to course capacity.';
+  }
+
+  @override
+  String peopleBulkRejectedToast(int rejected) {
+    return 'Rejected ⁦$rejected⁩ request(s).';
+  }
+
+  @override
+  String peopleBulkRejectedCapacityOnlyToast(int rejectedCapacity) {
+    return '⁦$rejectedCapacity⁩ request(s) could not be accepted because the course is full.';
+  }
+
+  @override
+  String get peopleCourseFullError =>
+      'Cannot accept: this course has reached its maximum number of students.';
+
+  @override
+  String get peopleCreatorOnlyActionError =>
+      'Only the course creator can perform this action.';
+
+  @override
+  String get peopleAlreadyInstructorError =>
+      'This member is already an instructor.';
+
+  @override
+  String get peopleEnrollmentNotPendingError =>
+      'This request is no longer pending.';
+
+  @override
+  String get peopleWaitlistDisabledError =>
+      'Waitlist is not enabled for this course.';
 }

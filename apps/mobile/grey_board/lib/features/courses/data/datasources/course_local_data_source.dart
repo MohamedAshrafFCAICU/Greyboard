@@ -49,6 +49,8 @@ abstract class ICourseLocalDataSource {
   Future<void> purgeCourseAnnouncements(String courseId);
 
   Future<void> purgeCourseContent(String courseId);
+
+  Future<void> purgeCoursePeople(String courseId);
 }
 
 class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
@@ -446,5 +448,11 @@ class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
   Future<void> purgeCourseContent(String courseId) async {
     await securityPurger.purgeCourseContent(courseId);
     await storageService.setBoxHydrated('content_${courseId.trim()}', false);
+  }
+
+  @override
+  Future<void> purgeCoursePeople(String courseId) async {
+    await securityPurger.purgeCoursePeople(courseId);
+    await storageService.setBoxHydrated('people_${courseId.trim()}', false);
   }
 }

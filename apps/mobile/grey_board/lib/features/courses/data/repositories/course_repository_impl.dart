@@ -603,14 +603,8 @@ class CourseRepositoryImpl implements ICourseRepository {
           await localDataSource.purgeCourseContent(trimmedId);
         }
         if (options.deletePeople) {
-          final patched = await localDataSource.patchCourseStudentCount(
-            trimmedId,
-            0,
-          );
-          if (patched != null && !_courseDetailUpdatesController.isClosed) {
-            _courseDetailUpdatesController.add(patched);
-          }
-          _broadcastSummaryLists();
+          await localDataSource.purgeCoursePeople(trimmedId);
+          await syncCourseStudentCount(trimmedId, 0);
         }
         unawaited(getCourseDetail(trimmedId, forceRefresh: true));
       }
@@ -653,6 +647,18 @@ class CourseRepositoryImpl implements ICourseRepository {
   @override
   Future<void> purgeCourseCache(String courseId) async {
     await localDataSource.purgeCourse(courseId);
+    _broadcastSummaryLists();
+  }
+
+  @override
+  Future<void> syncCourseStudentCount(String courseId, int studentCount) async {
+    final patched = await localDataSource.patchCourseStudentCount(
+      courseId,
+      studentCount,
+    );
+    if (patched != null && !_courseDetailUpdatesController.isClosed) {
+      _courseDetailUpdatesController.add(patched);
+    }
     _broadcastSummaryLists();
   }
 

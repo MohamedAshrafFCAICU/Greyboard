@@ -405,4 +405,36 @@ void main() {
     expect(await annFile.exists(), isFalse);
     expect(vaultBox.containsKey('c1'), isFalse);
   });
+
+  test('purgeCoursePeople clears course_people_box and emits event without touching announcements or content', () async {
+    storage.registerUserBox(StorageKeys.coursePeopleBox);
+    storage.registerUserBox(StorageKeys.courseContentBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_99');
+
+    final peopleBox = storage.getUserBox(StorageKeys.coursePeopleBox)!;
+    final annBox = storage.getUserBox(StorageKeys.announcementsBox)!;
+    final contentBox = storage.getUserBox(StorageKeys.courseContentBox)!;
+    await peopleBox.put('c1', '{"courseId":"c1"}');
+    await peopleBox.put('c2', '{"courseId":"c2"}');
+    await annBox.put('c1', '{"items":[]}');
+    await contentBox.put('c1', '{"items":[]}');
+
+    final purgedIds = <String>[];
+    final sub = purger.peoplePurgedEvents.listen(purgedIds.add);
+    addTearDown(sub.cancel);
+
+    await purger.purgeCoursePeople('c1');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(peopleBox.containsKey('c1'), isFalse);
+    expect(peopleBox.containsKey('c2'), isTrue);
+    expect(annBox.containsKey('c1'), isTrue);
+    expect(contentBox.containsKey('c1'), isTrue);
+    expect(purgedIds, equals(['c1']));
+
+    // Full purgeCourse also removes remaining course_people_box entries.
+    await purger.purgeCourse('c2');
+    expect(peopleBox.containsKey('c2'), isFalse);
+  });
 }

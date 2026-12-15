@@ -641,4 +641,76 @@ void main() {
       ),
     ).called(1);
   });
+
+  test('syncCourseStudentCount patches detail + summary boxes and deletePeople purges course_people_box', () async {
+    storage.registerUserBox(StorageKeys.coursePeopleBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_a');
+
+    await localDataSource.replaceEnrolledCourses([makeModel('c1', 'Systems')]);
+    await localDataSource.saveCourseDetail(
+      const CourseDetailModel(
+        courseId: 'c1',
+        courseName: 'Systems',
+        generatedCode: 'CODE1234',
+        numberOfStudentsEnrolled: 5,
+        allowWaitlist: true,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.creator,
+      ),
+    );
+    await storage
+        .getUserBox(StorageKeys.coursePeopleBox)!
+        .put('c1', '{"_schemaVersion":1,"courseId":"c1","numberOfStudents":5}');
+
+    final emittedDetails = <CourseDetail>[];
+    final sub = repository.courseDetailUpdates.listen(emittedDetails.add);
+    addTearDown(sub.cancel);
+
+    await repository.syncCourseStudentCount('c1', 7);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(
+      localDataSource.getCachedCourseDetailSync('c1')?.numberOfStudentsEnrolled,
+      7,
+    );
+    expect(
+      localDataSource.getCachedEnrolled().first.numberOfStudentsEnrolled,
+      7,
+    );
+    expect(emittedDetails.last.numberOfStudentsEnrolled, 7);
+
+    when(
+      () => remoteDataSource.deleteCourse('c1', any()),
+    ).thenAnswer((_) async => const DeleteCourseResult(courseDeleted: false));
+    when(
+      () => remoteDataSource.getCourseById(
+        'c1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenAnswer(
+      (_) async => const CourseDetailModel(
+        courseId: 'c1',
+        courseName: 'Systems',
+        generatedCode: 'CODE1234',
+        numberOfStudentsEnrolled: 0,
+        allowWaitlist: true,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.creator,
+      ),
+    );
+
+    await repository.deleteCourse(
+      'c1',
+      const DeleteCourseOptions(deletePeople: true),
+    );
+    expect(
+      storage.getUserBox(StorageKeys.coursePeopleBox)!.containsKey('c1'),
+      isFalse,
+    );
+    expect(
+      localDataSource.getCachedCourseDetailSync('c1')?.numberOfStudentsEnrolled,
+      0,
+    );
+  });
 }

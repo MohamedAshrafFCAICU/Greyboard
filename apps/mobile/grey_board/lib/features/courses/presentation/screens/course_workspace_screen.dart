@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/auth/i_session_controller.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/layout_manager/adaptive_layout_manager.dart';
@@ -12,6 +13,7 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/media_url_resolver.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_dialog.dart';
+import '../../../../core/widgets/app_floating_action_button.dart';
 import '../../../../core/widgets/app_popup_menu.dart';
 import '../../../../core/widgets/empty_state_indicator.dart';
 import '../../../../core/widgets/media_player_screen.dart';
@@ -28,11 +30,15 @@ import '../bloc/course_content_event.dart';
 import '../bloc/course_content_state.dart';
 import '../bloc/course_offline_vault_cubit.dart';
 import '../bloc/course_offline_vault_state.dart';
+import '../bloc/course_people_bloc.dart';
+import '../bloc/course_people_event.dart';
+import '../bloc/course_people_state.dart';
 import '../bloc/course_settings_cubit.dart';
 import '../bloc/course_workspace_bloc.dart';
 import '../bloc/course_workspace_event.dart';
 import '../bloc/course_workspace_state.dart';
 import '../bloc/remove_course_cubit.dart';
+import '../utils/announcement_ui_helper.dart';
 import '../utils/content_ui_helper.dart';
 import '../utils/workspace_scroll_coordinator.dart';
 import '../widgets/announcement_editor_sheet.dart';
@@ -47,8 +53,10 @@ import '../widgets/course_offline_banner_button.dart';
 import '../widgets/course_offline_vault_sheet.dart';
 import '../widgets/course_settings_sheet.dart';
 import '../widgets/course_workspace_skeleton.dart';
+import '../widgets/course_workspace_tab_counts_builder.dart';
 import '../widgets/create_course_sheet.dart';
 import '../widgets/material_upload_sheet.dart';
+import '../widgets/people_tab_sliver.dart';
 import '../widgets/remove_course_sheet.dart';
 
 enum _WorkspaceAction { info, settings, leave, remove }
@@ -72,6 +80,8 @@ class CourseWorkspaceScreen extends StatefulWidget {
   final CourseContentBloc? contentBloc;
   final ContentFilePickerCallback? pickMaterialFile;
   final CourseOfflineVaultCubit? offlineVaultCubit;
+  final CoursePeopleBloc? peopleBloc;
+  final String? currentUserId;
 
   const CourseWorkspaceScreen({
     super.key,
@@ -91,6 +101,8 @@ class CourseWorkspaceScreen extends StatefulWidget {
     this.contentBloc,
     this.pickMaterialFile,
     this.offlineVaultCubit,
+    this.peopleBloc,
+    this.currentUserId,
   });
 
   @override
@@ -106,10 +118,14 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
   late final bool _ownsContentBloc;
   late final CourseOfflineVaultCubit? _offlineVaultCubit;
   late final bool _ownsOfflineVaultCubit;
+  late final CoursePeopleBloc? _peopleBloc;
+  late final bool _ownsPeopleBloc;
+  late final String? _currentUserId;
   late final MediaUrlResolver _mediaUrlResolver;
   final WorkspaceScrollCoordinator _scrollCoordinator =
       WorkspaceScrollCoordinator();
   bool _exited = false;
+  bool _didTriggerPeopleLoad = false;
 
   @override
   void initState() {
@@ -119,6 +135,11 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         (sl.isRegistered<MediaUrlResolver>()
             ? sl<MediaUrlResolver>()
             : const MediaUrlResolver());
+    _currentUserId =
+        widget.currentUserId ??
+        (sl.isRegistered<ISessionController>()
+            ? sl<ISessionController>().current.userId
+            : null);
     if (widget.bloc != null) {
       _bloc = widget.bloc!;
       _ownsBloc = false;
@@ -168,11 +189,30 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       _offlineVaultCubit = null;
       _ownsOfflineVaultCubit = false;
     }
+    if (widget.peopleBloc != null) {
+      _peopleBloc = widget.peopleBloc!;
+      _ownsPeopleBloc = false;
+    } else if (sl.isRegistered<CoursePeopleBloc>()) {
+      _peopleBloc = sl<CoursePeopleBloc>(
+        param1: CoursePeopleBlocParams(courseId: widget.courseId),
+      );
+      _ownsPeopleBloc = true;
+    } else {
+      _peopleBloc = null;
+      _ownsPeopleBloc = false;
+    }
     _bloc.add(const CourseWorkspaceLoadRequested());
     if (_bloc.state.activeTab == CourseWorkspaceTab.announcements) {
       _announcementsBloc?.add(const AnnouncementsLoadRequested());
     } else if (_bloc.state.activeTab == CourseWorkspaceTab.content) {
       _contentBloc?.add(const CourseContentLoadRequested());
+    } else if (_bloc.state.activeTab == CourseWorkspaceTab.people) {
+      _didTriggerPeopleLoad = true;
+      _peopleBloc?.add(
+        CoursePeopleLoadRequested(
+          allowWaitlist: _bloc.state.course?.allowWaitlist ?? false,
+        ),
+      );
     }
   }
 
@@ -209,18 +249,25 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     if (_ownsOfflineVaultCubit) {
       _offlineVaultCubit?.close();
     }
+    if (_ownsPeopleBloc) {
+      _peopleBloc?.close();
+    }
     super.dispose();
   }
 
   Future<void> _handleRefresh() async {
     final announcementsBloc = _announcementsBloc;
     final contentBloc = _contentBloc;
+    final peopleBloc = _peopleBloc;
     final refreshAnnouncements =
         announcementsBloc != null &&
         _bloc.state.activeTab == CourseWorkspaceTab.announcements;
     final refreshContent =
         contentBloc != null &&
         _bloc.state.activeTab == CourseWorkspaceTab.content;
+    final refreshPeople =
+        peopleBloc != null &&
+        _bloc.state.activeTab == CourseWorkspaceTab.people;
 
     _bloc.add(const CourseWorkspaceLoadRequested(forceRefresh: true));
     if (refreshAnnouncements) {
@@ -230,6 +277,14 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     }
     if (refreshContent) {
       contentBloc.add(const CourseContentLoadRequested(forceRefresh: true));
+    }
+    if (refreshPeople) {
+      peopleBloc.add(
+        CoursePeopleLoadRequested(
+          allowWaitlist: _bloc.state.course?.allowWaitlist ?? false,
+          forceRefresh: true,
+        ),
+      );
     }
 
     await Future.wait([
@@ -243,6 +298,10 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       if (refreshContent)
         contentBloc.stream.firstWhere(
           (s) => !s.isRefreshing && s.status != CourseContentStatus.loading,
+        ),
+      if (refreshPeople)
+        peopleBloc.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != CoursePeopleStatus.loading,
         ),
     ]);
   }
@@ -397,8 +456,14 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
             prev.actionTimestamp != curr.actionTimestamp ||
             prev.didLeave != curr.didLeave ||
             prev.accessRevoked != curr.accessRevoked ||
-            prev.activeTab != curr.activeTab,
+            prev.activeTab != curr.activeTab ||
+            prev.course?.allowWaitlist != curr.course?.allowWaitlist,
         listener: (context, state) {
+          if (state.course != null && _peopleBloc != null) {
+            _peopleBloc.add(
+              CoursePeopleAllowWaitlistSynced(state.course!.allowWaitlist),
+            );
+          }
           if (state.activeTab == CourseWorkspaceTab.announcements &&
               _announcementsBloc != null &&
               _announcementsBloc.state.status == AnnouncementsStatus.initial) {
@@ -407,6 +472,15 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
               _contentBloc != null &&
               _contentBloc.state.status == CourseContentStatus.initial) {
             _contentBloc.add(const CourseContentLoadRequested());
+          } else if (state.activeTab == CourseWorkspaceTab.people &&
+              _peopleBloc != null &&
+              !_didTriggerPeopleLoad) {
+            _didTriggerPeopleLoad = true;
+            _peopleBloc.add(
+              CoursePeopleLoadRequested(
+                allowWaitlist: state.course?.allowWaitlist ?? false,
+              ),
+            );
           }
           if (ModalRoute.of(context)?.isCurrent != true) return;
 
@@ -521,39 +595,47 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       duration: const Duration(milliseconds: 180),
       child: IgnorePointer(
         ignoring: state.isLeaving,
-        child: AdaptiveLayoutManager(
-          mobileLayout: (_) => CourseWorkspaceMobileLayout(
-            course: course,
-            activeTab: state.activeTab,
-            onTabSelected: _selectTab,
-            onRefresh: _handleRefresh,
-            mediaUrlResolver: _mediaUrlResolver,
-            tabSliverOverride: tabSliver,
-            offlineAction: offlineAction,
-            scrollController: _scrollCoordinator.verticalController,
-            tabBarScrollController: _scrollCoordinator.tabBarController,
-          ),
-          tabletLayout: (_) => CourseWorkspaceTabletLayout(
-            course: course,
-            activeTab: state.activeTab,
-            onTabSelected: _selectTab,
-            onRefresh: _handleRefresh,
-            mediaUrlResolver: _mediaUrlResolver,
-            tabSliverOverride: tabSliver,
-            offlineAction: offlineAction,
-            scrollController: _scrollCoordinator.verticalController,
-            tabBarScrollController: _scrollCoordinator.tabBarController,
-          ),
-          desktopLayout: (_) => CourseWorkspaceDesktopLayout(
-            course: course,
-            activeTab: state.activeTab,
-            onTabSelected: _selectTab,
-            onRefresh: _handleRefresh,
-            mediaUrlResolver: _mediaUrlResolver,
-            tabSliverOverride: tabSliver,
-            offlineAction: offlineAction,
-            scrollController: _scrollCoordinator.verticalController,
-            tabBarScrollController: _scrollCoordinator.tabBarController,
+        child: CourseWorkspaceTabCountsBuilder(
+          announcementsBloc: _announcementsBloc,
+          contentBloc: _contentBloc,
+          peopleBloc: _peopleBloc,
+          builder: (context, tabCounts) => AdaptiveLayoutManager(
+            mobileLayout: (_) => CourseWorkspaceMobileLayout(
+              course: course,
+              activeTab: state.activeTab,
+              onTabSelected: _selectTab,
+              onRefresh: _handleRefresh,
+              mediaUrlResolver: _mediaUrlResolver,
+              tabSliverOverride: tabSliver,
+              offlineAction: offlineAction,
+              scrollController: _scrollCoordinator.verticalController,
+              tabBarScrollController: _scrollCoordinator.tabBarController,
+              tabCounts: tabCounts,
+            ),
+            tabletLayout: (_) => CourseWorkspaceTabletLayout(
+              course: course,
+              activeTab: state.activeTab,
+              onTabSelected: _selectTab,
+              onRefresh: _handleRefresh,
+              mediaUrlResolver: _mediaUrlResolver,
+              tabSliverOverride: tabSliver,
+              offlineAction: offlineAction,
+              scrollController: _scrollCoordinator.verticalController,
+              tabBarScrollController: _scrollCoordinator.tabBarController,
+              tabCounts: tabCounts,
+            ),
+            desktopLayout: (_) => CourseWorkspaceDesktopLayout(
+              course: course,
+              activeTab: state.activeTab,
+              onTabSelected: _selectTab,
+              onRefresh: _handleRefresh,
+              mediaUrlResolver: _mediaUrlResolver,
+              tabSliverOverride: tabSliver,
+              offlineAction: offlineAction,
+              scrollController: _scrollCoordinator.verticalController,
+              tabBarScrollController: _scrollCoordinator.tabBarController,
+              tabCounts: tabCounts,
+            ),
           ),
         ),
       ),
@@ -596,20 +678,54 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         },
       );
     }
+    if (activeTab == CourseWorkspaceTab.people && _peopleBloc != null) {
+      return PeopleTabSliver(
+        course: course,
+        bloc: _peopleBloc,
+        currentUserId: _currentUserId,
+        mediaUrlResolver: _mediaUrlResolver,
+        onAccessRevoked: () {
+          if (!mounted) return;
+          SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);
+          _exitWorkspace();
+        },
+      );
+    }
     return null;
   }
 
   Widget? _buildFloatingActionButton(CourseWorkspaceState state) {
     final course = state.course;
-    if (course == null ||
-        _contentBloc == null ||
-        state.activeTab != CourseWorkspaceTab.content ||
-        !ContentUiHelper.canManageContent(course)) {
-      return null;
+    if (course == null) return null;
+
+    if (state.activeTab == CourseWorkspaceTab.announcements &&
+        _announcementsBloc != null &&
+        AnnouncementUiHelper.canManageAnnouncements(course)) {
+      return Builder(
+        builder: (btnCtx) => AppFloatingActionButton.single(
+          key: const Key('announcements_workspace_fab'),
+          heroTag: 'course_announcements_fab',
+          tooltip: btnCtx.l10n.announcementNewTitle,
+          icon: AppIcons.add,
+          onPressed: () => AnnouncementEditorSheet.show(
+            btnCtx,
+            courseId: course.courseId,
+            bloc: _announcementsBloc,
+            pickAttachments: widget.pickAnnouncementAttachments,
+          ),
+        ),
+      );
     }
-    return ContentFabMenu(
-      contentBloc: _contentBloc,
-      pickMaterialFile: widget.pickMaterialFile,
-    );
+
+    if (state.activeTab == CourseWorkspaceTab.content &&
+        _contentBloc != null &&
+        ContentUiHelper.canManageContent(course)) {
+      return ContentFabMenu(
+        contentBloc: _contentBloc,
+        pickMaterialFile: widget.pickMaterialFile,
+      );
+    }
+
+    return null;
   }
 }

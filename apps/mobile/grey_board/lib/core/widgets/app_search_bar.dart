@@ -17,6 +17,11 @@ class AppSearchBar extends StatefulWidget {
   final EdgeInsetsGeometry contentPadding;
   final bool autofocus;
 
+  final double minHeight;
+  final bool alwaysShowClear;
+  final VoidCallback? onClearPressed;
+  final Key? clearButtonKey;
+
   const AppSearchBar({
     super.key,
     required this.onSearch,
@@ -32,6 +37,10 @@ class AppSearchBar extends StatefulWidget {
       vertical: 14.0,
     ),
     this.autofocus = false,
+    this.minHeight = 52.0,
+    this.alwaysShowClear = false,
+    this.onClearPressed,
+    this.clearButtonKey,
   });
 
   @override
@@ -80,7 +89,8 @@ class _AppSearchBarState extends State<AppSearchBar> {
   void _clearSearch() {
     _controller.clear();
     _debouncer.onQueryChanged('', widget.onSearch);
-    setState(() {});
+    widget.onClearPressed?.call();
+    if (mounted) setState(() {});
   }
 
   @override
@@ -120,23 +130,24 @@ class _AppSearchBarState extends State<AppSearchBar> {
         filled: true,
         fillColor: fill,
         hintText: widget.hintText,
-        constraints: const BoxConstraints(minHeight: 52.0),
+        constraints: BoxConstraints(minHeight: widget.minHeight),
         contentPadding: widget.contentPadding,
-        prefixIconConstraints: const BoxConstraints(
+        prefixIconConstraints: BoxConstraints(
           minWidth: 44.0,
-          minHeight: 52.0,
+          minHeight: widget.minHeight,
         ),
-        suffixIconConstraints: const BoxConstraints(
+        suffixIconConstraints: BoxConstraints(
           minWidth: 44.0,
-          minHeight: 52.0,
+          minHeight: widget.minHeight,
         ),
         prefixIcon: const Icon(
           AppIcons.search,
           size: 20.0,
           color: Color(0xFF64748B),
         ),
-        suffixIcon: _controller.text.isNotEmpty
+        suffixIcon: (widget.alwaysShowClear || _controller.text.isNotEmpty)
             ? IconButton(
+                key: widget.clearButtonKey,
                 icon: const Icon(AppIcons.clear, size: 18.0),
                 onPressed: _clearSearch,
               )

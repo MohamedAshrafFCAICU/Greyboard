@@ -292,6 +292,21 @@ class ApiConstants {
   static String reorderModuleMaterials(String courseId, String moduleId) =>
       '${moduleMaterials(courseId, moduleId)}/reorder';
 
+  static String courseEnrollments(String courseId) =>
+      '${courseById(courseId)}/enrollments';
+
+  static String courseWaitingList(String courseId) =>
+      '${courseById(courseId)}/waiting-list';
+
+  static String respondToEnrollment(String courseId) =>
+      '${courseEnrollments(courseId)}/respond';
+
+  static String respondToEnrollmentsBulk(String courseId) =>
+      '${courseEnrollments(courseId)}/respond-bulk';
+
+  static String manageEnrollment(String courseId) =>
+      '${courseEnrollments(courseId)}/manage';
+
   /// Resolves a potentially relative media/asset path against [baseUrl].
   static String? resolveImageUrl(String? url) {
     if (url == null || url.trim().isEmpty) return null;

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n_extension.dart';
@@ -13,6 +14,7 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
   final ValueChanged<CourseWorkspaceTab> onTabSelected;
   final ScrollController? scrollController;
   final double height;
+  final Map<CourseWorkspaceTab, int> tabCounts;
 
   const CourseWorkspaceTabBarDelegate({
     required this.activeTab,
@@ -20,6 +22,7 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
     required this.onTabSelected,
     this.scrollController,
     this.height = 56.0,
+    this.tabCounts = const <CourseWorkspaceTab, int>{},
   });
 
   @override
@@ -40,6 +43,7 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
       onTabSelected: onTabSelected,
       scrollController: scrollController,
       height: height,
+      tabCounts: tabCounts,
     );
   }
 
@@ -48,7 +52,8 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
     return oldDelegate.activeTab != activeTab ||
         oldDelegate.userRole != userRole ||
         oldDelegate.scrollController != scrollController ||
-        oldDelegate.height != height;
+        oldDelegate.height != height ||
+        !mapEquals(oldDelegate.tabCounts, tabCounts);
   }
 }
 
@@ -60,6 +65,7 @@ class CourseWorkspaceTabBar extends StatelessWidget {
   final ValueChanged<CourseWorkspaceTab> onTabSelected;
   final ScrollController? scrollController;
   final double height;
+  final Map<CourseWorkspaceTab, int> tabCounts;
 
   const CourseWorkspaceTabBar({
     super.key,
@@ -68,6 +74,7 @@ class CourseWorkspaceTabBar extends StatelessWidget {
     required this.onTabSelected,
     this.scrollController,
     this.height = 56.0,
+    this.tabCounts = const <CourseWorkspaceTab, int>{},
   });
 
   @override
@@ -104,8 +111,10 @@ class CourseWorkspaceTabBar extends StatelessWidget {
           final isSelected = tab == activeTab;
           return _WorkspaceTabPill(
             key: Key('workspace_tab_${tab.name}'),
+            countKey: Key('workspace_tab_count_${tab.name}'),
             icon: CourseUiHelper.tabIcon(tab),
             label: CourseUiHelper.localizedTabLabel(tab, l10n),
+            count: tabCounts[tab],
             isSelected: isSelected,
             onTap: () => onTabSelected(tab),
           );
@@ -118,6 +127,8 @@ class CourseWorkspaceTabBar extends StatelessWidget {
 class _WorkspaceTabPill extends StatelessWidget {
   final IconData icon;
   final String label;
+  final int? count;
+  final Key countKey;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -125,6 +136,8 @@ class _WorkspaceTabPill extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
+    required this.countKey,
+    this.count,
     required this.isSelected,
     required this.onTap,
   });
@@ -139,6 +152,12 @@ class _WorkspaceTabPill extends StatelessWidget {
         ? AppColors.oledCard
         : theme.colorScheme.surface;
     final unselectedFg = theme.colorScheme.onSurfaceVariant;
+    final countBg = isSelected
+        ? selectedFg.withValues(alpha: 0.18)
+        : (isOled
+              ? AppColors.oledSurfaceElevated
+              : theme.colorScheme.surfaceContainerHighest);
+    final countFg = isSelected ? selectedFg : unselectedFg;
 
     return Material(
       color: isSelected ? selectedBg : unselectedBg,
@@ -174,6 +193,31 @@ class _WorkspaceTabPill extends StatelessWidget {
                   color: isSelected ? selectedFg : unselectedFg,
                 ),
               ),
+              if (count != null) ...[
+                const SizedBox(width: 6),
+                Container(
+                  key: countKey,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6.0,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: countBg,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                  ),
+                  child: Text(
+                    '\u2066$count\u2069',
+                    maxLines: 1,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 11.0,
+                      fontWeight: FontWeight.w700,
+                      color: countFg,
+                      height: 1.1,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

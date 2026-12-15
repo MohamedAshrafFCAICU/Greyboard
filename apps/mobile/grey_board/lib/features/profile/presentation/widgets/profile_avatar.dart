@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/media_url_resolver.dart';
+import '../../../../core/widgets/app_user_avatar.dart';
 
 /// Circular user avatar with a 0ms colored initials silhouette underneath,
 /// DPR-bounded network image decoding, and an optional camera edit badge.
@@ -29,73 +30,18 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final resolver = mediaUrlResolver ?? const MediaUrlResolver();
-
-    final resolvedUrl = resolver.resolve(
-      pictureUrl,
-      cacheBustVersion: cacheBustVersion,
-    );
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final decodePx = (diameter * dpr).round().clamp(48, 512);
-
-    final silhouetteBg = theme.colorScheme.primary.withValues(
-      alpha: isDark ? 0.22 : 0.12,
-    );
-
-    final silhouette = Container(
-      width: diameter,
-      height: diameter,
-      decoration: BoxDecoration(
-        color: silhouetteBg,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: theme.colorScheme.primary.withValues(alpha: 0.22),
-          width: 1.5,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: initials.isNotEmpty
-          ? Text(
-              initials,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontSize: diameter * 0.34,
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.primary,
-              ),
-            )
-          : Icon(
-              AppIcons.profileFill,
-              size: diameter * 0.48,
-              color: theme.colorScheme.primary,
-            ),
-    );
 
     final avatarBody = Stack(
       alignment: Alignment.center,
       children: [
-        silhouette,
-        if (resolvedUrl != null)
-          ClipOval(
-            child: Image.network(
-              resolvedUrl,
-              width: diameter,
-              height: diameter,
-              fit: BoxFit.cover,
-              cacheWidth: decodePx,
-              cacheHeight: decodePx,
-              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                if (wasSynchronouslyLoaded) return child;
-                return AnimatedOpacity(
-                  opacity: frame == null ? 0.0 : 1.0,
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  child: child,
-                );
-              },
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
-          ),
+        AppUserAvatar(
+          initials: initials,
+          pictureUrl: pictureUrl,
+          cacheBustVersion: cacheBustVersion,
+          diameter: diameter,
+          mediaUrlResolver: mediaUrlResolver,
+          borderWidth: 1.5,
+        ),
         if (isUploading)
           Container(
             width: diameter,

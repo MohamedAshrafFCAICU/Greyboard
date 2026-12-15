@@ -214,7 +214,7 @@ void main() {
 
     return MaterialApp(
       key: ValueKey(
-        'workspace_${course.courseId}_${themeMode.name}_${locale.languageCode}',
+        'workspace_${course.courseId}_${course.userRole.name}_${course.isArchived}_${items.length}_${themeMode.name}_${locale.languageCode}',
       ),
       theme: AppTheme.getThemeData(
         themeMode,
@@ -268,16 +268,48 @@ void main() {
   );
 
   testWidgets(
-    'Role & archive gating: Student and Archived courses hide + New and manage menus',
+    'Role & archive gating: active Creator sees FAB & tab pill count without redundant header; Student and Archived hide FAB and manage menus',
     (tester) async {
       setViewport(tester, const Size(390, 844));
       addTearDown(tester.pump);
 
       await tester.pumpWidget(
-        buildWorkspace(course: studentCourse, items: [sampleList.first]),
+        buildWorkspace(course: creatorCourse, items: [sampleList.first]),
       );
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byKey(const Key('new_announcement_button')), findsNothing);
+      expect(
+        find.byKey(const Key('announcements_workspace_fab')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('workspace_tab_count_announcements')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('workspace_tab_count_announcements')),
+          matching: find.text('\u20661\u2069'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('\u2066(1)\u2069'), findsNothing);
+
+      // Tapping FAB opens AnnouncementEditorSheet.
+      await tester.tap(find.byKey(const Key('announcements_workspace_fab')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('announcement_title_field')), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        buildWorkspace(course: studentCourse, items: [sampleList.first]),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.byKey(const Key('announcements_workspace_fab')),
+        findsNothing,
+      );
       expect(find.byKey(const Key('announcement_menu_a0')), findsNothing);
 
       await tester.pumpWidget(
@@ -287,8 +319,30 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const Key('new_announcement_button')), findsNothing);
+      expect(
+        find.byKey(const Key('announcements_workspace_fab')),
+        findsNothing,
+      );
       expect(find.byKey(const Key('announcement_menu_a0')), findsNothing);
+
+      // Empty state keeps primary CTA for Creator, hides for Student.
+      await tester.pumpWidget(
+        buildWorkspace(course: creatorCourse, items: const []),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.widgetWithText(AppActionButton, 'New Announcement'),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(
+        buildWorkspace(course: studentCourse, items: const []),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.widgetWithText(AppActionButton, 'New Announcement'),
+        findsNothing,
+      );
     },
   );
 

@@ -9,7 +9,6 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/services/secure_media_preview_service.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/snackbar_utils.dart';
-import '../../../../core/widgets/app_action_button.dart';
 import '../../../../core/widgets/app_dialog.dart';
 import '../../../../core/widgets/empty_state_indicator.dart';
 import '../../../../core/widgets/media_player_screen.dart';
@@ -162,7 +161,6 @@ class AnnouncementsTabSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final canManage = AnnouncementUiHelper.canManageAnnouncements(course);
 
     return BlocConsumer<AnnouncementsBloc, AnnouncementsState>(
@@ -203,49 +201,6 @@ class AnnouncementsTabSliver extends StatelessWidget {
       builder: (context, state) {
         return SliverMainAxisGroup(
           slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              l10n.courseTabAnnouncements,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          if (state.announcements.isNotEmpty) ...[
-                            const SizedBox(width: AppSpacing.xs + 2),
-                            Text(
-                              '\u2066(${state.announcements.length})\u2069',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    if (canManage)
-                      AppActionButton(
-                        key: const Key('new_announcement_button'),
-                        label: l10n.announcementNewAction,
-                        icon: AppIcons.add,
-                        isFullWidth: false,
-                        onPressed: () => _openCreateSheet(context),
-                      ),
-                  ],
-                ),
-              ),
-            ),
             if (!state.hasVisibleContent &&
                 (state.status == AnnouncementsStatus.initial ||
                     state.status == AnnouncementsStatus.loading))
@@ -273,9 +228,11 @@ class AnnouncementsTabSliver extends StatelessWidget {
                   message: canManage
                       ? l10n.announcementsEmptyInstructorSubtitle
                       : l10n.announcementsEmptyStudentSubtitle,
+                  actionText: canManage ? l10n.announcementNewTitle : null,
+                  onAction: canManage ? () => _openCreateSheet(context) : null,
                 ),
               )
-            else
+            else ...[
               SliverList.separated(
                 itemCount: state.announcements.length,
                 separatorBuilder: (_, _) =>
@@ -299,6 +256,9 @@ class AnnouncementsTabSliver extends StatelessWidget {
                   );
                 },
               ),
+              if (canManage)
+                const SliverToBoxAdapter(child: SizedBox(height: 72)),
+            ],
           ],
         );
       },

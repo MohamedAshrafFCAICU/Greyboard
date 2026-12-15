@@ -2172,4 +2172,186 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get offlineVaultRemovedToast => 'تمت إزالة النسخة المحفوظة.';
+
+  @override
+  String get peopleMembersSegment => 'الأعضاء';
+
+  @override
+  String peopleRequestsSegment(int count) {
+    return 'الطلبات (⁦$count⁩)';
+  }
+
+  @override
+  String get peopleSearchHint => 'ابحث بالاسم أو البريد أو الرقم الجامعي...';
+
+  @override
+  String get peopleInstructorsSection => 'المحاضرون';
+
+  @override
+  String get peopleStudentsSection => 'الطلاب';
+
+  @override
+  String get peopleWaitlistSection => 'طلبات قائمة الانتظار';
+
+  @override
+  String get peopleYouTag => '(أنت)';
+
+  @override
+  String peopleStudentIdLabel(String id) {
+    return 'الرقم: ⁦$id⁩';
+  }
+
+  @override
+  String peopleRequestedOnLabel(String date) {
+    return 'تاريخ الطلب ⁦$date⁩';
+  }
+
+  @override
+  String get peopleSelectModeAction => 'تحديد';
+
+  @override
+  String get peopleSelectAllAction => 'تحديد الكل';
+
+  @override
+  String get peopleClearSelectionAction => 'مسح';
+
+  @override
+  String peopleSelectedCount(int count) {
+    return 'تم تحديد ⁦$count⁩';
+  }
+
+  @override
+  String get peopleAcceptAction => 'قبول';
+
+  @override
+  String get peopleRejectAction => 'رفض';
+
+  @override
+  String get peopleAcceptSelectedAction => 'قبول المحدد';
+
+  @override
+  String get peopleRejectSelectedAction => 'رفض المحدد';
+
+  @override
+  String get peoplePromoteToInstructorAction => 'ترقية إلى محاضر';
+
+  @override
+  String get peopleRemoveMemberAction => 'إزالة من المقرر';
+
+  @override
+  String get peoplePromoteConfirmTitle => 'ترقية إلى محاضر؟';
+
+  @override
+  String peoplePromoteConfirmMessage(String name) {
+    return 'سيحصل ⁦$name⁩ على صلاحيات المحاضر لإدارة الإعلانات والمحتوى والواجبات والدرجات والحضور وطلبات الطلاب.';
+  }
+
+  @override
+  String get peopleRemoveStudentConfirmTitle => 'إزالة الطالب؟';
+
+  @override
+  String get peopleRemoveInstructorConfirmTitle => 'إزالة المحاضر؟';
+
+  @override
+  String peopleRemoveMemberConfirmMessage(String name, String email) {
+    return 'سيفقد ⁦$name⁩ (⁦$email⁩) الوصول إلى هذا المقرر فوراً.';
+  }
+
+  @override
+  String get peopleRejectRequestConfirmTitle => 'رفض طلب الانضمام؟';
+
+  @override
+  String peopleRejectRequestConfirmMessage(String name, String email) {
+    return 'رفض طلب انضمام ⁦$name⁩ (⁦$email⁩)؟';
+  }
+
+  @override
+  String get peopleBulkAcceptConfirmTitle => 'قبول الطلبات المحددة؟';
+
+  @override
+  String peopleBulkAcceptConfirmMessage(int count) {
+    return 'قبول ⁦$count⁩ طلب انضمام معلق؟ سيتم رفض الطلبات التي تتجاوز السعة الاستيعابية للمقرر تلقائياً.';
+  }
+
+  @override
+  String get peopleBulkRejectConfirmTitle => 'رفض الطلبات المحددة؟';
+
+  @override
+  String peopleBulkRejectConfirmMessage(int count) {
+    return 'رفض ⁦$count⁩ طلب انضمام معلق؟';
+  }
+
+  @override
+  String get peopleLoadErrorTitle => 'تعذر تحميل أعضاء المقرر';
+
+  @override
+  String get peopleEmptyMembersTitle => 'لا يوجد أعضاء بعد';
+
+  @override
+  String get peopleEmptyMembersSubtitle =>
+      'شارك رمز الانضمام للمقرر ليتمكن الطلاب من التسجيل.';
+
+  @override
+  String get peopleEmptyRequestsTitle => 'لا توجد طلبات معلقة';
+
+  @override
+  String get peopleEmptyRequestsSubtitle =>
+      'ستظهر هنا طلبات انضمام الطلاب التي تنتظر الموافقة.';
+
+  @override
+  String get peopleNoSearchResultsTitle => 'لا توجد نتائج مطابقة';
+
+  @override
+  String get peopleNoSearchResultsSubtitle =>
+      'جرّب البحث باسم أو بريد إلكتروني أو رقم جامعي آخر.';
+
+  @override
+  String get peopleAcceptedToast => 'تم قبول الطلب.';
+
+  @override
+  String get peopleRejectedToast => 'تم رفض الطلب.';
+
+  @override
+  String get peoplePromotedToast => 'تمت ترقية العضو إلى محاضر.';
+
+  @override
+  String get peopleRemovedToast => 'تمت إزالة العضو من المقرر.';
+
+  @override
+  String peopleBulkAcceptedToast(int accepted) {
+    return 'تم قبول ⁦$accepted⁩ طلب.';
+  }
+
+  @override
+  String peopleBulkAcceptedPartialToast(int accepted, int rejectedCapacity) {
+    return 'تم قبول ⁦$accepted⁩ طلب، ورُفض ⁦$rejectedCapacity⁩ لاكتمال السعة.';
+  }
+
+  @override
+  String peopleBulkRejectedToast(int rejected) {
+    return 'تم رفض ⁦$rejected⁩ طلب.';
+  }
+
+  @override
+  String peopleBulkRejectedCapacityOnlyToast(int rejectedCapacity) {
+    return 'تعذر قبول ⁦$rejectedCapacity⁩ طلب لأن المقرر ممتلئ.';
+  }
+
+  @override
+  String get peopleCourseFullError =>
+      'تعذر القبول: وصل المقرر إلى الحد الأقصى لعدد الطلاب.';
+
+  @override
+  String get peopleCreatorOnlyActionError =>
+      'منشئ المقرر فقط يمكنه تنفيذ هذا الإجراء.';
+
+  @override
+  String get peopleAlreadyInstructorError => 'هذا العضو محاضر بالفعل.';
+
+  @override
+  String get peopleEnrollmentNotPendingError => 'هذا الطلب لم يعد معلقاً.';
+
+  @override
+  String get peopleWaitlistDisabledError =>
+      'قائمة الانتظار غير مفعّلة لهذا المقرر.';
 }

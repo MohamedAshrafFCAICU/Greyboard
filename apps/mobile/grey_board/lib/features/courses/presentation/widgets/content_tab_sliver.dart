@@ -193,7 +193,6 @@ class ContentTabSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final canManage = ContentUiHelper.canManageContent(course);
 
     return BlocConsumer<CourseContentBloc, CourseContentState>(
@@ -229,7 +228,6 @@ class ContentTabSliver extends StatelessWidget {
       builder: (context, state) {
         return SliverMainAxisGroup(
           slivers: [
-            _buildHeaderSliver(context, theme, l10n, state),
             if (!state.hasVisibleContent &&
                 (state.status == CourseContentStatus.initial ||
                     state.status == CourseContentStatus.loading))
@@ -267,43 +265,6 @@ class ContentTabSliver extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-
-  Widget _buildHeaderSliver(
-    BuildContext context,
-    ThemeData theme,
-    AppLocalizations l10n,
-    CourseContentState state,
-  ) {
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.md),
-        child: Row(
-          children: [
-            Flexible(
-              child: Text(
-                l10n.contentSectionTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            if (state.modules.isNotEmpty) ...[
-              const SizedBox(width: AppSpacing.xs + 2),
-              Text(
-                '\u2066(${state.modules.length})\u2069',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 

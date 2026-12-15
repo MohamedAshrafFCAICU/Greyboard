@@ -75,5 +75,9 @@ abstract class ICourseRepository {
 
   Future<void> purgeCourseCache(String courseId);
 
+  /// Updates `numberOfStudentsEnrolled` across local course caches and
+  /// broadcasts the change to workspace & dashboard BLoCs without extra HTTP GETs.
+  Future<void> syncCourseStudentCount(String courseId, int studentCount);
+
   void resetHydration();
 }
