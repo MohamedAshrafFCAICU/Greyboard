@@ -295,6 +295,7 @@ public class AttendanceService : IAttendanceService
             TopicName = p.TopicName,
             TotalNumberOfAttendedStudents = p.TotalNumberOfAttendedStudents,
             TotalPoints = p.TotalPoints,
+            IsPublished = p.IsPublished,
             Scans = p.Scans.Select(s => new AttendanceScanResponse
             {
                 ScanId = s.ScanId,

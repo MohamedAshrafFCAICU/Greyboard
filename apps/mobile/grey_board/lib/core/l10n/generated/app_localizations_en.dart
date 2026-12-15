@@ -2355,4 +2355,325 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get peopleWaitlistDisabledError =>
       'Waitlist is not enabled for this course.';
+
+  @override
+  String get attendanceGenerateQrAction => 'Generate QR Code';
+
+  @override
+  String get attendanceCheckInAction => 'Check In';
+
+  @override
+  String get attendanceEnterCodeAction => 'Enter Code';
+
+  @override
+  String get attendanceLoadErrorTitle => 'Could not load attendance';
+
+  @override
+  String get attendanceEmptyInstructorTitle => 'No attendance topics yet';
+
+  @override
+  String get attendanceEmptyInstructorSubtitle =>
+      'Generate a QR code to start your first attendance session.';
+
+  @override
+  String get attendanceEmptyStudentTitle => 'No published attendance records';
+
+  @override
+  String get attendanceEmptyStudentSubtitle =>
+      'Published attendance sessions will appear here. Use Check In when your instructor shares an active code.';
+
+  @override
+  String attendanceAttendedCountBadge(int count) {
+    return '⁦$count⁩ attended';
+  }
+
+  @override
+  String attendancePointsBadge(String points) {
+    return '⁦$points⁩ pts';
+  }
+
+  @override
+  String attendanceStudentScoreBadge(String score, String total) {
+    return '⁦$score⁩ / ⁦$total⁩ pts';
+  }
+
+  @override
+  String get attendanceStatusAttended => 'Attended';
+
+  @override
+  String get attendanceStatusNotAttended => 'Not Attended';
+
+  @override
+  String get attendanceNoScansYet =>
+      'No students have checked in for this topic yet.';
+
+  @override
+  String get attendanceAddStudentAction => 'Add Student';
+
+  @override
+  String get attendancePublishGradesAction => 'Publish Grades';
+
+  @override
+  String get attendanceDeleteTopicAction => 'Delete Topic';
+
+  @override
+  String get attendanceRemoveScanAction => 'Remove Record';
+
+  @override
+  String get attendanceReissueQrAction => 'New QR Code';
+
+  @override
+  String get attendanceGenerateQrSheetTitle => 'Generate QR Code';
+
+  @override
+  String get attendanceExistingTopicsLabel => 'Existing Topics';
+
+  @override
+  String get attendanceTopicNameLabel => 'Topic Name';
+
+  @override
+  String get attendanceTopicNameHint => 'e.g. Lecture 1, Lab 3';
+
+  @override
+  String get attendanceDurationLabel => 'Duration (minutes)';
+
+  @override
+  String get attendanceDurationHint => 'e.g. 15';
+
+  @override
+  String get attendanceExpectedStudentsLabel => 'Expected Students';
+
+  @override
+  String get attendanceExpectedStudentsHint => 'e.g. 40';
+
+  @override
+  String get attendancePointsLabel => 'Points';
+
+  @override
+  String get attendancePointsHint => 'e.g. 5';
+
+  @override
+  String get attendancePointsRequiredHint =>
+      'Required for new topics (⁦0.01⁩–⁦100⁩).';
+
+  @override
+  String get attendanceGenerateSubmitAction => 'Generate';
+
+  @override
+  String get attendanceGeneratingLabel => 'Generating...';
+
+  @override
+  String get attendanceValidationTopicRequired => 'Topic name is required.';
+
+  @override
+  String get attendanceValidationTopicMaxLength =>
+      'Topic name must not exceed ⁦256⁩ characters.';
+
+  @override
+  String get attendanceValidationDurationInvalid =>
+      'Enter a valid duration between ⁦1⁩ and ⁦1440⁩ minutes.';
+
+  @override
+  String get attendanceValidationExpectedInvalid =>
+      'Enter a whole number of students (⁦1⁩ or more).';
+
+  @override
+  String get attendanceValidationPointsRequired =>
+      'Points are required for a new topic.';
+
+  @override
+  String get attendanceValidationPointsInvalid =>
+      'Enter points between ⁦0.01⁩ and ⁦100⁩.';
+
+  @override
+  String get attendanceQrCodeLabel => 'Code';
+
+  @override
+  String get attendanceQrExpiresLabel => 'Expires';
+
+  @override
+  String get attendanceQrRemainingLabel => 'Remaining';
+
+  @override
+  String get attendanceQrExpiredLabel => 'Expired';
+
+  @override
+  String get attendanceQrCopyCodeAction => 'Copy Code';
+
+  @override
+  String get attendanceQrCodeCopiedToast => 'Attendance code copied.';
+
+  @override
+  String get attendanceQrRegenerateAction => 'Generate New Code';
+
+  @override
+  String get attendanceAddStudentSheetTitle => 'Add Student Manually';
+
+  @override
+  String get attendanceStudentIdLabel => 'Student ID in Course';
+
+  @override
+  String get attendanceStudentIdHint => 'e.g. S2021001';
+
+  @override
+  String get attendanceValidationStudentIdRequired =>
+      'Student ID in course is required.';
+
+  @override
+  String get attendanceValidationStudentIdPattern =>
+      'Student ID must contain only letters, numbers, or hyphens.';
+
+  @override
+  String get attendanceAddingStudentLabel => 'Adding...';
+
+  @override
+  String get attendanceCheckInSheetTitle => 'Attendance Check-In';
+
+  @override
+  String get attendanceCheckInCodeLabel => 'Attendance Code';
+
+  @override
+  String get attendanceCheckInCodeHint => '8-character code';
+
+  @override
+  String get attendanceCheckInCodeHelper =>
+      'Enter the ⁦8⁩-character code shown by your instructor.';
+
+  @override
+  String get attendanceCheckInSubmitAction => 'Submit Code';
+
+  @override
+  String get attendanceCheckInSubmittingLabel => 'Recording...';
+
+  @override
+  String get attendanceValidationCodeRequired =>
+      'Please enter an attendance code.';
+
+  @override
+  String get attendanceValidationCodeInvalid =>
+      'Code must be ⁦8⁩ letters or numbers.';
+
+  @override
+  String get attendanceModeScanQr => 'Scan QR';
+
+  @override
+  String get attendanceModeEnterCode => 'Enter Code';
+
+  @override
+  String get attendanceScannerAlignHint =>
+      'Point your camera at the instructor\'s QR code.';
+
+  @override
+  String get attendanceScannerFlashOnTooltip => 'Flash on';
+
+  @override
+  String get attendanceScannerFlashOffTooltip => 'Flash off';
+
+  @override
+  String get attendanceScannerPermissionDeniedTitle =>
+      'Camera permission required';
+
+  @override
+  String get attendanceScannerPermissionDeniedBody =>
+      'Allow camera access in your device settings to scan attendance QR codes, or enter the ⁦8⁩-character code manually.';
+
+  @override
+  String get attendanceScannerUnavailableTitle => 'Camera unavailable';
+
+  @override
+  String get attendanceScannerUnavailableBody =>
+      'Camera scanning is unavailable on this device right now. Enter the ⁦8⁩-character attendance code manually instead.';
+
+  @override
+  String get attendanceScannerEnterCodeManuallyAction => 'Enter code manually';
+
+  @override
+  String get attendanceScannerInvalidQrFormat =>
+      'That QR code is not a valid ⁦8⁩-character attendance code.';
+
+  @override
+  String get attendancePublishConfirmTitle => 'Publish Attendance Grades?';
+
+  @override
+  String attendancePublishConfirmMessage(String topicName) {
+    return 'Publish attendance grades for \"⁦$topicName⁩\"? Students will see their grades in the gradebook and attendance history.';
+  }
+
+  @override
+  String get attendanceDeleteConfirmTitle => 'Delete Attendance Topic?';
+
+  @override
+  String attendanceDeleteConfirmMessage(String topicName) {
+    return 'Delete \"⁦$topicName⁩\"? This permanently removes all check-in records and linked attendance grades.';
+  }
+
+  @override
+  String get attendanceRemoveScanConfirmTitle => 'Remove Attendance Record?';
+
+  @override
+  String attendanceRemoveScanConfirmMessage(String studentName) {
+    return 'Remove attendance record for ⁦$studentName⁩? Their linked grade for this topic will also be removed.';
+  }
+
+  @override
+  String get attendanceStudentAddedToast => 'Student added to attendance.';
+
+  @override
+  String get attendanceScanRemovedToast => 'Attendance record removed.';
+
+  @override
+  String get attendanceTopicDeletedToast => 'Attendance topic deleted.';
+
+  @override
+  String get attendanceGradesPublishedToast => 'Attendance grades published.';
+
+  @override
+  String get attendanceCheckInSuccessToast =>
+      'Attendance recorded. It will appear in your history once published by your instructor.';
+
+  @override
+  String get attendanceErrorPointsRequired =>
+      'Points are required when creating a new attendance topic.';
+
+  @override
+  String get attendanceErrorNoQrCode =>
+      'No QR code exists for this topic yet. Generate a QR code first.';
+
+  @override
+  String get attendanceErrorAlreadyAttended =>
+      'This student is already recorded for this topic.';
+
+  @override
+  String get attendanceErrorAlreadyScanned =>
+      'You have already recorded attendance for this topic.';
+
+  @override
+  String get attendanceErrorInvalidQrCode =>
+      'This attendance code is invalid or does not exist.';
+
+  @override
+  String get attendanceErrorQrExpired => 'This attendance code has expired.';
+
+  @override
+  String get attendanceErrorQrCapacityReached =>
+      'This session has reached the maximum number of check-ins.';
+
+  @override
+  String get attendanceErrorStudentNotFound =>
+      'No accepted student found with that ID in this course.';
+
+  @override
+  String get attendanceErrorTopicDeleted =>
+      'This attendance topic has already been deleted.';
+
+  @override
+  String get attendanceErrorScanNotRelated =>
+      'This record does not belong to the selected topic.';
+
+  @override
+  String get attendancePublishedBadge => 'Published';
+
+  @override
+  String get attendanceErrorAlreadyPublished =>
+      'Grades for this attendance topic have already been published.';
 }

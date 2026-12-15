@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -170,6 +171,36 @@ namespace FCAI.Greyboard.Application.UnitTests.Classwork
             Func<Task> act = async () => await _sut.ScanQRCodeAsync(courseId, userId, request);
 
             await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*expired*");
+        }
+
+        #endregion
+
+        #region GetAllAttendancesAsync Tests
+
+        [Fact]
+        public async Task GetAllAttendancesAsync_MapsIsPublishedFromProjection()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto, "TC", "Desc", 100, false, null, CourseVisibility.Public, null, null, null);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            var attendanceId = Guid.NewGuid();
+            _attendanceRepositoryMock
+                .Setup(r => r.GetAllAttendancesWithScansAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<AttendanceWithScansProjection>
+                {
+                    new(attendanceId, "Lecture 1", 2, 5m, true, [])
+                });
+
+            var result = await _sut.GetAllAttendancesAsync(courseId, userId);
+
+            result.Should().ContainSingle();
+            result[0].IsPublished.Should().BeTrue();
         }
 
         #endregion

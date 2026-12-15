@@ -713,4 +713,46 @@ void main() {
       0,
     );
   });
+
+  test('deleteCourse with deleteAttendance purges course_attendance_box without removing course', () async {
+    storage.registerUserBox(StorageKeys.courseAttendanceBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_a');
+
+    await localDataSource.replaceEnrolledCourses([makeModel('c1', 'Systems')]);
+    await storage
+        .getUserBox(StorageKeys.courseAttendanceBox)!
+        .put('c1', '{"_schemaVersion":1,"courseId":"c1","topics":[]}');
+
+    when(
+      () => remoteDataSource.deleteCourse('c1', any()),
+    ).thenAnswer((_) async => const DeleteCourseResult(courseDeleted: false));
+    when(
+      () => remoteDataSource.getCourseById(
+        'c1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenAnswer(
+      (_) async => const CourseDetailModel(
+        courseId: 'c1',
+        courseName: 'Systems',
+        generatedCode: 'CODE1234',
+        numberOfStudentsEnrolled: 5,
+        allowWaitlist: false,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.creator,
+      ),
+    );
+
+    final res = await repository.deleteCourse(
+      'c1',
+      const DeleteCourseOptions(deleteAttendance: true),
+    );
+    expect(res.getOrElse(() => throw StateError('')).courseDeleted, isFalse);
+    expect(
+      storage.getUserBox(StorageKeys.courseAttendanceBox)!.containsKey('c1'),
+      isFalse,
+    );
+    expect(localDataSource.getCachedEnrolled(), hasLength(1));
+  });
 }

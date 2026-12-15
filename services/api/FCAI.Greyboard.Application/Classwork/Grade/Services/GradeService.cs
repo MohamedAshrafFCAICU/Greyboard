@@ -233,6 +233,13 @@ public class GradeService : IGradeService
         if (gradeItem is null)
             throw new NotFoundException("GradeItem not found for this item.");
 
+        if (gradeItem.IsPublished)
+            throw new BusinessRuleException(
+                "AlreadyPublished",
+                type.Equals("attendance", StringComparison.OrdinalIgnoreCase)
+                    ? "Grades for this attendance topic have already been published."
+                    : "Grades for this item have already been published.");
+
         var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
             .GetByIdForUpdateAsync(gradeItem.Id, cancellationToken);
 

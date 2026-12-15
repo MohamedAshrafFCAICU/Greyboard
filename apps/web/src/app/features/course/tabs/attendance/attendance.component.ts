@@ -387,6 +387,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.publishGradesSubmitting.set(false);
+          this.attendanceState.markTopicPublished(topicId);
           this.publishGradesSuccess.set(`Grades published for "${this.publishingTopicName()}".`);
           this.notif.success(`Grades published successfully for "${this.publishingTopicName()}".`);
           setTimeout(() => {
@@ -399,6 +400,10 @@ export class AttendanceComponent implements OnInit, OnDestroy {
         error: (err) => {
           this.publishGradesSubmitting.set(false);
           const msg = err?.error?.message ?? err?.message ?? 'Failed to publish grades.';
+          const code = String(err?.error?.details ?? err?.error?.code ?? '').toLowerCase();
+          if (code === 'alreadypublished' || String(msg).toLowerCase().includes('already been published')) {
+            this.attendanceState.markTopicPublished(topicId);
+          }
           this.publishGradesError.set(msg);
           this.notif.error(msg);
           this.cdr.markForCheck();

@@ -120,6 +120,13 @@ class AppIcons {
   static const IconData content = Icons.folder_copy_rounded;
   static const IconData grades = Icons.grade_rounded;
   static const IconData attendance = Icons.fact_check_rounded;
+  static const IconData qrCode = Icons.qr_code_2_rounded;
+  static const IconData qrScanner = Icons.qr_code_scanner_rounded;
+  static const IconData flashOn = Icons.flash_on_rounded;
+  static const IconData flashOff = Icons.flash_off_rounded;
+  static const IconData personAdd = Icons.person_add_alt_1_rounded;
+  static const IconData publish = Icons.publish_rounded;
+  static const IconData timer = Icons.timer_rounded;
   static const IconData leaveCourse = Icons.exit_to_app_rounded;
   static const IconData capacity = Icons.groups_rounded;
 

@@ -4207,6 +4207,564 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waitlist is not enabled for this course.'**
   String get peopleWaitlistDisabledError;
+
+  /// No description provided for @attendanceGenerateQrAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate QR Code'**
+  String get attendanceGenerateQrAction;
+
+  /// No description provided for @attendanceCheckInAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Check In'**
+  String get attendanceCheckInAction;
+
+  /// No description provided for @attendanceEnterCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Code'**
+  String get attendanceEnterCodeAction;
+
+  /// No description provided for @attendanceLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load attendance'**
+  String get attendanceLoadErrorTitle;
+
+  /// No description provided for @attendanceEmptyInstructorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No attendance topics yet'**
+  String get attendanceEmptyInstructorTitle;
+
+  /// No description provided for @attendanceEmptyInstructorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate a QR code to start your first attendance session.'**
+  String get attendanceEmptyInstructorSubtitle;
+
+  /// No description provided for @attendanceEmptyStudentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No published attendance records'**
+  String get attendanceEmptyStudentTitle;
+
+  /// No description provided for @attendanceEmptyStudentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Published attendance sessions will appear here. Use Check In when your instructor shares an active code.'**
+  String get attendanceEmptyStudentSubtitle;
+
+  /// No description provided for @attendanceAttendedCountBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{count}⁩ attended'**
+  String attendanceAttendedCountBadge(int count);
+
+  /// No description provided for @attendancePointsBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{points}⁩ pts'**
+  String attendancePointsBadge(String points);
+
+  /// No description provided for @attendanceStudentScoreBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{score}⁩ / ⁦{total}⁩ pts'**
+  String attendanceStudentScoreBadge(String score, String total);
+
+  /// No description provided for @attendanceStatusAttended.
+  ///
+  /// In en, this message translates to:
+  /// **'Attended'**
+  String get attendanceStatusAttended;
+
+  /// No description provided for @attendanceStatusNotAttended.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Attended'**
+  String get attendanceStatusNotAttended;
+
+  /// No description provided for @attendanceNoScansYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No students have checked in for this topic yet.'**
+  String get attendanceNoScansYet;
+
+  /// No description provided for @attendanceAddStudentAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Student'**
+  String get attendanceAddStudentAction;
+
+  /// No description provided for @attendancePublishGradesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish Grades'**
+  String get attendancePublishGradesAction;
+
+  /// No description provided for @attendanceDeleteTopicAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Topic'**
+  String get attendanceDeleteTopicAction;
+
+  /// No description provided for @attendanceRemoveScanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Record'**
+  String get attendanceRemoveScanAction;
+
+  /// No description provided for @attendanceReissueQrAction.
+  ///
+  /// In en, this message translates to:
+  /// **'New QR Code'**
+  String get attendanceReissueQrAction;
+
+  /// No description provided for @attendanceGenerateQrSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate QR Code'**
+  String get attendanceGenerateQrSheetTitle;
+
+  /// No description provided for @attendanceExistingTopicsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing Topics'**
+  String get attendanceExistingTopicsLabel;
+
+  /// No description provided for @attendanceTopicNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic Name'**
+  String get attendanceTopicNameLabel;
+
+  /// No description provided for @attendanceTopicNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Lecture 1, Lab 3'**
+  String get attendanceTopicNameHint;
+
+  /// No description provided for @attendanceDurationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (minutes)'**
+  String get attendanceDurationLabel;
+
+  /// No description provided for @attendanceDurationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 15'**
+  String get attendanceDurationHint;
+
+  /// No description provided for @attendanceExpectedStudentsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected Students'**
+  String get attendanceExpectedStudentsLabel;
+
+  /// No description provided for @attendanceExpectedStudentsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 40'**
+  String get attendanceExpectedStudentsHint;
+
+  /// No description provided for @attendancePointsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Points'**
+  String get attendancePointsLabel;
+
+  /// No description provided for @attendancePointsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 5'**
+  String get attendancePointsHint;
+
+  /// No description provided for @attendancePointsRequiredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Required for new topics (⁦0.01⁩–⁦100⁩).'**
+  String get attendancePointsRequiredHint;
+
+  /// No description provided for @attendanceGenerateSubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get attendanceGenerateSubmitAction;
+
+  /// No description provided for @attendanceGeneratingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating...'**
+  String get attendanceGeneratingLabel;
+
+  /// No description provided for @attendanceValidationTopicRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic name is required.'**
+  String get attendanceValidationTopicRequired;
+
+  /// No description provided for @attendanceValidationTopicMaxLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic name must not exceed ⁦256⁩ characters.'**
+  String get attendanceValidationTopicMaxLength;
+
+  /// No description provided for @attendanceValidationDurationInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid duration between ⁦1⁩ and ⁦1440⁩ minutes.'**
+  String get attendanceValidationDurationInvalid;
+
+  /// No description provided for @attendanceValidationExpectedInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number of students (⁦1⁩ or more).'**
+  String get attendanceValidationExpectedInvalid;
+
+  /// No description provided for @attendanceValidationPointsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Points are required for a new topic.'**
+  String get attendanceValidationPointsRequired;
+
+  /// No description provided for @attendanceValidationPointsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter points between ⁦0.01⁩ and ⁦100⁩.'**
+  String get attendanceValidationPointsInvalid;
+
+  /// No description provided for @attendanceQrCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get attendanceQrCodeLabel;
+
+  /// No description provided for @attendanceQrExpiresLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires'**
+  String get attendanceQrExpiresLabel;
+
+  /// No description provided for @attendanceQrRemainingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get attendanceQrRemainingLabel;
+
+  /// No description provided for @attendanceQrExpiredLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get attendanceQrExpiredLabel;
+
+  /// No description provided for @attendanceQrCopyCodeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Code'**
+  String get attendanceQrCopyCodeAction;
+
+  /// No description provided for @attendanceQrCodeCopiedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance code copied.'**
+  String get attendanceQrCodeCopiedToast;
+
+  /// No description provided for @attendanceQrRegenerateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate New Code'**
+  String get attendanceQrRegenerateAction;
+
+  /// No description provided for @attendanceAddStudentSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Student Manually'**
+  String get attendanceAddStudentSheetTitle;
+
+  /// No description provided for @attendanceStudentIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID in Course'**
+  String get attendanceStudentIdLabel;
+
+  /// No description provided for @attendanceStudentIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. S2021001'**
+  String get attendanceStudentIdHint;
+
+  /// No description provided for @attendanceValidationStudentIdRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID in course is required.'**
+  String get attendanceValidationStudentIdRequired;
+
+  /// No description provided for @attendanceValidationStudentIdPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID must contain only letters, numbers, or hyphens.'**
+  String get attendanceValidationStudentIdPattern;
+
+  /// No description provided for @attendanceAddingStudentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding...'**
+  String get attendanceAddingStudentLabel;
+
+  /// No description provided for @attendanceCheckInSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance Check-In'**
+  String get attendanceCheckInSheetTitle;
+
+  /// No description provided for @attendanceCheckInCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance Code'**
+  String get attendanceCheckInCodeLabel;
+
+  /// No description provided for @attendanceCheckInCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'8-character code'**
+  String get attendanceCheckInCodeHint;
+
+  /// No description provided for @attendanceCheckInCodeHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the ⁦8⁩-character code shown by your instructor.'**
+  String get attendanceCheckInCodeHelper;
+
+  /// No description provided for @attendanceCheckInSubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Code'**
+  String get attendanceCheckInSubmitAction;
+
+  /// No description provided for @attendanceCheckInSubmittingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording...'**
+  String get attendanceCheckInSubmittingLabel;
+
+  /// No description provided for @attendanceValidationCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter an attendance code.'**
+  String get attendanceValidationCodeRequired;
+
+  /// No description provided for @attendanceValidationCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Code must be ⁦8⁩ letters or numbers.'**
+  String get attendanceValidationCodeInvalid;
+
+  /// No description provided for @attendanceModeScanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR'**
+  String get attendanceModeScanQr;
+
+  /// No description provided for @attendanceModeEnterCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Code'**
+  String get attendanceModeEnterCode;
+
+  /// No description provided for @attendanceScannerAlignHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point your camera at the instructor\'s QR code.'**
+  String get attendanceScannerAlignHint;
+
+  /// No description provided for @attendanceScannerFlashOnTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Flash on'**
+  String get attendanceScannerFlashOnTooltip;
+
+  /// No description provided for @attendanceScannerFlashOffTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Flash off'**
+  String get attendanceScannerFlashOffTooltip;
+
+  /// No description provided for @attendanceScannerPermissionDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission required'**
+  String get attendanceScannerPermissionDeniedTitle;
+
+  /// No description provided for @attendanceScannerPermissionDeniedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera access in your device settings to scan attendance QR codes, or enter the ⁦8⁩-character code manually.'**
+  String get attendanceScannerPermissionDeniedBody;
+
+  /// No description provided for @attendanceScannerUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable'**
+  String get attendanceScannerUnavailableTitle;
+
+  /// No description provided for @attendanceScannerUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera scanning is unavailable on this device right now. Enter the ⁦8⁩-character attendance code manually instead.'**
+  String get attendanceScannerUnavailableBody;
+
+  /// No description provided for @attendanceScannerEnterCodeManuallyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter code manually'**
+  String get attendanceScannerEnterCodeManuallyAction;
+
+  /// No description provided for @attendanceScannerInvalidQrFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR code is not a valid ⁦8⁩-character attendance code.'**
+  String get attendanceScannerInvalidQrFormat;
+
+  /// No description provided for @attendancePublishConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish Attendance Grades?'**
+  String get attendancePublishConfirmTitle;
+
+  /// No description provided for @attendancePublishConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish attendance grades for \"⁦{topicName}⁩\"? Students will see their grades in the gradebook and attendance history.'**
+  String attendancePublishConfirmMessage(String topicName);
+
+  /// No description provided for @attendanceDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Attendance Topic?'**
+  String get attendanceDeleteConfirmTitle;
+
+  /// No description provided for @attendanceDeleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"⁦{topicName}⁩\"? This permanently removes all check-in records and linked attendance grades.'**
+  String attendanceDeleteConfirmMessage(String topicName);
+
+  /// No description provided for @attendanceRemoveScanConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Attendance Record?'**
+  String get attendanceRemoveScanConfirmTitle;
+
+  /// No description provided for @attendanceRemoveScanConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove attendance record for ⁦{studentName}⁩? Their linked grade for this topic will also be removed.'**
+  String attendanceRemoveScanConfirmMessage(String studentName);
+
+  /// No description provided for @attendanceStudentAddedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Student added to attendance.'**
+  String get attendanceStudentAddedToast;
+
+  /// No description provided for @attendanceScanRemovedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance record removed.'**
+  String get attendanceScanRemovedToast;
+
+  /// No description provided for @attendanceTopicDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance topic deleted.'**
+  String get attendanceTopicDeletedToast;
+
+  /// No description provided for @attendanceGradesPublishedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance grades published.'**
+  String get attendanceGradesPublishedToast;
+
+  /// No description provided for @attendanceCheckInSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance recorded. It will appear in your history once published by your instructor.'**
+  String get attendanceCheckInSuccessToast;
+
+  /// No description provided for @attendanceErrorPointsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Points are required when creating a new attendance topic.'**
+  String get attendanceErrorPointsRequired;
+
+  /// No description provided for @attendanceErrorNoQrCode.
+  ///
+  /// In en, this message translates to:
+  /// **'No QR code exists for this topic yet. Generate a QR code first.'**
+  String get attendanceErrorNoQrCode;
+
+  /// No description provided for @attendanceErrorAlreadyAttended.
+  ///
+  /// In en, this message translates to:
+  /// **'This student is already recorded for this topic.'**
+  String get attendanceErrorAlreadyAttended;
+
+  /// No description provided for @attendanceErrorAlreadyScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'You have already recorded attendance for this topic.'**
+  String get attendanceErrorAlreadyScanned;
+
+  /// No description provided for @attendanceErrorInvalidQrCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This attendance code is invalid or does not exist.'**
+  String get attendanceErrorInvalidQrCode;
+
+  /// No description provided for @attendanceErrorQrExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This attendance code has expired.'**
+  String get attendanceErrorQrExpired;
+
+  /// No description provided for @attendanceErrorQrCapacityReached.
+  ///
+  /// In en, this message translates to:
+  /// **'This session has reached the maximum number of check-ins.'**
+  String get attendanceErrorQrCapacityReached;
+
+  /// No description provided for @attendanceErrorStudentNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No accepted student found with that ID in this course.'**
+  String get attendanceErrorStudentNotFound;
+
+  /// No description provided for @attendanceErrorTopicDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This attendance topic has already been deleted.'**
+  String get attendanceErrorTopicDeleted;
+
+  /// No description provided for @attendanceErrorScanNotRelated.
+  ///
+  /// In en, this message translates to:
+  /// **'This record does not belong to the selected topic.'**
+  String get attendanceErrorScanNotRelated;
+
+  /// No description provided for @attendancePublishedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get attendancePublishedBadge;
+
+  /// No description provided for @attendanceErrorAlreadyPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Grades for this attendance topic have already been published.'**
+  String get attendanceErrorAlreadyPublished;
 }
 
 class _AppLocalizationsDelegate

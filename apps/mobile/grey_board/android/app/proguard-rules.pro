@@ -19,5 +19,11 @@
 # Keep flutter_secure_storage classes
 -keep class com.it_nomads.fluttersecurestorage.** { *; }
 
+# Keep mobile_scanner, ML Kit barcode scanning, Barhopper & CameraX classes
+-keep class dev.steenbakker.mobile_scanner.** { *; }
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.libraries.barhopper.** { *; }
+-keep class androidx.camera.** { *; }
+
 # Suppress missing Play Core classes referenced optionally by Flutter deferred components
 -dontwarn com.google.android.play.core.**

@@ -74,13 +74,18 @@ public class AttendanceRepository : IAttendanceRepository
             .ToListAsync(cancellationToken);
         var gradeItemMap = gradeItems.ToDictionary(gi => gi.AttendanceId!.Value, gi => gi);
 
-        return attendances.Select(a => new AttendanceWithScansProjection(
-            a.Id,
-            a.TopicName,
-            scansByAttendance.TryGetValue(a.Id, out var attendanceScans) ? attendanceScans.Count : 0,
-            gradeItemMap.TryGetValue(a.Id, out var gi) ? gi.TotalPoints : 0,
-            scansByAttendance.TryGetValue(a.Id, out var scansForAttendance) ? scansForAttendance : []
-        )).ToList();
+        return attendances.Select(a =>
+        {
+            var hasGradeItem = gradeItemMap.TryGetValue(a.Id, out var gi);
+            return new AttendanceWithScansProjection(
+                a.Id,
+                a.TopicName,
+                scansByAttendance.TryGetValue(a.Id, out var attendanceScans) ? attendanceScans.Count : 0,
+                hasGradeItem ? gi!.TotalPoints : 0,
+                hasGradeItem && gi!.IsPublished,
+                scansByAttendance.TryGetValue(a.Id, out var scansForAttendance) ? scansForAttendance : []
+            );
+        }).ToList();
     }
 
     public async Task<List<AttendanceScanProjection>> GetScansByAttendanceIdAsync(

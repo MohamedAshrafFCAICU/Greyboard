@@ -13,6 +13,7 @@ public record AttendanceWithScansProjection(
     string TopicName,
     int TotalNumberOfAttendedStudents,
     decimal TotalPoints,
+    bool IsPublished,
     List<AttendanceScanProjection> Scans);
 
 public interface IAttendanceRepository

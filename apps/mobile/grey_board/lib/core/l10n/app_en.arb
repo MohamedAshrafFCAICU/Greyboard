@@ -1055,5 +1055,129 @@
   "peopleCreatorOnlyActionError": "Only the course creator can perform this action.",
   "peopleAlreadyInstructorError": "This member is already an instructor.",
   "peopleEnrollmentNotPendingError": "This request is no longer pending.",
-  "peopleWaitlistDisabledError": "Waitlist is not enabled for this course."
+  "peopleWaitlistDisabledError": "Waitlist is not enabled for this course.",
+  "attendanceGenerateQrAction": "Generate QR Code",
+  "attendanceCheckInAction": "Check In",
+  "attendanceEnterCodeAction": "Enter Code",
+  "attendanceLoadErrorTitle": "Could not load attendance",
+  "attendanceEmptyInstructorTitle": "No attendance topics yet",
+  "attendanceEmptyInstructorSubtitle": "Generate a QR code to start your first attendance session.",
+  "attendanceEmptyStudentTitle": "No published attendance records",
+  "attendanceEmptyStudentSubtitle": "Published attendance sessions will appear here. Use Check In when your instructor shares an active code.",
+  "attendanceAttendedCountBadge": "\u2066{count}\u2069 attended",
+  "@attendanceAttendedCountBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "attendancePointsBadge": "\u2066{points}\u2069 pts",
+  "@attendancePointsBadge": {
+    "placeholders": {
+      "points": { "type": "String" }
+    }
+  },
+  "attendanceStudentScoreBadge": "\u2066{score}\u2069 / \u2066{total}\u2069 pts",
+  "@attendanceStudentScoreBadge": {
+    "placeholders": {
+      "score": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "attendanceStatusAttended": "Attended",
+  "attendanceStatusNotAttended": "Not Attended",
+  "attendanceNoScansYet": "No students have checked in for this topic yet.",
+  "attendanceAddStudentAction": "Add Student",
+  "attendancePublishGradesAction": "Publish Grades",
+  "attendanceDeleteTopicAction": "Delete Topic",
+  "attendanceRemoveScanAction": "Remove Record",
+  "attendanceReissueQrAction": "New QR Code",
+  "attendanceGenerateQrSheetTitle": "Generate QR Code",
+  "attendanceExistingTopicsLabel": "Existing Topics",
+  "attendanceTopicNameLabel": "Topic Name",
+  "attendanceTopicNameHint": "e.g. Lecture 1, Lab 3",
+  "attendanceDurationLabel": "Duration (minutes)",
+  "attendanceDurationHint": "e.g. 15",
+  "attendanceExpectedStudentsLabel": "Expected Students",
+  "attendanceExpectedStudentsHint": "e.g. 40",
+  "attendancePointsLabel": "Points",
+  "attendancePointsHint": "e.g. 5",
+  "attendancePointsRequiredHint": "Required for new topics (\u20660.01\u2069–\u2066100\u2069).",
+  "attendanceGenerateSubmitAction": "Generate",
+  "attendanceGeneratingLabel": "Generating...",
+  "attendanceValidationTopicRequired": "Topic name is required.",
+  "attendanceValidationTopicMaxLength": "Topic name must not exceed \u2066256\u2069 characters.",
+  "attendanceValidationDurationInvalid": "Enter a valid duration between \u20661\u2069 and \u20661440\u2069 minutes.",
+  "attendanceValidationExpectedInvalid": "Enter a whole number of students (\u20661\u2069 or more).",
+  "attendanceValidationPointsRequired": "Points are required for a new topic.",
+  "attendanceValidationPointsInvalid": "Enter points between \u20660.01\u2069 and \u2066100\u2069.",
+  "attendanceQrCodeLabel": "Code",
+  "attendanceQrExpiresLabel": "Expires",
+  "attendanceQrRemainingLabel": "Remaining",
+  "attendanceQrExpiredLabel": "Expired",
+  "attendanceQrCopyCodeAction": "Copy Code",
+  "attendanceQrCodeCopiedToast": "Attendance code copied.",
+  "attendanceQrRegenerateAction": "Generate New Code",
+  "attendanceAddStudentSheetTitle": "Add Student Manually",
+  "attendanceStudentIdLabel": "Student ID in Course",
+  "attendanceStudentIdHint": "e.g. S2021001",
+  "attendanceValidationStudentIdRequired": "Student ID in course is required.",
+  "attendanceValidationStudentIdPattern": "Student ID must contain only letters, numbers, or hyphens.",
+  "attendanceAddingStudentLabel": "Adding...",
+  "attendanceCheckInSheetTitle": "Attendance Check-In",
+  "attendanceCheckInCodeLabel": "Attendance Code",
+  "attendanceCheckInCodeHint": "8-character code",
+  "attendanceCheckInCodeHelper": "Enter the \u20668\u2069-character code shown by your instructor.",
+  "attendanceCheckInSubmitAction": "Submit Code",
+  "attendanceCheckInSubmittingLabel": "Recording...",
+  "attendanceValidationCodeRequired": "Please enter an attendance code.",
+  "attendanceValidationCodeInvalid": "Code must be \u20668\u2069 letters or numbers.",
+  "attendanceModeScanQr": "Scan QR",
+  "attendanceModeEnterCode": "Enter Code",
+  "attendanceScannerAlignHint": "Point your camera at the instructor's QR code.",
+  "attendanceScannerFlashOnTooltip": "Flash on",
+  "attendanceScannerFlashOffTooltip": "Flash off",
+  "attendanceScannerPermissionDeniedTitle": "Camera permission required",
+  "attendanceScannerPermissionDeniedBody": "Allow camera access in your device settings to scan attendance QR codes, or enter the \u20668\u2069-character code manually.",
+  "attendanceScannerUnavailableTitle": "Camera unavailable",
+  "attendanceScannerUnavailableBody": "Camera scanning is unavailable on this device right now. Enter the \u20668\u2069-character attendance code manually instead.",
+  "attendanceScannerEnterCodeManuallyAction": "Enter code manually",
+  "attendanceScannerInvalidQrFormat": "That QR code is not a valid \u20668\u2069-character attendance code.",
+  "attendancePublishConfirmTitle": "Publish Attendance Grades?",
+  "attendancePublishConfirmMessage": "Publish attendance grades for \"\u2066{topicName}\u2069\"? Students will see their grades in the gradebook and attendance history.",
+  "@attendancePublishConfirmMessage": {
+    "placeholders": {
+      "topicName": { "type": "String" }
+    }
+  },
+  "attendanceDeleteConfirmTitle": "Delete Attendance Topic?",
+  "attendanceDeleteConfirmMessage": "Delete \"\u2066{topicName}\u2069\"? This permanently removes all check-in records and linked attendance grades.",
+  "@attendanceDeleteConfirmMessage": {
+    "placeholders": {
+      "topicName": { "type": "String" }
+    }
+  },
+  "attendanceRemoveScanConfirmTitle": "Remove Attendance Record?",
+  "attendanceRemoveScanConfirmMessage": "Remove attendance record for \u2066{studentName}\u2069? Their linked grade for this topic will also be removed.",
+  "@attendanceRemoveScanConfirmMessage": {
+    "placeholders": {
+      "studentName": { "type": "String" }
+    }
+  },
+  "attendanceStudentAddedToast": "Student added to attendance.",
+  "attendanceScanRemovedToast": "Attendance record removed.",
+  "attendanceTopicDeletedToast": "Attendance topic deleted.",
+  "attendanceGradesPublishedToast": "Attendance grades published.",
+  "attendanceCheckInSuccessToast": "Attendance recorded. It will appear in your history once published by your instructor.",
+  "attendanceErrorPointsRequired": "Points are required when creating a new attendance topic.",
+  "attendanceErrorNoQrCode": "No QR code exists for this topic yet. Generate a QR code first.",
+  "attendanceErrorAlreadyAttended": "This student is already recorded for this topic.",
+  "attendanceErrorAlreadyScanned": "You have already recorded attendance for this topic.",
+  "attendanceErrorInvalidQrCode": "This attendance code is invalid or does not exist.",
+  "attendanceErrorQrExpired": "This attendance code has expired.",
+  "attendanceErrorQrCapacityReached": "This session has reached the maximum number of check-ins.",
+  "attendanceErrorStudentNotFound": "No accepted student found with that ID in this course.",
+  "attendanceErrorTopicDeleted": "This attendance topic has already been deleted.",
+  "attendanceErrorScanNotRelated": "This record does not belong to the selected topic.",
+  "attendancePublishedBadge": "Published",
+  "attendanceErrorAlreadyPublished": "Grades for this attendance topic have already been published."
 }

@@ -183,6 +183,38 @@ namespace FCAI.Greyboard.Application.UnitTests.Classwork
             await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*deadline*");
         }
 
+        [Fact]
+        public async Task PublishGradesAsync_WhenAttendanceAlreadyPublished_ThrowsBusinessRuleException()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var attendanceId = Guid.NewGuid();
+
+            var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto, "TC", "Desc", 100, false, null, CourseVisibility.Public, null, null, null);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            var gradeItem = GradeItem.Create(courseId, "Lecture 1", 5m, GradeItemType.Attendance, isPublished: true, attendanceId: attendanceId);
+            var gradeItemRepoMock = new Mock<IGenericRepository<GradeItem, Guid>>();
+            gradeItemRepoMock
+                .Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<Expression<Func<GradeItem, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(gradeItem);
+            _unitOfWorkMock.Setup(u => u.Repository<GradeItem, Guid>()).Returns(gradeItemRepoMock.Object);
+
+            Func<Task> act = async () => await _sut.PublishGradesAsync(courseId, "attendance", attendanceId, userId);
+
+            await act.Should().ThrowAsync<BusinessRuleException>()
+                .Where(ex => ex.RuleName == "AlreadyPublished");
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+            _notificationServiceMock.Verify(
+                n => n.CreateNotificationsForAcceptedStudentsAsync(
+                    It.IsAny<Guid>(), It.IsAny<global::Greyboard.Domain.Entities.Notifications.Enums.NotificationType>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
         #endregion
     }
 }

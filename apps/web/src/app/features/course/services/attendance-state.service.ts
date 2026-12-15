@@ -146,6 +146,14 @@ export class AttendanceStateService {
     return this.attendanceApi.publishGrades(courseId, attendanceId);
   }
 
+  markTopicPublished(attendanceId: string): void {
+    const current = this.attendanceTopicsSubject.value;
+    if (!current) return;
+    this.attendanceTopicsSubject.next(
+      current.map(t => (t.id === attendanceId ? { ...t, isPublished: true } : t))
+    );
+  }
+
   clearCurrentQRCode(): void {
     this.currentQRCodeSubject.next(null);
   }

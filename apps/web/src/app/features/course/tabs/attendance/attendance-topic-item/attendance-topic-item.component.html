@@ -25,11 +25,15 @@
       <span class="badge badge-points">
         {{ topic.totalPoints }} pts
       </span>
+      <span class="badge badge-published" *ngIf="topic.isPublished">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Published
+      </span>
     </span>
 
     <!-- Instructor action buttons -->
     <div class="topic-actions" *ngIf="isInstructor" (click)="$event.stopPropagation()">
       <button
+        *ngIf="!topic.isPublished"
         class="btn-publish"
         title="Publish Grades"
         type="button"

@@ -72,6 +72,11 @@
   color: #e67700;
 }
 
+.badge-published {
+  background-color: #ebfbee;
+  color: #2b8a3e;
+}
+
 .topic-actions {
   display: flex;
   align-items: center;

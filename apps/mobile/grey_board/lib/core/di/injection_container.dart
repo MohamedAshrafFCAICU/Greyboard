@@ -27,6 +27,8 @@ import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_session_controller.dart';
 import '../../features/courses/data/datasources/announcement_local_data_source.dart';
 import '../../features/courses/data/datasources/announcement_remote_data_source.dart';
+import '../../features/courses/data/datasources/course_attendance_local_data_source.dart';
+import '../../features/courses/data/datasources/course_attendance_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_content_local_data_source.dart';
 import '../../features/courses/data/datasources/course_content_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_local_data_source.dart';
@@ -34,28 +36,34 @@ import '../../features/courses/data/datasources/course_people_local_data_source.
 import '../../features/courses/data/datasources/course_people_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_remote_data_source.dart';
 import '../../features/courses/data/repositories/announcement_repository_impl.dart';
+import '../../features/courses/data/repositories/course_attendance_repository_impl.dart';
 import '../../features/courses/data/repositories/course_content_repository_impl.dart';
 import '../../features/courses/data/repositories/course_offline_vault_repository_impl.dart';
 import '../../features/courses/data/repositories/course_people_repository_impl.dart';
 import '../../features/courses/data/repositories/course_repository_impl.dart';
 import '../../features/courses/domain/repositories/i_announcement_repository.dart';
+import '../../features/courses/domain/repositories/i_course_attendance_repository.dart';
 import '../../features/courses/domain/repositories/i_course_content_repository.dart';
 import '../../features/courses/domain/repositories/i_course_offline_vault_repository.dart';
 import '../../features/courses/domain/repositories/i_course_people_repository.dart';
 import '../../features/courses/domain/repositories/i_course_repository.dart';
 import '../../features/courses/domain/usecases/add_announcement_comment_usecase.dart';
+import '../../features/courses/domain/usecases/add_student_attendance_usecase.dart';
 import '../../features/courses/domain/usecases/create_announcement_usecase.dart';
 import '../../features/courses/domain/usecases/create_course_usecase.dart';
 import '../../features/courses/domain/usecases/create_material_module_usecase.dart';
 import '../../features/courses/domain/usecases/delete_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/delete_announcement_usecase.dart';
+import '../../features/courses/domain/usecases/delete_attendance_topic_usecase.dart';
 import '../../features/courses/domain/usecases/delete_course_material_usecase.dart';
 import '../../features/courses/domain/usecases/delete_course_usecase.dart';
 import '../../features/courses/domain/usecases/delete_material_module_usecase.dart';
+import '../../features/courses/domain/usecases/generate_attendance_qr_usecase.dart';
 import '../../features/courses/domain/usecases/get_announcement_comments_usecase.dart';
 import '../../features/courses/domain/usecases/get_announcement_detail_usecase.dart';
 import '../../features/courses/domain/usecases/get_announcements_usecase.dart';
 import '../../features/courses/domain/usecases/get_archived_courses_usecase.dart';
+import '../../features/courses/domain/usecases/get_course_attendance_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_content_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_detail_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_people_usecase.dart';
@@ -64,11 +72,14 @@ import '../../features/courses/domain/usecases/get_public_courses_usecase.dart';
 import '../../features/courses/domain/usecases/join_course_usecase.dart';
 import '../../features/courses/domain/usecases/leave_course_usecase.dart';
 import '../../features/courses/domain/usecases/manage_enrollment_usecase.dart';
+import '../../features/courses/domain/usecases/publish_attendance_grades_usecase.dart';
 import '../../features/courses/domain/usecases/purge_course_cache_usecase.dart';
+import '../../features/courses/domain/usecases/remove_attendance_scan_usecase.dart';
 import '../../features/courses/domain/usecases/reorder_course_materials_usecase.dart';
 import '../../features/courses/domain/usecases/reorder_material_modules_usecase.dart';
 import '../../features/courses/domain/usecases/respond_to_enrollment_usecase.dart';
 import '../../features/courses/domain/usecases/respond_to_enrollments_bulk_usecase.dart';
+import '../../features/courses/domain/usecases/scan_attendance_code_usecase.dart';
 import '../../features/courses/domain/usecases/toggle_pin_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/update_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/update_announcement_usecase.dart';
@@ -78,6 +89,7 @@ import '../../features/courses/domain/usecases/upload_course_material_usecase.da
 import '../../features/courses/presentation/bloc/announcement_comments_cubit.dart';
 import '../../features/courses/presentation/bloc/announcements_bloc.dart';
 import '../../features/courses/presentation/bloc/archived_courses_bloc.dart';
+import '../../features/courses/presentation/bloc/course_attendance_bloc.dart';
 import '../../features/courses/presentation/bloc/course_content_bloc.dart';
 import '../../features/courses/presentation/bloc/course_offline_vault_cubit.dart';
 import '../../features/courses/presentation/bloc/course_people_bloc.dart';
@@ -197,6 +209,7 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.announcementCommentsBox);
   storageService.registerUserBox(StorageKeys.courseContentBox);
   storageService.registerUserBox(StorageKeys.coursePeopleBox);
+  storageService.registerUserBox(StorageKeys.courseAttendanceBox);
   storageService.registerUserBox(StorageKeys.pdfReaderStateBox);
   storageService.registerUserBox(StorageKeys.mediaPlayerStateBox);
   storageService.registerUserBox(StorageKeys.offlineVaultIndexBox);
@@ -1035,6 +1048,91 @@ Future<void> initDependencies({
         respondToEnrollmentUseCase: sl<RespondToEnrollmentUseCase>(),
         respondToEnrollmentsBulkUseCase: sl<RespondToEnrollmentsBulkUseCase>(),
         manageEnrollmentUseCase: sl<ManageEnrollmentUseCase>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 10. Feature: Course Attendance (Step A — QR Display, Scans & Check-In)
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<ICourseAttendanceLocalDataSource>()) {
+    sl.registerLazySingleton<ICourseAttendanceLocalDataSource>(
+      () => CourseAttendanceLocalDataSourceImpl(
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<ICourseAttendanceRemoteDataSource>()) {
+    sl.registerLazySingleton<ICourseAttendanceRemoteDataSource>(
+      () => CourseAttendanceRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<ICourseAttendanceRepository>()) {
+    sl.registerLazySingleton<ICourseAttendanceRepository>(
+      () => CourseAttendanceRepositoryImpl(
+        localDataSource: sl<ICourseAttendanceLocalDataSource>(),
+        remoteDataSource: sl<ICourseAttendanceRemoteDataSource>(),
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<ICourseAttendanceRepository>().resetHydration(),
+    );
+  }
+  if (!sl.isRegistered<GetCourseAttendanceUseCase>()) {
+    sl.registerLazySingleton<GetCourseAttendanceUseCase>(
+      () => GetCourseAttendanceUseCase(sl<ICourseAttendanceRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GenerateAttendanceQrUseCase>()) {
+    sl.registerLazySingleton<GenerateAttendanceQrUseCase>(
+      () => GenerateAttendanceQrUseCase(sl<ICourseAttendanceRepository>()),
+    );
+  }
+  if (!sl.isRegistered<AddStudentAttendanceUseCase>()) {
+    sl.registerLazySingleton<AddStudentAttendanceUseCase>(
+      () => AddStudentAttendanceUseCase(sl<ICourseAttendanceRepository>()),
+    );
+  }
+  if (!sl.isRegistered<RemoveAttendanceScanUseCase>()) {
+    sl.registerLazySingleton<RemoveAttendanceScanUseCase>(
+      () => RemoveAttendanceScanUseCase(sl<ICourseAttendanceRepository>()),
+    );
+  }
+  if (!sl.isRegistered<DeleteAttendanceTopicUseCase>()) {
+    sl.registerLazySingleton<DeleteAttendanceTopicUseCase>(
+      () => DeleteAttendanceTopicUseCase(sl<ICourseAttendanceRepository>()),
+    );
+  }
+  if (!sl.isRegistered<PublishAttendanceGradesUseCase>()) {
+    sl.registerLazySingleton<PublishAttendanceGradesUseCase>(
+      () => PublishAttendanceGradesUseCase(sl<ICourseAttendanceRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ScanAttendanceCodeUseCase>()) {
+    sl.registerLazySingleton<ScanAttendanceCodeUseCase>(
+      () => ScanAttendanceCodeUseCase(sl<ICourseAttendanceRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CourseAttendanceBloc>()) {
+    sl.registerFactoryParam<
+      CourseAttendanceBloc,
+      CourseAttendanceBlocParams,
+      void
+    >(
+      (params, _) => CourseAttendanceBloc(
+        courseId: params.courseId,
+        initialIsStudentView: params.isStudentView,
+        repository: sl<ICourseAttendanceRepository>(),
+        getCourseAttendanceUseCase: sl<GetCourseAttendanceUseCase>(),
+        generateAttendanceQrUseCase: sl<GenerateAttendanceQrUseCase>(),
+        addStudentAttendanceUseCase: sl<AddStudentAttendanceUseCase>(),
+        removeAttendanceScanUseCase: sl<RemoveAttendanceScanUseCase>(),
+        deleteAttendanceTopicUseCase: sl<DeleteAttendanceTopicUseCase>(),
+        publishAttendanceGradesUseCase: sl<PublishAttendanceGradesUseCase>(),
+        scanAttendanceCodeUseCase: sl<ScanAttendanceCodeUseCase>(),
       ),
     );
   }

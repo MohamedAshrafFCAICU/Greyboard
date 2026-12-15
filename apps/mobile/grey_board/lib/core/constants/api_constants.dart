@@ -307,6 +307,37 @@ class ApiConstants {
   static String manageEnrollment(String courseId) =>
       '${courseEnrollments(courseId)}/manage';
 
+  static String courseAttendance(String courseId) =>
+      '${courseById(courseId)}/attendance';
+
+  static String generateAttendanceQr(String courseId) =>
+      '${courseAttendance(courseId)}/generate';
+
+  static String scanAttendanceQr(String courseId) =>
+      '${courseAttendance(courseId)}/scan';
+
+  static String attendanceById(String courseId, String attendanceId) =>
+      '${courseAttendance(courseId)}/${Uri.encodeComponent(attendanceId)}';
+
+  static String attendanceAddStudent(String courseId, String attendanceId) =>
+      '${attendanceById(courseId, attendanceId)}/students';
+
+  static String attendanceScans(String courseId, String attendanceId) =>
+      '${attendanceById(courseId, attendanceId)}/scans';
+
+  static String attendanceScanById(
+    String courseId,
+    String attendanceId,
+    String scanId,
+  ) =>
+      '${attendanceScans(courseId, attendanceId)}/${Uri.encodeComponent(scanId)}';
+
+  static String publishAttendanceGrades(String courseId, String attendanceId) =>
+      '${courseById(courseId)}/grades/attendance/${Uri.encodeComponent(attendanceId)}/publish';
+
+  static String courseGradebook(String courseId) =>
+      '${courseById(courseId)}/gradebook';
+
   /// Resolves a potentially relative media/asset path against [baseUrl].
   static String? resolveImageUrl(String? url) {
     if (url == null || url.trim().isEmpty) return null;

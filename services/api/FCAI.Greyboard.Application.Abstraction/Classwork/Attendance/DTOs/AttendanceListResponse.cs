@@ -6,5 +6,6 @@ public class AttendanceListResponse
     public string TopicName { get; set; } = string.Empty;
     public int TotalNumberOfAttendedStudents { get; set; }
     public decimal TotalPoints { get; set; }
+    public bool IsPublished { get; set; }
     public List<AttendanceScanResponse> Scans { get; set; } = [];
 }

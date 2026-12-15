@@ -2354,4 +2354,321 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get peopleWaitlistDisabledError =>
       'قائمة الانتظار غير مفعّلة لهذا المقرر.';
+
+  @override
+  String get attendanceGenerateQrAction => 'إنشاء رمز QR';
+
+  @override
+  String get attendanceCheckInAction => 'تسجيل الحضور';
+
+  @override
+  String get attendanceEnterCodeAction => 'إدخال الرمز';
+
+  @override
+  String get attendanceLoadErrorTitle => 'تعذر تحميل الحضور';
+
+  @override
+  String get attendanceEmptyInstructorTitle => 'لا توجد مواضيع حضور بعد';
+
+  @override
+  String get attendanceEmptyInstructorSubtitle =>
+      'أنشئ رمز QR لبدء أول جلسة حضور.';
+
+  @override
+  String get attendanceEmptyStudentTitle => 'لا توجد سجلات حضور منشورة';
+
+  @override
+  String get attendanceEmptyStudentSubtitle =>
+      'ستظهر جلسات الحضور المنشورة هنا. استخدم تسجيل الحضور عند مشاركة الرمز من المحاضر.';
+
+  @override
+  String attendanceAttendedCountBadge(int count) {
+    return '⁦$count⁩ حاضر';
+  }
+
+  @override
+  String attendancePointsBadge(String points) {
+    return '⁦$points⁩ درجة';
+  }
+
+  @override
+  String attendanceStudentScoreBadge(String score, String total) {
+    return '⁦$score⁩ / ⁦$total⁩ درجة';
+  }
+
+  @override
+  String get attendanceStatusAttended => 'حاضر';
+
+  @override
+  String get attendanceStatusNotAttended => 'غائب';
+
+  @override
+  String get attendanceNoScansYet => 'لم يسجل أي طالب حضوره لهذا الموضوع بعد.';
+
+  @override
+  String get attendanceAddStudentAction => 'إضافة طالب';
+
+  @override
+  String get attendancePublishGradesAction => 'نشر الدرجات';
+
+  @override
+  String get attendanceDeleteTopicAction => 'حذف الموضوع';
+
+  @override
+  String get attendanceRemoveScanAction => 'إزالة السجل';
+
+  @override
+  String get attendanceReissueQrAction => 'رمز QR جديد';
+
+  @override
+  String get attendanceGenerateQrSheetTitle => 'إنشاء رمز QR';
+
+  @override
+  String get attendanceExistingTopicsLabel => 'المواضيع الحالية';
+
+  @override
+  String get attendanceTopicNameLabel => 'اسم الموضوع';
+
+  @override
+  String get attendanceTopicNameHint => 'مثال: محاضرة 1، معمل 3';
+
+  @override
+  String get attendanceDurationLabel => 'المدة (بالدقائق)';
+
+  @override
+  String get attendanceDurationHint => 'مثال: 15';
+
+  @override
+  String get attendanceExpectedStudentsLabel => 'العدد المتوقع للطلاب';
+
+  @override
+  String get attendanceExpectedStudentsHint => 'مثال: 40';
+
+  @override
+  String get attendancePointsLabel => 'الدرجات';
+
+  @override
+  String get attendancePointsHint => 'مثال: 5';
+
+  @override
+  String get attendancePointsRequiredHint =>
+      'مطلوبة للمواضيع الجديدة (⁦0.01⁩–⁦100⁩).';
+
+  @override
+  String get attendanceGenerateSubmitAction => 'إنشاء';
+
+  @override
+  String get attendanceGeneratingLabel => 'جارٍ الإنشاء...';
+
+  @override
+  String get attendanceValidationTopicRequired => 'اسم الموضوع مطلوب.';
+
+  @override
+  String get attendanceValidationTopicMaxLength =>
+      'يجب ألا يتجاوز اسم الموضوع ⁦256⁩ حرفاً.';
+
+  @override
+  String get attendanceValidationDurationInvalid =>
+      'أدخل مدة صالحة بين ⁦1⁩ و⁦1440⁩ دقيقة.';
+
+  @override
+  String get attendanceValidationExpectedInvalid =>
+      'أدخل عدداً صحيحاً للطلاب (⁦1⁩ فأكثر).';
+
+  @override
+  String get attendanceValidationPointsRequired =>
+      'الدرجات مطلوبة للموضوع الجديد.';
+
+  @override
+  String get attendanceValidationPointsInvalid =>
+      'أدخل درجات بين ⁦0.01⁩ و⁦100⁩.';
+
+  @override
+  String get attendanceQrCodeLabel => 'الرمز';
+
+  @override
+  String get attendanceQrExpiresLabel => 'ينتهي في';
+
+  @override
+  String get attendanceQrRemainingLabel => 'المتبقي';
+
+  @override
+  String get attendanceQrExpiredLabel => 'منتهي الصلاحية';
+
+  @override
+  String get attendanceQrCopyCodeAction => 'نسخ الرمز';
+
+  @override
+  String get attendanceQrCodeCopiedToast => 'تم نسخ رمز الحضور.';
+
+  @override
+  String get attendanceQrRegenerateAction => 'إنشاء رمز جديد';
+
+  @override
+  String get attendanceAddStudentSheetTitle => 'إضافة طالب يدوياً';
+
+  @override
+  String get attendanceStudentIdLabel => 'الرقم الجامعي في المقرر';
+
+  @override
+  String get attendanceStudentIdHint => 'مثال: S2021001';
+
+  @override
+  String get attendanceValidationStudentIdRequired =>
+      'الرقم الجامعي في المقرر مطلوب.';
+
+  @override
+  String get attendanceValidationStudentIdPattern =>
+      'يجب أن يحتوي الرقم الجامعي على أحرف أو أرقام أو شرطات فقط.';
+
+  @override
+  String get attendanceAddingStudentLabel => 'جارٍ الإضافة...';
+
+  @override
+  String get attendanceCheckInSheetTitle => 'تسجيل الحضور';
+
+  @override
+  String get attendanceCheckInCodeLabel => 'رمز الحضور';
+
+  @override
+  String get attendanceCheckInCodeHint => 'رمز من 8 أحرف';
+
+  @override
+  String get attendanceCheckInCodeHelper =>
+      'أدخل الرمز المكون من ⁦8⁩ أحرف الذي يعرضه المحاضر.';
+
+  @override
+  String get attendanceCheckInSubmitAction => 'إرسال الرمز';
+
+  @override
+  String get attendanceCheckInSubmittingLabel => 'جارٍ التسجيل...';
+
+  @override
+  String get attendanceValidationCodeRequired => 'يرجى إدخال رمز الحضور.';
+
+  @override
+  String get attendanceValidationCodeInvalid =>
+      'يجب أن يتكون الرمز من ⁦8⁩ أحرف أو أرقام.';
+
+  @override
+  String get attendanceModeScanQr => 'مسح QR';
+
+  @override
+  String get attendanceModeEnterCode => 'إدخال الرمز';
+
+  @override
+  String get attendanceScannerAlignHint =>
+      'وجّه الكاميرا نحو رمز QR الذي يعرضه المحاضر.';
+
+  @override
+  String get attendanceScannerFlashOnTooltip => 'تشغيل الفلاش';
+
+  @override
+  String get attendanceScannerFlashOffTooltip => 'إيقاف الفلاش';
+
+  @override
+  String get attendanceScannerPermissionDeniedTitle => 'مطلوب إذن الكاميرا';
+
+  @override
+  String get attendanceScannerPermissionDeniedBody =>
+      'اسمح بالوصول إلى الكاميرا من إعدادات جهازك لمسح رموز الحضور، أو أدخل الرمز المكون من ⁦8⁩ أحرف يدوياً.';
+
+  @override
+  String get attendanceScannerUnavailableTitle => 'الكاميرا غير متاحة';
+
+  @override
+  String get attendanceScannerUnavailableBody =>
+      'مسح الكاميرا غير متاح على هذا الجهاز حالياً. أدخل رمز الحضور المكون من ⁦8⁩ أحرف يدوياً.';
+
+  @override
+  String get attendanceScannerEnterCodeManuallyAction => 'إدخال الرمز يدوياً';
+
+  @override
+  String get attendanceScannerInvalidQrFormat =>
+      'رمز QR هذا ليس رمز حضور صالحاً من ⁦8⁩ أحرف.';
+
+  @override
+  String get attendancePublishConfirmTitle => 'نشر درجات الحضور؟';
+
+  @override
+  String attendancePublishConfirmMessage(String topicName) {
+    return 'نشر درجات الحضور لموضوع \"⁦$topicName⁩\"؟ سيتمكن الطلاب من رؤية درجاتهم وسجل حضورهم.';
+  }
+
+  @override
+  String get attendanceDeleteConfirmTitle => 'حذف موضوع الحضور؟';
+
+  @override
+  String attendanceDeleteConfirmMessage(String topicName) {
+    return 'حذف \"⁦$topicName⁩\"؟ سيؤدي ذلك إلى إزالة جميع سجلات الحضور والدرجات المرتبطة به نهائياً.';
+  }
+
+  @override
+  String get attendanceRemoveScanConfirmTitle => 'إزالة سجل الحضور؟';
+
+  @override
+  String attendanceRemoveScanConfirmMessage(String studentName) {
+    return 'إزالة سجل الحضور للطالب ⁦$studentName⁩؟ ستُزال درجته المرتبطة بهذا الموضوع أيضاً.';
+  }
+
+  @override
+  String get attendanceStudentAddedToast => 'تمت إضافة الطالب إلى الحضور.';
+
+  @override
+  String get attendanceScanRemovedToast => 'تمت إزالة سجل الحضور.';
+
+  @override
+  String get attendanceTopicDeletedToast => 'تم حذف موضوع الحضور.';
+
+  @override
+  String get attendanceGradesPublishedToast => 'تم نشر درجات الحضور.';
+
+  @override
+  String get attendanceCheckInSuccessToast =>
+      'تم تسجيل حضورك. سيظهر في سجلك فور نشر الدرجات من المحاضر.';
+
+  @override
+  String get attendanceErrorPointsRequired =>
+      'الدرجات مطلوبة عند إنشاء موضوع حضور جديد.';
+
+  @override
+  String get attendanceErrorNoQrCode =>
+      'لا يوجد رمز QR لهذا الموضوع بعد. أنشئ رمز QR أولاً.';
+
+  @override
+  String get attendanceErrorAlreadyAttended =>
+      'تم تسجيل حضور هذا الطالب لهذا الموضوع بالفعل.';
+
+  @override
+  String get attendanceErrorAlreadyScanned =>
+      'لقد سجلت حضورك لهذا الموضوع بالفعل.';
+
+  @override
+  String get attendanceErrorInvalidQrCode =>
+      'رمز الحضور هذا غير صالح أو غير موجود.';
+
+  @override
+  String get attendanceErrorQrExpired => 'انتهت صلاحية رمز الحضور هذا.';
+
+  @override
+  String get attendanceErrorQrCapacityReached =>
+      'وصلت هذه الجلسة إلى الحد الأقصى لعدد المسجلين.';
+
+  @override
+  String get attendanceErrorStudentNotFound =>
+      'لم يتم العثور على طالب مقبول بهذا الرقم في المقرر.';
+
+  @override
+  String get attendanceErrorTopicDeleted => 'تم حذف موضوع الحضور هذا بالفعل.';
+
+  @override
+  String get attendanceErrorScanNotRelated =>
+      'هذا السجل لا ينتمي إلى الموضوع المحدد.';
+
+  @override
+  String get attendancePublishedBadge => 'منشورة';
+
+  @override
+  String get attendanceErrorAlreadyPublished =>
+      'تم نشر درجات موضوع الحضور هذا بالفعل.';
 }

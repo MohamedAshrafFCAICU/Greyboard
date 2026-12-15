@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/course_workspace_tab.dart';
 import '../bloc/announcements_bloc.dart';
 import '../bloc/announcements_state.dart';
+import '../bloc/course_attendance_bloc.dart';
+import '../bloc/course_attendance_state.dart';
 import '../bloc/course_content_bloc.dart';
 import '../bloc/course_content_state.dart';
 import '../bloc/course_people_bloc.dart';
@@ -15,6 +17,7 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
   final AnnouncementsBloc? announcementsBloc;
   final CourseContentBloc? contentBloc;
   final CoursePeopleBloc? peopleBloc;
+  final CourseAttendanceBloc? attendanceBloc;
   final Widget Function(
     BuildContext context,
     Map<CourseWorkspaceTab, int> tabCounts,
@@ -26,17 +29,42 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
     this.announcementsBloc,
     this.contentBloc,
     this.peopleBloc,
+    this.attendanceBloc,
     required this.builder,
   });
 
   @override
   Widget build(BuildContext context) {
+    Widget buildWithAttendance(
+      BuildContext ctx,
+      Map<CourseWorkspaceTab, int> counts,
+    ) {
+      final attBloc = attendanceBloc;
+      if (attBloc == null) return builder(ctx, counts);
+      return BlocBuilder<CourseAttendanceBloc, CourseAttendanceState>(
+        bloc: attBloc,
+        buildWhen: (prev, curr) =>
+            prev.hasVisibleContent != curr.hasVisibleContent ||
+            prev.badgeCount != curr.badgeCount,
+        builder: (context, attState) {
+          final next = Map<CourseWorkspaceTab, int>.of(counts);
+          if (attState.hasVisibleContent) {
+            next[CourseWorkspaceTab.attendance] = attState.badgeCount;
+          }
+          return builder(
+            context,
+            Map<CourseWorkspaceTab, int>.unmodifiable(next),
+          );
+        },
+      );
+    }
+
     Widget buildWithPeople(
       BuildContext ctx,
       Map<CourseWorkspaceTab, int> counts,
     ) {
       final pBloc = peopleBloc;
-      if (pBloc == null) return builder(ctx, counts);
+      if (pBloc == null) return buildWithAttendance(ctx, counts);
       return BlocBuilder<CoursePeopleBloc, CoursePeopleState>(
         bloc: pBloc,
         buildWhen: (prev, curr) =>
@@ -49,10 +77,7 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
             next[CourseWorkspaceTab.people] =
                 pState.instructors.length + pState.students.length;
           }
-          return builder(
-            context,
-            Map<CourseWorkspaceTab, int>.unmodifiable(next),
-          );
+          return buildWithAttendance(context, next);
         },
       );
     }

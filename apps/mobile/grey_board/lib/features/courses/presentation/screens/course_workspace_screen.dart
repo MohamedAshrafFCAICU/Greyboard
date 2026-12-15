@@ -8,6 +8,7 @@ import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/layout_manager/adaptive_layout_manager.dart';
 import '../../../../core/layout_manager/app_layout.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/services/app_lifecycle_notifier.dart';
 import '../../../../core/shell/feature_sub_screen_shell.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/media_url_resolver.dart';
@@ -25,6 +26,9 @@ import '../bloc/announcement_comments_cubit.dart';
 import '../bloc/announcements_bloc.dart';
 import '../bloc/announcements_event.dart';
 import '../bloc/announcements_state.dart';
+import '../bloc/course_attendance_bloc.dart';
+import '../bloc/course_attendance_event.dart';
+import '../bloc/course_attendance_state.dart';
 import '../bloc/course_content_bloc.dart';
 import '../bloc/course_content_event.dart';
 import '../bloc/course_content_state.dart';
@@ -39,10 +43,14 @@ import '../bloc/course_workspace_event.dart';
 import '../bloc/course_workspace_state.dart';
 import '../bloc/remove_course_cubit.dart';
 import '../utils/announcement_ui_helper.dart';
+import '../utils/attendance_ui_helper.dart';
 import '../utils/content_ui_helper.dart';
 import '../utils/workspace_scroll_coordinator.dart';
 import '../widgets/announcement_editor_sheet.dart';
 import '../widgets/announcements_tab_sliver.dart';
+import '../widgets/attendance_check_in_sheet.dart';
+import '../widgets/attendance_generate_qr_sheet.dart';
+import '../widgets/attendance_tab_sliver.dart';
 import '../widgets/components/course_workspace_desktop_layout.dart';
 import '../widgets/components/course_workspace_mobile_layout.dart';
 import '../widgets/components/course_workspace_tablet_layout.dart';
@@ -81,6 +89,9 @@ class CourseWorkspaceScreen extends StatefulWidget {
   final ContentFilePickerCallback? pickMaterialFile;
   final CourseOfflineVaultCubit? offlineVaultCubit;
   final CoursePeopleBloc? peopleBloc;
+  final CourseAttendanceBloc? attendanceBloc;
+  final AppLifecycleNotifier? lifecycleNotifier;
+  final AttendanceCameraScannerBuilder? attendanceCameraScannerBuilder;
   final String? currentUserId;
 
   const CourseWorkspaceScreen({
@@ -102,6 +113,9 @@ class CourseWorkspaceScreen extends StatefulWidget {
     this.pickMaterialFile,
     this.offlineVaultCubit,
     this.peopleBloc,
+    this.attendanceBloc,
+    this.lifecycleNotifier,
+    this.attendanceCameraScannerBuilder,
     this.currentUserId,
   });
 
@@ -120,12 +134,16 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
   late final bool _ownsOfflineVaultCubit;
   late final CoursePeopleBloc? _peopleBloc;
   late final bool _ownsPeopleBloc;
+  late final CourseAttendanceBloc? _attendanceBloc;
+  late final bool _ownsAttendanceBloc;
   late final String? _currentUserId;
+  late final AppLifecycleNotifier? _lifecycleNotifier;
   late final MediaUrlResolver _mediaUrlResolver;
   final WorkspaceScrollCoordinator _scrollCoordinator =
       WorkspaceScrollCoordinator();
   bool _exited = false;
   bool _didTriggerPeopleLoad = false;
+  bool _didTriggerAttendanceLoad = false;
 
   @override
   void initState() {
@@ -139,6 +157,11 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         widget.currentUserId ??
         (sl.isRegistered<ISessionController>()
             ? sl<ISessionController>().current.userId
+            : null);
+    _lifecycleNotifier =
+        widget.lifecycleNotifier ??
+        (sl.isRegistered<AppLifecycleNotifier>()
+            ? sl<AppLifecycleNotifier>()
             : null);
     if (widget.bloc != null) {
       _bloc = widget.bloc!;
@@ -201,6 +224,24 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       _peopleBloc = null;
       _ownsPeopleBloc = false;
     }
+    if (widget.attendanceBloc != null) {
+      _attendanceBloc = widget.attendanceBloc!;
+      _ownsAttendanceBloc = false;
+    } else if (sl.isRegistered<CourseAttendanceBloc>()) {
+      final seededCourse = _bloc.state.course;
+      _attendanceBloc = sl<CourseAttendanceBloc>(
+        param1: CourseAttendanceBlocParams(
+          courseId: widget.courseId,
+          isStudentView: seededCourse != null
+              ? AttendanceUiHelper.isStudentView(seededCourse)
+              : null,
+        ),
+      );
+      _ownsAttendanceBloc = true;
+    } else {
+      _attendanceBloc = null;
+      _ownsAttendanceBloc = false;
+    }
     _bloc.add(const CourseWorkspaceLoadRequested());
     if (_bloc.state.activeTab == CourseWorkspaceTab.announcements) {
       _announcementsBloc?.add(const AnnouncementsLoadRequested());
@@ -211,6 +252,14 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       _peopleBloc?.add(
         CoursePeopleLoadRequested(
           allowWaitlist: _bloc.state.course?.allowWaitlist ?? false,
+        ),
+      );
+    } else if (_bloc.state.activeTab == CourseWorkspaceTab.attendance &&
+        _bloc.state.course != null) {
+      _didTriggerAttendanceLoad = true;
+      _attendanceBloc?.add(
+        CourseAttendanceLoadRequested(
+          isStudentView: AttendanceUiHelper.isStudentView(_bloc.state.course!),
         ),
       );
     }
@@ -252,6 +301,9 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     if (_ownsPeopleBloc) {
       _peopleBloc?.close();
     }
+    if (_ownsAttendanceBloc) {
+      _attendanceBloc?.close();
+    }
     super.dispose();
   }
 
@@ -259,6 +311,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     final announcementsBloc = _announcementsBloc;
     final contentBloc = _contentBloc;
     final peopleBloc = _peopleBloc;
+    final attendanceBloc = _attendanceBloc;
     final refreshAnnouncements =
         announcementsBloc != null &&
         _bloc.state.activeTab == CourseWorkspaceTab.announcements;
@@ -268,6 +321,10 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     final refreshPeople =
         peopleBloc != null &&
         _bloc.state.activeTab == CourseWorkspaceTab.people;
+    final refreshAttendance =
+        attendanceBloc != null &&
+        _bloc.state.activeTab == CourseWorkspaceTab.attendance &&
+        _bloc.state.course != null;
 
     _bloc.add(const CourseWorkspaceLoadRequested(forceRefresh: true));
     if (refreshAnnouncements) {
@@ -282,6 +339,14 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       peopleBloc.add(
         CoursePeopleLoadRequested(
           allowWaitlist: _bloc.state.course?.allowWaitlist ?? false,
+          forceRefresh: true,
+        ),
+      );
+    }
+    if (refreshAttendance) {
+      attendanceBloc.add(
+        CourseAttendanceLoadRequested(
+          isStudentView: AttendanceUiHelper.isStudentView(_bloc.state.course!),
           forceRefresh: true,
         ),
       );
@@ -302,6 +367,10 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       if (refreshPeople)
         peopleBloc.stream.firstWhere(
           (s) => !s.isRefreshing && s.status != CoursePeopleStatus.loading,
+        ),
+      if (refreshAttendance)
+        attendanceBloc.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != CourseAttendanceStatus.loading,
         ),
     ]);
   }
@@ -457,6 +526,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
             prev.didLeave != curr.didLeave ||
             prev.accessRevoked != curr.accessRevoked ||
             prev.activeTab != curr.activeTab ||
+            prev.course?.userRole != curr.course?.userRole ||
             prev.course?.allowWaitlist != curr.course?.allowWaitlist,
         listener: (context, state) {
           if (state.course != null && _peopleBloc != null) {
@@ -479,6 +549,16 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
             _peopleBloc.add(
               CoursePeopleLoadRequested(
                 allowWaitlist: state.course?.allowWaitlist ?? false,
+              ),
+            );
+          } else if (state.activeTab == CourseWorkspaceTab.attendance &&
+              _attendanceBloc != null &&
+              state.course != null &&
+              !_didTriggerAttendanceLoad) {
+            _didTriggerAttendanceLoad = true;
+            _attendanceBloc.add(
+              CourseAttendanceLoadRequested(
+                isStudentView: AttendanceUiHelper.isStudentView(state.course!),
               ),
             );
           }
@@ -599,6 +679,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
           announcementsBloc: _announcementsBloc,
           contentBloc: _contentBloc,
           peopleBloc: _peopleBloc,
+          attendanceBloc: _attendanceBloc,
           builder: (context, tabCounts) => AdaptiveLayoutManager(
             mobileLayout: (_) => CourseWorkspaceMobileLayout(
               course: course,
@@ -691,6 +772,19 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         },
       );
     }
+    if (activeTab == CourseWorkspaceTab.attendance && _attendanceBloc != null) {
+      return AttendanceTabSliver(
+        course: course,
+        bloc: _attendanceBloc,
+        lifecycleNotifier: _lifecycleNotifier,
+        cameraScannerBuilder: widget.attendanceCameraScannerBuilder,
+        onAccessRevoked: () {
+          if (!mounted) return;
+          SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);
+          _exitWorkspace();
+        },
+      );
+    }
     return null;
   }
 
@@ -724,6 +818,45 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         contentBloc: _contentBloc,
         pickMaterialFile: widget.pickMaterialFile,
       );
+    }
+
+    if (state.activeTab == CourseWorkspaceTab.attendance &&
+        _attendanceBloc != null) {
+      if (AttendanceUiHelper.canManageAttendance(course)) {
+        return Builder(
+          builder: (btnCtx) => AppFloatingActionButton.single(
+            key: const Key('attendance_generate_qr_fab'),
+            heroTag: 'course_attendance_generate_fab',
+            tooltip: btnCtx.l10n.attendanceGenerateQrAction,
+            icon: AppIcons.qrCode,
+            onPressed: () => AttendanceGenerateQrSheet.showAndDisplayQr(
+              btnCtx,
+              bloc: _attendanceBloc,
+              courseId: course.courseId,
+              existingTopicNames: _attendanceBloc.state.topics
+                  .map((t) => t.topicName)
+                  .toList(growable: false),
+            ),
+          ),
+        );
+      }
+      if (AttendanceUiHelper.canCheckIn(course)) {
+        return Builder(
+          builder: (btnCtx) => AppFloatingActionButton.single(
+            key: const Key('attendance_checkin_fab'),
+            heroTag: 'course_attendance_checkin_fab',
+            tooltip: btnCtx.l10n.attendanceCheckInAction,
+            icon: AppIcons.qrScanner,
+            onPressed: () => AttendanceCheckInSheet.showAndCheckIn(
+              btnCtx,
+              bloc: _attendanceBloc,
+              courseId: course.courseId,
+              lifecycleNotifier: _lifecycleNotifier,
+              cameraScannerBuilder: widget.attendanceCameraScannerBuilder,
+            ),
+          ),
+        );
+      }
     }
 
     return null;

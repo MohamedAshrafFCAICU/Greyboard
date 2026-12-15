@@ -11,6 +11,8 @@ export interface AttendanceTopic {
 
   totalPoints: number;
 
+  isPublished?: boolean;
+
   scans: AttendanceScan[];
 }
 
