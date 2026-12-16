@@ -338,6 +338,25 @@ class ApiConstants {
   static String courseGradebook(String courseId) =>
       '${courseById(courseId)}/gradebook';
 
+  static String gradebookDownload(String courseId) =>
+      '${courseGradebook(courseId)}/download';
+
+  static String gradebookExternalGrades(String courseId) =>
+      '${courseGradebook(courseId)}/external-grades';
+
+  static String gradebookReorder(String courseId) =>
+      '${courseGradebook(courseId)}/grade-items/reorder';
+
+  static String gradebookTotalPoints(String courseId, String gradeItemId) =>
+      '${courseGradebook(courseId)}/grade-items/${Uri.encodeComponent(gradeItemId)}/total-points';
+
+  static String gradebookAssignStudentGrade(
+    String courseId,
+    String gradeItemId,
+    String studentUserId,
+  ) =>
+      '${courseGradebook(courseId)}/grade-items/${Uri.encodeComponent(gradeItemId)}/students/${Uri.encodeComponent(studentUserId)}/grade';
+
   static String courseCalendar(String courseId) =>
       '${courseById(courseId)}/calendar';
 

@@ -22,6 +22,7 @@ class StorageKeys {
   static const String coursePeopleBox = 'course_people_box';
   static const String courseAttendanceBox = 'course_attendance_box';
   static const String courseCalendarBox = 'course_calendar_box';
+  static const String courseGradesBox = 'course_grades_box';
   static const String assignmentsBox = 'assignments_box';
   static const String quizzesBox = 'quizzes_box';
   static const String personalCalendarBox = 'personal_calendar_box';

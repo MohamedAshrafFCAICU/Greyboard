@@ -33,7 +33,11 @@ class CourseCacheSecurityPurger {
       StreamController<String>.broadcast();
   final StreamController<String> _classworkPurgedController =
       StreamController<String>.broadcast();
+  final StreamController<String> _gradesPurgedController =
+      StreamController<String>.broadcast();
   final StreamController<String> _calendarInvalidatedController =
+      StreamController<String>.broadcast();
+  final StreamController<String> _gradesInvalidatedController =
       StreamController<String>.broadcast();
   final StreamController<({String courseId, List<String> materialIds})>
   _materialsEvictedController =
@@ -77,10 +81,19 @@ class CourseCacheSecurityPurger {
   /// (e.g. `DELETE /api/course/{id}?deleteClasswork=true` or full purge).
   Stream<String> get classworkPurgedEvents => _classworkPurgedController.stream;
 
+  /// Emits `courseId` whenever cached course grades are evicted
+  /// (e.g. `DELETE /api/course/{id}?deleteGrades=true` or full purge).
+  Stream<String> get gradesPurgedEvents => _gradesPurgedController.stream;
+
   /// Emits `courseId` whenever assignment mutations or selective classwork
   /// deletions invalidate linked `AutoAssignment` calendar events on the server.
   Stream<String> get calendarInvalidatedEvents =>
       _calendarInvalidatedController.stream;
+
+  /// Emits `courseId` whenever grading/publishing/deletion mutations in
+  /// Classwork, Attendance, or People invalidate cached Gradebook hydration lazily.
+  Stream<String> get gradesInvalidatedEvents =>
+      _gradesInvalidatedController.stream;
 
   /// Emits evicted `(courseId, materialIds)` whenever specific materials or
   /// modules are deleted or course content is purged so in-memory caches evict.
@@ -154,6 +167,7 @@ class CourseCacheSecurityPurger {
         await purgeCourseAttendance(courseId);
         await purgeCourseCalendar(courseId);
         await purgeCourseClasswork(courseId);
+        await purgeCourseGrades(courseId);
         await _deleteKeysWithPrefixFromBox(
           StorageKeys.mediaPlayerStateBox,
           '$courseId::',
@@ -186,6 +200,7 @@ class CourseCacheSecurityPurger {
     await purgeCourseAttendance(trimmed);
     await purgeCourseCalendar(trimmed);
     await purgeCourseClasswork(trimmed);
+    await purgeCourseGrades(trimmed);
     await _deleteKeysWithPrefixFromBox(
       StorageKeys.mediaPlayerStateBox,
       '$trimmed::',
@@ -262,6 +277,30 @@ class CourseCacheSecurityPurger {
     if (trimmed.isEmpty) return;
     if (!_calendarInvalidatedController.isClosed) {
       _calendarInvalidatedController.add(trimmed);
+    }
+  }
+
+  /// Evicts cached course gradebook entries for [courseId] from
+  /// `course_grades_box` and broadcasts eviction without touching other tabs.
+  Future<void> purgeCourseGrades(String courseId) async {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    await _deleteKeyFromBox(StorageKeys.courseGradesBox, trimmed);
+    await storageService.setBoxHydrated('grades_instructor_$trimmed', false);
+    await storageService.setBoxHydrated('grades_student_$trimmed', false);
+    if (!_gradesPurgedController.isClosed) {
+      _gradesPurgedController.add(trimmed);
+    }
+  }
+
+  /// Signals that grading/publishing/deletion mutations in Classwork,
+  /// Attendance, or People changed server gradebook data so
+  /// `CourseGradesRepositoryImpl` clears Rule 10 hydration lazily.
+  void notifyCourseGradesInvalidated(String courseId) {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    if (!_gradesInvalidatedController.isClosed) {
+      _gradesInvalidatedController.add(trimmed);
     }
   }
 

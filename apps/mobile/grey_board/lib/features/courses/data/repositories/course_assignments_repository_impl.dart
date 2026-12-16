@@ -344,6 +344,7 @@ class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
       localDataSource.getCachedMySubmissions(cId),
     );
     securityPurger.notifyCourseCalendarInvalidated(cId);
+    securityPurger.notifyCourseGradesInvalidated(cId);
     return unit;
   });
 

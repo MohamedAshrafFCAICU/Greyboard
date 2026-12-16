@@ -153,6 +153,7 @@ extension _CourseAssignmentsRepositoryGradingExt
         gradedAt: DateTime.now().toUtc(),
       );
     }
+    securityPurger.notifyCourseGradesInvalidated(cId);
     return unit;
   });
 
@@ -173,6 +174,7 @@ extension _CourseAssignmentsRepositoryGradingExt
     }
     _assertSession(capturedUserId);
     await _syncPublishedState(cId, aId);
+    securityPurger.notifyCourseGradesInvalidated(cId);
     return unit;
   });
 
