@@ -25,6 +25,24 @@ class QuizUiHelper {
     return DateFormat('MMM d, y · h:mm a', locale).format(local);
   }
 
+  static String formatEndTime(DateTime utcDate, String locale) {
+    return DateFormat.jm(locale).format(utcDate.toLocal());
+  }
+
+  static String formatCountdown(int totalSeconds) {
+    final clamped = totalSeconds < 0 ? 0 : totalSeconds;
+    final hours = clamped ~/ 3600;
+    final mins = (clamped % 3600) ~/ 60;
+    final secs = clamped % 60;
+    final mm = mins.toString().padLeft(2, '0');
+    final ss = secs.toString().padLeft(2, '0');
+    if (hours > 0) {
+      final hh = hours.toString().padLeft(2, '0');
+      return '$hh:$mm:$ss';
+    }
+    return '$mm:$ss';
+  }
+
   static String formatNumericValue(double value) {
     if (value == value.roundToDouble()) {
       return value.toInt().toString();
@@ -80,6 +98,14 @@ class QuizUiHelper {
         return l10n.classworkQuizErrorDeleted;
       case CourseQuizzesRemoteDataSourceImpl.instructorOnlyErrorCode:
         return l10n.classworkQuizErrorInstructorOnly;
+      case CourseQuizzesRemoteDataSourceImpl.quizEndedErrorCode:
+        return l10n.classworkQuizErrorEnded;
+      case CourseQuizzesRemoteDataSourceImpl.quizNotLaunchedErrorCode:
+        return l10n.classworkQuizErrorNotLaunched;
+      case CourseQuizzesRemoteDataSourceImpl.alreadySubmittedErrorCode:
+        return l10n.classworkQuizErrorAlreadySubmitted;
+      case CourseQuizzesRemoteDataSourceImpl.quizNotAvailableErrorCode:
+        return l10n.classworkQuizErrorNotAvailable;
       default:
         final trimmed = fallbackMessage?.trim() ?? '';
         return trimmed.isNotEmpty ? trimmed : l10n.unexpectedError;

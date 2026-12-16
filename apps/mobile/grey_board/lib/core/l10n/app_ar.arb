@@ -1229,5 +1229,77 @@
   "classworkQuizErrorCheatDetectionChange": "لا يمكن تفعيل تسجيل الكاميرا بعد مرور وقت انتهاء الاختبار.",
   "classworkQuizErrorNotActive": "هذا الاختبار غير نشط حالياً.",
   "classworkQuizErrorDeleted": "تم حذف هذا الاختبار.",
-  "classworkQuizErrorInstructorOnly": "يمكن لمنشئ المقرر والمعلمين فقط إدارة الاختبارات."
+  "classworkQuizErrorInstructorOnly": "يمكن لمنشئ المقرر والمعلمين فقط إدارة الاختبارات.",
+  "classworkQuizStartAction": "بدء الاختبار",
+  "classworkQuizViewAnswersAction": "عرض الإجابات",
+  "classworkQuizAnswersNotEnabled": "لم يتم تفعيل عرض الإجابات الصحيحة لهذا الاختبار.",
+  "classworkQuizProctoringConsentTitle": "يتطلب تسجيل الكاميرا لمكافحة الغش",
+  "classworkQuizProctoringConsentSubtitle": "يرجى مراجعة هذه القواعد قبل فتح الاختبار:",
+  "classworkQuizConsentBulletVideoOnly": "ستسجل الكاميرا الأمامية فيديو فقط (بدون صوت أو ميكروفون) طوال مدة الاختبار.",
+  "classworkQuizConsentBulletUpload": "يتم رفع التسجيل عند التسليم للتحليل التلقائي لمكافحة الغش، وقد يراجع معلمك اللقطات المُعلّمة.",
+  "classworkQuizConsentBulletLeaveScreen": "مغادرة التطبيق أو تبديل الشاشة أو قفل الجهاز ينهي جلسة الاختبار فوراً.",
+  "classworkQuizConsentConfirmAction": "أفهم ذلك — السماح بالكاميرا والبدء",
+  "classworkQuizProctoringPreparing": "جاري تجهيز مراقبة الكاميرا (فيديو فقط)...",
+  "classworkQuizRecordingPillLabel": "تسجيل · فيديو فقط",
+  "classworkQuizCameraPermissionDenied": "تم رفض إذن الكاميرا. يرجى تفعيل الوصول للكاميرا لأداء هذا الاختبار المراقب.",
+  "classworkQuizCameraInitFailed": "تعذر تشغيل الكاميرا للمراقبة. حاول مرة أخرى على جهاز مزود بكاميرا تعمل.",
+  "classworkQuizTimeRemainingLabel": "الوقت المتبقي \u2066{time}\u2069",
+  "@classworkQuizTimeRemainingLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkQuizEndsAtLabel": "ينتهي \u2066{time}\u2069",
+  "@classworkQuizEndsAtLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkQuizAnsweredProgress": "تمت إجابة \u2066{answered}\u2069 من \u2066{total}\u2069",
+  "@classworkQuizAnsweredProgress": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizLeaveConfirmTitle": "مغادرة الاختبار النشط؟",
+  "classworkQuizLeaveConfirmMessage": "لم يتم تسليم إجاباتك بعد. المغادرة الآن ستلغي جلستك الحالية.",
+  "classworkQuizLeaveConfirmAction": "مغادرة الاختبار",
+  "classworkQuizSubmitAction": "تسليم الاختبار",
+  "classworkQuizSubmittingStatus": "جاري تسليم اختبارك...",
+  "classworkQuizAutoSubmittingStatus": "انتهى الوقت! جاري تسليم إجاباتك...",
+  "classworkQuizSubmittedTitle": "تم تسليم الاختبار",
+  "classworkQuizSubmittedMessage": "تم تسجيل إجاباتك بنجاح.",
+  "classworkQuizAutoSubmittedMessage": "انتهى الوقت وتم تسليم الأسئلة المجابة تلقائياً.",
+  "classworkQuizTimeExpiredEmptyTitle": "انتهى الوقت",
+  "classworkQuizTimeExpiredEmptyMessage": "انتهى الوقت بدون أي إجابات مسجلة، لذا لم يتم تسليم شيء.",
+  "classworkQuizAnswerRequiredToast": "أجب عن سؤال واحد على الأقل قبل التسليم.",
+  "classworkQuizTerminatedTitle": "انتهت الجلسة",
+  "classworkQuizTerminatedMessage": "غادرت شاشة الاختبار أو انتقلت إلى تطبيق آخر أثناء الجلسة المراقبة. تم إنهاء الجلسة دون تسليم.",
+  "classworkQuizReturnToClasswork": "العودة إلى الواجبات والاختبارات",
+  "classworkQuizErrorEnded": "انتهى وقت هذا الاختبار بالفعل.",
+  "classworkQuizErrorNotLaunched": "لم يبدأ هذا الاختبار بعد.",
+  "classworkQuizErrorAlreadySubmitted": "لقد قمت بتسليم هذا الاختبار بالفعل.",
+  "classworkQuizErrorNotAvailable": "هذا الاختبار غير متاح حالياً.",
+  "classworkQuizAnswerReviewTitle": "الإجابات الصحيحة",
+  "classworkQuizCorrectOptionBadge": "الإجابة الصحيحة",
+  "classworkQuizReferenceAnswerLabel": "الإجابة النموذجية",
+  "classworkQuizNoReferenceAnswer": "لم يتم إدخال إجابة نموذجية.",
+  "classworkQuizTextAnswerHint": "اكتب إجابتك هنا...",
+  "classworkQuizQuestionNumberLabel": "السؤال \u2066{number}\u2069",
+  "@classworkQuizQuestionNumberLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -256,5 +256,33 @@ void main() {
         isNull,
       );
     });
+
+    test('protects /courses/:courseId/quizzes/:quizId/take for authenticated non-Admin only', () {
+      final takePath = AppRouter.quizTakeLocation('c1', 'q1');
+      expect(takePath, equals('/courses/c1/quizzes/q1/take'));
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: takePath,
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: takePath,
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: takePath,
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        isNull,
+      );
+    });
   });
 }

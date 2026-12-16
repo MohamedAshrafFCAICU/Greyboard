@@ -16,6 +16,7 @@ import '../../domain/entities/course_quiz.dart';
 import '../../domain/entities/course_quiz_inputs.dart';
 import '../bloc/course_quizzes_bloc.dart';
 import '../bloc/course_quizzes_event.dart';
+import '../bloc/course_quizzes_state.dart';
 import '../utils/quiz_ui_helper.dart';
 import 'quiz_editor_draft.dart';
 import 'quiz_editor_metadata_section.dart';
@@ -98,19 +99,21 @@ class _QuizEditorSheetState extends State<QuizEditorSheet> {
   late bool _showCorrectAnswers;
   late bool _enableAutoGradingForWritten;
   late bool _enableCheatDetection;
-  late final List<QuizQuestionDraft> _questions;
+  late List<QuizQuestionDraft> _questions;
+  QuizDetail? _baselineQuiz;
+  StreamSubscription<CourseQuizzesState>? _backgroundRefreshSub;
+  DateTime? _lastAppliedRefreshTimestamp;
   final Set<String> _stagedPaths = <String>{};
   String? _startDateError;
   String? _questionsError;
 
-  bool get _isEditMode => widget.initialQuiz != null;
+  bool get _isEditMode => _baselineQuiz != null;
 
   bool get _isAlreadyEndedEdit =>
-      _isEditMode &&
-      widget.initialQuiz!.summary.isEndedAt(DateTime.now().toUtc());
+      _isEditMode && _baselineQuiz!.summary.isEndedAt(DateTime.now().toUtc());
 
   bool get _canToggleCheatDetection =>
-      !_isAlreadyEndedEdit || widget.initialQuiz!.summary.enableCheatDetection;
+      !_isAlreadyEndedEdit || _baselineQuiz!.summary.enableCheatDetection;
 
   double get _totalPoints =>
       _questions.fold<double>(0.0, (sum, q) => sum + q.parsedPoints);
@@ -118,7 +121,7 @@ class _QuizEditorSheetState extends State<QuizEditorSheet> {
   @override
   void initState() {
     super.initState();
-    final initial = widget.initialQuiz;
+    final initial = _baselineQuiz = widget.initialQuiz;
     final summary = initial?.summary;
     final nowLocal = DateTime.now();
     _titleController = TextEditingController(text: summary?.title ?? '');
@@ -152,6 +155,50 @@ class _QuizEditorSheetState extends State<QuizEditorSheet> {
       for (final q in _questions) {
         _attachQuestionListeners(q);
       }
+      _backgroundRefreshSub = widget.bloc.stream.listen(
+        _maybeApplyBackgroundRefresh,
+      );
+    }
+  }
+
+  void _maybeApplyBackgroundRefresh(CourseQuizzesState state) {
+    final refreshed = state.refreshedQuizDetail;
+    final ts = state.refreshedTriggerTimestamp;
+    final baseline = _baselineQuiz;
+    if (!mounted ||
+        refreshed == null ||
+        ts == null ||
+        baseline == null ||
+        ts == _lastAppliedRefreshTimestamp ||
+        refreshed.id != baseline.id ||
+        state.isSubmitting ||
+        _hasChanges ||
+        refreshed == baseline) {
+      return;
+    }
+    _lastAppliedRefreshTimestamp = ts;
+    final nextQuestions = refreshed.questions.isNotEmpty
+        ? refreshed.questions.map(QuizQuestionDraft.fromQuestion).toList()
+        : <QuizQuestionDraft>[QuizQuestionDraft.emptyMcq()];
+    final oldQuestions = _questions;
+    setState(() {
+      _baselineQuiz = refreshed;
+      _titleController.text = refreshed.summary.title;
+      _descriptionController.text = refreshed.summary.description ?? '';
+      _durationController.text = refreshed.summary.durationMinutes.toString();
+      _startLocal = refreshed.summary.startDateTime.toLocal();
+      _randomizeQuestions = refreshed.randomizeQuestions;
+      _showCorrectAnswers = refreshed.showCorrectAnswers;
+      _enableAutoGradingForWritten =
+          refreshed.summary.enableAutoGradingForWrittenQuestions;
+      _enableCheatDetection = refreshed.summary.enableCheatDetection;
+      _questions = nextQuestions;
+      for (final q in _questions) {
+        _attachQuestionListeners(q);
+      }
+    });
+    for (final q in oldQuestions) {
+      q.dispose();
     }
   }
 
@@ -176,7 +223,7 @@ class _QuizEditorSheetState extends State<QuizEditorSheet> {
   }
 
   bool get _hasChanges {
-    final initial = widget.initialQuiz;
+    final initial = _baselineQuiz;
     if (initial == null) return true;
     return hasQuizEditorChanges(
       initial: initial,
@@ -212,6 +259,7 @@ class _QuizEditorSheetState extends State<QuizEditorSheet> {
 
   @override
   void dispose() {
+    unawaited(_backgroundRefreshSub?.cancel());
     unawaited(CourseAttachmentPicker.cleanupStagedFiles(_stagedPaths));
     _titleController.dispose();
     _descriptionController.dispose();
@@ -357,7 +405,7 @@ class _QuizEditorSheetState extends State<QuizEditorSheet> {
         CourseQuizUpdateRequested(
           UpdateQuizInput(
             courseId: widget.courseId,
-            quizId: widget.initialQuiz!.id,
+            quizId: _baselineQuiz!.id,
             title: _titleController.text.trim(),
             description: normalizedDesc,
             startDateTimeUtc: _startLocal.toUtc(),

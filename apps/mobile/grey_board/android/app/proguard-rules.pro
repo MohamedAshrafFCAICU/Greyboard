@@ -24,6 +24,7 @@
 -keep class com.google.mlkit.** { *; }
 -keep class com.google.android.libraries.barhopper.** { *; }
 -keep class androidx.camera.** { *; }
+-keep class io.flutter.plugins.camerax.** { *; }
 
 # Suppress missing Play Core classes referenced optionally by Flutter deferred components
 -dontwarn com.google.android.play.core.**

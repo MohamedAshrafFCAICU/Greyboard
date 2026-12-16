@@ -19,6 +19,10 @@ class QuizRemoteMapper {
   static const String quizNotActiveErrorCode = 'QUIZ_NOT_ACTIVE';
   static const String quizDeletedErrorCode = 'QUIZ_DELETED';
   static const String instructorOnlyErrorCode = 'INSTRUCTOR_ONLY';
+  static const String quizEndedErrorCode = 'QUIZ_ENDED';
+  static const String quizNotLaunchedErrorCode = 'QUIZ_NOT_LAUNCHED';
+  static const String alreadySubmittedErrorCode = 'ALREADY_SUBMITTED';
+  static const String quizNotAvailableErrorCode = 'QUIZ_NOT_AVAILABLE';
 
   const QuizRemoteMapper._();
 
@@ -154,6 +158,60 @@ class QuizRemoteMapper {
     );
   }
 
+  static Future<FormData> buildSubmitQuizFormData(SubmitQuizInput input) async {
+    final formData = FormData();
+    final answered = input.answers.where((a) => a.hasAnswer).toList();
+    for (var i = 0; i < answered.length; i++) {
+      final a = answered[i];
+      formData.fields.add(
+        MapEntry('request.Answers[$i].QuizQuestionId', a.questionId.trim()),
+      );
+      if (a.chosenOptionIndex != null) {
+        formData.fields.add(
+          MapEntry(
+            'request.Answers[$i].ChosenOptionIndex',
+            a.chosenOptionIndex.toString(),
+          ),
+        );
+      }
+      final trimmedText = a.textAnswer?.trim() ?? '';
+      if (trimmedText.isNotEmpty) {
+        formData.fields.add(
+          MapEntry('request.Answers[$i].TextAnswer', trimmedText),
+        );
+      }
+    }
+
+    final rawPath = input.videoFilePath?.trim() ?? '';
+    if (rawPath.isNotEmpty) {
+      final xFile = XFile(
+        rawPath,
+        name: 'recording.mp4',
+        mimeType: 'video/mp4',
+      );
+      final sizeBytes = await xFile.length();
+      if (sizeBytes > MediaLimits.maxVideoBytes) {
+        throw const MediaValidationFailure(
+          MediaValidationErrorCode.fileTooLarge,
+        );
+      }
+      if (sizeBytes > 0) {
+        formData.files.add(
+          MapEntry(
+            'video',
+            MultipartFile.fromStream(
+              () => xFile.openRead(),
+              sizeBytes,
+              filename: 'recording.mp4',
+              contentType: DioMediaType.parse('video/mp4'),
+            ),
+          ),
+        );
+      }
+    }
+    return formData;
+  }
+
   static String formatDecimalField(double value) =>
       value == value.roundToDouble() ? value.toInt().toString() : '$value';
 
@@ -197,7 +255,8 @@ class QuizRemoteMapper {
         status == 403 &&
         (isCourseLevelRead ||
             msgLower.contains('access this course') ||
-            msgLower.contains('not enrolled'));
+            msgLower.contains('not enrolled') ||
+            msgLower.contains('accepted member'));
 
     if (isCourseDeleted || isCourseNotFound || isCourseForbidden) {
       return CourseAccessRevokedException(parsed.message, status);
@@ -243,6 +302,24 @@ class QuizRemoteMapper {
         codeUpper == quizDeletedErrorCode ||
         msgLower.contains('quiz has been deleted')) {
       return quizDeletedErrorCode;
+    }
+    if (status == 403 && msgLower.contains('not available yet')) {
+      return quizNotAvailableErrorCode;
+    }
+    if (codeUpper == 'QUIZENDED' ||
+        codeUpper == quizEndedErrorCode ||
+        msgLower.contains('because it has ended')) {
+      return quizEndedErrorCode;
+    }
+    if (codeUpper == 'QUIZNOTLAUNCHED' ||
+        codeUpper == quizNotLaunchedErrorCode ||
+        msgLower.contains('cannot submit this quiz yet')) {
+      return quizNotLaunchedErrorCode;
+    }
+    if (codeUpper == 'ALREADYSUBMITTED' ||
+        codeUpper == alreadySubmittedErrorCode ||
+        msgLower.contains('already submitted')) {
+      return alreadySubmittedErrorCode;
     }
     return rawCode;
   }

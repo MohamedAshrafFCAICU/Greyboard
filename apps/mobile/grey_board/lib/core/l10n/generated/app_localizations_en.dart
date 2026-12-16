@@ -3721,4 +3721,149 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get classworkQuizErrorInstructorOnly =>
       'Only course creators and instructors can manage quizzes.';
+
+  @override
+  String get classworkQuizStartAction => 'Start Quiz';
+
+  @override
+  String get classworkQuizViewAnswersAction => 'View Answers';
+
+  @override
+  String get classworkQuizAnswersNotEnabled =>
+      'Correct answers are not enabled for this quiz.';
+
+  @override
+  String get classworkQuizProctoringConsentTitle =>
+      'Anti-Cheat Camera Recording Required';
+
+  @override
+  String get classworkQuizProctoringConsentSubtitle =>
+      'Review these rules before the quiz opens:';
+
+  @override
+  String get classworkQuizConsentBulletVideoOnly =>
+      'Your front camera records video only (no audio or microphone) throughout the quiz.';
+
+  @override
+  String get classworkQuizConsentBulletUpload =>
+      'The video is uploaded on submit for automated anti-cheat checks; flagged clips may be reviewed by your instructor.';
+
+  @override
+  String get classworkQuizConsentBulletLeaveScreen =>
+      'Leaving the app, switching screens, or locking your device terminates the quiz session immediately.';
+
+  @override
+  String get classworkQuizConsentConfirmAction =>
+      'I Understand — Allow Camera & Start';
+
+  @override
+  String get classworkQuizProctoringPreparing =>
+      'Preparing video-only camera monitor...';
+
+  @override
+  String get classworkQuizRecordingPillLabel => 'REC · Video Only';
+
+  @override
+  String get classworkQuizCameraPermissionDenied =>
+      'Camera permission was denied. Enable camera access to take this proctored quiz.';
+
+  @override
+  String get classworkQuizCameraInitFailed =>
+      'Unable to initialize the camera for proctoring. Try again on a device with a working camera.';
+
+  @override
+  String classworkQuizTimeRemainingLabel(String time) {
+    return 'Time left ⁦$time⁩';
+  }
+
+  @override
+  String classworkQuizEndsAtLabel(String time) {
+    return 'Ends ⁦$time⁩';
+  }
+
+  @override
+  String classworkQuizAnsweredProgress(int answered, int total) {
+    return '⁦$answered⁩ / ⁦$total⁩ answered';
+  }
+
+  @override
+  String get classworkQuizLeaveConfirmTitle => 'Leave Active Quiz?';
+
+  @override
+  String get classworkQuizLeaveConfirmMessage =>
+      'Your answers have not been submitted yet. Leaving now will discard your in-progress session.';
+
+  @override
+  String get classworkQuizLeaveConfirmAction => 'Leave Quiz';
+
+  @override
+  String get classworkQuizSubmitAction => 'Submit Quiz';
+
+  @override
+  String get classworkQuizSubmittingStatus => 'Submitting your quiz...';
+
+  @override
+  String get classworkQuizAutoSubmittingStatus =>
+      'Time is up! Submitting your answers...';
+
+  @override
+  String get classworkQuizSubmittedTitle => 'Quiz Submitted';
+
+  @override
+  String get classworkQuizSubmittedMessage =>
+      'Your responses have been recorded cleanly.';
+
+  @override
+  String get classworkQuizAutoSubmittedMessage =>
+      'Time expired and your answered questions were submitted automatically.';
+
+  @override
+  String get classworkQuizTimeExpiredEmptyTitle => 'Time Expired';
+
+  @override
+  String get classworkQuizTimeExpiredEmptyMessage =>
+      'Time ran out with no answered questions, so nothing was submitted.';
+
+  @override
+  String get classworkQuizAnswerRequiredToast =>
+      'Answer at least one question before submitting.';
+
+  @override
+  String get classworkQuizTerminatedTitle => 'Session Terminated';
+
+  @override
+  String get classworkQuizTerminatedMessage =>
+      'You left the quiz screen or backgrounded the app during a proctored session. No answers were submitted.';
+
+  @override
+  String get classworkQuizReturnToClasswork => 'Back to Classwork';
+
+  @override
+  String get classworkQuizErrorEnded => 'This quiz has already ended.';
+
+  @override
+  String get classworkQuizErrorNotLaunched => 'This quiz has not started yet.';
+
+  @override
+  String get classworkQuizErrorAlreadySubmitted =>
+      'You have already submitted this quiz.';
+
+  @override
+  String get classworkQuizErrorNotAvailable =>
+      'This quiz is not available yet.';
+
+  @override
+  String get classworkQuizAnswerReviewTitle => 'Correct Answers';
+
+  @override
+  String get classworkQuizCorrectOptionBadge => 'Correct answer';
+
+  @override
+  String get classworkQuizReferenceAnswerLabel => 'Reference answer';
+
+  @override
+  String get classworkQuizNoReferenceAnswer => 'No reference answer provided.';
+
+  @override
+  String get classworkQuizTextAnswerHint => 'Type your answer here...';
 }

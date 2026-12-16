@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../domain/entities/course_quiz.dart';
 import '../../domain/entities/course_quiz_inputs.dart';
 import '../../domain/repositories/i_course_quizzes_repository.dart';
 
@@ -39,6 +40,28 @@ class CourseQuizPrepareEditRequested extends CourseQuizzesEvent {
 
 class CourseQuizEditPromptConsumed extends CourseQuizzesEvent {
   const CourseQuizEditPromptConsumed();
+}
+
+class CourseQuizBackgroundDetailArrived extends CourseQuizzesEvent {
+  final QuizDetail detail;
+
+  const CourseQuizBackgroundDetailArrived(this.detail);
+
+  @override
+  List<Object?> get props => [detail];
+}
+
+class CourseQuizReviewRequested extends CourseQuizzesEvent {
+  final String quizId;
+
+  const CourseQuizReviewRequested(this.quizId);
+
+  @override
+  List<Object?> get props => [quizId];
+}
+
+class CourseQuizReviewConsumed extends CourseQuizzesEvent {
+  const CourseQuizReviewConsumed();
 }
 
 class CourseQuizCreateRequested extends CourseQuizzesEvent {

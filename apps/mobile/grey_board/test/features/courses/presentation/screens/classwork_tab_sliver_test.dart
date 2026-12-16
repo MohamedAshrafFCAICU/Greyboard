@@ -486,8 +486,15 @@ void main() {
       when(() => quizRepo.getCachedQuizzesSync('c1')).thenReturn(
         CourseQuizzesCacheSnapshot(quizzes: [quiz], isHydrated: true),
       );
-      when(() => quizRepo.getQuizDetail('c1', 'q1'))
-          .thenAnswer((_) async => Right(quizDetail));
+      when(() => quizRepo.getCachedQuizDetailSync('c1', 'q1')).thenReturn(null);
+      when(
+        () => quizRepo.getQuizDetail(
+          'c1',
+          'q1',
+          forceRefresh: any(named: 'forceRefresh'),
+          useRamCache: any(named: 'useRamCache'),
+        ),
+      ).thenAnswer((_) async => Right(quizDetail));
       when(() => quizRepo.updateQuiz(any()))
           .thenAnswer((_) async => const Right(unit));
       when(() => quizRepo.deleteQuiz('c1', 'q1'))
@@ -547,7 +554,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('quiz_menu_edit_q1')));
       await tester.pumpAndSettle();
-      verify(() => quizRepo.getQuizDetail('c1', 'q1')).called(1);
+      verify(
+        () => quizRepo.getQuizDetail(
+          'c1',
+          'q1',
+          forceRefresh: any(named: 'forceRefresh'),
+          useRamCache: any(named: 'useRamCache'),
+        ),
+      ).called(1);
       expect(find.byKey(const Key('quiz_title_field')), findsOneWidget);
       final submitButtonBeforeEdit = tester.widget<AppActionButton>(
         find.byKey(const Key('quiz_editor_submit_button')),
@@ -590,6 +604,145 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('quiz_menu_q1')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Student sees Start Quiz on active quiz and View Answers on ended quiz opening QuizAnswerReviewSheet',
+    (tester) async {
+      final quizRepo = _MockQuizzesRepository();
+      final quizUpdates =
+          StreamController<CourseQuizzesCacheUpdate>.broadcast();
+      final quizRemoved = StreamController<String>.broadcast();
+      addTearDown(() async {
+        await quizUpdates.close();
+        await quizRemoved.close();
+      });
+      when(() => quizRepo.quizzesUpdates).thenAnswer((_) => quizUpdates.stream);
+      when(() => quizRepo.courseRemovedEvents)
+          .thenAnswer((_) => quizRemoved.stream);
+
+      final activeQuiz = CourseQuiz(
+        id: 'q-act',
+        courseId: 'c1',
+        title: 'Live Pop Quiz',
+        startDateTime: DateTime.now().toUtc().subtract(
+          const Duration(minutes: 5),
+        ),
+        durationMinutes: 30,
+        totalPoints: 10,
+        numberOfQuestions: 1,
+        quizType: QuizType.mcqOnly,
+        enableAutoGradingForWrittenQuestions: false,
+        enableCheatDetection: false,
+        status: QuizStatus.launched,
+        displayStatus: QuizDisplayStatus.active,
+        submissionStatus: QuizSubmissionStatus.pending,
+        createdOn: DateTime.utc(2026, 12, 1),
+      );
+      final endedQuiz = CourseQuiz(
+        id: 'q-end',
+        courseId: 'c1',
+        title: 'Past Quiz',
+        startDateTime: DateTime.utc(2026, 1, 1, 10, 0),
+        durationMinutes: 30,
+        totalPoints: 10,
+        numberOfQuestions: 1,
+        quizType: QuizType.mcqOnly,
+        enableAutoGradingForWrittenQuestions: false,
+        enableCheatDetection: false,
+        status: QuizStatus.ended,
+        displayStatus: QuizDisplayStatus.completed,
+        submissionStatus: QuizSubmissionStatus.submitted,
+        createdOn: DateTime.utc(2025, 12, 30),
+      );
+      final reviewDetail = QuizDetail(
+        summary: endedQuiz,
+        randomizeQuestions: false,
+        showCorrectAnswers: true,
+        questions: const [
+          QuizQuestion(
+            id: 'qq1',
+            orderIndex: 0,
+            questionType: QuizQuestionType.mcq,
+            points: 10,
+            questionText: 'Leader election?',
+            correctOptionIndex: 0,
+            options: [
+              QuizOption(
+                id: 'o1',
+                orderIndex: 0,
+                optionText: 'Raft',
+                isCorrect: true,
+              ),
+              QuizOption(
+                id: 'o2',
+                orderIndex: 1,
+                optionText: 'None',
+                isCorrect: false,
+              ),
+            ],
+          ),
+        ],
+      );
+
+      when(() => repository.getCachedAssignmentsSync('c1')).thenReturn(
+        const CourseAssignmentsCacheSnapshot(assignments: [], isHydrated: true),
+      );
+      when(() => quizRepo.getCachedQuizzesSync('c1')).thenReturn(
+        CourseQuizzesCacheSnapshot(
+          quizzes: [activeQuiz, endedQuiz],
+          isHydrated: true,
+        ),
+      );
+      when(
+        () => quizRepo.getQuizDetail(
+          'c1',
+          'q-end',
+          forceRefresh: true,
+          useRamCache: false,
+        ),
+      ).thenAnswer((_) async => Right(reviewDetail));
+
+      final bloc = buildBloc()
+        ..add(const ClassworkSegmentChanged(ClassworkSegment.quizzes));
+      final qBloc = CourseQuizzesBloc(
+        courseId: 'c1',
+        repository: quizRepo,
+        getQuizzesUseCase: GetCourseQuizzesUseCase(quizRepo),
+        getQuizDetailUseCase: GetQuizDetailUseCase(quizRepo),
+        createQuizUseCase: CreateQuizUseCase(quizRepo),
+        updateQuizUseCase: UpdateQuizUseCase(quizRepo),
+        deleteQuizUseCase: DeleteQuizUseCase(quizRepo),
+      );
+      addTearDown(() async {
+        await bloc.close();
+        await qBloc.close();
+      });
+
+      await tester.pumpWidget(
+        wrapSliver(
+          ClassworkTabSliver(
+            course: studentCourse,
+            bloc: bloc,
+            quizzesBloc: qBloc,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('quiz_header_q-act')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('quiz_start_q-act')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('quiz_header_q-end')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('quiz_view_answers_q-end')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('quiz_view_answers_q-end')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('quiz_review_question_qq1')), findsOneWidget);
+      expect(find.text('Leader election?'), findsOneWidget);
     },
   );
 }

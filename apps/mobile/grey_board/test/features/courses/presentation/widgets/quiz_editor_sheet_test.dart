@@ -14,6 +14,7 @@ import 'package:grey_board/features/courses/domain/usecases/get_course_quizzes_u
 import 'package:grey_board/features/courses/domain/usecases/get_quiz_detail_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_quiz_usecase.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_quizzes_bloc.dart';
+import 'package:grey_board/features/courses/presentation/bloc/course_quizzes_event.dart';
 import 'package:grey_board/features/courses/presentation/widgets/quiz_editor_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -255,6 +256,81 @@ void main() {
         find.byKey(const Key('quiz_editor_submit_button')),
       );
       expect(submitBtn.onPressed, isNotNull);
+    },
+  );
+
+  testWidgets(
+    'Background SWR refresh updates clean Edit form and ignores dirty user edits',
+    (tester) async {
+      final initial = sampleDetail();
+      final fresh = QuizDetail(
+        summary: CourseQuiz(
+          id: 'q1',
+          courseId: 'c1',
+          title: 'Server Updated Title',
+          startDateTime: initial.summary.startDateTime,
+          durationMinutes: 45,
+          totalPoints: 10,
+          numberOfQuestions: 1,
+          quizType: QuizType.mcqOnly,
+          enableAutoGradingForWrittenQuestions: false,
+          enableCheatDetection: false,
+          status: QuizStatus.pending,
+          createdOn: initial.summary.createdOn,
+        ),
+        randomizeQuestions: false,
+        showCorrectAnswers: false,
+        questions: initial.questions,
+      );
+
+      when(() => repo.getCachedQuizDetailSync('c1', 'q1')).thenReturn(initial);
+      when(
+        () => repo.getQuizDetail(
+          'c1',
+          'q1',
+          forceRefresh: true,
+          useRamCache: true,
+        ),
+      ).thenAnswer((_) async => Right(fresh));
+
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+
+      await tester.pumpWidget(
+        wrapSheet(
+          QuizEditorSheet(courseId: 'c1', bloc: bloc, initialQuiz: initial),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Clean form accepts background SWR update
+      bloc.add(const CourseQuizPrepareEditRequested('q1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Server Updated Title'), findsOneWidget);
+      final submitBtnClean = tester.widget<AppActionButton>(
+        find.byKey(const Key('quiz_editor_submit_button')),
+      );
+      expect(submitBtnClean.onPressed, isNull);
+
+      // Dirty form must NOT be clobbered by a later background refresh
+      await tester.enterText(
+        find.byKey(const Key('quiz_title_field')),
+        'Instructor Draft',
+      );
+      await tester.pump();
+      bloc.add(
+        CourseQuizBackgroundDetailArrived(
+          QuizDetail(
+            summary: fresh.summary.copyWith(title: 'Should Be Ignored'),
+            randomizeQuestions: false,
+            showCorrectAnswers: false,
+            questions: initial.questions,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Instructor Draft'), findsOneWidget);
+      expect(find.text('Should Be Ignored'), findsNothing);
     },
   );
 }

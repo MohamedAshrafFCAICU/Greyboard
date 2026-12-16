@@ -9,6 +9,15 @@ class GetQuizDetailUseCase {
 
   const GetQuizDetailUseCase(this.repository);
 
-  Future<Either<Failure, QuizDetail>> call(String courseId, String quizId) =>
-      repository.getQuizDetail(courseId, quizId);
+  Future<Either<Failure, QuizDetail>> call(
+    String courseId,
+    String quizId, {
+    bool forceRefresh = false,
+    bool useRamCache = false,
+  }) => repository.getQuizDetail(
+    courseId,
+    quizId,
+    forceRefresh: forceRefresh,
+    useRamCache: useRamCache,
+  );
 }

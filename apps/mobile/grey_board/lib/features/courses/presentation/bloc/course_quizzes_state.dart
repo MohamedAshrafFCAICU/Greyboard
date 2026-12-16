@@ -19,6 +19,11 @@ class CourseQuizzesState extends Equatable {
   final bool accessRevoked;
   final QuizDetail? readyToEditQuiz;
   final DateTime? editTriggerTimestamp;
+  final QuizDetail? refreshedQuizDetail;
+  final DateTime? refreshedTriggerTimestamp;
+  final QuizDetail? reviewQuizDetail;
+  final DateTime? reviewTriggerTimestamp;
+  final bool answersNotEnabledNotice;
   final Map<String, List<String>> editorFieldErrors;
   final MediaInputErrorCode? editorMediaErrorCode;
   final CourseQuizMutationKind? lastMutation;
@@ -37,6 +42,11 @@ class CourseQuizzesState extends Equatable {
     this.accessRevoked = false,
     this.readyToEditQuiz,
     this.editTriggerTimestamp,
+    this.refreshedQuizDetail,
+    this.refreshedTriggerTimestamp,
+    this.reviewQuizDetail,
+    this.reviewTriggerTimestamp,
+    this.answersNotEnabledNotice = false,
     this.editorFieldErrors = const <String, List<String>>{},
     this.editorMediaErrorCode,
     this.lastMutation,
@@ -61,6 +71,7 @@ class CourseQuizzesState extends Equatable {
   CourseQuizzesState clearedFeedback() => copyWith(
     isSubmitting: false,
     editorSuccess: false,
+    answersNotEnabledNotice: false,
     editorFieldErrors: const <String, List<String>>{},
     editorMediaErrorCode: const FieldUpdate<MediaInputErrorCode?>(null),
     lastMutation: const FieldUpdate<CourseQuizMutationKind?>(null),
@@ -80,6 +91,11 @@ class CourseQuizzesState extends Equatable {
     bool? accessRevoked,
     FieldUpdate<QuizDetail?>? readyToEditQuiz,
     FieldUpdate<DateTime?>? editTriggerTimestamp,
+    FieldUpdate<QuizDetail?>? refreshedQuizDetail,
+    FieldUpdate<DateTime?>? refreshedTriggerTimestamp,
+    FieldUpdate<QuizDetail?>? reviewQuizDetail,
+    FieldUpdate<DateTime?>? reviewTriggerTimestamp,
+    bool? answersNotEnabledNotice,
     Map<String, List<String>>? editorFieldErrors,
     FieldUpdate<MediaInputErrorCode?>? editorMediaErrorCode,
     FieldUpdate<CourseQuizMutationKind?>? lastMutation,
@@ -102,6 +118,20 @@ class CourseQuizzesState extends Equatable {
       editTriggerTimestamp: editTriggerTimestamp != null
           ? editTriggerTimestamp.value
           : this.editTriggerTimestamp,
+      refreshedQuizDetail: refreshedQuizDetail != null
+          ? refreshedQuizDetail.value
+          : this.refreshedQuizDetail,
+      refreshedTriggerTimestamp: refreshedTriggerTimestamp != null
+          ? refreshedTriggerTimestamp.value
+          : this.refreshedTriggerTimestamp,
+      reviewQuizDetail: reviewQuizDetail != null
+          ? reviewQuizDetail.value
+          : this.reviewQuizDetail,
+      reviewTriggerTimestamp: reviewTriggerTimestamp != null
+          ? reviewTriggerTimestamp.value
+          : this.reviewTriggerTimestamp,
+      answersNotEnabledNotice:
+          answersNotEnabledNotice ?? this.answersNotEnabledNotice,
       editorFieldErrors: editorFieldErrors ?? this.editorFieldErrors,
       editorMediaErrorCode: editorMediaErrorCode != null
           ? editorMediaErrorCode.value
@@ -131,6 +161,11 @@ class CourseQuizzesState extends Equatable {
     accessRevoked,
     readyToEditQuiz,
     editTriggerTimestamp,
+    refreshedQuizDetail,
+    refreshedTriggerTimestamp,
+    reviewQuizDetail,
+    reviewTriggerTimestamp,
+    answersNotEnabledNotice,
     editorFieldErrors,
     editorMediaErrorCode,
     lastMutation,

@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n_extension.dart';
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_dialog.dart';
@@ -11,8 +13,10 @@ import '../../domain/entities/course_quiz.dart';
 import '../bloc/course_quizzes_bloc.dart';
 import '../bloc/course_quizzes_event.dart';
 import '../bloc/course_quizzes_state.dart';
+import '../utils/quiz_take_route_args.dart';
 import '../utils/quiz_ui_helper.dart';
 import 'classwork_skeleton.dart';
+import 'quiz_answer_review_sheet.dart';
 import 'quiz_card.dart';
 import 'quiz_editor_draft.dart';
 import 'quiz_editor_sheet.dart';
@@ -59,6 +63,7 @@ class QuizzesTabContent extends StatelessWidget {
       listenWhen: (prev, curr) =>
           prev.actionTimestamp != curr.actionTimestamp ||
           prev.editTriggerTimestamp != curr.editTriggerTimestamp ||
+          prev.reviewTriggerTimestamp != curr.reviewTriggerTimestamp ||
           prev.accessRevoked != curr.accessRevoked,
       listener: (context, state) {
         if (ModalRoute.of(context)?.isCurrent != true) return;
@@ -79,6 +84,20 @@ class QuizzesTabContent extends StatelessWidget {
             initialQuiz: toEdit,
             pickQuestionImage: pickQuestionImage,
           );
+          return;
+        }
+
+        if (state.reviewQuizDetail != null &&
+            state.reviewTriggerTimestamp != null) {
+          final toReview = state.reviewQuizDetail!;
+          bloc.add(const CourseQuizReviewConsumed());
+          QuizAnswerReviewSheet.show(context, quiz: toReview);
+          return;
+        }
+
+        if (state.answersNotEnabledNotice) {
+          SnackBarUtils.showInfo(context, l10n.classworkQuizAnswersNotEnabled);
+          bloc.add(const CourseQuizzesFeedbackCleared());
           return;
         }
 
@@ -182,6 +201,12 @@ class QuizzesTabContent extends StatelessWidget {
                     bloc.add(CourseQuizExpansionToggled(quiz.id)),
                 onEdit: () => bloc.add(CourseQuizPrepareEditRequested(quiz.id)),
                 onDelete: () => _confirmDelete(ctx, quiz),
+                onStartQuiz: () => ctx.push(
+                  AppRouter.quizTakeLocation(course.courseId, quiz.id),
+                  extra: QuizTakeRouteArgs(course: course, quiz: quiz),
+                ),
+                onViewAnswers: () =>
+                    bloc.add(CourseQuizReviewRequested(quiz.id)),
               );
             },
           ),

@@ -6,6 +6,7 @@ import '../../../../core/cache/sync_cache_provider.dart';
 import '../../../../core/constants/storage_keys.dart';
 import '../../../../core/services/course_cache_security_purger.dart';
 import '../../../../core/services/storage_service.dart';
+import '../../../../core/utils/field_update.dart';
 import '../../domain/entities/course_quiz.dart';
 import '../../domain/repositories/i_course_quizzes_repository.dart';
 import '../models/course_quiz_model.dart';
@@ -23,6 +24,11 @@ abstract class ICourseQuizzesLocalDataSource {
   Future<List<CourseQuizModel>> removeQuiz(String courseId, String quizId);
 
   Future<List<CourseQuizModel>> markQuizPublished(
+    String courseId,
+    String quizId,
+  );
+
+  Future<List<CourseQuizModel>> markQuizSubmitted(
     String courseId,
     String quizId,
   );
@@ -126,6 +132,31 @@ class CourseQuizzesLocalDataSourceImpl
     if (idx < 0) return current;
     if (!current[idx].isPublished) {
       current[idx] = current[idx].copyWithModel(isPublished: true);
+      await _saveEnvelope(trimmed, current);
+    }
+    return current;
+  }
+
+  @override
+  Future<List<CourseQuizModel>> markQuizSubmitted(
+    String courseId,
+    String quizId,
+  ) async {
+    final trimmed = courseId.trim();
+    final current = List<CourseQuizModel>.of(getCachedQuizzes(trimmed));
+    final idx = current.indexWhere((q) => q.id == quizId.trim());
+    if (idx < 0) return current;
+    final item = current[idx];
+    if (item.submissionStatus != QuizSubmissionStatus.submitted ||
+        item.displayStatus != QuizDisplayStatus.completed) {
+      current[idx] = item.copyWithModel(
+        submissionStatus: const FieldUpdate<QuizSubmissionStatus?>(
+          QuizSubmissionStatus.submitted,
+        ),
+        displayStatus: const FieldUpdate<QuizDisplayStatus?>(
+          QuizDisplayStatus.completed,
+        ),
+      );
       await _saveEnvelope(trimmed, current);
     }
     return current;

@@ -28,6 +28,8 @@ abstract class ICourseQuizzesRemoteDataSource {
   Future<void> updateQuiz(UpdateQuizInput input);
 
   Future<void> deleteQuiz(String courseId, String quizId);
+
+  Future<void> submitQuiz(SubmitQuizInput input);
 }
 
 class CourseQuizzesRemoteDataSourceImpl
@@ -40,6 +42,13 @@ class CourseQuizzesRemoteDataSourceImpl
       QuizRemoteMapper.quizDeletedErrorCode;
   static const String instructorOnlyErrorCode =
       QuizRemoteMapper.instructorOnlyErrorCode;
+  static const String quizEndedErrorCode = QuizRemoteMapper.quizEndedErrorCode;
+  static const String quizNotLaunchedErrorCode =
+      QuizRemoteMapper.quizNotLaunchedErrorCode;
+  static const String alreadySubmittedErrorCode =
+      QuizRemoteMapper.alreadySubmittedErrorCode;
+  static const String quizNotAvailableErrorCode =
+      QuizRemoteMapper.quizNotAvailableErrorCode;
 
   final ApiClient apiClient;
 
@@ -206,6 +215,29 @@ class CourseQuizzesRemoteDataSourceImpl
         response.data,
         response.statusCode,
       );
+    } on DioException catch (e) {
+      throw QuizRemoteMapper.toServerException(e, isCourseLevelRead: false);
+    }
+  }
+
+  @override
+  Future<void> submitQuiz(SubmitQuizInput input) async {
+    try {
+      final formData = await QuizRemoteMapper.buildSubmitQuizFormData(input);
+      final response = await apiClient.dio.post<dynamic>(
+        ApiConstants.submitQuiz(input.courseId, input.quizId),
+        data: formData,
+        options: Options(
+          sendTimeout: MediaLimits.multipartRequestSendTimeout,
+          receiveTimeout: MediaLimits.multipartRequestReceiveTimeout,
+        ),
+      );
+      QuizRemoteMapper.ensureVoidEnvelopeSuccess(
+        response.data,
+        response.statusCode,
+      );
+    } on MediaValidationFailure {
+      rethrow;
     } on DioException catch (e) {
       throw QuizRemoteMapper.toServerException(e, isCourseLevelRead: false);
     }

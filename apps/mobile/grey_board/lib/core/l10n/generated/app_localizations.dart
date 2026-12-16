@@ -6559,6 +6559,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only course creators and instructors can manage quizzes.'**
   String get classworkQuizErrorInstructorOnly;
+
+  /// No description provided for @classworkQuizStartAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Quiz'**
+  String get classworkQuizStartAction;
+
+  /// No description provided for @classworkQuizViewAnswersAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View Answers'**
+  String get classworkQuizViewAnswersAction;
+
+  /// No description provided for @classworkQuizAnswersNotEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct answers are not enabled for this quiz.'**
+  String get classworkQuizAnswersNotEnabled;
+
+  /// No description provided for @classworkQuizProctoringConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Anti-Cheat Camera Recording Required'**
+  String get classworkQuizProctoringConsentTitle;
+
+  /// No description provided for @classworkQuizProctoringConsentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review these rules before the quiz opens:'**
+  String get classworkQuizProctoringConsentSubtitle;
+
+  /// No description provided for @classworkQuizConsentBulletVideoOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Your front camera records video only (no audio or microphone) throughout the quiz.'**
+  String get classworkQuizConsentBulletVideoOnly;
+
+  /// No description provided for @classworkQuizConsentBulletUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'The video is uploaded on submit for automated anti-cheat checks; flagged clips may be reviewed by your instructor.'**
+  String get classworkQuizConsentBulletUpload;
+
+  /// No description provided for @classworkQuizConsentBulletLeaveScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving the app, switching screens, or locking your device terminates the quiz session immediately.'**
+  String get classworkQuizConsentBulletLeaveScreen;
+
+  /// No description provided for @classworkQuizConsentConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'I Understand — Allow Camera & Start'**
+  String get classworkQuizConsentConfirmAction;
+
+  /// No description provided for @classworkQuizProctoringPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing video-only camera monitor...'**
+  String get classworkQuizProctoringPreparing;
+
+  /// No description provided for @classworkQuizRecordingPillLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'REC · Video Only'**
+  String get classworkQuizRecordingPillLabel;
+
+  /// No description provided for @classworkQuizCameraPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission was denied. Enable camera access to take this proctored quiz.'**
+  String get classworkQuizCameraPermissionDenied;
+
+  /// No description provided for @classworkQuizCameraInitFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to initialize the camera for proctoring. Try again on a device with a working camera.'**
+  String get classworkQuizCameraInitFailed;
+
+  /// No description provided for @classworkQuizTimeRemainingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left ⁦{time}⁩'**
+  String classworkQuizTimeRemainingLabel(String time);
+
+  /// No description provided for @classworkQuizEndsAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends ⁦{time}⁩'**
+  String classworkQuizEndsAtLabel(String time);
+
+  /// No description provided for @classworkQuizAnsweredProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{answered}⁩ / ⁦{total}⁩ answered'**
+  String classworkQuizAnsweredProgress(int answered, int total);
+
+  /// No description provided for @classworkQuizLeaveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Active Quiz?'**
+  String get classworkQuizLeaveConfirmTitle;
+
+  /// No description provided for @classworkQuizLeaveConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers have not been submitted yet. Leaving now will discard your in-progress session.'**
+  String get classworkQuizLeaveConfirmMessage;
+
+  /// No description provided for @classworkQuizLeaveConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Quiz'**
+  String get classworkQuizLeaveConfirmAction;
+
+  /// No description provided for @classworkQuizSubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Quiz'**
+  String get classworkQuizSubmitAction;
+
+  /// No description provided for @classworkQuizSubmittingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting your quiz...'**
+  String get classworkQuizSubmittingStatus;
+
+  /// No description provided for @classworkQuizAutoSubmittingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Time is up! Submitting your answers...'**
+  String get classworkQuizAutoSubmittingStatus;
+
+  /// No description provided for @classworkQuizSubmittedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz Submitted'**
+  String get classworkQuizSubmittedTitle;
+
+  /// No description provided for @classworkQuizSubmittedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your responses have been recorded cleanly.'**
+  String get classworkQuizSubmittedMessage;
+
+  /// No description provided for @classworkQuizAutoSubmittedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Time expired and your answered questions were submitted automatically.'**
+  String get classworkQuizAutoSubmittedMessage;
+
+  /// No description provided for @classworkQuizTimeExpiredEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time Expired'**
+  String get classworkQuizTimeExpiredEmptyTitle;
+
+  /// No description provided for @classworkQuizTimeExpiredEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Time ran out with no answered questions, so nothing was submitted.'**
+  String get classworkQuizTimeExpiredEmptyMessage;
+
+  /// No description provided for @classworkQuizAnswerRequiredToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer at least one question before submitting.'**
+  String get classworkQuizAnswerRequiredToast;
+
+  /// No description provided for @classworkQuizTerminatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Terminated'**
+  String get classworkQuizTerminatedTitle;
+
+  /// No description provided for @classworkQuizTerminatedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You left the quiz screen or backgrounded the app during a proctored session. No answers were submitted.'**
+  String get classworkQuizTerminatedMessage;
+
+  /// No description provided for @classworkQuizReturnToClasswork.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Classwork'**
+  String get classworkQuizReturnToClasswork;
+
+  /// No description provided for @classworkQuizErrorEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This quiz has already ended.'**
+  String get classworkQuizErrorEnded;
+
+  /// No description provided for @classworkQuizErrorNotLaunched.
+  ///
+  /// In en, this message translates to:
+  /// **'This quiz has not started yet.'**
+  String get classworkQuizErrorNotLaunched;
+
+  /// No description provided for @classworkQuizErrorAlreadySubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'You have already submitted this quiz.'**
+  String get classworkQuizErrorAlreadySubmitted;
+
+  /// No description provided for @classworkQuizErrorNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This quiz is not available yet.'**
+  String get classworkQuizErrorNotAvailable;
+
+  /// No description provided for @classworkQuizAnswerReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct Answers'**
+  String get classworkQuizAnswerReviewTitle;
+
+  /// No description provided for @classworkQuizCorrectOptionBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct answer'**
+  String get classworkQuizCorrectOptionBadge;
+
+  /// No description provided for @classworkQuizReferenceAnswerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference answer'**
+  String get classworkQuizReferenceAnswerLabel;
+
+  /// No description provided for @classworkQuizNoReferenceAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No reference answer provided.'**
+  String get classworkQuizNoReferenceAnswer;
+
+  /// No description provided for @classworkQuizTextAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your answer here...'**
+  String get classworkQuizTextAnswerHint;
 }
 
 class _AppLocalizationsDelegate

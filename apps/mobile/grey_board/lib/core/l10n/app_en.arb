@@ -1691,5 +1691,77 @@
   "classworkQuizErrorCheatDetectionChange": "Cannot enable camera recording after the quiz end time has passed.",
   "classworkQuizErrorNotActive": "This quiz is not currently active.",
   "classworkQuizErrorDeleted": "This quiz has been deleted.",
-  "classworkQuizErrorInstructorOnly": "Only course creators and instructors can manage quizzes."
+  "classworkQuizErrorInstructorOnly": "Only course creators and instructors can manage quizzes.",
+  "classworkQuizStartAction": "Start Quiz",
+  "classworkQuizViewAnswersAction": "View Answers",
+  "classworkQuizAnswersNotEnabled": "Correct answers are not enabled for this quiz.",
+  "classworkQuizProctoringConsentTitle": "Anti-Cheat Camera Recording Required",
+  "classworkQuizProctoringConsentSubtitle": "Review these rules before the quiz opens:",
+  "classworkQuizConsentBulletVideoOnly": "Your front camera records video only (no audio or microphone) throughout the quiz.",
+  "classworkQuizConsentBulletUpload": "The video is uploaded on submit for automated anti-cheat checks; flagged clips may be reviewed by your instructor.",
+  "classworkQuizConsentBulletLeaveScreen": "Leaving the app, switching screens, or locking your device terminates the quiz session immediately.",
+  "classworkQuizConsentConfirmAction": "I Understand — Allow Camera & Start",
+  "classworkQuizProctoringPreparing": "Preparing video-only camera monitor...",
+  "classworkQuizRecordingPillLabel": "REC · Video Only",
+  "classworkQuizCameraPermissionDenied": "Camera permission was denied. Enable camera access to take this proctored quiz.",
+  "classworkQuizCameraInitFailed": "Unable to initialize the camera for proctoring. Try again on a device with a working camera.",
+  "classworkQuizTimeRemainingLabel": "Time left \u2066{time}\u2069",
+  "@classworkQuizTimeRemainingLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkQuizEndsAtLabel": "Ends \u2066{time}\u2069",
+  "@classworkQuizEndsAtLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkQuizAnsweredProgress": "\u2066{answered}\u2069 / \u2066{total}\u2069 answered",
+  "@classworkQuizAnsweredProgress": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizLeaveConfirmTitle": "Leave Active Quiz?",
+  "classworkQuizLeaveConfirmMessage": "Your answers have not been submitted yet. Leaving now will discard your in-progress session.",
+  "classworkQuizLeaveConfirmAction": "Leave Quiz",
+  "classworkQuizSubmitAction": "Submit Quiz",
+  "classworkQuizSubmittingStatus": "Submitting your quiz...",
+  "classworkQuizAutoSubmittingStatus": "Time is up! Submitting your answers...",
+  "classworkQuizSubmittedTitle": "Quiz Submitted",
+  "classworkQuizSubmittedMessage": "Your responses have been recorded cleanly.",
+  "classworkQuizAutoSubmittedMessage": "Time expired and your answered questions were submitted automatically.",
+  "classworkQuizTimeExpiredEmptyTitle": "Time Expired",
+  "classworkQuizTimeExpiredEmptyMessage": "Time ran out with no answered questions, so nothing was submitted.",
+  "classworkQuizAnswerRequiredToast": "Answer at least one question before submitting.",
+  "classworkQuizTerminatedTitle": "Session Terminated",
+  "classworkQuizTerminatedMessage": "You left the quiz screen or backgrounded the app during a proctored session. No answers were submitted.",
+  "classworkQuizReturnToClasswork": "Back to Classwork",
+  "classworkQuizErrorEnded": "This quiz has already ended.",
+  "classworkQuizErrorNotLaunched": "This quiz has not started yet.",
+  "classworkQuizErrorAlreadySubmitted": "You have already submitted this quiz.",
+  "classworkQuizErrorNotAvailable": "This quiz is not available yet.",
+  "classworkQuizAnswerReviewTitle": "Correct Answers",
+  "classworkQuizCorrectOptionBadge": "Correct answer",
+  "classworkQuizReferenceAnswerLabel": "Reference answer",
+  "classworkQuizNoReferenceAnswer": "No reference answer provided.",
+  "classworkQuizTextAnswerHint": "Type your answer here...",
+  "classworkQuizQuestionNumberLabel": "Question \u2066{number}\u2069",
+  "@classworkQuizQuestionNumberLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }

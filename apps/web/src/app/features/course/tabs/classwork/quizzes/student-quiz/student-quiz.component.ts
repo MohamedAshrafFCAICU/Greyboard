@@ -58,6 +58,7 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
   // Tab-leave popup
   showExitPopup = signal(false);
   sessionEnded  = signal(false);
+  showProctoringConsent = signal(false);
 
   // Visibility listener ref
   private visibilityHandler = () => this.onVisibilityChange();
@@ -75,12 +76,12 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
         const q = res!.data!;
         this.quiz.set(q);
         this.loading.set(false);
-        this.quizLoadTime = Date.now();
-        this.startTimer(q);
         if (q.enableCheatDetection) {
-          this.initCamera();
+          this.showProctoringConsent.set(true);
+          this.cdr.markForCheck();
+          return;
         }
-        document.addEventListener('visibilitychange', this.visibilityHandler);
+        this.beginQuizSession(q);
       });
 
     this.classworkState.error$
@@ -173,7 +174,31 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
   }
 
 
-  private async initCamera(): Promise<void> {
+  private beginQuizSession(q: QuizDetailData): void {
+    this.quizLoadTime = Date.now();
+    this.startTimer(q);
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+  }
+
+  async acceptProctoringConsent(): Promise<void> {
+    const q = this.quiz();
+    if (!q) return;
+    this.showProctoringConsent.set(false);
+    this.cdr.markForCheck();
+    const ok = await this.initCamera();
+    if (!ok) return;
+    this.beginQuizSession(q);
+    this.cdr.markForCheck();
+  }
+
+  cancelProctoringConsent(): void {
+    this.stopCamera();
+    this.stopTimer();
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+    window.close();
+  }
+
+  private async initCamera(): Promise<boolean> {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -185,10 +210,12 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
       });
       this.mediaStream = stream;
       this.startRecording(stream);
+      return true;
     } catch {
       this.notif.error('Camera access is required for this quiz.');
       this.stopCamera();
       window.close();
+      return false;
     }
   }
 
@@ -273,17 +300,36 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
     const quiz = this.quiz();
     if (!quiz) return;
 
+    const answersList: SubmitQuizAnswer[] = [];
+    for (const q of quiz.questions) {
+      const ans = this.answers().get(q.id);
+      const hasOption = ans?.chosenOptionIndex !== undefined;
+      const trimmedText = ans?.textAnswer?.trim() ?? '';
+      if (!hasOption && trimmedText.length === 0) continue;
+      const answer: SubmitQuizAnswer = { QuizQuestionId: q.id };
+      if (hasOption) answer.ChosenOptionIndex = ans!.chosenOptionIndex;
+      if (trimmedText.length > 0) answer.TextAnswer = trimmedText;
+      answersList.push(answer);
+    }
+
+    if (answersList.length === 0) {
+      if (isAutoSubmit) {
+        this.stopTimer();
+        this.stopCamera();
+        document.removeEventListener('visibilitychange', this.visibilityHandler);
+        this.timeExpired.set(true);
+        this.sessionEnded.set(true);
+        this.cdr.markForCheck();
+      } else {
+        this.error.set('Please answer at least one question before submitting.');
+        this.cdr.markForCheck();
+      }
+      return;
+    }
+
     this.submitting.set(true);
     this.error.set('');
     this.cdr.markForCheck();
-
-    const answersList: SubmitQuizAnswer[] = quiz.questions.map(q => {
-      const ans = this.answers().get(q.id);
-      const answer: SubmitQuizAnswer = { QuizQuestionId: q.id };
-      if (ans?.chosenOptionIndex !== undefined) answer.ChosenOptionIndex = ans.chosenOptionIndex;
-      if (ans?.textAnswer !== undefined) answer.TextAnswer = ans.textAnswer;
-      return answer;
-    });
 
     const request: SubmitQuizRequest = { Answers: answersList };
 

@@ -100,6 +100,13 @@ void main() {
         questions: const [],
       ),
     );
+    registerFallbackValue(
+      const SubmitQuizInput(
+        courseId: 'c1',
+        quizId: 'q1',
+        answers: [QuizAnswerInput(questionId: 'q-1', chosenOptionIndex: 0)],
+      ),
+    );
   });
 
   CourseQuizModel makeQuiz({
@@ -444,5 +451,195 @@ void main() {
       revokedRes.fold((f) => f, (_) => null),
       isA<CourseAccessRevokedFailure>(),
     );
+  });
+
+  test('_quizDetailRamCache caches strictly in RAM for instructor edit (useRamCache: true), skips student, and clears on delete/forceRefresh/reset', () async {
+    final detailModel = QuizDetailModel(
+      summary: makeQuiz(id: 'q1'),
+      randomizeQuestions: false,
+      showCorrectAnswers: true,
+      questions: const [
+        QuizQuestionModel(
+          id: 'qq1',
+          orderIndex: 0,
+          questionType: QuizQuestionType.mcq,
+          points: 10,
+          questionText: 'What is 2+2?',
+          correctOptionIndex: 0,
+          options: [
+            QuizOptionModel(
+              id: 'o1',
+              orderIndex: 0,
+              optionText: '4',
+              isCorrect: true,
+            ),
+            QuizOptionModel(
+              id: 'o2',
+              orderIndex: 1,
+              optionText: '5',
+              isCorrect: false,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    when(
+      () => remoteDataSource.getQuizDetail(
+        'c1',
+        'q1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenAnswer((_) async => detailModel);
+
+    // Student read (useRamCache: false) never populates RAM cache.
+    final studentRes = await repository.getQuizDetail(
+      'c1',
+      'q1',
+      useRamCache: false,
+    );
+    expect(studentRes.isRight(), isTrue);
+    expect(repository.getCachedQuizDetailSync('c1', 'q1'), isNull);
+
+    // Instructor edit read (useRamCache: true) caches in RAM and returns at 0ms.
+    final editRes1 = await repository.getQuizDetail(
+      'c1',
+      'q1',
+      useRamCache: true,
+    );
+    expect(editRes1.isRight(), isTrue);
+    expect(repository.getCachedQuizDetailSync('c1', 'q1'), isNotNull);
+
+    final editRes2 = await repository.getQuizDetail(
+      'c1',
+      'q1',
+      useRamCache: true,
+    );
+    expect(editRes2.isRight(), isTrue);
+    verify(
+      () => remoteDataSource.getQuizDetail(
+        'c1',
+        'q1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).called(2);
+
+    // forceRefresh getQuizzes clears _quizDetailRamCache for courseId.
+    when(
+      () => remoteDataSource.getQuizzes('c1', isArabic: any(named: 'isArabic')),
+    ).thenAnswer((_) async => [makeQuiz(id: 'q1')]);
+    await repository.getQuizzes('c1', forceRefresh: true);
+    expect(repository.getCachedQuizDetailSync('c1', 'q1'), isNull);
+
+    // Repopulate then resetHydration clears cleanly.
+    await repository.getQuizDetail('c1', 'q1', useRamCache: true);
+    expect(repository.getCachedQuizDetailSync('c1', 'q1'), isNotNull);
+    repository.resetHydration();
+    expect(repository.getCachedQuizDetailSync('c1', 'q1'), isNull);
+  });
+
+  test('submitQuiz builds exact FormData, attaches video, updates quizzes_box, and self-heals AlreadySubmitted', () async {
+    final mockApi = _MockApiClient();
+    final mockDio = _MockDio();
+    when(() => mockApi.dio).thenReturn(mockDio);
+    final ds = CourseQuizzesRemoteDataSourceImpl(apiClient: mockApi);
+
+    final videoFile = File('${tempDir.path}${Platform.pathSeparator}rec.mp4')
+      ..writeAsBytesSync(Uint8List.fromList([0, 0, 0, 24, 102, 116, 121, 112]));
+
+    FormData? capturedSubmit;
+    when(
+      () => mockDio.post<dynamic>(
+        ApiConstants.submitQuiz('c1', 'q1'),
+        data: any(named: 'data'),
+        options: any(named: 'options'),
+      ),
+    ).thenAnswer((inv) async {
+      capturedSubmit = inv.namedArguments[#data] as FormData?;
+      return Response<dynamic>(
+        requestOptions: RequestOptions(
+          path: ApiConstants.submitQuiz('c1', 'q1'),
+        ),
+        statusCode: 200,
+        data: {'success': true, 'data': {}},
+      );
+    });
+
+    await ds.submitQuiz(
+      SubmitQuizInput(
+        courseId: 'c1',
+        quizId: 'q1',
+        answers: const [
+          QuizAnswerInput(questionId: 'qq1', chosenOptionIndex: 1),
+          QuizAnswerInput(questionId: 'qq-empty', textAnswer: '   '),
+          QuizAnswerInput(questionId: 'qq2', textAnswer: 'Answer text'),
+        ],
+        videoFilePath: videoFile.path,
+      ),
+    );
+
+    expect(capturedSubmit, isNotNull);
+    expect(
+      capturedSubmit!.fields.any(
+        (e) => e.key == 'request.Answers[0].QuizQuestionId' && e.value == 'qq1',
+      ),
+      isTrue,
+    );
+    expect(
+      capturedSubmit!.fields.any(
+        (e) => e.key == 'request.Answers[1].QuizQuestionId' && e.value == 'qq2',
+      ),
+      isTrue,
+    );
+    expect(capturedSubmit!.files.single.key, 'video');
+
+    // Repository patches quizzes_box & emits update on submit & AlreadySubmitted
+    when(
+      () => remoteDataSource.getQuizzes('c1', isArabic: any(named: 'isArabic')),
+    ).thenAnswer((_) async => [makeQuiz(id: 'q1')]);
+    await repository.getQuizzes('c1');
+
+    when(() => remoteDataSource.submitQuiz(any())).thenThrow(
+      const ServerException(
+        'Already submitted',
+        statusCode: 422,
+        errorCode: CourseQuizzesRemoteDataSourceImpl.alreadySubmittedErrorCode,
+      ),
+    );
+    final res = await repository.submitQuiz(
+      const SubmitQuizInput(
+        courseId: 'c1',
+        quizId: 'q1',
+        answers: [QuizAnswerInput(questionId: 'qq1', chosenOptionIndex: 0)],
+      ),
+    );
+    expect(res.isLeft(), isTrue);
+    final cached = repository.getCachedQuizzesSync('c1')!.quizzes.single;
+    expect(cached.isSubmittedByStudent, isTrue);
+
+    // 403 "not available yet" maps inline QUIZ_NOT_AVAILABLE without purging course
+    when(
+      () => remoteDataSource.getQuizDetail(
+        'c1',
+        'q1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenThrow(
+      const ServerException(
+        'This quiz is not available yet.',
+        statusCode: 403,
+        errorCode: CourseQuizzesRemoteDataSourceImpl.quizNotAvailableErrorCode,
+      ),
+    );
+    final unavailable = await repository.getQuizDetail('c1', 'q1');
+    unavailable.fold((f) {
+      expect(f, isA<ServerFailure>());
+      expect(f, isNot(isA<CourseAccessRevokedFailure>()));
+      expect(
+        (f as ServerFailure).errorCode,
+        CourseQuizzesRemoteDataSourceImpl.quizNotAvailableErrorCode,
+      );
+    }, (_) => fail('Expected ServerFailure'));
+    expect(repository.getCachedQuizzesSync('c1')!.quizzes, isNotEmpty);
   });
 }

@@ -28,6 +28,8 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
   final Set<String> _hydratedScopes = <String>{};
   final Map<String, Future<Either<Failure, List<CourseQuiz>>>> _inFlightLoads =
       <String, Future<Either<Failure, List<CourseQuiz>>>>{};
+  // Strictly Tier-1 RAM-only instructor edit cache; never persisted to Hive.
+  final Map<String, QuizDetail> _quizDetailRamCache = <String, QuizDetail>{};
   final StreamController<CourseQuizzesCacheUpdate> _updatesController =
       StreamController<CourseQuizzesCacheUpdate>.broadcast();
   final StreamController<String> _courseRemovedController =
@@ -72,12 +74,39 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
     _hydratedScopes.removeWhere(
       (s) => s.contains('::quizzes::') && s.endsWith('::$courseId'),
     );
+    _clearQuizDetailCacheForCourse(courseId);
     _inFlightLoads.remove(courseId);
+  }
+
+  void _clearQuizDetailCacheForCourse(String courseId) {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    _quizDetailRamCache.removeWhere(
+      (k, _) => k.contains('::quiz_detail::$trimmed::'),
+    );
+  }
+
+  void _clearQuizDetailCacheEntry(String courseId, String quizId) {
+    final cId = courseId.trim();
+    final qId = quizId.trim();
+    if (cId.isEmpty || qId.isEmpty) return;
+    _quizDetailRamCache.removeWhere(
+      (k, _) => k.endsWith('::quiz_detail::$cId::$qId'),
+    );
   }
 
   @override
   CourseQuizzesCacheSnapshot? getCachedQuizzesSync(String courseId) =>
       localDataSource.getCachedQuizzesSync(courseId);
+
+  @override
+  QuizDetail? getCachedQuizDetailSync(String courseId, String quizId) {
+    final userId = storageService.activeUserId;
+    final cId = courseId.trim();
+    final qId = quizId.trim();
+    if (userId.isEmpty || cId.isEmpty || qId.isEmpty) return null;
+    return _quizDetailRamCache[_quizDetailCacheKey(userId, cId, qId)];
+  }
 
   @override
   Stream<CourseQuizzesCacheUpdate> get quizzesUpdates =>
@@ -90,10 +119,14 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
   void resetHydration() {
     _hydratedScopes.clear();
     _inFlightLoads.clear();
+    _quizDetailRamCache.clear();
   }
 
   String _scopeKey(String userId, String courseId) =>
       '$userId::quizzes::${courseId.trim()}';
+
+  String _quizDetailCacheKey(String userId, String courseId, String quizId) =>
+      '$userId::quiz_detail::${courseId.trim()}::${quizId.trim()}';
 
   bool _sessionChanged(String capturedUserId) =>
       capturedUserId.isEmpty || storageService.activeUserId != capturedUserId;
@@ -159,7 +192,7 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
       return _inFlightLoads[trimmedId]!;
     }
 
-    final future = _fetchAndCacheList(trimmedId);
+    final future = _fetchAndCacheList(trimmedId, forceRefresh: forceRefresh);
     if (!forceRefresh) {
       _inFlightLoads[trimmedId] = future;
     }
@@ -167,8 +200,9 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
   }
 
   Future<Either<Failure, List<CourseQuiz>>> _fetchAndCacheList(
-    String courseId,
-  ) async {
+    String courseId, {
+    bool forceRefresh = false,
+  }) async {
     try {
       return await _runGuarded(courseId, (capturedUserId) async {
         final models = await remoteDataSource.getQuizzes(
@@ -176,6 +210,9 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
           isArabic: _isArabic,
         );
         _assertSession(capturedUserId);
+        if (forceRefresh) {
+          _clearQuizDetailCacheForCourse(courseId);
+        }
         final saved = await localDataSource.replaceQuizzes(courseId, models);
         _hydratedScopes.add(_scopeKey(capturedUserId, courseId));
         final entities = _toEntities(saved);
@@ -190,16 +227,34 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
   @override
   Future<Either<Failure, QuizDetail>> getQuizDetail(
     String courseId,
-    String quizId,
-  ) => _runGuarded(courseId, (capturedUserId) async {
-    final model = await remoteDataSource.getQuizDetail(
-      courseId.trim(),
-      quizId.trim(),
-      isArabic: _isArabic,
-    );
-    _assertSession(capturedUserId);
-    return model.toEntity();
-  });
+    String quizId, {
+    bool forceRefresh = false,
+    bool useRamCache = false,
+  }) {
+    final cId = courseId.trim();
+    final qId = quizId.trim();
+    final capturedUserId = storageService.activeUserId;
+    if (useRamCache && !forceRefresh && capturedUserId.isNotEmpty) {
+      final cached =
+          _quizDetailRamCache[_quizDetailCacheKey(capturedUserId, cId, qId)];
+      if (cached != null) {
+        return Future.value(Right(cached));
+      }
+    }
+    return _runGuarded(cId, (activeUser) async {
+      final model = await remoteDataSource.getQuizDetail(
+        cId,
+        qId,
+        isArabic: _isArabic,
+      );
+      _assertSession(activeUser);
+      final entity = model.toEntity();
+      if (useRamCache) {
+        _quizDetailRamCache[_quizDetailCacheKey(activeUser, cId, qId)] = entity;
+      }
+      return entity;
+    });
+  }
 
   @override
   Future<Either<Failure, Unit>> createQuiz(CreateQuizInput input) =>
@@ -218,6 +273,7 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
         final cId = input.courseId.trim();
         await remoteDataSource.updateQuiz(input);
         _assertSession(capturedUserId);
+        _clearQuizDetailCacheEntry(cId, input.quizId);
         securityPurger.notifyCourseCalendarInvalidated(cId);
         await _syncListAfterMutation(cId, capturedUserId);
         return unit;
@@ -230,11 +286,43 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
         final qId = quizId.trim();
         await remoteDataSource.deleteQuiz(cId, qId);
         _assertSession(capturedUserId);
+        _clearQuizDetailCacheEntry(cId, qId);
         final updated = await localDataSource.removeQuiz(cId, qId);
         _emitUpdate(cId, _toEntities(updated));
         securityPurger.notifyCourseCalendarInvalidated(cId);
         return unit;
       });
+
+  @override
+  Future<Either<Failure, Unit>> submitQuiz(SubmitQuizInput input) async {
+    final cId = input.courseId.trim();
+    final qId = input.quizId.trim();
+    final capturedUserId = storageService.activeUserId;
+    try {
+      await remoteDataSource.submitQuiz(input);
+      _assertSession(capturedUserId);
+      final updated = await localDataSource.markQuizSubmitted(cId, qId);
+      _emitUpdate(cId, _toEntities(updated));
+      return const Right(unit);
+    } on _SessionChangedException {
+      return const Left(CacheFailure('Session changed mid-flight.'));
+    } on MediaValidationFailure catch (e) {
+      return Left(_mapMediaFailure(e));
+    } on CourseAccessRevokedException catch (e) {
+      await _handleCourseRevoked(cId);
+      return Left(CourseAccessRevokedFailure(e.message));
+    } on ServerException catch (e) {
+      if (e.errorCode ==
+              CourseQuizzesRemoteDataSourceImpl.alreadySubmittedErrorCode &&
+          !_sessionChanged(capturedUserId)) {
+        final updated = await localDataSource.markQuizSubmitted(cId, qId);
+        _emitUpdate(cId, _toEntities(updated));
+      }
+      return Left(_mapServerException(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
 
   Future<void> _syncListAfterMutation(
     String courseId,

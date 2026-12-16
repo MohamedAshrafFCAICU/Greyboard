@@ -136,11 +136,19 @@ class CourseQuiz extends Equatable {
     required this.createdOn,
   });
 
+  static const int graceMinutes = 1;
+
   DateTime get endDateTime =>
       startDateTime.add(Duration(minutes: durationMinutes));
 
+  DateTime get deadlineWithGrace =>
+      endDateTime.add(const Duration(minutes: graceMinutes));
+
   bool isEndedAt(DateTime nowUtc) =>
       status == QuizStatus.ended || !nowUtc.isBefore(endDateTime);
+
+  bool isEndedPastGraceAt(DateTime nowUtc) =>
+      status == QuizStatus.ended || !nowUtc.isBefore(deadlineWithGrace);
 
   bool get isSubmittedByStudent =>
       submissionStatus == QuizSubmissionStatus.submitted ||

@@ -153,3 +153,41 @@ class UpdateQuizInput extends Equatable {
     questions,
   ];
 }
+
+/// Pure-Dart answer payload inside [SubmitQuizInput].
+class QuizAnswerInput extends Equatable {
+  final String questionId;
+  final int? chosenOptionIndex;
+  final String? textAnswer;
+
+  const QuizAnswerInput({
+    required this.questionId,
+    this.chosenOptionIndex,
+    this.textAnswer,
+  });
+
+  bool get hasAnswer =>
+      chosenOptionIndex != null ||
+      (textAnswer != null && textAnswer!.trim().isNotEmpty);
+
+  @override
+  List<Object?> get props => [questionId, chosenOptionIndex, textAnswer];
+}
+
+/// Input payload for `POST /api/courses/{courseId}/quizzes/{quizId}/submit`.
+class SubmitQuizInput extends Equatable {
+  final String courseId;
+  final String quizId;
+  final List<QuizAnswerInput> answers;
+  final String? videoFilePath;
+
+  const SubmitQuizInput({
+    required this.courseId,
+    required this.quizId,
+    required this.answers,
+    this.videoFilePath,
+  });
+
+  @override
+  List<Object?> get props => [courseId, quizId, answers, videoFilePath];
+}

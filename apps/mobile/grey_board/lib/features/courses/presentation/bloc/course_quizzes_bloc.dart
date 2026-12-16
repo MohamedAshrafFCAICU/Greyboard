@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/field_update.dart';
+import '../../domain/entities/course_quiz.dart';
 import '../../domain/repositories/i_course_quizzes_repository.dart';
 import '../../domain/usecases/create_quiz_usecase.dart';
 import '../../domain/usecases/delete_quiz_usecase.dart';
@@ -45,6 +46,9 @@ class CourseQuizzesBloc extends Bloc<CourseQuizzesEvent, CourseQuizzesState> {
     on<CourseQuizExpansionToggled>(_onExpansionToggled);
     on<CourseQuizPrepareEditRequested>(_onPrepareEditRequested);
     on<CourseQuizEditPromptConsumed>(_onEditPromptConsumed);
+    on<CourseQuizBackgroundDetailArrived>(_onBackgroundDetailArrived);
+    on<CourseQuizReviewRequested>(_onReviewRequested);
+    on<CourseQuizReviewConsumed>(_onReviewConsumed);
     on<CourseQuizCreateRequested>(_onCreateRequested);
     on<CourseQuizUpdateRequested>(_onUpdateRequested);
     on<CourseQuizDeleteRequested>(_onDeleteRequested);
@@ -168,10 +172,30 @@ class CourseQuizzesBloc extends Bloc<CourseQuizzesEvent, CourseQuizzesState> {
   ) async {
     final id = event.quizId;
     if (state.busyQuizIds.contains(id)) return;
+
+    final cached = repository.getCachedQuizDetailSync(courseId, id);
+    if (cached != null) {
+      emit(
+        state.copyWith(
+          readyToEditQuiz: FieldUpdate<QuizDetail?>(cached),
+          editTriggerTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+          refreshedQuizDetail: const FieldUpdate<QuizDetail?>(null),
+          refreshedTriggerTimestamp: const FieldUpdate<DateTime?>(null),
+        ),
+      );
+      unawaited(_refreshEditDetailInBackground(id));
+      return;
+    }
+
     final nextBusy = Set<String>.of(state.busyQuizIds)..add(id);
     emit(state.copyWith(busyQuizIds: nextBusy));
 
-    final result = await getQuizDetailUseCase(courseId, id);
+    final result = await getQuizDetailUseCase(
+      courseId,
+      id,
+      forceRefresh: true,
+      useRamCache: true,
+    );
     final clearedBusy = Set<String>.of(state.busyQuizIds)..remove(id);
 
     result.fold(
@@ -199,11 +223,40 @@ class CourseQuizzesBloc extends Bloc<CourseQuizzesEvent, CourseQuizzesState> {
         emit(
           state.copyWith(
             busyQuizIds: clearedBusy,
-            readyToEditQuiz: FieldUpdate(detail),
+            readyToEditQuiz: FieldUpdate<QuizDetail?>(detail),
             editTriggerTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+            refreshedQuizDetail: const FieldUpdate<QuizDetail?>(null),
+            refreshedTriggerTimestamp: const FieldUpdate<DateTime?>(null),
           ),
         );
       },
+    );
+  }
+
+  Future<void> _refreshEditDetailInBackground(String quizId) async {
+    final result = await getQuizDetailUseCase(
+      courseId,
+      quizId,
+      forceRefresh: true,
+      useRamCache: true,
+    );
+    if (isClosed) return;
+    result.fold((_) {}, (detail) {
+      if (!isClosed) {
+        add(CourseQuizBackgroundDetailArrived(detail));
+      }
+    });
+  }
+
+  void _onBackgroundDetailArrived(
+    CourseQuizBackgroundDetailArrived event,
+    Emitter<CourseQuizzesState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        refreshedQuizDetail: FieldUpdate<QuizDetail?>(event.detail),
+        refreshedTriggerTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+      ),
     );
   }
 
@@ -213,8 +266,80 @@ class CourseQuizzesBloc extends Bloc<CourseQuizzesEvent, CourseQuizzesState> {
   ) {
     emit(
       state.copyWith(
-        readyToEditQuiz: const FieldUpdate(null),
+        readyToEditQuiz: const FieldUpdate<QuizDetail?>(null),
         editTriggerTimestamp: const FieldUpdate<DateTime?>(null),
+      ),
+    );
+  }
+
+  Future<void> _onReviewRequested(
+    CourseQuizReviewRequested event,
+    Emitter<CourseQuizzesState> emit,
+  ) async {
+    final id = event.quizId;
+    if (state.busyQuizIds.contains(id)) return;
+    final nextBusy = Set<String>.of(state.busyQuizIds)..add(id);
+    emit(state.copyWith(busyQuizIds: nextBusy, answersNotEnabledNotice: false));
+
+    final result = await getQuizDetailUseCase(
+      courseId,
+      id,
+      forceRefresh: true,
+      useRamCache: false,
+    );
+    final clearedBusy = Set<String>.of(state.busyQuizIds)..remove(id);
+
+    result.fold(
+      (failure) {
+        emit(state.copyWith(busyQuizIds: clearedBusy));
+        if (failure is CourseAccessRevokedFailure) {
+          emit(
+            state.copyWith(
+              accessRevoked: true,
+              actionError: FieldUpdate<String?>(failure.message),
+              actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+            ),
+          );
+        } else {
+          emit(
+            state.copyWith(
+              actionError: FieldUpdate<String?>(failure.message),
+              actionErrorCode: FieldUpdate<String?>(_errorCodeOf(failure)),
+              actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+            ),
+          );
+        }
+      },
+      (detail) {
+        if (!detail.showCorrectAnswers) {
+          emit(
+            state.copyWith(
+              busyQuizIds: clearedBusy,
+              answersNotEnabledNotice: true,
+              actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+            ),
+          );
+          return;
+        }
+        emit(
+          state.copyWith(
+            busyQuizIds: clearedBusy,
+            reviewQuizDetail: FieldUpdate<QuizDetail?>(detail),
+            reviewTriggerTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+          ),
+        );
+      },
+    );
+  }
+
+  void _onReviewConsumed(
+    CourseQuizReviewConsumed event,
+    Emitter<CourseQuizzesState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        reviewQuizDetail: const FieldUpdate<QuizDetail?>(null),
+        reviewTriggerTimestamp: const FieldUpdate<DateTime?>(null),
       ),
     );
   }

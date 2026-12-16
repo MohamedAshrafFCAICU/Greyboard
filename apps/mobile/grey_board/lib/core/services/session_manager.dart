@@ -144,6 +144,7 @@ class SessionManager {
       await storageService.closeUserBoxes();
     }
     await _deleteUploadStageDirectory();
+    await _deleteQuizProctoringDirectory();
 
     // 5. Clear stored tokens, reset Rule 10 hydration flags & clear image cache
     await tokenStorage.clearTokens();
@@ -187,15 +188,19 @@ class SessionManager {
     } catch (_) {}
   }
 
-  Future<void> _deleteUploadStageDirectory() async {
+  Future<void> _deleteUploadStageDirectory() =>
+      _deleteTempSubDirectory('greyboard_upload_stage');
+
+  Future<void> _deleteQuizProctoringDirectory() =>
+      _deleteTempSubDirectory('greyboard_quiz_proctoring');
+
+  Future<void> _deleteTempSubDirectory(String folderName) async {
     try {
       final rootDir = await _tempDirectoryProvider();
       final separator = Platform.pathSeparator;
-      final stageDir = Directory(
-        '${rootDir.path}${separator}greyboard_upload_stage',
-      );
-      if (await stageDir.exists()) {
-        await stageDir.delete(recursive: true);
+      final dir = Directory('${rootDir.path}$separator$folderName');
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
       }
     } catch (_) {}
   }

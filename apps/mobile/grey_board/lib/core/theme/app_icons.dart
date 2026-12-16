@@ -121,6 +121,8 @@ class AppIcons {
   static const IconData quiz = Icons.quiz_rounded;
   static const IconData plagiarism = Icons.plagiarism_rounded;
   static const IconData videocam = Icons.videocam_rounded;
+  static const IconData videocamOff = Icons.videocam_off_rounded;
+  static const IconData recordDot = Icons.fiber_manual_record_rounded;
   static const IconData shuffle = Icons.shuffle_rounded;
   static const IconData radioChecked = Icons.radio_button_checked_rounded;
   static const IconData radioUnchecked = Icons.radio_button_unchecked_rounded;

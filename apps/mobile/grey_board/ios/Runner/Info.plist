@@ -69,9 +69,7 @@
 		<key>NSFaceIDUsageDescription</key>
 		<string>This app uses Face ID to unlock and protect your local session.</string>
 		<key>NSCameraUsageDescription</key>
-		<string>Greyboard uses the camera to scan attendance QR codes and monitor proctored quizzes.</string>
-		<key>NSMicrophoneUsageDescription</key>
-		<string>Greyboard uses the microphone for audio monitoring during proctored quizzes.</string>
+		<string>Greyboard uses the camera to scan attendance QR codes and capture video-only monitoring during proctored quizzes.</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 		<key>FlutterDeepLinkingEnabled</key>

@@ -60,7 +60,7 @@
 
   <!-- Quiz body -->
   @if (quiz(); as q) {
-    @if (!submitted() && !timeExpired() && !sessionEnded()) {
+    @if (!showProctoringConsent() && !submitted() && !timeExpired() && !sessionEnded()) {
 
       <!-- Warning banner -->
       <div class="sq-warning-banner">
@@ -143,6 +143,31 @@
   }
 
 </div>
+
+@if (showProctoringConsent()) {
+  <div class="sq-popup-backdrop">
+    <div class="sq-consent-modal">
+      <div class="sq-consent-icon">
+        <i class="fa-solid fa-video"></i>
+      </div>
+      <h2 class="sq-popup-title">Anti-Cheat Camera Recording Required</h2>
+      <p class="sq-consent-sub">Please review these rules before opening the quiz:</p>
+      <ul class="sq-consent-list">
+        <li>Your front camera records <strong>video only</strong> (no audio or microphone) throughout the quiz.</li>
+        <li>The recording is uploaded on submit for automated anti-cheat analysis; flagged clips may be reviewed by your instructor.</li>
+        <li>Leaving this tab, switching windows, or closing the screen terminates your quiz session immediately.</li>
+      </ul>
+      <div class="sq-consent-actions">
+        <button type="button" class="sq-btn-outline" (click)="cancelProctoringConsent()">
+          Cancel
+        </button>
+        <button type="button" class="sq-btn-submit" (click)="acceptProctoringConsent()">
+          I Understand — Allow Camera &amp; Start
+        </button>
+      </div>
+    </div>
+  </div>
+}
 
 @if (showExitPopup()) {
   <div class="sq-popup-backdrop">

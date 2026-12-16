@@ -25,6 +25,7 @@ class QuizCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback? onStartQuiz;
+  final VoidCallback? onViewAnswers;
   final VoidCallback? onReviewSubmissions;
 
   const QuizCard({
@@ -37,6 +38,7 @@ class QuizCard extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.onStartQuiz,
+    this.onViewAnswers,
     this.onReviewSubmissions,
   });
 
@@ -206,10 +208,12 @@ class QuizCard extends StatelessWidget {
                   alignment: Alignment.topCenter,
                   child: isExpanded
                       ? _QuizExpandedBody(
+                          course: course,
                           quiz: quiz,
                           isStudent: isStudent,
                           canManage: canManage,
                           onStartQuiz: onStartQuiz,
+                          onViewAnswers: onViewAnswers,
                           onReviewSubmissions: onReviewSubmissions,
                         )
                       : const SizedBox.shrink(),
@@ -252,28 +256,42 @@ class QuizCard extends StatelessWidget {
 }
 
 class _QuizExpandedBody extends StatelessWidget {
+  final CourseDetail course;
   final CourseQuiz quiz;
   final bool isStudent;
   final bool canManage;
   final VoidCallback? onStartQuiz;
+  final VoidCallback? onViewAnswers;
   final VoidCallback? onReviewSubmissions;
 
   const _QuizExpandedBody({
+    required this.course,
     required this.quiz,
     required this.isStudent,
     required this.canManage,
     this.onStartQuiz,
+    this.onViewAnswers,
     this.onReviewSubmissions,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final nowUtc = DateTime.now().toUtc();
     final hasDescription =
         quiz.description != null && quiz.description!.trim().isNotEmpty;
-    final hasAction =
-        (isStudent && onStartQuiz != null) ||
-        (!isStudent && onReviewSubmissions != null);
+    final displayStatus = quiz.effectiveDisplayStatusAt(nowUtc);
+    final canStart =
+        isStudent &&
+        !course.isArchived &&
+        displayStatus == QuizDisplayStatus.active &&
+        !quiz.isSubmittedByStudent &&
+        onStartQuiz != null;
+    final canViewAnswers =
+        isStudent && quiz.isEndedPastGraceAt(nowUtc) && onViewAnswers != null;
+    final canReviewSubs = !isStudent && onReviewSubmissions != null;
+    final hasAction = canStart || canViewAnswers || canReviewSubs;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -296,16 +314,25 @@ class _QuizExpandedBody extends StatelessWidget {
               ],
               if (hasAction) ...[
                 const SizedBox(height: AppSpacing.md),
-                if (isStudent && onStartQuiz != null)
+                if (canStart)
                   AppActionButton(
                     key: Key('quiz_start_${quiz.id}'),
-                    label: context.l10n.classworkQuizStatusActive,
+                    label: l10n.classworkQuizStartAction,
+                    icon: AppIcons.play,
                     onPressed: onStartQuiz,
                   )
-                else if (!isStudent && onReviewSubmissions != null)
+                else if (canViewAnswers)
+                  AppActionButton(
+                    key: Key('quiz_view_answers_${quiz.id}'),
+                    label: l10n.classworkQuizViewAnswersAction,
+                    variant: AppButtonVariant.outline,
+                    icon: AppIcons.preview,
+                    onPressed: onViewAnswers,
+                  )
+                else if (canReviewSubs)
                   AppActionButton(
                     key: Key('quiz_review_submissions_${quiz.id}'),
-                    label: context.l10n.classworkViewSubmissionsMenuAction,
+                    label: l10n.classworkViewSubmissionsMenuAction,
                     variant: AppButtonVariant.outline,
                     icon: AppIcons.assignmentTurnedIn,
                     onPressed: onReviewSubmissions,

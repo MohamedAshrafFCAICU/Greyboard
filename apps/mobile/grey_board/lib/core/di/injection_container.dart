@@ -121,6 +121,7 @@ import '../../features/courses/domain/usecases/respond_to_enrollment_usecase.dar
 import '../../features/courses/domain/usecases/respond_to_enrollments_bulk_usecase.dart';
 import '../../features/courses/domain/usecases/scan_attendance_code_usecase.dart';
 import '../../features/courses/domain/usecases/submit_assignment_usecase.dart';
+import '../../features/courses/domain/usecases/submit_quiz_usecase.dart';
 import '../../features/courses/domain/usecases/toggle_pin_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/update_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/update_announcement_usecase.dart';
@@ -146,7 +147,9 @@ import '../../features/courses/presentation/bloc/course_workspace_bloc.dart';
 import '../../features/courses/presentation/bloc/courses_bloc.dart';
 import '../../features/courses/presentation/bloc/create_course_cubit.dart';
 import '../../features/courses/presentation/bloc/join_course_bloc.dart';
+import '../../features/courses/presentation/bloc/quiz_take_bloc.dart';
 import '../../features/courses/presentation/bloc/remove_course_cubit.dart';
+import '../../features/courses/presentation/utils/quiz_proctoring_recorder.dart';
 import '../../features/profile/data/datasources/profile_local_data_source.dart';
 import '../../features/profile/data/datasources/profile_remote_data_source.dart';
 import '../../features/profile/data/repositories/profile_repository_impl.dart';
@@ -1511,6 +1514,16 @@ Future<void> initDependencies({
       () => DeleteQuizUseCase(sl<ICourseQuizzesRepository>()),
     );
   }
+  if (!sl.isRegistered<SubmitQuizUseCase>()) {
+    sl.registerLazySingleton<SubmitQuizUseCase>(
+      () => SubmitQuizUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<IQuizProctoringRecorder>()) {
+    sl.registerFactory<IQuizProctoringRecorder>(
+      () => CameraQuizProctoringRecorder(),
+    );
+  }
   if (!sl.isRegistered<CourseQuizzesBloc>()) {
     sl.registerFactoryParam<CourseQuizzesBloc, CourseQuizzesBlocParams, void>(
       (params, _) => CourseQuizzesBloc(
@@ -1521,6 +1534,23 @@ Future<void> initDependencies({
         createQuizUseCase: sl<CreateQuizUseCase>(),
         updateQuizUseCase: sl<UpdateQuizUseCase>(),
         deleteQuizUseCase: sl<DeleteQuizUseCase>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<QuizTakeBloc>()) {
+    sl.registerFactoryParam<QuizTakeBloc, QuizTakeBlocParams, void>(
+      (params, _) => QuizTakeBloc(
+        courseId: params.courseId,
+        quizId: params.quizId,
+        courseRepository: sl<ICourseRepository>(),
+        quizzesRepository: sl<ICourseQuizzesRepository>(),
+        getCourseDetailUseCase: sl<GetCourseDetailUseCase>(),
+        getCourseQuizzesUseCase: sl<GetCourseQuizzesUseCase>(),
+        getQuizDetailUseCase: sl<GetQuizDetailUseCase>(),
+        submitQuizUseCase: sl<SubmitQuizUseCase>(),
+        recorder: params.recorderOverride ?? sl<IQuizProctoringRecorder>(),
+        lifecycleNotifier: sl<AppLifecycleNotifier>(),
+        nowUtc: params.nowUtcOverride,
       ),
     );
   }

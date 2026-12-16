@@ -3720,4 +3720,148 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get classworkQuizErrorInstructorOnly =>
       'يمكن لمنشئ المقرر والمعلمين فقط إدارة الاختبارات.';
+
+  @override
+  String get classworkQuizStartAction => 'بدء الاختبار';
+
+  @override
+  String get classworkQuizViewAnswersAction => 'عرض الإجابات';
+
+  @override
+  String get classworkQuizAnswersNotEnabled =>
+      'لم يتم تفعيل عرض الإجابات الصحيحة لهذا الاختبار.';
+
+  @override
+  String get classworkQuizProctoringConsentTitle =>
+      'يتطلب تسجيل الكاميرا لمكافحة الغش';
+
+  @override
+  String get classworkQuizProctoringConsentSubtitle =>
+      'يرجى مراجعة هذه القواعد قبل فتح الاختبار:';
+
+  @override
+  String get classworkQuizConsentBulletVideoOnly =>
+      'ستسجل الكاميرا الأمامية فيديو فقط (بدون صوت أو ميكروفون) طوال مدة الاختبار.';
+
+  @override
+  String get classworkQuizConsentBulletUpload =>
+      'يتم رفع التسجيل عند التسليم للتحليل التلقائي لمكافحة الغش، وقد يراجع معلمك اللقطات المُعلّمة.';
+
+  @override
+  String get classworkQuizConsentBulletLeaveScreen =>
+      'مغادرة التطبيق أو تبديل الشاشة أو قفل الجهاز ينهي جلسة الاختبار فوراً.';
+
+  @override
+  String get classworkQuizConsentConfirmAction =>
+      'أفهم ذلك — السماح بالكاميرا والبدء';
+
+  @override
+  String get classworkQuizProctoringPreparing =>
+      'جاري تجهيز مراقبة الكاميرا (فيديو فقط)...';
+
+  @override
+  String get classworkQuizRecordingPillLabel => 'تسجيل · فيديو فقط';
+
+  @override
+  String get classworkQuizCameraPermissionDenied =>
+      'تم رفض إذن الكاميرا. يرجى تفعيل الوصول للكاميرا لأداء هذا الاختبار المراقب.';
+
+  @override
+  String get classworkQuizCameraInitFailed =>
+      'تعذر تشغيل الكاميرا للمراقبة. حاول مرة أخرى على جهاز مزود بكاميرا تعمل.';
+
+  @override
+  String classworkQuizTimeRemainingLabel(String time) {
+    return 'الوقت المتبقي ⁦$time⁩';
+  }
+
+  @override
+  String classworkQuizEndsAtLabel(String time) {
+    return 'ينتهي ⁦$time⁩';
+  }
+
+  @override
+  String classworkQuizAnsweredProgress(int answered, int total) {
+    return 'تمت إجابة ⁦$answered⁩ من ⁦$total⁩';
+  }
+
+  @override
+  String get classworkQuizLeaveConfirmTitle => 'مغادرة الاختبار النشط؟';
+
+  @override
+  String get classworkQuizLeaveConfirmMessage =>
+      'لم يتم تسليم إجاباتك بعد. المغادرة الآن ستلغي جلستك الحالية.';
+
+  @override
+  String get classworkQuizLeaveConfirmAction => 'مغادرة الاختبار';
+
+  @override
+  String get classworkQuizSubmitAction => 'تسليم الاختبار';
+
+  @override
+  String get classworkQuizSubmittingStatus => 'جاري تسليم اختبارك...';
+
+  @override
+  String get classworkQuizAutoSubmittingStatus =>
+      'انتهى الوقت! جاري تسليم إجاباتك...';
+
+  @override
+  String get classworkQuizSubmittedTitle => 'تم تسليم الاختبار';
+
+  @override
+  String get classworkQuizSubmittedMessage => 'تم تسجيل إجاباتك بنجاح.';
+
+  @override
+  String get classworkQuizAutoSubmittedMessage =>
+      'انتهى الوقت وتم تسليم الأسئلة المجابة تلقائياً.';
+
+  @override
+  String get classworkQuizTimeExpiredEmptyTitle => 'انتهى الوقت';
+
+  @override
+  String get classworkQuizTimeExpiredEmptyMessage =>
+      'انتهى الوقت بدون أي إجابات مسجلة، لذا لم يتم تسليم شيء.';
+
+  @override
+  String get classworkQuizAnswerRequiredToast =>
+      'أجب عن سؤال واحد على الأقل قبل التسليم.';
+
+  @override
+  String get classworkQuizTerminatedTitle => 'انتهت الجلسة';
+
+  @override
+  String get classworkQuizTerminatedMessage =>
+      'غادرت شاشة الاختبار أو انتقلت إلى تطبيق آخر أثناء الجلسة المراقبة. تم إنهاء الجلسة دون تسليم.';
+
+  @override
+  String get classworkQuizReturnToClasswork =>
+      'العودة إلى الواجبات والاختبارات';
+
+  @override
+  String get classworkQuizErrorEnded => 'انتهى وقت هذا الاختبار بالفعل.';
+
+  @override
+  String get classworkQuizErrorNotLaunched => 'لم يبدأ هذا الاختبار بعد.';
+
+  @override
+  String get classworkQuizErrorAlreadySubmitted =>
+      'لقد قمت بتسليم هذا الاختبار بالفعل.';
+
+  @override
+  String get classworkQuizErrorNotAvailable => 'هذا الاختبار غير متاح حالياً.';
+
+  @override
+  String get classworkQuizAnswerReviewTitle => 'الإجابات الصحيحة';
+
+  @override
+  String get classworkQuizCorrectOptionBadge => 'الإجابة الصحيحة';
+
+  @override
+  String get classworkQuizReferenceAnswerLabel => 'الإجابة النموذجية';
+
+  @override
+  String get classworkQuizNoReferenceAnswer => 'لم يتم إدخال إجابة نموذجية.';
+
+  @override
+  String get classworkQuizTextAnswerHint => 'اكتب إجابتك هنا...';
 }

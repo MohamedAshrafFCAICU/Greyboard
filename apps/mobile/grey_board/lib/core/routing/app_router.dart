@@ -20,7 +20,9 @@ import '../../features/courses/presentation/screens/archived_courses_screen.dart
 import '../../features/courses/presentation/screens/assignment_submissions_screen.dart';
 import '../../features/courses/presentation/screens/course_workspace_screen.dart';
 import '../../features/courses/presentation/screens/courses_screen.dart';
+import '../../features/courses/presentation/screens/quiz_take_screen.dart';
 import '../../features/courses/presentation/utils/assignment_submissions_route_args.dart';
+import '../../features/courses/presentation/utils/quiz_take_route_args.dart';
 import '../../features/calendar/presentation/screens/calendar_screen.dart';
 import '../../features/home/presentation/screens/settings_placeholder_screen.dart';
 import '../../features/profile/domain/usecases/get_user_profile_usecase.dart';
@@ -62,6 +64,7 @@ class AppRouter {
   static const String mediaPlayerPath = '/courses/:courseId/media-player';
   static const String assignmentSubmissionsPath =
       '/courses/:courseId/assignments/:assignmentId/submissions';
+  static const String quizTakePath = '/courses/:courseId/quizzes/:quizId/take';
   static const String calendarPath = '/calendar';
 
   static String attachmentPreviewLocation(String courseId) =>
@@ -75,6 +78,9 @@ class AppRouter {
     String assignmentId,
   ) =>
       '/courses/${Uri.encodeComponent(courseId)}/assignments/${Uri.encodeComponent(assignmentId)}/submissions';
+
+  static String quizTakeLocation(String courseId, String quizId) =>
+      '/courses/${Uri.encodeComponent(courseId)}/quizzes/${Uri.encodeComponent(quizId)}/take';
 
   static String courseDetailLocation(
     String courseId, {
@@ -444,6 +450,23 @@ class AppRouter {
               assignmentId: assignmentId,
               initialCourse: args?.course,
               initialAssignment: args?.assignment,
+            );
+          },
+        ),
+        GoRoute(
+          path: quizTakePath,
+          name: 'quizTake',
+          builder: (context, state) {
+            final courseId = state.pathParameters['courseId'] ?? '';
+            final quizId = state.pathParameters['quizId'] ?? '';
+            final args = state.extra is QuizTakeRouteArgs
+                ? state.extra as QuizTakeRouteArgs
+                : null;
+            return QuizTakeScreen(
+              courseId: courseId,
+              quizId: quizId,
+              initialCourse: args?.course,
+              initialQuiz: args?.quiz,
             );
           },
         ),

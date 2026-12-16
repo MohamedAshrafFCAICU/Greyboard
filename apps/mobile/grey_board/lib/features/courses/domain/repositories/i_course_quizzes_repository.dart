@@ -33,9 +33,12 @@ class CourseQuizzesCacheUpdate extends Equatable {
   List<Object?> get props => [courseId, quizzes];
 }
 
-/// Pure-Dart repository contract for Course Quizzes (Part B1).
+/// Pure-Dart repository contract for Course Quizzes (Part B1 & B2).
 abstract class ICourseQuizzesRepository {
   CourseQuizzesCacheSnapshot? getCachedQuizzesSync(String courseId);
+
+  /// 0ms synchronous Tier-1 RAM cache lookup strictly for Instructor edit flow.
+  QuizDetail? getCachedQuizDetailSync(String courseId, String quizId);
 
   Stream<CourseQuizzesCacheUpdate> get quizzesUpdates;
 
@@ -51,12 +54,16 @@ abstract class ICourseQuizzesRepository {
   /// Fetches full quiz details + questions strictly into Tier-1 RAM (never Hive).
   Future<Either<Failure, QuizDetail>> getQuizDetail(
     String courseId,
-    String quizId,
-  );
+    String quizId, {
+    bool forceRefresh = false,
+    bool useRamCache = false,
+  });
 
   Future<Either<Failure, Unit>> createQuiz(CreateQuizInput input);
 
   Future<Either<Failure, Unit>> updateQuiz(UpdateQuizInput input);
 
   Future<Either<Failure, Unit>> deleteQuiz(String courseId, String quizId);
+
+  Future<Either<Failure, Unit>> submitQuiz(SubmitQuizInput input);
 }

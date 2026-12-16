@@ -169,6 +169,9 @@ class CourseQuizModel extends CourseQuiz {
   CourseQuizModel copyWithModel({
     bool? isPublished,
     FieldUpdate<String?>? description,
+    QuizStatus? status,
+    FieldUpdate<QuizDisplayStatus?>? displayStatus,
+    FieldUpdate<QuizSubmissionStatus?>? submissionStatus,
   }) => CourseQuizModel(
     id: id,
     courseId: courseId,
@@ -182,9 +185,13 @@ class CourseQuizModel extends CourseQuiz {
     enableAutoGradingForWrittenQuestions: enableAutoGradingForWrittenQuestions,
     enableCheatDetection: enableCheatDetection,
     isPublished: isPublished ?? this.isPublished,
-    status: status,
-    displayStatus: displayStatus,
-    submissionStatus: submissionStatus,
+    status: status ?? this.status,
+    displayStatus: displayStatus != null
+        ? displayStatus.value
+        : this.displayStatus,
+    submissionStatus: submissionStatus != null
+        ? submissionStatus.value
+        : this.submissionStatus,
     createdOn: createdOn,
   );
 
