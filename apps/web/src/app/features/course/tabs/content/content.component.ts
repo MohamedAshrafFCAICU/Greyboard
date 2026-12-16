@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy, signal, ChangeDetectionStrategy, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, ChangeDetectionStrategy, ChangeDetectorRef, NgZone, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
@@ -146,12 +146,18 @@ export class ContentComponent implements OnInit, OnDestroy {
   protectedClientNotice = signal('');
 
   // Secure in-app viewer modal
+  @ViewChild('docxHost') docxHost?: ElementRef<HTMLDivElement>;
   showViewerModal = signal(false);
   viewerMaterial = signal<ModuleMaterialData | null>(null);
-  viewerType = signal<'pdf' | 'image' | 'video' | 'audio' | 'text' | 'unsupported'>('unsupported');
+  viewerType = signal<'pdf' | 'image' | 'video' | 'audio' | 'text' | 'docx' | 'sheet' | 'pptx' | 'unsupported'>('unsupported');
+  viewerLoading = signal(false);
+  viewerRenderError = signal('');
   viewerSafeUrl = signal<SafeResourceUrl | null>(null);
   viewerRawUrl = signal<string | null>(null);
   viewerTextContent = signal('');
+  viewerSheets = signal<{ name: string; rows: string[][] }[]>([]);
+  activeSheetIndex = signal(0);
+  viewerSlides = signal<{ number: number; title: string; lines: string[]; images: string[] }[]>([]);
   viewerBlurred = signal(false);
   viewerWatermarkTop = signal(22);
   viewerWatermarkLeft = signal(18);
@@ -702,9 +708,13 @@ export class ContentComponent implements OnInit, OnDestroy {
         updated.delete(material.id);
         this.viewingIds.set(updated);
 
-        // Use secure in-app viewer for students (and for any protected/view-only file)
+        // Use secure in-app viewer for students (and for any protected/view-only file or Office document)
+        const officeExts = ['docx', 'xlsx', 'xls', 'csv', 'pptx'];
         const shouldUseInAppViewer =
-          !this.isCreatorOrInstructor || material.isScreenProtected || !material.isDownloadable;
+          !this.isCreatorOrInstructor ||
+          material.isScreenProtected ||
+          !material.isDownloadable ||
+          officeExts.includes(ext);
 
         if (shouldUseInAppViewer) {
           await this.openSecureViewer(material, ext, cleanBlob);
@@ -744,13 +754,23 @@ export class ContentComponent implements OnInit, OnDestroy {
 
     this.viewerMaterial.set(material);
     this.viewerBlurred.set(false);
+    this.viewerLoading.set(false);
+    this.viewerRenderError.set('');
     this.viewerTextContent.set('');
+    this.viewerSheets.set([]);
+    this.activeSheetIndex.set(0);
+    this.viewerSlides.set([]);
 
     const fullName = localStorage.getItem('userFullName') || sessionStorage.getItem('userFullName') || 'Greyboard Student';
     const email = localStorage.getItem('email') || sessionStorage.getItem('email') || '';
     this.viewerWatermarkText.set(`${fullName}${email ? ' · ' + email : ''}`);
 
-    if (ext === 'txt') {
+    const textExts = ['txt', 'md', 'json', 'xml', 'py', 'java', 'cpp', 'c', 'cs', 'js', 'ts', 'html', 'css', 'sql'];
+    let pendingDocxBlob: Blob | null = null;
+    let pendingSheetBlob: Blob | null = null;
+    let pendingPptxBlob: Blob | null = null;
+
+    if (textExts.includes(ext)) {
       this.viewerType.set('text');
       this.viewerTextContent.set(await blob.text());
     } else if (ext === 'pdf') {
@@ -777,11 +797,24 @@ export class ContentComponent implements OnInit, OnDestroy {
       this.viewerBlobUrl = url;
       this.viewerRawUrl.set(url);
       this.viewerSafeUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
+    } else if (ext === 'docx') {
+      this.viewerType.set('docx');
+      this.viewerLoading.set(true);
+      pendingDocxBlob = blob;
+    } else if (['xlsx', 'xls', 'csv'].includes(ext)) {
+      this.viewerType.set('sheet');
+      this.viewerLoading.set(true);
+      pendingSheetBlob = blob;
+    } else if (ext === 'pptx') {
+      this.viewerType.set('pptx');
+      this.viewerLoading.set(true);
+      pendingPptxBlob = blob;
     } else {
       this.viewerType.set('unsupported');
     }
 
     this.showViewerModal.set(true);
+    this.cdr.detectChanges();
 
     // Move watermark periodically when screen protection is enabled
     if (material.isScreenProtected) {
@@ -834,6 +867,166 @@ export class ContentComponent implements OnInit, OnDestroy {
       const activate = window.greyboardDesktop?.setProtectionActive ?? window.greyboardDesktop?.setMeetingActive;
       activate?.(true);
     }
+
+    // Render Office documents client-side after the viewer container is mounted
+    if (pendingDocxBlob) {
+      await this.renderDocxBlob(pendingDocxBlob);
+    } else if (pendingSheetBlob) {
+      await this.renderSpreadsheetBlob(pendingSheetBlob);
+    } else if (pendingPptxBlob) {
+      await this.renderPptxBlob(pendingPptxBlob);
+    }
+  }
+
+  private async renderDocxBlob(blob: Blob): Promise<void> {
+    try {
+      const container = this.docxHost?.nativeElement;
+      if (!container) {
+        this.viewerRenderError.set('Unable to initialize document preview container.');
+        return;
+      }
+      container.innerHTML = '';
+      const docxPreview = await import('docx-preview');
+      await docxPreview.renderAsync(blob, container, undefined, {
+        className: 'greyboard-docx',
+        inWrapper: true,
+        ignoreWidth: false,
+        ignoreHeight: false,
+        breakPages: true,
+        renderHeaders: true,
+        renderFooters: true,
+        useBase64URL: true
+      });
+
+      // Ensure hyperlinks inside the rendered Word document open safely in a new tab (or external browser in Desktop App)
+      container.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((anchor) => {
+        const href = anchor.getAttribute('href')?.trim() || '';
+        if (!href || href.startsWith('#')) return;
+        anchor.setAttribute('target', '_blank');
+        anchor.setAttribute('rel', 'noopener noreferrer');
+        anchor.style.cursor = 'pointer';
+        anchor.addEventListener('click', (event) => {
+          if (this.isProtectedDesktop && window.greyboardDesktop?.openExternalUrl && /^https?:\/\//i.test(href)) {
+            event.preventDefault();
+            window.greyboardDesktop.openExternalUrl(href);
+          }
+        });
+      });
+    } catch (err) {
+      console.error('Failed to render DOCX:', err);
+      this.viewerRenderError.set('Could not render this Word document preview. The file may be corrupted or password-protected.');
+    } finally {
+      this.viewerLoading.set(false);
+      this.cdr.markForCheck();
+    }
+  }
+
+  private async renderSpreadsheetBlob(blob: Blob): Promise<void> {
+    try {
+      const XLSX = await import('xlsx');
+      const data = await blob.arrayBuffer();
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheets = workbook.SheetNames.map((name) => {
+        const sheet = workbook.Sheets[name];
+        const rawRows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+        const rows = rawRows.map((row) =>
+          (Array.isArray(row) ? row : [row]).map((cell) => (cell === null || cell === undefined ? '' : String(cell)))
+        );
+        return { name, rows };
+      });
+      this.viewerSheets.set(sheets);
+      this.activeSheetIndex.set(0);
+    } catch (err) {
+      console.error('Failed to render spreadsheet:', err);
+      this.viewerRenderError.set('Could not render this spreadsheet preview.');
+    } finally {
+      this.viewerLoading.set(false);
+      this.cdr.markForCheck();
+    }
+  }
+
+  private async renderPptxBlob(blob: Blob): Promise<void> {
+    try {
+      const JSZipModule = await import('jszip');
+      const JSZip = JSZipModule.default ?? JSZipModule;
+      const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+
+      const slideFiles = Object.keys(zip.files)
+        .filter((name) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
+        .sort((a, b) => {
+          const numA = parseInt(a.match(/slide(\d+)\.xml$/i)?.[1] || '0', 10);
+          const numB = parseInt(b.match(/slide(\d+)\.xml$/i)?.[1] || '0', 10);
+          return numA - numB;
+        });
+
+      const parser = new DOMParser();
+      const slides: { number: number; title: string; lines: string[]; images: string[] }[] = [];
+
+      for (let i = 0; i < slideFiles.length; i++) {
+        const slidePath = slideFiles[i];
+        const xmlText = await zip.files[slidePath].async('text');
+        const doc = parser.parseFromString(xmlText, 'application/xml');
+
+        const paragraphs = Array.from(doc.getElementsByTagNameNS('*', 'p'));
+        const lines: string[] = [];
+        for (const p of paragraphs) {
+          const texts = Array.from(p.getElementsByTagNameNS('*', 't'))
+            .map((t) => t.textContent || '')
+            .join('')
+            .trim();
+          if (texts) lines.push(texts);
+        }
+
+        // Extract embedded images referenced by this slide's .rels file
+        const images: string[] = [];
+        const slideFileName = slidePath.split('/').pop()!;
+        const relsPath = `ppt/slides/_rels/${slideFileName}.rels`;
+        if (zip.files[relsPath]) {
+          const relsXml = await zip.files[relsPath].async('text');
+          const relsDoc = parser.parseFromString(relsXml, 'application/xml');
+          const rels = Array.from(relsDoc.getElementsByTagName('Relationship'));
+          for (const rel of rels) {
+            const type = rel.getAttribute('Type') || '';
+            const target = rel.getAttribute('Target') || '';
+            if (!type.endsWith('/image') || !target) continue;
+
+            const normalizedTarget = target.replace(/^(\.\.\/)+/, 'ppt/').replace(/^\/+/, '');
+            const mediaEntry = zip.files[normalizedTarget];
+            if (!mediaEntry) continue;
+
+            const imgExt = normalizedTarget.split('.').pop()?.toLowerCase() || '';
+            const imgMimeMap: Record<string, string> = {
+              png: 'image/png',
+              jpg: 'image/jpeg',
+              jpeg: 'image/jpeg',
+              gif: 'image/gif',
+              webp: 'image/webp',
+              svg: 'image/svg+xml'
+            };
+            const imgMime = imgMimeMap[imgExt];
+            if (!imgMime) continue;
+
+            const b64 = await mediaEntry.async('base64');
+            images.push(`data:${imgMime};base64,${b64}`);
+          }
+        }
+
+        const title = lines.length > 0 ? lines[0] : `Slide ${i + 1}`;
+        const bodyLines = lines.length > 1 ? lines.slice(1) : [];
+        slides.push({ number: i + 1, title, lines: bodyLines, images });
+      }
+
+      this.viewerSlides.set(slides);
+      if (slides.length === 0) {
+        this.viewerRenderError.set('No slides were found in this presentation.');
+      }
+    } catch (err) {
+      console.error('Failed to render PPTX:', err);
+      this.viewerRenderError.set('Could not render this PowerPoint presentation preview.');
+    } finally {
+      this.viewerLoading.set(false);
+      this.cdr.markForCheck();
+    }
   }
 
   closeViewerModal(): void {
@@ -842,7 +1035,15 @@ export class ContentComponent implements OnInit, OnDestroy {
     this.viewerSafeUrl.set(null);
     this.viewerRawUrl.set(null);
     this.viewerTextContent.set('');
+    this.viewerSheets.set([]);
+    this.activeSheetIndex.set(0);
+    this.viewerSlides.set([]);
+    this.viewerLoading.set(false);
+    this.viewerRenderError.set('');
     this.viewerBlurred.set(false);
+    if (this.docxHost?.nativeElement) {
+      this.docxHost.nativeElement.innerHTML = '';
+    }
 
     if (this.viewerBlobUrl) {
       URL.revokeObjectURL(this.viewerBlobUrl);

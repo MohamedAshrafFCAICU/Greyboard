@@ -611,7 +611,7 @@
         </button>
       </div>
 
-      <div class="viewer-body position-relative" (contextmenu)="$event.preventDefault()">
+      <div class="viewer-body-wrap position-relative" (contextmenu)="$event.preventDefault()">
         @if (viewerMaterial()?.isScreenProtected) {
           <div class="viewer-watermark"
                [style.top.%]="viewerWatermarkTop()"
@@ -620,47 +620,121 @@
           </div>
         }
 
-        @switch (viewerType()) {
-          @case ('pdf') {
-            @if (viewerSafeUrl()) {
-              <iframe class="viewer-iframe" [src]="viewerSafeUrl()"></iframe>
-            }
-          }
-          @case ('image') {
-            @if (viewerRawUrl()) {
-              <img class="viewer-image" [src]="viewerRawUrl()" [alt]="viewerMaterial()?.fileName || 'Protected image'" draggable="false" />
-            }
-          }
-          @case ('video') {
-            @if (viewerRawUrl()) {
-              <video class="viewer-video" [src]="viewerRawUrl()" controls controlsList="nodownload noplaybackrate" disablePictureInPicture></video>
-            }
-          }
-          @case ('audio') {
-            @if (viewerRawUrl()) {
-              <div class="p-5 text-center w-100">
-                <i class="fa-solid fa-music fa-3x text-light mb-3 d-block"></i>
-                <audio class="w-75" [src]="viewerRawUrl()" controls controlsList="nodownload"></audio>
-              </div>
-            }
-          }
-          @case ('text') {
-            <pre class="viewer-text">{{ viewerTextContent() }}</pre>
-          }
-          @default {
-            <div class="text-center text-light p-5">
-              <i class="fa-regular fa-file fa-3x mb-3 d-block"></i>
-              <p class="mb-1 fw-semibold">In-app preview is not available for {{ viewerMaterial()?.fileExtension }} files.</p>
-              <p class="small text-secondary mb-0">
-                @if (viewerMaterial()?.isDownloadable || isCreatorOrInstructor) {
-                  Use the Download button to open this file locally.
-                } @else {
-                  Downloading is disabled by the instructor for this file.
-                }
-              </p>
+        <div class="viewer-body" [class.viewer-body-doc]="viewerType() === 'docx' || viewerType() === 'sheet' || viewerType() === 'pptx'">
+          @if (viewerLoading()) {
+            <div class="viewer-loading-overlay">
+              <span class="spinner-border text-light mb-2" role="status"></span>
+              <span class="small text-light">Rendering document preview...</span>
             </div>
           }
-        }
+
+          @if (viewerRenderError()) {
+            <div class="text-center text-light p-5">
+              <i class="fa-solid fa-triangle-exclamation fa-2x text-warning mb-3 d-block"></i>
+              <p class="mb-0">{{ viewerRenderError() }}</p>
+            </div>
+          } @else {
+            @switch (viewerType()) {
+              @case ('pdf') {
+                @if (viewerSafeUrl()) {
+                  <iframe class="viewer-iframe" [src]="viewerSafeUrl()"></iframe>
+                }
+              }
+              @case ('image') {
+                @if (viewerRawUrl()) {
+                  <img class="viewer-image" [src]="viewerRawUrl()" [alt]="viewerMaterial()?.fileName || 'Protected image'" draggable="false" />
+                }
+              }
+              @case ('video') {
+                @if (viewerRawUrl()) {
+                  <video class="viewer-video" [src]="viewerRawUrl()" controls controlsList="nodownload noplaybackrate" disablePictureInPicture></video>
+                }
+              }
+              @case ('audio') {
+                @if (viewerRawUrl()) {
+                  <div class="p-5 text-center w-100">
+                    <i class="fa-solid fa-music fa-3x text-light mb-3 d-block"></i>
+                    <audio class="w-75" [src]="viewerRawUrl()" controls controlsList="nodownload"></audio>
+                  </div>
+                }
+              }
+              @case ('text') {
+                <pre class="viewer-text">{{ viewerTextContent() }}</pre>
+              }
+              @case ('docx') {
+                <div #docxHost class="viewer-docx-host"></div>
+              }
+              @case ('sheet') {
+                <div class="viewer-sheet-wrap">
+                  @if (viewerSheets().length > 1) {
+                    <div class="viewer-sheet-tabs">
+                      @for (sheet of viewerSheets(); track sheet.name; let i = $index) {
+                        <button type="button"
+                                class="viewer-sheet-tab"
+                                [class.active]="activeSheetIndex() === i"
+                                (click)="activeSheetIndex.set(i)">
+                          {{ sheet.name }}
+                        </button>
+                      }
+                    </div>
+                  }
+                  @if (viewerSheets()[activeSheetIndex()]; as currentSheet) {
+                    <div class="viewer-sheet-table-wrap">
+                      <table class="viewer-sheet-table">
+                        <tbody>
+                          @for (row of currentSheet.rows; track $index; let rIdx = $index) {
+                            <tr [class.viewer-sheet-header-row]="rIdx === 0">
+                              @for (cell of row; track $index) {
+                                <td>{{ cell }}</td>
+                              }
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </div>
+              }
+              @case ('pptx') {
+                <div class="viewer-pptx-wrap">
+                  @for (slide of viewerSlides(); track slide.number) {
+                    <div class="viewer-slide-card">
+                      <div class="viewer-slide-badge">Slide {{ slide.number }}</div>
+                      <h4 class="viewer-slide-title">{{ slide.title }}</h4>
+                      @if (slide.lines.length > 0) {
+                        <ul class="viewer-slide-lines">
+                          @for (line of slide.lines; track $index) {
+                            <li>{{ line }}</li>
+                          }
+                        </ul>
+                      }
+                      @if (slide.images.length > 0) {
+                        <div class="viewer-slide-images">
+                          @for (img of slide.images; track $index) {
+                            <img [src]="img" alt="Slide media" draggable="false" />
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+              @default {
+                <div class="text-center text-light p-5">
+                  <i class="fa-regular fa-file fa-3x mb-3 d-block"></i>
+                  <p class="mb-1 fw-semibold">In-app preview is not available for {{ viewerMaterial()?.fileExtension }} files.</p>
+                  <p class="small text-secondary mb-0">
+                    @if (viewerMaterial()?.isDownloadable || isCreatorOrInstructor) {
+                      Use the Download button to open this file locally.
+                    } @else {
+                      Downloading is disabled by the instructor for this file. (Convert legacy .doc/.ppt files to .docx/.pptx/.pdf for in-app preview.)
+                    }
+                  </p>
+                </div>
+              }
+            }
+          }
+        </div>
       </div>
     </div>
   </div>

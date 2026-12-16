@@ -245,8 +245,6 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 .viewer-shell {
@@ -277,13 +275,193 @@
   border-bottom: 1px solid #334155;
 }
 
+.viewer-body-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0b1120;
+}
+
 .viewer-body {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: auto;
   background: #0b1120;
+}
+
+.viewer-body.viewer-body-doc {
+  align-items: flex-start;
+  justify-content: flex-start;
+  background: #1e293b;
+}
+
+.viewer-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 17, 32, 0.85);
+}
+
+.viewer-docx-host {
+  width: 100%;
+  min-height: 100%;
+  padding: 1.5rem;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+:host ::ng-deep .viewer-docx-host .greyboard-docx-wrapper {
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+:host ::ng-deep .viewer-docx-host section.greyboard-docx {
+  margin: 0 auto 1.25rem auto !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  border-radius: 4px;
+  max-width: 100%;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+:host ::ng-deep .viewer-docx-host a[href] {
+  pointer-events: auto;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.viewer-sheet-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.viewer-sheet-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  background: #f1f5f9;
+  border-bottom: 1px solid #cbd5e1;
+  overflow-x: auto;
+}
+
+.viewer-sheet-tab {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.viewer-sheet-tab.active {
+  background: #0f172a;
+  color: #fff;
+  border-color: #0f172a;
+}
+
+.viewer-sheet-table-wrap {
+  flex: 1;
+  overflow: auto;
+  padding: 0.75rem;
+}
+
+.viewer-sheet-table {
+  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  font-size: 0.85rem;
+}
+
+.viewer-sheet-table td {
+  border: 1px solid #cbd5e1;
+  padding: 0.4rem 0.65rem;
+  white-space: pre-wrap;
+  max-width: 360px;
+}
+
+.viewer-sheet-header-row td {
+  background: #f8fafc;
+  font-weight: 700;
+}
+
+.viewer-pptx-wrap {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.viewer-slide-card {
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 0.65rem;
+  padding: 1.75rem 2rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  position: relative;
+}
+
+.viewer-slide-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  margin-bottom: 0.75rem;
+}
+
+.viewer-slide-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.85rem;
+  color: #0f172a;
+}
+
+.viewer-slide-lines {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.65;
+  color: #1e293b;
+}
+
+.viewer-slide-lines li {
+  margin-bottom: 0.35rem;
+}
+
+.viewer-slide-images {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.viewer-slide-images img {
+  max-width: 100%;
+  max-height: 420px;
+  border-radius: 0.375rem;
+  border: 1px solid #e2e8f0;
+  pointer-events: none;
 }
 
 .viewer-iframe {
