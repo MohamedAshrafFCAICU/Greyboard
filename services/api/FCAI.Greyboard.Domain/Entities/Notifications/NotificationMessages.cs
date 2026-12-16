@@ -34,4 +34,19 @@ public static class NotificationMessages
 
     public static (string Title, string Message) AssignedAsInstructor(string courseName)
         => ("Role Update", $"You have been assigned as an instructor in '{courseName}'.");
+
+    public static (string Title, string Message) NewAnnouncementComment(string announcementTitle, string courseName)
+        => ("New Comment", $"A new comment was posted on '{announcementTitle}' in '{courseName}'.");
+
+    public static (string Title, string Message) NewAnnouncementReply(string announcementTitle, string courseName)
+        => ("New Reply", $"Someone replied to your comment on '{announcementTitle}' in '{courseName}'.");
+
+    public static (string Title, string Message) QuizLaunched(string quizTitle, string courseName)
+        => ("Quiz Started", $"The quiz '{quizTitle}' in '{courseName}' is now open.");
+
+    public static (string Title, string Message) NewCalendarEvent(string eventTitle, string courseName)
+        => ("New Calendar Event", $"A new event '{eventTitle}' has been scheduled in '{courseName}'.");
+
+    public static (string Title, string Message) GradeUpdated(string itemTitle, string courseName)
+        => ("Grade Updated", $"Your grade for '{itemTitle}' in '{courseName}' has been updated.");
 }

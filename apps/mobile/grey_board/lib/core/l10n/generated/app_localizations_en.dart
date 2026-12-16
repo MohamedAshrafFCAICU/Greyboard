@@ -4192,4 +4192,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get gradesErrorNegativeScore =>
       'Scores in the Excel file cannot be negative.';
+
+  @override
+  String get notificationsMarkAllRead => 'Mark all read';
+
+  @override
+  String get notificationsEmptyTitle => 'No notifications yet';
+
+  @override
+  String get notificationsEmptySubtitle =>
+      'Updates about your courses, deadlines, and grades will appear here.';
+
+  @override
+  String get notificationsLoadErrorTitle => 'Couldn\'t load notifications';
+
+  @override
+  String get notificationsLoadMoreAction => 'Load more';
+
+  @override
+  String get notificationsAllCaughtUp => 'You\'re all caught up';
+
+  @override
+  String get notificationsMarkedAllReadToast =>
+      'All notifications marked as read.';
+
+  @override
+  String get notificationsSystemBadge => 'System Announcement';
+
+  @override
+  String notificationsUnreadSemantics(int count) {
+    return '⁦$count⁩ unread notifications';
+  }
+
+  @override
+  String notificationsCourseTag(String courseName) {
+    return '⁦$courseName⁩';
+  }
 }

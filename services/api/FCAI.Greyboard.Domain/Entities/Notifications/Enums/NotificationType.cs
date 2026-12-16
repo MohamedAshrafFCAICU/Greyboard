@@ -13,5 +13,9 @@ public enum NotificationType
     GradePublished = 9,                   // Student: Grade item published (assignment/quiz/attendance)
     ExternalGradeAdded = 10,              // Student: External grade added
     AssignedAsInstructor = 11,            // Instructor: Assigned as an instructor in a course
-    SystemAnnouncement = 12               // All: Platform-wide system announcement
+    SystemAnnouncement = 12,              // All: Platform-wide system announcement
+    NewAnnouncementComment = 13,          // Author/Parent Commenter: New comment or reply on announcement
+    QuizLaunched = 14,                    // Student: Scheduled quiz has opened
+    NewCalendarEvent = 15,                // Student: New manual course calendar event added
+    GradeUpdated = 16                     // Student: Published grade updated in gradebook
 }

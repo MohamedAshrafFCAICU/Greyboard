@@ -488,6 +488,14 @@ class ApiConstants {
   static String personalCalendarEventById(String eventId) =>
       '$personalCalendarEvents/${Uri.encodeComponent(eventId)}';
 
+  static String notificationsTop(int top) => '$prefix/notifications/$top';
+
+  static String notificationMarkRead(String notificationId) =>
+      '$prefix/notifications/${Uri.encodeComponent(notificationId)}/read';
+
+  static const String notificationsMarkAllRead =
+      '$prefix/notifications/read-all';
+
   /// Resolves a potentially relative media/asset path against [baseUrl].
   static String? resolveImageUrl(String? url) {
     if (url == null || url.trim().isEmpty) return null;

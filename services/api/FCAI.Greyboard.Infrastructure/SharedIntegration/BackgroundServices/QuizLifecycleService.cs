@@ -1,5 +1,9 @@
 using FCAI.Greyboard.Domain.Entities.Classwork.Quiz;
 using FCAI.Greyboard.Domain.Repositories;
+using Greyboard.Application.Abstractions.Notifications.Services;
+using Greyboard.Domain.Entities.CourseManagement;
+using Greyboard.Domain.Entities.Notifications;
+using Greyboard.Domain.Entities.Notifications.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -76,6 +80,44 @@ public class QuizLifecycleService : BackgroundService
             {
                 await unitOfWork.SaveChangesAsync(stoppingToken);
                 _logger.LogInformation("Processed {LaunchedCount} launched and {EndedCount} ended quizzes.", quizzesToLaunch.Count, quizzesToEnd.Count);
+
+                if (quizzesToLaunch.Count > 0)
+                {
+                    var notificationService = scope.ServiceProvider.GetService<INotificationService>();
+                    var notificationRepository = scope.ServiceProvider.GetService<INotificationRepository>();
+                    if (notificationService is not null && notificationRepository is not null)
+                    {
+                        var courseRepository = unitOfWork.Repository<Course, Guid>();
+                        foreach (var quiz in quizzesToLaunch)
+                        {
+                            try
+                            {
+                                var course = await courseRepository.GetByIdAsync(quiz.CourseId, stoppingToken);
+                                if (course is null || course.IsDeleted) continue;
+
+                                var exists = await notificationRepository.ExistsAsync(
+                                    NotificationType.QuizLaunched,
+                                    quiz.Id,
+                                    quiz.CourseId,
+                                    stoppingToken);
+                                if (exists) continue;
+
+                                var (title, message) = NotificationMessages.QuizLaunched(quiz.Title, course.CourseName);
+                                await notificationService.CreateNotificationsForAcceptedStudentsAsync(
+                                    quiz.CourseId,
+                                    NotificationType.QuizLaunched,
+                                    title,
+                                    message,
+                                    quiz.Id,
+                                    stoppingToken);
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogError(ex, "Failed to dispatch QuizLaunched notification for Quiz {QuizId}.", quiz.Id);
+                            }
+                        }
+                    }
+                }
             }
         }
         catch (Exception ex)

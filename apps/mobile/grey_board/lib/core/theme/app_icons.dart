@@ -169,6 +169,9 @@ class AppIcons {
   static const IconData fingerprint = Icons.fingerprint_rounded;
   static const IconData notifications = Icons.notifications_outlined;
   static const IconData notificationsFill = Icons.notifications_rounded;
+  static const IconData notificationsOff = Icons.notifications_off_outlined;
+  static const IconData systemAnnouncement = Icons.cell_tower_rounded;
+  static const IconData calendarAdd = Icons.event_available_rounded;
   static const IconData passwordVisible = Icons.visibility_rounded;
   static const IconData passwordHidden = Icons.visibility_off_rounded;
 }

@@ -64,6 +64,12 @@ public class NotificationService : INotificationService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task ReadAllNotificationsAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        await _notificationRepository.MarkAllAsReadAsync(userId, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<DeviceTokenResponse> RegisterDeviceTokenAsync(Guid userId, RegisterDeviceTokenRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

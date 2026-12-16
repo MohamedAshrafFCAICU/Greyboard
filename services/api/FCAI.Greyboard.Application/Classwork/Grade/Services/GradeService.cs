@@ -370,6 +370,26 @@ public class GradeService : IGradeService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        if (gradeItem.IsPublished)
+        {
+            try
+            {
+                var (notifTitle, notifMessage) = NotificationMessages.GradeUpdated(gradeItem.Name, course.CourseName);
+                await _notificationService.CreateNotificationForUserAsync(
+                    studentUserId,
+                    courseId,
+                    NotificationType.GradeUpdated,
+                    notifTitle,
+                    notifMessage,
+                    gradeItem.Id,
+                    cancellationToken);
+            }
+            catch
+            {
+                // Grade update persistence succeeded; notification dispatch is non-blocking.
+            }
+        }
+
         var userName = await GetUserNameAsync(userId, cancellationToken);
         await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Grade,
             gradeItem.Id.ToString(), $"Assigned score of {request.Score} to student '{studentUserId}' for grade item '{gradeItem.Name}' in course '{course.CourseName}'", cancellationToken: cancellationToken);

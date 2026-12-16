@@ -10,7 +10,11 @@ export type NotificationType =
   | 'GradePublished'
   | 'ExternalGradeAdded'
   | 'AssignedAsInstructor'
-  | 'SystemAnnouncement';
+  | 'SystemAnnouncement'
+  | 'NewAnnouncementComment'
+  | 'QuizLaunched'
+  | 'NewCalendarEvent'
+  | 'GradeUpdated';
 
 export interface NotificationResponse {
   id: string;

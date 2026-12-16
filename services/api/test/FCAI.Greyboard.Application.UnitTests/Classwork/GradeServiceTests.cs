@@ -237,5 +237,55 @@ namespace FCAI.Greyboard.Application.UnitTests.Classwork
         }
 
         #endregion
+
+        #region AssignGradeByStudentAsync Tests
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task AssignGradeByStudentAsync_NotifiesStudentOnlyWhenPublished(bool isPublished)
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var gradeItemId = Guid.NewGuid();
+            var studentUserId = Guid.NewGuid();
+
+            var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto, "TC", "Desc", 100, false, null, CourseVisibility.Public, null, null, null);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            var gradeItem = GradeItem.Create(courseId, "Midterm", 50m, GradeItemType.External, isPublished: isPublished);
+            typeof(GradeItem).GetProperty("Id")!.SetValue(gradeItem, gradeItemId);
+            var gradeItemRepoMock = new Mock<IGenericRepository<GradeItem, Guid>>();
+            gradeItemRepoMock.Setup(r => r.GetByIdAsync(gradeItemId, It.IsAny<CancellationToken>())).ReturnsAsync(gradeItem);
+            _unitOfWorkMock.Setup(u => u.Repository<GradeItem, Guid>()).Returns(gradeItemRepoMock.Object);
+
+            var studentEnrollment = CourseEnrollment.Create(courseId, studentUserId);
+            studentEnrollment.Accept(userId);
+            _enrollmentRepositoryMock.Setup(r => r.GetEnrollmentAsync(courseId, studentUserId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(studentEnrollment);
+
+            var gradeRepoMock = new Mock<IGenericRepository<Grade, Guid>>();
+            gradeRepoMock.Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<Expression<Func<Grade, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((Grade?)null);
+            _unitOfWorkMock.Setup(u => u.Repository<Grade, Guid>()).Returns(gradeRepoMock.Object);
+
+            await _sut.AssignGradeByStudentAsync(courseId, gradeItemId, studentUserId, userId, new AssignGradeByStudentRequest { Score = 42m });
+
+            _notificationServiceMock.Verify(
+                n => n.CreateNotificationForUserAsync(
+                    studentUserId,
+                    courseId,
+                    global::Greyboard.Domain.Entities.Notifications.Enums.NotificationType.GradeUpdated,
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    gradeItemId,
+                    It.IsAny<CancellationToken>()),
+                isPublished ? Times.Once : Times.Never);
+        }
+
+        #endregion
     }
 }

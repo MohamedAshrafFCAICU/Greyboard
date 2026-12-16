@@ -235,6 +235,7 @@ public class AnnouncementService : IAnnouncementService
         if (!announcement.AllowComments)
             throw new BusinessRuleException("CommentsNotAllowed", "Comments are disabled for this announcement.");
 
+        Guid? parentCommentAuthorId = null;
         if (request.ParentCommentId.HasValue)
         {
             var parentComment = await _unitOfWork.Repository<AnnouncementComment, Guid>()
@@ -242,6 +243,8 @@ public class AnnouncementService : IAnnouncementService
 
             if (parentComment is null || parentComment.AnnouncementId != announcementId || parentComment.IsDeleted)
                 throw new NotFoundException("Parent comment was not found.");
+
+            parentCommentAuthorId = parentComment.UserId;
         }
 
         var comment = AnnouncementComment.Create(
@@ -252,6 +255,14 @@ public class AnnouncementService : IAnnouncementService
 
         await _unitOfWork.Repository<AnnouncementComment, Guid>().AddAsync(comment, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await NotifyAnnouncementCommentRecipientsAsync(
+            courseId,
+            course.CourseName,
+            announcement,
+            userId,
+            parentCommentAuthorId,
+            cancellationToken);
 
         var userName = await GetUserNameAsync(userId, cancellationToken);
         await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Create, AuditEntityType.Announcement,
@@ -618,6 +629,57 @@ public class AnnouncementService : IAnnouncementService
                 .ToList()
                 : []
         };
+    }
+
+    private async Task NotifyAnnouncementCommentRecipientsAsync(
+        Guid courseId,
+        string courseName,
+        AnnouncementEntity announcement,
+        Guid actorUserId,
+        Guid? parentCommentAuthorId,
+        CancellationToken cancellationToken)
+    {
+        var notifiedUserIds = new HashSet<Guid> { actorUserId };
+
+        if (parentCommentAuthorId.HasValue && notifiedUserIds.Add(parentCommentAuthorId.Value))
+        {
+            try
+            {
+                var (replyTitle, replyMessage) = NotificationMessages.NewAnnouncementReply(announcement.Title, courseName);
+                await _notificationService.CreateNotificationForUserAsync(
+                    parentCommentAuthorId.Value,
+                    courseId,
+                    NotificationType.NewAnnouncementComment,
+                    replyTitle,
+                    replyMessage,
+                    announcement.Id,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to notify parent comment author for announcement {AnnouncementId}.", announcement.Id);
+            }
+        }
+
+        if (notifiedUserIds.Add(announcement.CreatedByUserId))
+        {
+            try
+            {
+                var (commentTitle, commentMessage) = NotificationMessages.NewAnnouncementComment(announcement.Title, courseName);
+                await _notificationService.CreateNotificationForUserAsync(
+                    announcement.CreatedByUserId,
+                    courseId,
+                    NotificationType.NewAnnouncementComment,
+                    commentTitle,
+                    commentMessage,
+                    announcement.Id,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to notify announcement author for announcement {AnnouncementId}.", announcement.Id);
+            }
+        }
     }
 
     #endregion

@@ -163,6 +163,14 @@ import '../../features/courses/presentation/bloc/quiz_submissions_bloc.dart';
 import '../../features/courses/presentation/bloc/quiz_take_bloc.dart';
 import '../../features/courses/presentation/bloc/remove_course_cubit.dart';
 import '../../features/courses/presentation/utils/quiz_proctoring_recorder.dart';
+import '../../features/notifications/data/datasources/notifications_local_data_source.dart';
+import '../../features/notifications/data/datasources/notifications_remote_data_source.dart';
+import '../../features/notifications/data/repositories/notifications_repository_impl.dart';
+import '../../features/notifications/domain/repositories/i_notifications_repository.dart';
+import '../../features/notifications/domain/usecases/get_notifications_usecase.dart';
+import '../../features/notifications/domain/usecases/mark_all_notifications_read_usecase.dart';
+import '../../features/notifications/domain/usecases/mark_notification_read_usecase.dart';
+import '../../features/notifications/presentation/bloc/notifications_bloc.dart';
 import '../../features/profile/data/datasources/profile_local_data_source.dart';
 import '../../features/profile/data/datasources/profile_remote_data_source.dart';
 import '../../features/profile/data/repositories/profile_repository_impl.dart';
@@ -196,6 +204,7 @@ import '../services/deep_link_service.dart';
 import '../services/encrypted_course_vault_service.dart';
 import '../services/i_notification_service.dart';
 import '../services/notification_service.dart';
+import '../services/notifications_refresh_bus.dart';
 import '../services/offline_vault_reader.dart';
 import '../services/optional/fcm_push_service.dart';
 import '../services/optional/i_fcm_push_service.dart';
@@ -279,6 +288,7 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.assignmentsBox);
   storageService.registerUserBox(StorageKeys.quizzesBox);
   storageService.registerUserBox(StorageKeys.personalCalendarBox);
+  storageService.registerUserBox(StorageKeys.notificationsBox);
   storageService.registerUserBox(StorageKeys.pdfReaderStateBox);
   storageService.registerUserBox(StorageKeys.mediaPlayerStateBox);
   storageService.registerUserBox(StorageKeys.offlineVaultIndexBox);
@@ -492,9 +502,28 @@ Future<void> initDependencies({
     );
   }
 
+  if (!sl.isRegistered<NotificationsRefreshBus>()) {
+    sl.registerLazySingleton<NotificationsRefreshBus>(
+      () => NotificationsRefreshBus(),
+    );
+  }
+
   if (!sl.isRegistered<AppLifecycleNotifier>()) {
     sl.registerLazySingleton<AppLifecycleNotifier>(
-      () => AppLifecycleNotifier(),
+      () => AppLifecycleNotifier(
+        onResumed: () {
+          if (!sl.isRegistered<AuthBloc>() ||
+              !sl.isRegistered<NotificationsRefreshBus>()) {
+            return;
+          }
+          final authState = sl<AuthBloc>().state;
+          if (authState.isAuthenticated && !authState.isAdmin) {
+            sl<NotificationsRefreshBus>().requestRefresh(
+              minInterval: const Duration(seconds: 30),
+            );
+          }
+        },
+      ),
     );
   }
 
@@ -1708,6 +1737,60 @@ Future<void> initDependencies({
         reorderGradeItemsUseCase: sl<ReorderGradeItemsUseCase>(),
         importExternalGradesUseCase: sl<ImportExternalGradesUseCase>(),
         downloadGradebookUseCase: sl<DownloadGradebookUseCase>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 15. Feature: Notifications (Global Root Tier)
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<INotificationsLocalDataSource>()) {
+    sl.registerLazySingleton<INotificationsLocalDataSource>(
+      () => NotificationsLocalDataSourceImpl(
+        storageService: sl<StorageService>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<INotificationsRemoteDataSource>()) {
+    sl.registerLazySingleton<INotificationsRemoteDataSource>(
+      () => NotificationsRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<INotificationsRepository>()) {
+    sl.registerLazySingleton<INotificationsRepository>(
+      () => NotificationsRepositoryImpl(
+        localDataSource: sl<INotificationsLocalDataSource>(),
+        remoteDataSource: sl<INotificationsRemoteDataSource>(),
+        storageService: sl<StorageService>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<INotificationsRepository>().resetHydration(),
+    );
+  }
+  if (!sl.isRegistered<GetNotificationsUseCase>()) {
+    sl.registerLazySingleton<GetNotificationsUseCase>(
+      () => GetNotificationsUseCase(sl<INotificationsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<MarkNotificationReadUseCase>()) {
+    sl.registerLazySingleton<MarkNotificationReadUseCase>(
+      () => MarkNotificationReadUseCase(sl<INotificationsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<MarkAllNotificationsReadUseCase>()) {
+    sl.registerLazySingleton<MarkAllNotificationsReadUseCase>(
+      () => MarkAllNotificationsReadUseCase(sl<INotificationsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<NotificationsBloc>()) {
+    sl.registerLazySingleton<NotificationsBloc>(
+      () => NotificationsBloc(
+        repository: sl<INotificationsRepository>(),
+        getNotificationsUseCase: sl<GetNotificationsUseCase>(),
+        markNotificationReadUseCase: sl<MarkNotificationReadUseCase>(),
+        markAllNotificationsReadUseCase: sl<MarkAllNotificationsReadUseCase>(),
+        refreshBus: sl<NotificationsRefreshBus>(),
       ),
     );
   }

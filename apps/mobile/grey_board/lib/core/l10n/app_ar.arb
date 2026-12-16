@@ -1438,5 +1438,25 @@
   "gradesErrorInvalidExcel": "يجب أن يحتوي ملف Excel على صف عناوين وصف بيانات واحد على الأقل وعمودين على الأقل.",
   "gradesErrorStudentNotFound": "لم يتم العثور على أحد أرقام الطلاب في ملف Excel ضمن هذا المقرر.",
   "gradesErrorInvalidScore": "تحتوي خلية واحدة أو أكثر في ملف Excel على قيم درجات غير صالحة.",
-  "gradesErrorNegativeScore": "لا يمكن أن تكون الدرجات في ملف Excel سالبة."
+  "gradesErrorNegativeScore": "لا يمكن أن تكون الدرجات في ملف Excel سالبة.",
+  "notificationsMarkAllRead": "تحديد الكل كمقروء",
+  "notificationsEmptyTitle": "لا توجد إشعارات بعد",
+  "notificationsEmptySubtitle": "ستظهر هنا التحديثات المتعلقة بمقرراتك والمواعيد النهائية والدرجات.",
+  "notificationsLoadErrorTitle": "تعذر تحميل الإشعارات",
+  "notificationsLoadMoreAction": "تحميل المزيد",
+  "notificationsAllCaughtUp": "تم الاطلاع على جميع الإشعارات",
+  "notificationsMarkedAllReadToast": "تم تحديد جميع الإشعارات كمقروءة.",
+  "notificationsSystemBadge": "إعلان نظام",
+  "notificationsUnreadSemantics": "\u2066{count}\u2069 إشعارات غير مقروءة",
+  "@notificationsUnreadSemantics": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "notificationsCourseTag": "\u2066{courseName}\u2069",
+  "@notificationsCourseTag": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  }
 }

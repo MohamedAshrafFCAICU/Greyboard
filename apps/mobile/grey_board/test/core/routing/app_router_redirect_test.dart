@@ -1,6 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/routing/app_router.dart';
 import 'package:grey_board/features/auth/presentation/bloc/auth_state.dart';
+import 'package:grey_board/features/notifications/domain/entities/app_notification.dart';
+import 'package:grey_board/features/notifications/domain/repositories/i_notifications_repository.dart';
+import 'package:grey_board/features/notifications/domain/usecases/get_notifications_usecase.dart';
+import 'package:grey_board/features/notifications/domain/usecases/mark_all_notifications_read_usecase.dart';
+import 'package:grey_board/features/notifications/domain/usecases/mark_notification_read_usecase.dart';
+import 'package:grey_board/features/notifications/presentation/bloc/notifications_bloc.dart';
+import 'package:grey_board/features/notifications/presentation/widgets/notification_bell_button.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockNotificationsRepo extends Mock implements INotificationsRepository {}
 
 void main() {
   group('AppRouter.computeRedirect', () {
@@ -311,6 +323,94 @@ void main() {
         ),
         isNull,
       );
+    });
+
+    test('allows /notifications for Student/Instructor and redirects Admin to /admin', () {
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: AppRouter.notificationsPath,
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: AppRouter.notificationsPath,
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/admin/../notifications',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: AppRouter.notificationsPath,
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('NotificationBellButton', () {
+    testWidgets('displays unread badge count and fires onPressed', (
+      tester,
+    ) async {
+      final repo = _MockNotificationsRepo();
+      when(() => repo.getCachedSync()).thenReturn(
+        NotificationsCacheSnapshot(
+          notifications: [
+            AppNotification(
+              id: 'n1',
+              userId: 'u1',
+              courseId: 'c1',
+              courseName: 'CS101',
+              type: AppNotificationType.newQuiz,
+              title: 'Quiz 1',
+              message: 'Live now',
+              isRead: false,
+              createdOn: DateTime.utc(2026, 12, 16),
+            ),
+          ],
+          isHydrated: true,
+        ),
+      );
+      final bloc = NotificationsBloc(
+        repository: repo,
+        getNotificationsUseCase: GetNotificationsUseCase(repo),
+        markNotificationReadUseCase: MarkNotificationReadUseCase(repo),
+        markAllNotificationsReadUseCase: MarkAllNotificationsReadUseCase(repo),
+      );
+      addTearDown(bloc.close);
+
+      var tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: NotificationBellButton(
+              bloc: bloc,
+              onPressed: () => tapped = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.byKey(const Key('shell_notification_unread_badge')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('shell_notification_bell_button')));
+      expect(tapped, isTrue);
     });
   });
 }
