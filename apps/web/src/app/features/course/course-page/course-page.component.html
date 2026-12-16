@@ -15,6 +15,17 @@
               <i class="fa-solid fa-gear me-1"></i>
               Course Settings
             </button>
+            @if (course.isArchived) {
+              <button type="button" class="btn btn-outline-success" (click)="courseHeader.confirmUnarchiveCourse()">
+                <i class="fa-solid fa-box-open me-1"></i>
+                Unarchive
+              </button>
+            } @else {
+              <button type="button" class="btn btn-outline-warning" (click)="courseHeader.confirmArchiveCourse()">
+                <i class="fa-solid fa-box-archive me-1"></i>
+                Archive
+              </button>
+            }
             <button type="button" class="btn btn-outline-danger" (click)="courseHeader.confirmRemoveCourse()">
               Remove Course
             </button>

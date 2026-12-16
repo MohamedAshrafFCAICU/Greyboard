@@ -117,6 +117,32 @@ public class CourseController : ControllerBase
         return Ok(ApiResponse<GetCourseResponse>.SuccessResponse(result, "Course updated successfully."));
     }
 
+    [HttpPost("{id:guid}/archive")]
+    [ProducesResponseType(typeof(ApiResponse<GetCourseResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ArchiveCourse(Guid id, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _courseService.ArchiveCourseAsync(id, userId, cancellationToken);
+        return Ok(ApiResponse<GetCourseResponse>.SuccessResponse(result, "Course archived successfully."));
+    }
+
+    [HttpPost("{id:guid}/unarchive")]
+    [ProducesResponseType(typeof(ApiResponse<GetCourseResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UnarchiveCourse(Guid id, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _courseService.UnarchiveCourseAsync(id, userId, cancellationToken);
+        return Ok(ApiResponse<GetCourseResponse>.SuccessResponse(result, "Course unarchived successfully."));
+    }
+
     [HttpPost("{id:guid}/leave")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]

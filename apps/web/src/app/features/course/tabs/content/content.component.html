@@ -202,16 +202,18 @@
                               <i class="fa-regular fa-eye fa-lg"></i>
                             }
                           </button>
-                          <button class="btn btn-sm btn-link p-2 text-dark module-action-btn"
-                                  title="Download"
-                                  [disabled]="isDownloading(mat.id)"
-                                  (click)="downloadMaterial(module.moduleId, mat)">
-                            @if (isDownloading(mat.id)) {
-                              <span class="spinner-border spinner-border-sm" role="status"></span>
-                            } @else {
-                              <i class="fa-regular fa-circle-down fa-lg"></i>
-                            }
-                          </button>
+                          @if (allowDownloads()) {
+                            <button class="btn btn-sm btn-link p-2 text-dark module-action-btn"
+                                    title="Download"
+                                    [disabled]="isDownloading(mat.id)"
+                                    (click)="downloadMaterial(module.moduleId, mat)">
+                              @if (isDownloading(mat.id)) {
+                                <span class="spinner-border spinner-border-sm" role="status"></span>
+                              } @else {
+                                <i class="fa-regular fa-circle-down fa-lg"></i>
+                              }
+                            </button>
+                          }
                         </div>
                       </div>
                     }

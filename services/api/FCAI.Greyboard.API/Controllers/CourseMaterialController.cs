@@ -59,15 +59,16 @@ public class CourseMaterialController : ControllerBase
     }
 
     [HttpGet("{materialId:guid}/download")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status206PartialContent)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DownloadContent(Guid courseId, Guid moduleId, Guid materialId, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var downloadResult = await _materialService.DownloadContentAsync(courseId, moduleId, materialId, userId, cancellationToken);
-        return File(downloadResult.Content, downloadResult.ContentType, downloadResult.FileName);
+        var streamResult = await _materialService.StreamContentAsync(courseId, moduleId, materialId, userId, cancellationToken);
+        return File(streamResult.Content, streamResult.ContentType, streamResult.FileName, enableRangeProcessing: true);
     }
 
     [HttpDelete("{materialId:guid}")]

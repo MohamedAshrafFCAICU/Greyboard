@@ -54,7 +54,7 @@ public class MaterialModuleService : IMaterialModuleService
         CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
 
         var orderIndex = await _unitOfWork.Repository<MaterialModule, Guid>()
-            .CountAsync(m => m.CourseId == courseId, cancellationToken) + 1;
+            .CountAsync(m => m.CourseId == courseId && !m.IsDeleted, cancellationToken) + 1;
 
         var module = MaterialModule.Create(courseId, request.Name, orderIndex, request.Description);
 
@@ -86,9 +86,10 @@ public class MaterialModuleService : IMaterialModuleService
         CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
 
         var modules = await _unitOfWork.Repository<MaterialModule, Guid>()
-            .GetAsync(m => m.CourseId == courseId, cancellationToken);
+            .GetAsync(m => m.CourseId == courseId && !m.IsDeleted, cancellationToken);
 
         return modules
+            .Where(m => !m.IsDeleted)
             .OrderBy(m => m.OrderIndex)
             .Select(MaterialModuleResponse.FromEntity)
             .ToList();

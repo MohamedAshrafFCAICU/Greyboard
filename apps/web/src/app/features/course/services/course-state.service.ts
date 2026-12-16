@@ -67,6 +67,44 @@ export class CourseStateService {
     });
   }
 
+  archiveCourse(
+    courseId: string,
+    onSuccess?: (course: CourseInfo, message: string) => void,
+    onError?: (err: any) => void
+  ): void {
+    this.courseApi.archiveCourse(courseId).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.courseSubject.next(response.data);
+          onSuccess?.(response.data, response.message || 'Course archived successfully.');
+        }
+      },
+      error: (err) => {
+        console.error('Failed to archive course:', err);
+        onError?.(err);
+      }
+    });
+  }
+
+  unarchiveCourse(
+    courseId: string,
+    onSuccess?: (course: CourseInfo, message: string) => void,
+    onError?: (err: any) => void
+  ): void {
+    this.courseApi.unarchiveCourse(courseId).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.courseSubject.next(response.data);
+          onSuccess?.(response.data, response.message || 'Course unarchived successfully.');
+        }
+      },
+      error: (err) => {
+        console.error('Failed to unarchive course:', err);
+        onError?.(err);
+      }
+    });
+  }
+
   joinCourse(
     body: JoinCourseRequest,
     onSuccess?: (message: string) => void,

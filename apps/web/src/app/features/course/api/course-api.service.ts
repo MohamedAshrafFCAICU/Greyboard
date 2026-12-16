@@ -40,6 +40,14 @@ export class CourseApiService {
     return this.http.put<ApiResponse<CourseInfo>>(`${this.baseUrl}/${id}`, body);
   }
 
+  archiveCourse(id: string): Observable<ApiResponse<CourseInfo>> {
+    return this.http.post<ApiResponse<CourseInfo>>(`${this.baseUrl}/${id}/archive`, null);
+  }
+
+  unarchiveCourse(id: string): Observable<ApiResponse<CourseInfo>> {
+    return this.http.post<ApiResponse<CourseInfo>>(`${this.baseUrl}/${id}/unarchive`, null);
+  }
+
   leaveCourse(id: string): Observable<ApiResponse> {
     return this.http.post<ApiResponse>(`${this.baseUrl}/${id}/leave`, null);
   }
@@ -91,6 +99,9 @@ export class CourseApiService {
 
     if (courseData.AllowWaitlist != null)
       formData.append('AllowWaitlist', String(courseData.AllowWaitlist));
+
+    if (courseData.AllowDownloads != null)
+      formData.append('AllowDownloads', String(courseData.AllowDownloads));
 
     if (courseData.Visibility != null)
       formData.append('Visibility', String(courseData.Visibility));
