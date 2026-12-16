@@ -79,7 +79,7 @@
                     {{ quizTypeBadgeLabel(quiz.quizType) }}
                   </span>
                   @if (isCreatorOrInstructor && quiz.enableCheatDetection) {
-                    <span class="badge-chip badge-cheat">Cheat Detection</span>
+                    <span class="badge-chip badge-cheat">Anti-Cheat Camera (Video Only)</span>
                   }
                   @if (isCreatorOrInstructor && quiz.enableAutoGradingForWrittenQuestions) {
                     <span class="badge-chip badge-autograding">Auto Grading</span>
@@ -352,11 +352,18 @@
           }
         </div>
 
-        <!-- Enable cheat detection -->
+        <!-- Anti-cheat camera recording -->
         <div class="mb-3">
           <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="cheatDetect" formControlName="enableCheatDetection">
-            <label class="form-check-label" for="cheatDetect">Enable cheat detection</label>
+            <input class="form-check-input" type="checkbox" id="cheatDetect"
+                   [checked]="enableCheatDetectionValue"
+                   (change)="onCheatDetectionToggle($event)">
+            <label class="form-check-label fw-semibold" for="cheatDetect">
+              Anti-Cheat Camera Recording (Video Only)
+            </label>
+          </div>
+          <div class="form-text">
+            Records students' front cameras (video only, no audio) during the quiz to detect cheating.
           </div>
         </div>
 
@@ -400,6 +407,36 @@
           Delete
         </button>
         <button class="btn-cancel" (click)="closeDeleteModal()" [disabled]="deleteSubmitting()">Cancel</button>
+      </div>
+
+    </div>
+  </div>
+}
+
+@if (showCheatConfirmModal()) {
+  <div class="modal-backdrop" (click)="cancelEnableCheatDetection()">
+    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Enable Anti-Cheat Camera Recording?</h5>
+        <button class="btn-close" (click)="cancelEnableCheatDetection()"></button>
+      </div>
+
+      <div class="modal-body">
+        <p class="mb-2">
+          Are you sure you want to enable anti-cheat camera recording?
+        </p>
+        <p class="text-muted small mb-2">
+          This records students' front cameras (video only, no audio), analyzes the video for cheating, and automatically terminates the quiz if they switch tabs or leave the screen.
+        </p>
+        <p class="text-muted small mb-0">
+          Do not enable this unless the exam is important, and be sure to notify students in advance.
+        </p>
+      </div>
+
+      <div class="modal-footer-row">
+        <button class="btn-submit" (click)="confirmEnableCheatDetection()">Enable Recording</button>
+        <button class="btn-cancel" (click)="cancelEnableCheatDetection()">Cancel</button>
       </div>
 
     </div>

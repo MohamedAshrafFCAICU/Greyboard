@@ -14,12 +14,15 @@ import '../bloc/course_content_bloc.dart';
 import '../bloc/course_content_state.dart';
 import '../bloc/course_people_bloc.dart';
 import '../bloc/course_people_state.dart';
+import '../bloc/course_quizzes_bloc.dart';
+import '../bloc/course_quizzes_state.dart';
 
 /// Reactively computes live tab pill counts from seeded/loaded workspace BLoCs
 /// with zero extra network `GET` requests.
 class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
   final AnnouncementsBloc? announcementsBloc;
   final ClassworkBloc? classworkBloc;
+  final CourseQuizzesBloc? quizzesBloc;
   final CourseContentBloc? contentBloc;
   final CoursePeopleBloc? peopleBloc;
   final CourseAttendanceBloc? attendanceBloc;
@@ -34,6 +37,7 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
     super.key,
     this.announcementsBloc,
     this.classworkBloc,
+    this.quizzesBloc,
     this.contentBloc,
     this.peopleBloc,
     this.attendanceBloc,
@@ -137,18 +141,63 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
       Map<CourseWorkspaceTab, int> counts,
     ) {
       final cwBloc = classworkBloc;
-      if (cwBloc == null) return buildWithContent(ctx, counts);
+      final qBloc = quizzesBloc;
+      if (cwBloc == null && qBloc == null) {
+        return buildWithContent(ctx, counts);
+      }
+      if (cwBloc != null && qBloc == null) {
+        return BlocBuilder<ClassworkBloc, ClassworkState>(
+          bloc: cwBloc,
+          buildWhen: (prev, curr) =>
+              prev.hasVisibleContent != curr.hasVisibleContent ||
+              prev.assignments.length != curr.assignments.length,
+          builder: (context, cwState) {
+            final next = Map<CourseWorkspaceTab, int>.of(counts);
+            if (cwState.hasVisibleContent) {
+              next[CourseWorkspaceTab.classwork] = cwState.assignments.length;
+            }
+            return buildWithContent(context, next);
+          },
+        );
+      }
+      if (cwBloc == null && qBloc != null) {
+        return BlocBuilder<CourseQuizzesBloc, CourseQuizzesState>(
+          bloc: qBloc,
+          buildWhen: (prev, curr) =>
+              prev.hasVisibleContent != curr.hasVisibleContent ||
+              prev.quizzes.length != curr.quizzes.length,
+          builder: (context, qState) {
+            final next = Map<CourseWorkspaceTab, int>.of(counts);
+            if (qState.hasVisibleContent) {
+              next[CourseWorkspaceTab.classwork] = qState.quizzes.length;
+            }
+            return buildWithContent(context, next);
+          },
+        );
+      }
       return BlocBuilder<ClassworkBloc, ClassworkState>(
-        bloc: cwBloc,
+        bloc: cwBloc!,
         buildWhen: (prev, curr) =>
             prev.hasVisibleContent != curr.hasVisibleContent ||
             prev.assignments.length != curr.assignments.length,
         builder: (context, cwState) {
-          final next = Map<CourseWorkspaceTab, int>.of(counts);
-          if (cwState.hasVisibleContent) {
-            next[CourseWorkspaceTab.classwork] = cwState.assignments.length;
-          }
-          return buildWithContent(context, next);
+          return BlocBuilder<CourseQuizzesBloc, CourseQuizzesState>(
+            bloc: qBloc!,
+            buildWhen: (prev, curr) =>
+                prev.hasVisibleContent != curr.hasVisibleContent ||
+                prev.quizzes.length != curr.quizzes.length,
+            builder: (ctx, qState) {
+              final next = Map<CourseWorkspaceTab, int>.of(counts);
+              if (cwState.hasVisibleContent || qState.hasVisibleContent) {
+                next[CourseWorkspaceTab.classwork] =
+                    (cwState.hasVisibleContent
+                        ? cwState.assignments.length
+                        : 0) +
+                    (qState.hasVisibleContent ? qState.quizzes.length : 0);
+              }
+              return buildWithContent(ctx, next);
+            },
+          );
         },
       );
     }

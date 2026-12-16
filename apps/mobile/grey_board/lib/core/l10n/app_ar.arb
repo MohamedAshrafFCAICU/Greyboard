@@ -637,6 +637,7 @@
   "offlineVaultCancelledToast": "تم إلغاء التنزيل دون اتصال.",
   "offlineVaultRemovedToast": "تمت إزالة النسخة المحفوظة.",
   "peopleMembersSegment": "الأعضاء",
+  "peopleRequestsTabLabel": "الطلبات",
   "peopleRequestsSegment": "الطلبات (\u2066{count}\u2069)",
   "peopleSearchHint": "ابحث بالاسم أو البريد أو الرقم الجامعي...",
   "peopleInstructorsSection": "المحاضرون",
@@ -1109,5 +1110,124 @@
   "classworkErrorDeadlineNotPassed": "لا يمكن التقييم أو النشر قبل انتهاء الموعد النهائي للواجب.",
   "classworkErrorScoreExceedsMax": "الدرجة تتجاوز الحد الأقصى للنقاط لهذا الواجب.",
   "classworkErrorInstructorOnly": "يمكن لمنشئ المقرر والمعلمين فقط عرض تسليمات الطلاب.",
-  "classworkErrorGradeItemMissing": "إعدادات التقييم مفقودة لهذا الواجب."
+  "classworkErrorGradeItemMissing": "إعدادات التقييم مفقودة لهذا الواجب.",
+  "classworkNewQuizAction": "اختبار جديد",
+  "classworkCreateQuizTitle": "إنشاء اختبار",
+  "classworkEditQuizTitle": "تعديل الاختبار",
+  "classworkDeleteQuizTitle": "حذف الاختبار",
+  "classworkDeleteQuizMessage": "هل تريد حذف \"{title}\"؟ سيؤدي ذلك إلى إزالة الاختبار وجميع المحاولات والحدث المرتبط بالتقويم.",
+  "@classworkDeleteQuizMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkQuizCreatedToast": "تم إنشاء الاختبار.",
+  "classworkQuizUpdatedToast": "تم تحديث الاختبار.",
+  "classworkQuizDeletedToast": "تم حذف الاختبار.",
+  "classworkQuizzesLoadErrorTitle": "تعذّر تحميل الاختبارات",
+  "classworkQuizzesEmptyTitle": "لا توجد اختبارات بعد",
+  "classworkQuizzesEmptyInstructorSubtitle": "أنشئ اختباراً بأسئلة اختيار من متعدد أو مقالية لهذا المقرر.",
+  "classworkQuizzesEmptyStudentSubtitle": "لم يقم المعلم بإضافة أي اختبارات بعد.",
+  "classworkQuizDurationMinutes": "\u2066{minutes}\u2069 دقيقة",
+  "@classworkQuizDurationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizQuestionsCount": "{count, plural, =0{\u20660\u2069 أسئلة} =1{سؤال واحد} =2{سؤالان} few{\u2066{count}\u2069 أسئلة} many{\u2066{count}\u2069 سؤالاً} other{\u2066{count}\u2069 سؤال}}",
+  "@classworkQuizQuestionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizStatusUpcoming": "قادم",
+  "classworkQuizStatusActive": "نشط",
+  "classworkQuizStatusEnded": "منتهي",
+  "classworkQuizStatusCompleted": "مكتمل",
+  "classworkQuizTypeMcqOnly": "اختيار من متعدد",
+  "classworkQuizTypeWrittenOnly": "مقالي",
+  "classworkQuizTypeBoth": "مختلط",
+  "classworkQuizPolicyRandomized": "ترتيب عشوائي",
+  "classworkQuizPolicyShowAnswers": "عرض الإجابات بعد الانتهاء",
+  "classworkQuizPolicyAutoGradeWritten": "تصحيح تلقائي للمقالي",
+  "classworkQuizPolicyCameraRecorded": "كاميرا مكافحة الغش (فيديو فقط)",
+  "classworkQuizTitleHint": "مثال: اختبار منتصف الفصل",
+  "classworkQuizDescriptionLabel": "الوصف",
+  "classworkQuizDescriptionHint": "تعليمات اختيارية للطلاب",
+  "classworkQuizStartDateLabel": "تاريخ البدء",
+  "classworkQuizStartTimeLabel": "وقت البدء",
+  "classworkQuizStartPastError": "يجب أن يكون وقت البدء في المستقبل.",
+  "classworkQuizDurationLabel": "المدة (بالدقائق)",
+  "classworkQuizDurationHint": "30",
+  "classworkQuizDurationRequiredError": "أدخل مدة أكبر من \u20660\u2069 دقيقة.",
+  "classworkQuizSettingsTitle": "إعدادات الاختبار",
+  "classworkQuizRandomizeLabel": "ترتيب الأسئلة عشوائياً",
+  "classworkQuizShowAnswersLabel": "إظهار الإجابات الصحيحة بعد انتهاء الاختبار",
+  "classworkQuizAutoGradeWrittenLabel": "التصحيح التلقائي للأسئلة المقالية",
+  "classworkQuizCheatDetectionLabel": "تسجيل الكاميرا لمكافحة الغش (فيديو فقط)",
+  "classworkQuizCheatDetectionHelper": "يسجل الكاميرا الأمامية للطلاب (فيديو فقط دون صوت) أثناء الاختبار لاكتشاف محاولات الغش.",
+  "classworkQuizCheatConfirmTitle": "تفعيل تسجيل الكاميرا لمكافحة الغش؟",
+  "classworkQuizCheatConfirmMessage": "سيتم تسجيل الكاميرا الأمامية للطلاب (فيديو فقط دون صوت) لاكتشاف الغش، وسيتم إنهاء الاختبار فوراً إذا غادر الطالب الشاشة أو التطبيق.\n\nيُنصح بتفعيل هذا الخيار للاختبارات المهمة فقط وإبلاغ الطلاب مسبقاً.",
+  "classworkQuizCheatConfirmAction": "تفعيل التسجيل",
+  "classworkQuizCheatDetectionEndedNote": "لا يمكن تفعيل تسجيل الكاميرا بعد انتهاء وقت الاختبار.",
+  "classworkQuizQuestionsSectionTitle": "الأسئلة (\u2066{count}\u2069)",
+  "@classworkQuizQuestionsSectionTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizTotalPointsSummary": "الإجمالي: \u2066{points}\u2069 نقطة",
+  "@classworkQuizTotalPointsSummary": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkQuizAddQuestionAction": "إضافة سؤال",
+  "classworkQuizQuestionNumberLabel": "السؤال \u2066{number}\u2069",
+  "@classworkQuizQuestionNumberLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizQuestionTypeMcq": "اختيار متعدد",
+  "classworkQuizQuestionTypeWritten": "مقالي",
+  "classworkQuizQuestionTextLabel": "نص السؤال",
+  "classworkQuizQuestionTextHint": "أدخل نص السؤال...",
+  "classworkQuizQuestionTextRequiredError": "نص السؤال مطلوب.",
+  "classworkQuizQuestionPointsLabel": "النقاط",
+  "classworkQuizQuestionPointsError": "يجب أن تكون النقاط أكبر من \u20660\u2069.",
+  "classworkQuizOptionLabel": "الخيار \u2066{number}\u2069",
+  "@classworkQuizOptionLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizOptionRequiredError": "نص الخيار مطلوب.",
+  "classworkQuizAddOptionAction": "إضافة خيار",
+  "classworkQuizExpectedAnswerLabel": "الإجابة النموذجية (اختياري)",
+  "classworkQuizExpectedAnswerHint": "إجابة مرجعية اختيارية للتصحيح",
+  "classworkQuizAttachImageAction": "إرفاق صورة",
+  "classworkQuizReplaceImageAction": "استبدال الصورة",
+  "classworkQuizExistingImageLabel": "صورة السؤال الحالية",
+  "classworkQuizAtLeastOneQuestionError": "أضف سؤالاً واحداً على الأقل.",
+  "classworkQuizMcqMinOptionsError": "يتطلب كل سؤال اختيار من متعدد خيارين على الأقل.",
+  "classworkQuizMcqCorrectOptionError": "اختر الإجابة الصحيحة لكل سؤال اختيار من متعدد.",
+  "classworkQuizErrorCheatDetectionChange": "لا يمكن تفعيل تسجيل الكاميرا بعد مرور وقت انتهاء الاختبار.",
+  "classworkQuizErrorNotActive": "هذا الاختبار غير نشط حالياً.",
+  "classworkQuizErrorDeleted": "تم حذف هذا الاختبار.",
+  "classworkQuizErrorInstructorOnly": "يمكن لمنشئ المقرر والمعلمين فقط إدارة الاختبارات."
 }

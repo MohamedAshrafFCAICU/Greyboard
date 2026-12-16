@@ -10,6 +10,7 @@ import 'package:grey_board/features/courses/domain/entities/course_calendar_even
 import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
 import 'package:grey_board/features/courses/domain/entities/course_member.dart';
+import 'package:grey_board/features/courses/domain/entities/course_quiz.dart';
 import 'package:grey_board/features/courses/domain/entities/course_workspace_tab.dart';
 import 'package:grey_board/features/courses/domain/entities/delete_course_options.dart';
 import 'package:grey_board/features/courses/domain/entities/material_module.dart';
@@ -21,11 +22,13 @@ import 'package:grey_board/features/courses/domain/repositories/i_course_calenda
 import 'package:grey_board/features/courses/domain/repositories/i_course_content_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_offline_vault_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_people_repository.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_course_quizzes_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_repository.dart';
 import 'package:grey_board/features/courses/domain/usecases/create_announcement_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/create_assignment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/create_course_calendar_event_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/create_material_module_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/create_quiz_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_announcement_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_assignment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_course_calendar_event_usecase.dart';
@@ -33,6 +36,7 @@ import 'package:grey_board/features/courses/domain/usecases/delete_course_materi
 import 'package:grey_board/features/courses/domain/usecases/delete_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_material_module_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_my_submission_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/delete_quiz_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_announcement_detail_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_announcements_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_assignment_detail_usecase.dart';
@@ -41,7 +45,9 @@ import 'package:grey_board/features/courses/domain/usecases/get_course_calendar_
 import 'package:grey_board/features/courses/domain/usecases/get_course_content_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_detail_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_people_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_course_quizzes_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_my_assignment_submission_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_quiz_detail_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/leave_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/manage_enrollment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/reorder_course_materials_usecase.dart';
@@ -54,6 +60,7 @@ import 'package:grey_board/features/courses/domain/usecases/update_assignment_us
 import 'package:grey_board/features/courses/domain/usecases/update_course_calendar_event_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_material_module_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/update_quiz_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/upload_course_material_usecase.dart';
 import 'package:grey_board/features/courses/presentation/bloc/announcements_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/classwork_bloc.dart';
@@ -61,6 +68,7 @@ import 'package:grey_board/features/courses/presentation/bloc/course_calendar_bl
 import 'package:grey_board/features/courses/presentation/bloc/course_content_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_offline_vault_cubit.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_people_bloc.dart';
+import 'package:grey_board/features/courses/presentation/bloc/course_quizzes_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_settings_cubit.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_workspace_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/remove_course_cubit.dart';
@@ -86,6 +94,8 @@ class _MockCalendarRepo extends Mock implements ICourseCalendarRepository {}
 
 class _MockAssignmentsRepo extends Mock
     implements ICourseAssignmentsRepository {}
+
+class _MockQuizzesRepo extends Mock implements ICourseQuizzesRepository {}
 
 void main() {
   late _MockCourseRepository repository;
@@ -1148,6 +1158,196 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('classwork_workspace_fab')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Classwork tab count sums assignments + quizzes at 0ms and Quizzes segment shows + New Quiz FAB only for active instructors',
+    (tester) async {
+      final classworkRepo = _MockAssignmentsRepo();
+      final quizzesRepo = _MockQuizzesRepo();
+      when(() => classworkRepo.assignmentsUpdates)
+          .thenAnswer((_) => const Stream.empty());
+      when(() => classworkRepo.courseRemovedEvents)
+          .thenAnswer((_) => const Stream.empty());
+      when(() => quizzesRepo.quizzesUpdates)
+          .thenAnswer((_) => const Stream.empty());
+      when(() => quizzesRepo.courseRemovedEvents)
+          .thenAnswer((_) => const Stream.empty());
+
+      final seededAssignments = [
+        CourseAssignment(
+          id: 'asgn1',
+          courseId: 'c1',
+          title: 'Raft Lab',
+          maxPoints: 100,
+          dueDate: DateTime.utc(2027, 1, 10, 23, 59),
+          status: AssignmentStatus.launched,
+          allowLateSubmission: false,
+          checkPlagiarism: false,
+          isAutoGraded: false,
+          attachmentCount: 0,
+          submissionCount: 0,
+          createdOn: DateTime.utc(2026, 12, 1),
+        ),
+      ];
+      final seededQuizzes = [
+        CourseQuiz(
+          id: 'q1',
+          courseId: 'c1',
+          title: 'Quiz 1',
+          startDateTime: DateTime.utc(2027, 1, 15, 10, 0),
+          durationMinutes: 30,
+          totalPoints: 20,
+          numberOfQuestions: 2,
+          quizType: QuizType.mcqOnly,
+          enableAutoGradingForWrittenQuestions: false,
+          enableCheatDetection: false,
+          status: QuizStatus.pending,
+          createdOn: DateTime.utc(2026, 12, 2),
+        ),
+        CourseQuiz(
+          id: 'q2',
+          courseId: 'c1',
+          title: 'Quiz 2',
+          startDateTime: DateTime.utc(2027, 1, 20, 10, 0),
+          durationMinutes: 30,
+          totalPoints: 20,
+          numberOfQuestions: 2,
+          quizType: QuizType.mcqOnly,
+          enableAutoGradingForWrittenQuestions: false,
+          enableCheatDetection: true,
+          status: QuizStatus.pending,
+          createdOn: DateTime.utc(2026, 12, 3),
+        ),
+      ];
+
+      when(() => classworkRepo.getCachedAssignmentsSync('c1')).thenReturn(
+        CourseAssignmentsCacheSnapshot(
+          assignments: seededAssignments,
+          isHydrated: true,
+        ),
+      );
+      when(() => quizzesRepo.getCachedQuizzesSync('c1')).thenReturn(
+        CourseQuizzesCacheSnapshot(quizzes: seededQuizzes, isHydrated: true),
+      );
+      when(
+        () => classworkRepo.getAssignments(
+          'c1',
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      ).thenAnswer((_) async => Right(seededAssignments));
+      when(
+        () => quizzesRepo.getQuizzes(
+          'c1',
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      ).thenAnswer((_) async => Right(seededQuizzes));
+
+      when(
+        () => repository.getCachedCourseDetailSync(
+          'c1',
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenReturn(creatorCourse);
+      when(
+        () => repository.getCourseDetail(
+          'c1',
+          forceRefresh: any(named: 'forceRefresh'),
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenAnswer((_) async => const Right(creatorCourse));
+
+      final workspaceBloc = CourseWorkspaceBloc(
+        courseId: 'c1',
+        initialTab: CourseWorkspaceTab.classwork,
+        repository: repository,
+        getCourseDetailUseCase: GetCourseDetailUseCase(repository),
+        leaveCourseUseCase: LeaveCourseUseCase(repository),
+      );
+      final classworkBloc = ClassworkBloc(
+        courseId: 'c1',
+        repository: classworkRepo,
+        getAssignmentsUseCase: GetCourseAssignmentsUseCase(classworkRepo),
+        getAssignmentDetailUseCase: GetAssignmentDetailUseCase(classworkRepo),
+        createAssignmentUseCase: CreateAssignmentUseCase(classworkRepo),
+        updateAssignmentUseCase: UpdateAssignmentUseCase(classworkRepo),
+        deleteAssignmentUseCase: DeleteAssignmentUseCase(classworkRepo),
+        getMySubmissionUseCase: GetMyAssignmentSubmissionUseCase(classworkRepo),
+        submitAssignmentUseCase: SubmitAssignmentUseCase(classworkRepo),
+        deleteMySubmissionUseCase: DeleteMySubmissionUseCase(classworkRepo),
+      );
+      final quizzesBloc = CourseQuizzesBloc(
+        courseId: 'c1',
+        repository: quizzesRepo,
+        getQuizzesUseCase: GetCourseQuizzesUseCase(quizzesRepo),
+        getQuizDetailUseCase: GetQuizDetailUseCase(quizzesRepo),
+        createQuizUseCase: CreateQuizUseCase(quizzesRepo),
+        updateQuizUseCase: UpdateQuizUseCase(quizzesRepo),
+        deleteQuizUseCase: DeleteQuizUseCase(quizzesRepo),
+      );
+      addTearDown(() async {
+        await workspaceBloc.close();
+        await classworkBloc.close();
+        await quizzesBloc.close();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeData(AppThemeMode.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CourseWorkspaceScreen(
+            courseId: 'c1',
+            initialTab: CourseWorkspaceTab.classwork,
+            bloc: workspaceBloc,
+            classworkBloc: classworkBloc,
+            quizzesBloc: quizzesBloc,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // 1 assignment + 2 quizzes = 3 displayed on Classwork pill
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('workspace_tab_count_classwork')),
+          matching: find.text('\u20663\u2069'),
+        ),
+        findsOneWidget,
+      );
+
+      // Pull-to-refresh on Assignments segment refreshes only assignments
+      clearInteractions(classworkRepo);
+      clearInteractions(quizzesRepo);
+      await tester.fling(
+        find.byType(CustomScrollView),
+        const Offset(0, 300),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      verify(() => classworkRepo.getAssignments('c1', forceRefresh: true))
+          .called(1);
+      verifyNever(() => quizzesRepo.getQuizzes('c1', forceRefresh: true));
+
+      await tester.tap(find.byKey(const Key('classwork_segment_quizzes')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('classwork_quizzes_workspace_fab')),
+        findsOneWidget,
+      );
+
+      // Pull-to-refresh on Quizzes segment refreshes only quizzes
+      clearInteractions(classworkRepo);
+      clearInteractions(quizzesRepo);
+      await tester.fling(
+        find.byType(CustomScrollView),
+        const Offset(0, 300),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      verify(() => quizzesRepo.getQuizzes('c1', forceRefresh: true)).called(1);
+      verifyNever(() => classworkRepo.getAssignments('c1', forceRefresh: true));
     },
   );
 }

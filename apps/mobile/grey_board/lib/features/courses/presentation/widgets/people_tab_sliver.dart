@@ -123,6 +123,7 @@ class PeopleTabSliver extends StatelessWidget {
         child: PeopleControlsRow(
           showRequestsSegment: showRequestsSegment,
           activeSegment: activeSegment,
+          membersCount: state.instructors.length + state.students.length,
           pendingCount: state.pendingRequests.length,
           searchQuery: state.searchQuery,
           onSegmentChanged: (seg) => bloc.add(CoursePeopleSegmentChanged(seg)),

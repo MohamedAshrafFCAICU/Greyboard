@@ -263,6 +263,20 @@ void main() {
         findsOneWidget,
       );
       expect(
+        find.descendant(
+          of: find.byKey(const Key('people_segment_members')),
+          matching: find.text('\u20662\u2069'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('people_segment_requests')),
+          matching: find.text('\u20661\u2069'),
+        ),
+        findsOneWidget,
+      );
+      expect(
         find.byKey(const Key('people_search_toggle_button')),
         findsOneWidget,
       );
@@ -471,6 +485,20 @@ void main() {
 
       expect(
         find.byKey(const Key('people_compact_controls_row')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('people_segment_members')),
+          matching: find.text('\u20662\u2069'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('people_segment_requests')),
+          matching: find.text('\u20661\u2069'),
+        ),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

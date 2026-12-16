@@ -939,6 +939,7 @@
   "offlineVaultCancelledToast": "Offline download cancelled.",
   "offlineVaultRemovedToast": "Offline copy removed.",
   "peopleMembersSegment": "Members",
+  "peopleRequestsTabLabel": "Requests",
   "peopleRequestsSegment": "Requests (\u2066{count}\u2069)",
   "@peopleRequestsSegment": {
     "placeholders": {
@@ -1571,5 +1572,124 @@
   "classworkErrorDeadlineNotPassed": "Cannot grade or publish before the assignment deadline has passed.",
   "classworkErrorScoreExceedsMax": "Score exceeds the maximum points allowed for this assignment.",
   "classworkErrorInstructorOnly": "Only course creators and instructors can view student submissions.",
-  "classworkErrorGradeItemMissing": "Grading configuration is missing for this assignment."
+  "classworkErrorGradeItemMissing": "Grading configuration is missing for this assignment.",
+  "classworkNewQuizAction": "New Quiz",
+  "classworkCreateQuizTitle": "Create Quiz",
+  "classworkEditQuizTitle": "Edit Quiz",
+  "classworkDeleteQuizTitle": "Delete Quiz",
+  "classworkDeleteQuizMessage": "Delete \"{title}\"? This removes the quiz, all attempts, and its linked calendar event.",
+  "@classworkDeleteQuizMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkQuizCreatedToast": "Quiz created.",
+  "classworkQuizUpdatedToast": "Quiz updated.",
+  "classworkQuizDeletedToast": "Quiz deleted.",
+  "classworkQuizzesLoadErrorTitle": "Could not load quizzes",
+  "classworkQuizzesEmptyTitle": "No quizzes yet",
+  "classworkQuizzesEmptyInstructorSubtitle": "Create a quiz with multiple-choice or written questions for this course.",
+  "classworkQuizzesEmptyStudentSubtitle": "Your instructor has not posted any quizzes yet.",
+  "classworkQuizDurationMinutes": "\u2066{minutes}\u2069 min",
+  "@classworkQuizDurationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizQuestionsCount": "{count, plural, =1{\u20661\u2069 question} other{\u2066{count}\u2069 questions}}",
+  "@classworkQuizQuestionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizStatusUpcoming": "Upcoming",
+  "classworkQuizStatusActive": "Active",
+  "classworkQuizStatusEnded": "Ended",
+  "classworkQuizStatusCompleted": "Completed",
+  "classworkQuizTypeMcqOnly": "Multiple choice",
+  "classworkQuizTypeWrittenOnly": "Written",
+  "classworkQuizTypeBoth": "Mixed",
+  "classworkQuizPolicyRandomized": "Randomized order",
+  "classworkQuizPolicyShowAnswers": "Shows answers after end",
+  "classworkQuizPolicyAutoGradeWritten": "Auto-grade written",
+  "classworkQuizPolicyCameraRecorded": "Anti-cheat camera (video only)",
+  "classworkQuizTitleHint": "e.g. Midterm Exam",
+  "classworkQuizDescriptionLabel": "Description",
+  "classworkQuizDescriptionHint": "Optional instructions for students",
+  "classworkQuizStartDateLabel": "Start Date",
+  "classworkQuizStartTimeLabel": "Start Time",
+  "classworkQuizStartPastError": "Start time must be in the future.",
+  "classworkQuizDurationLabel": "Duration (minutes)",
+  "classworkQuizDurationHint": "30",
+  "classworkQuizDurationRequiredError": "Enter a duration greater than \u20660\u2069 minutes.",
+  "classworkQuizSettingsTitle": "Quiz Settings",
+  "classworkQuizRandomizeLabel": "Randomize Question Order",
+  "classworkQuizShowAnswersLabel": "Show Correct Answers After Quiz Ends",
+  "classworkQuizAutoGradeWrittenLabel": "Auto-Grade Written Questions",
+  "classworkQuizCheatDetectionLabel": "Anti-Cheat Camera Recording (Video Only)",
+  "classworkQuizCheatDetectionHelper": "Records students' front cameras (video only, no audio) during the quiz to detect cheating.",
+  "classworkQuizCheatConfirmTitle": "Enable Anti-Cheat Camera Recording?",
+  "classworkQuizCheatConfirmMessage": "This records students' front cameras (video only, no audio) to detect cheating and automatically ends the quiz if they leave the screen or app.\n\nOnly enable this for important exams, and be sure to notify students in advance.",
+  "classworkQuizCheatConfirmAction": "Enable Recording",
+  "classworkQuizCheatDetectionEndedNote": "Cannot enable camera recording after the quiz end time has passed.",
+  "classworkQuizQuestionsSectionTitle": "Questions (\u2066{count}\u2069)",
+  "@classworkQuizQuestionsSectionTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizTotalPointsSummary": "Total: \u2066{points} pts\u2069",
+  "@classworkQuizTotalPointsSummary": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkQuizAddQuestionAction": "Add Question",
+  "classworkQuizQuestionNumberLabel": "Question \u2066{number}\u2069",
+  "@classworkQuizQuestionNumberLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizQuestionTypeMcq": "MCQ",
+  "classworkQuizQuestionTypeWritten": "Written",
+  "classworkQuizQuestionTextLabel": "Question Text",
+  "classworkQuizQuestionTextHint": "Enter the question prompt...",
+  "classworkQuizQuestionTextRequiredError": "Question text is required.",
+  "classworkQuizQuestionPointsLabel": "Points",
+  "classworkQuizQuestionPointsError": "Points must be greater than \u20660\u2069.",
+  "classworkQuizOptionLabel": "Option \u2066{number}\u2069",
+  "@classworkQuizOptionLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkQuizOptionRequiredError": "Option text is required.",
+  "classworkQuizAddOptionAction": "Add Option",
+  "classworkQuizExpectedAnswerLabel": "Expected Answer (Optional)",
+  "classworkQuizExpectedAnswerHint": "Optional reference answer for grading",
+  "classworkQuizAttachImageAction": "Attach Image",
+  "classworkQuizReplaceImageAction": "Replace Image",
+  "classworkQuizExistingImageLabel": "Current question image",
+  "classworkQuizAtLeastOneQuestionError": "Add at least one question.",
+  "classworkQuizMcqMinOptionsError": "Each multiple-choice question needs at least \u20662\u2069 options.",
+  "classworkQuizMcqCorrectOptionError": "Select the correct option for each multiple-choice question.",
+  "classworkQuizErrorCheatDetectionChange": "Cannot enable camera recording after the quiz end time has passed.",
+  "classworkQuizErrorNotActive": "This quiz is not currently active.",
+  "classworkQuizErrorDeleted": "This quiz has been deleted.",
+  "classworkQuizErrorInstructorOnly": "Only course creators and instructors can manage quizzes."
 }

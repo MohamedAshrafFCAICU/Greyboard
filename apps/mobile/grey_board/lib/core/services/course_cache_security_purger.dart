@@ -265,14 +265,15 @@ class CourseCacheSecurityPurger {
     }
   }
 
-  /// Evicts cached course classwork (`assignments_box`), classwork media
-  /// previews (`greyboard_previews/<user>/<course>/classwork/`), saved
-  /// classwork media playback positions, and assignment attachment PDF states.
+  /// Evicts cached course classwork (`assignments_box`, `quizzes_box`),
+  /// classwork media previews (`greyboard_previews/<user>/<course>/classwork/`),
+  /// saved classwork media playback positions, and assignment attachment PDF states.
   Future<void> purgeCourseClasswork(String courseId) async {
     final trimmed = courseId.trim();
     if (trimmed.isEmpty) return;
     final attachmentIds = _extractClassworkAttachmentIds(trimmed);
     await _deleteKeyFromBox(StorageKeys.assignmentsBox, trimmed);
+    await _deleteKeyFromBox(StorageKeys.quizzesBox, trimmed);
     if (attachmentIds.isNotEmpty) {
       final pdfBox = storageService.getUserBox(StorageKeys.pdfReaderStateBox);
       if (pdfBox != null && pdfBox.isOpen) {

@@ -6,7 +6,7 @@ namespace FCAI.Greyboard.Domain.Entities.Classwork.Quiz;
 
 public class Quiz : Entity<Guid>, IAggregateRoot
 {
-    private const int GraceMinutes = 2;
+    public const int GraceMinutes = 1;
 
     protected Quiz() { }
 

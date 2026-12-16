@@ -2177,6 +2177,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get peopleMembersSegment => 'الأعضاء';
 
   @override
+  String get peopleRequestsTabLabel => 'الطلبات';
+
+  @override
   String peopleRequestsSegment(int count) {
     return 'الطلبات (⁦$count⁩)';
   }
@@ -3465,4 +3468,256 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get classworkErrorGradeItemMissing =>
       'إعدادات التقييم مفقودة لهذا الواجب.';
+
+  @override
+  String get classworkNewQuizAction => 'اختبار جديد';
+
+  @override
+  String get classworkCreateQuizTitle => 'إنشاء اختبار';
+
+  @override
+  String get classworkEditQuizTitle => 'تعديل الاختبار';
+
+  @override
+  String get classworkDeleteQuizTitle => 'حذف الاختبار';
+
+  @override
+  String classworkDeleteQuizMessage(String title) {
+    return 'هل تريد حذف \"$title\"؟ سيؤدي ذلك إلى إزالة الاختبار وجميع المحاولات والحدث المرتبط بالتقويم.';
+  }
+
+  @override
+  String get classworkQuizCreatedToast => 'تم إنشاء الاختبار.';
+
+  @override
+  String get classworkQuizUpdatedToast => 'تم تحديث الاختبار.';
+
+  @override
+  String get classworkQuizDeletedToast => 'تم حذف الاختبار.';
+
+  @override
+  String get classworkQuizzesLoadErrorTitle => 'تعذّر تحميل الاختبارات';
+
+  @override
+  String get classworkQuizzesEmptyTitle => 'لا توجد اختبارات بعد';
+
+  @override
+  String get classworkQuizzesEmptyInstructorSubtitle =>
+      'أنشئ اختباراً بأسئلة اختيار من متعدد أو مقالية لهذا المقرر.';
+
+  @override
+  String get classworkQuizzesEmptyStudentSubtitle =>
+      'لم يقم المعلم بإضافة أي اختبارات بعد.';
+
+  @override
+  String classworkQuizDurationMinutes(int minutes) {
+    return '⁦$minutes⁩ دقيقة';
+  }
+
+  @override
+  String classworkQuizQuestionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ سؤال',
+      many: '⁦$count⁩ سؤالاً',
+      few: '⁦$count⁩ أسئلة',
+      two: 'سؤالان',
+      one: 'سؤال واحد',
+      zero: '⁦0⁩ أسئلة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classworkQuizStatusUpcoming => 'قادم';
+
+  @override
+  String get classworkQuizStatusActive => 'نشط';
+
+  @override
+  String get classworkQuizStatusEnded => 'منتهي';
+
+  @override
+  String get classworkQuizStatusCompleted => 'مكتمل';
+
+  @override
+  String get classworkQuizTypeMcqOnly => 'اختيار من متعدد';
+
+  @override
+  String get classworkQuizTypeWrittenOnly => 'مقالي';
+
+  @override
+  String get classworkQuizTypeBoth => 'مختلط';
+
+  @override
+  String get classworkQuizPolicyRandomized => 'ترتيب عشوائي';
+
+  @override
+  String get classworkQuizPolicyShowAnswers => 'عرض الإجابات بعد الانتهاء';
+
+  @override
+  String get classworkQuizPolicyAutoGradeWritten => 'تصحيح تلقائي للمقالي';
+
+  @override
+  String get classworkQuizPolicyCameraRecorded =>
+      'كاميرا مكافحة الغش (فيديو فقط)';
+
+  @override
+  String get classworkQuizTitleHint => 'مثال: اختبار منتصف الفصل';
+
+  @override
+  String get classworkQuizDescriptionLabel => 'الوصف';
+
+  @override
+  String get classworkQuizDescriptionHint => 'تعليمات اختيارية للطلاب';
+
+  @override
+  String get classworkQuizStartDateLabel => 'تاريخ البدء';
+
+  @override
+  String get classworkQuizStartTimeLabel => 'وقت البدء';
+
+  @override
+  String get classworkQuizStartPastError =>
+      'يجب أن يكون وقت البدء في المستقبل.';
+
+  @override
+  String get classworkQuizDurationLabel => 'المدة (بالدقائق)';
+
+  @override
+  String get classworkQuizDurationHint => '30';
+
+  @override
+  String get classworkQuizDurationRequiredError =>
+      'أدخل مدة أكبر من ⁦0⁩ دقيقة.';
+
+  @override
+  String get classworkQuizSettingsTitle => 'إعدادات الاختبار';
+
+  @override
+  String get classworkQuizRandomizeLabel => 'ترتيب الأسئلة عشوائياً';
+
+  @override
+  String get classworkQuizShowAnswersLabel =>
+      'إظهار الإجابات الصحيحة بعد انتهاء الاختبار';
+
+  @override
+  String get classworkQuizAutoGradeWrittenLabel =>
+      'التصحيح التلقائي للأسئلة المقالية';
+
+  @override
+  String get classworkQuizCheatDetectionLabel =>
+      'تسجيل الكاميرا لمكافحة الغش (فيديو فقط)';
+
+  @override
+  String get classworkQuizCheatDetectionHelper =>
+      'يسجل الكاميرا الأمامية للطلاب (فيديو فقط دون صوت) أثناء الاختبار لاكتشاف محاولات الغش.';
+
+  @override
+  String get classworkQuizCheatConfirmTitle =>
+      'تفعيل تسجيل الكاميرا لمكافحة الغش؟';
+
+  @override
+  String get classworkQuizCheatConfirmMessage =>
+      'سيتم تسجيل الكاميرا الأمامية للطلاب (فيديو فقط دون صوت) لاكتشاف الغش، وسيتم إنهاء الاختبار فوراً إذا غادر الطالب الشاشة أو التطبيق.\n\nيُنصح بتفعيل هذا الخيار للاختبارات المهمة فقط وإبلاغ الطلاب مسبقاً.';
+
+  @override
+  String get classworkQuizCheatConfirmAction => 'تفعيل التسجيل';
+
+  @override
+  String get classworkQuizCheatDetectionEndedNote =>
+      'لا يمكن تفعيل تسجيل الكاميرا بعد انتهاء وقت الاختبار.';
+
+  @override
+  String classworkQuizQuestionsSectionTitle(int count) {
+    return 'الأسئلة (⁦$count⁩)';
+  }
+
+  @override
+  String classworkQuizTotalPointsSummary(String points) {
+    return 'الإجمالي: ⁦$points⁩ نقطة';
+  }
+
+  @override
+  String get classworkQuizAddQuestionAction => 'إضافة سؤال';
+
+  @override
+  String classworkQuizQuestionNumberLabel(int number) {
+    return 'السؤال ⁦$number⁩';
+  }
+
+  @override
+  String get classworkQuizQuestionTypeMcq => 'اختيار متعدد';
+
+  @override
+  String get classworkQuizQuestionTypeWritten => 'مقالي';
+
+  @override
+  String get classworkQuizQuestionTextLabel => 'نص السؤال';
+
+  @override
+  String get classworkQuizQuestionTextHint => 'أدخل نص السؤال...';
+
+  @override
+  String get classworkQuizQuestionTextRequiredError => 'نص السؤال مطلوب.';
+
+  @override
+  String get classworkQuizQuestionPointsLabel => 'النقاط';
+
+  @override
+  String get classworkQuizQuestionPointsError =>
+      'يجب أن تكون النقاط أكبر من ⁦0⁩.';
+
+  @override
+  String classworkQuizOptionLabel(int number) {
+    return 'الخيار ⁦$number⁩';
+  }
+
+  @override
+  String get classworkQuizOptionRequiredError => 'نص الخيار مطلوب.';
+
+  @override
+  String get classworkQuizAddOptionAction => 'إضافة خيار';
+
+  @override
+  String get classworkQuizExpectedAnswerLabel => 'الإجابة النموذجية (اختياري)';
+
+  @override
+  String get classworkQuizExpectedAnswerHint => 'إجابة مرجعية اختيارية للتصحيح';
+
+  @override
+  String get classworkQuizAttachImageAction => 'إرفاق صورة';
+
+  @override
+  String get classworkQuizReplaceImageAction => 'استبدال الصورة';
+
+  @override
+  String get classworkQuizExistingImageLabel => 'صورة السؤال الحالية';
+
+  @override
+  String get classworkQuizAtLeastOneQuestionError =>
+      'أضف سؤالاً واحداً على الأقل.';
+
+  @override
+  String get classworkQuizMcqMinOptionsError =>
+      'يتطلب كل سؤال اختيار من متعدد خيارين على الأقل.';
+
+  @override
+  String get classworkQuizMcqCorrectOptionError =>
+      'اختر الإجابة الصحيحة لكل سؤال اختيار من متعدد.';
+
+  @override
+  String get classworkQuizErrorCheatDetectionChange =>
+      'لا يمكن تفعيل تسجيل الكاميرا بعد مرور وقت انتهاء الاختبار.';
+
+  @override
+  String get classworkQuizErrorNotActive => 'هذا الاختبار غير نشط حالياً.';
+
+  @override
+  String get classworkQuizErrorDeleted => 'تم حذف هذا الاختبار.';
+
+  @override
+  String get classworkQuizErrorInstructorOnly =>
+      'يمكن لمنشئ المقرر والمعلمين فقط إدارة الاختبارات.';
 }

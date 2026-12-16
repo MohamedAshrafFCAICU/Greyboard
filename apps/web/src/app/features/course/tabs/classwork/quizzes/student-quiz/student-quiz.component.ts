@@ -168,7 +168,7 @@ export class StudentQuizComponent implements OnInit, OnDestroy {
 
   get isGracePeriodExpired(): boolean {
     if (!this.quizEndTimestampMs) return false;
-    const graceEndMs = this.quizEndTimestampMs + 120 * 1000;
+    const graceEndMs = this.quizEndTimestampMs + 60 * 1000;
     return Date.now() > graceEndMs;
   }
 

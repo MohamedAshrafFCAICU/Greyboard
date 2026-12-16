@@ -21,7 +21,7 @@ public class QuizLifecycleService : BackgroundService
     {
         _logger.LogInformation("QuizLifecycleService is starting.");
 
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
 
         try
         {
@@ -61,8 +61,7 @@ public class QuizLifecycleService : BackgroundService
                 unitOfWork.Repository<Quiz, Guid>().Update(quiz);
             }
 
-            const int graceMinutes = 2; 
-            var quizzesToEnd = await quizRepository.GetLaunchedQuizzesReadyToEndAsync(currentTime, graceMinutes, stoppingToken);
+            var quizzesToEnd = await quizRepository.GetLaunchedQuizzesReadyToEndAsync(currentTime, Quiz.GraceMinutes, stoppingToken);
 
             foreach (var quiz in quizzesToEnd)
             {

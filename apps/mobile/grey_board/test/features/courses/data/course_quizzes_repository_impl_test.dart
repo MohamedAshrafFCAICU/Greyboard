@@ -1,0 +1,448 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:grey_board/core/constants/api_constants.dart';
+import 'package:grey_board/core/constants/storage_keys.dart';
+import 'package:grey_board/core/errors/exceptions.dart';
+import 'package:grey_board/core/errors/failures.dart';
+import 'package:grey_board/core/network/api_client.dart';
+import 'package:grey_board/core/services/course_cache_security_purger.dart';
+import 'package:grey_board/core/services/storage_service.dart';
+import 'package:grey_board/features/courses/data/datasources/course_quizzes_local_data_source.dart';
+import 'package:grey_board/features/courses/data/datasources/course_quizzes_remote_data_source.dart';
+import 'package:grey_board/features/courses/data/models/course_quiz_model.dart';
+import 'package:grey_board/features/courses/data/repositories/course_quizzes_repository_impl.dart';
+import 'package:grey_board/features/courses/domain/entities/attachment_upload_input.dart';
+import 'package:grey_board/features/courses/domain/entities/course_quiz.dart';
+import 'package:grey_board/features/courses/domain/entities/course_quiz_inputs.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_course_quizzes_repository.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockQuizzesRemoteDataSource extends Mock
+    implements ICourseQuizzesRemoteDataSource {}
+
+class _MockApiClient extends Mock implements ApiClient {}
+
+class _MockDio extends Mock implements Dio {}
+
+class _InMemorySecureStorage extends Fake implements FlutterSecureStorage {
+  final Map<String, String> _store = {};
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => _store[key];
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    if (value == null) {
+      _store.remove(key);
+    } else {
+      _store[key] = value;
+    }
+  }
+}
+
+void main() {
+  late Directory hiveDir;
+  late Directory tempDir;
+  late Directory supportDir;
+  late StorageService storage;
+  late CourseCacheSecurityPurger purger;
+  late CourseQuizzesLocalDataSourceImpl localDataSource;
+  late _MockQuizzesRemoteDataSource remoteDataSource;
+  late CourseQuizzesRepositoryImpl repository;
+
+  final startAt = DateTime.utc(2027, 1, 10, 10, 0);
+  final createdOn = DateTime.utc(2026, 12, 5, 9, 0);
+
+  setUpAll(() {
+    registerFallbackValue(
+      CreateQuizInput(
+        courseId: 'c1',
+        title: 'Fallback',
+        startDateTimeUtc: startAt,
+        durationMinutes: 30,
+        totalPoints: 10,
+        quizType: QuizType.mcqOnly,
+        questions: const [],
+      ),
+    );
+    registerFallbackValue(
+      UpdateQuizInput(
+        courseId: 'c1',
+        quizId: 'q1',
+        title: 'Fallback',
+        startDateTimeUtc: startAt,
+        durationMinutes: 30,
+        totalPoints: 10,
+        quizType: QuizType.mcqOnly,
+        questions: const [],
+      ),
+    );
+  });
+
+  CourseQuizModel makeQuiz({
+    String id = 'q1',
+    String title = 'Midterm',
+    bool isPublished = false,
+    bool enableCheatDetection = true,
+  }) => CourseQuizModel(
+    id: id,
+    courseId: 'c1',
+    title: title,
+    description: 'Quiz description',
+    startDateTime: startAt,
+    durationMinutes: 30,
+    totalPoints: 10,
+    numberOfQuestions: 2,
+    quizType: QuizType.mcqOnly,
+    enableAutoGradingForWrittenQuestions: false,
+    enableCheatDetection: enableCheatDetection,
+    isPublished: isPublished,
+    status: QuizStatus.pending,
+    displayStatus: QuizDisplayStatus.upcoming,
+    submissionStatus: QuizSubmissionStatus.pending,
+    createdOn: createdOn,
+  );
+
+  setUp(() async {
+    hiveDir = await Directory.systemTemp.createTemp('gb_quiz_hive_');
+    tempDir = await Directory.systemTemp.createTemp('gb_quiz_tmp_');
+    supportDir = await Directory.systemTemp.createTemp('gb_quiz_sup_');
+    Hive.init(hiveDir.path);
+
+    storage = StorageService()..resetForTest();
+    storage.registerUserBox(StorageKeys.quizzesBox);
+    await storage.initEncryption(
+      _InMemorySecureStorage(),
+      bypassEncryptionForTest: true,
+    );
+    await storage.initGlobal(skipInitFlutter: true);
+    await storage.openUserBoxes('user_1');
+
+    purger = CourseCacheSecurityPurger(
+      storageService: storage,
+      tempDirectoryProvider: () async => tempDir,
+      supportDirectoryProvider: () async => supportDir,
+    );
+    localDataSource = CourseQuizzesLocalDataSourceImpl(
+      storageService: storage,
+      securityPurger: purger,
+    );
+    remoteDataSource = _MockQuizzesRemoteDataSource();
+    repository = CourseQuizzesRepositoryImpl(
+      localDataSource: localDataSource,
+      remoteDataSource: remoteDataSource,
+      storageService: storage,
+      securityPurger: purger,
+    );
+  });
+
+  tearDown(() async {
+    await repository.dispose();
+    await Hive.close();
+    storage.resetForTest();
+    if (await hiveDir.exists()) await hiveDir.delete(recursive: true);
+    if (await tempDir.exists()) await tempDir.delete(recursive: true);
+    if (await supportDir.exists()) await supportDir.delete(recursive: true);
+  });
+
+  test('0ms sync seed reads quizzes_box without storing questions/answers, plus Rule 10 + _inFlightLoads coalescing', () async {
+    final completer = Completer<List<CourseQuizModel>>();
+    when(
+      () => remoteDataSource.getQuizzes('c1', isArabic: any(named: 'isArabic')),
+    ).thenAnswer((_) => completer.future);
+
+    final f1 = repository.getQuizzes('c1');
+    final f2 = repository.getQuizzes('c1');
+    verify(
+      () => remoteDataSource.getQuizzes('c1', isArabic: any(named: 'isArabic')),
+    ).called(1);
+
+    completer.complete([makeQuiz()]);
+    final r1 = await f1;
+    final r2 = await f2;
+    expect(r1.isRight(), isTrue);
+    expect(r2.isRight(), isTrue);
+
+    // Raw Hive string never stores questions, options, or correct answers.
+    final rawHiveJson = storage.getUserBox(StorageKeys.quizzesBox)!.get('c1')!;
+    expect(rawHiveJson.contains('questions'), isFalse);
+    expect(rawHiveJson.contains('options'), isFalse);
+    expect(rawHiveJson.contains('correctAnswer'), isFalse);
+
+    // 0ms sync read + Rule 10 hydrated skip
+    final snapshot = repository.getCachedQuizzesSync('c1');
+    expect(snapshot, isNotNull);
+    expect(snapshot!.quizzes.single.id, 'q1');
+
+    final r3 = await repository.getQuizzes('c1');
+    expect(r3.isRight(), isTrue);
+    verifyNever(
+      () => remoteDataSource.getQuizzes('c1', isArabic: any(named: 'isArabic')),
+    );
+  });
+
+  test('createQuiz, updateQuiz, and deleteQuiz patch quizzes_box in place and fire calendarInvalidatedEvents', () async {
+    final updates = <CourseQuizzesCacheUpdate>[];
+    final calInvalidated = <String>[];
+    final sub1 = repository.quizzesUpdates.listen(updates.add);
+    final sub2 = purger.calendarInvalidatedEvents.listen(calInvalidated.add);
+    addTearDown(() async {
+      await sub1.cancel();
+      await sub2.cancel();
+    });
+
+    final createdModel = makeQuiz(id: 'q-new', title: 'Created Quiz');
+    final updatedModel = makeQuiz(
+      id: 'q-new',
+      title: 'Updated Quiz',
+      isPublished: true,
+    );
+
+    when(() => remoteDataSource.createQuiz(any())).thenAnswer((_) async {});
+    when(
+      () => remoteDataSource.getQuizzes('c1', isArabic: any(named: 'isArabic')),
+    ).thenAnswer((_) async => [createdModel]);
+
+    final createRes = await repository.createQuiz(
+      CreateQuizInput(
+        courseId: 'c1',
+        title: 'Created Quiz',
+        startDateTimeUtc: startAt,
+        durationMinutes: 30,
+        totalPoints: 10,
+        quizType: QuizType.mcqOnly,
+        questions: const [
+          QuizQuestionInput(
+            orderIndex: 0,
+            questionType: QuizQuestionType.mcq,
+            points: 10,
+            questionText: 'Q1',
+            correctOptionIndex: 0,
+            options: [
+              QuizOptionInput(orderIndex: 0, optionText: 'A', isCorrect: true),
+              QuizOptionInput(orderIndex: 1, optionText: 'B', isCorrect: false),
+            ],
+          ),
+        ],
+      ),
+    );
+    expect(createRes.isRight(), isTrue);
+
+    when(() => remoteDataSource.updateQuiz(any())).thenAnswer((_) async {});
+    when(
+      () => remoteDataSource.getQuizzes('c1', isArabic: any(named: 'isArabic')),
+    ).thenAnswer((_) async => [updatedModel]);
+
+    final updateRes = await repository.updateQuiz(
+      UpdateQuizInput(
+        courseId: 'c1',
+        quizId: 'q-new',
+        title: 'Updated Quiz',
+        startDateTimeUtc: startAt,
+        durationMinutes: 30,
+        totalPoints: 10,
+        quizType: QuizType.mcqOnly,
+        questions: const [],
+      ),
+    );
+    expect(updateRes.isRight(), isTrue);
+
+    when(() => remoteDataSource.deleteQuiz('c1', 'q-new'))
+        .thenAnswer((_) async {});
+    final deleteRes = await repository.deleteQuiz('c1', 'q-new');
+    expect(deleteRes.isRight(), isTrue);
+
+    await Future<void>.delayed(Duration.zero);
+    expect(updates.length, greaterThanOrEqualTo(3));
+    expect(updates.last.quizzes, isEmpty);
+    expect(calInvalidated, equals(['c1', 'c1', 'c1']));
+  });
+
+  test('CourseQuizzesRemoteDataSourceImpl sends multipart "{orderIndex}" question images and preserves AttachmentPath on PUT', () async {
+    final mockApi = _MockApiClient();
+    final mockDio = _MockDio();
+    when(() => mockApi.dio).thenReturn(mockDio);
+    final ds = CourseQuizzesRemoteDataSourceImpl(apiClient: mockApi);
+
+    FormData? capturedPost;
+    when(
+      () => mockDio.post<dynamic>(
+        any(),
+        data: any(named: 'data'),
+        options: any(named: 'options'),
+      ),
+    ).thenAnswer((inv) async {
+      capturedPost = inv.namedArguments[#data] as FormData?;
+      return Response<dynamic>(
+        requestOptions: RequestOptions(path: ApiConstants.courseQuizzes('c1')),
+        statusCode: 201,
+        data: <String, dynamic>{'isSuccess': true, 'data': <String, dynamic>{}},
+      );
+    });
+
+    // Valid PNG header bytes written to a real staged temp file
+    final pngBytes = Uint8List.fromList([
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
+      0x00,
+      0x00,
+      0x00,
+      0x0D,
+      0x49,
+      0x48,
+      0x44,
+      0x52,
+    ]);
+    final pngFile = File('${tempDir.path}${Platform.pathSeparator}diagram.png')
+      ..writeAsBytesSync(pngBytes);
+
+    await ds.createQuiz(
+      CreateQuizInput(
+        courseId: 'c1',
+        title: 'Image Quiz',
+        startDateTimeUtc: startAt,
+        durationMinutes: 15,
+        totalPoints: 5,
+        quizType: QuizType.writtenOnly,
+        questions: [
+          QuizQuestionInput(
+            orderIndex: 0,
+            questionType: QuizQuestionType.written,
+            points: 5,
+            questionText: 'Describe image',
+            imageFile: AttachmentUploadInput(
+              filePath: pngFile.path,
+              fileName: 'diagram.png',
+              sizeBytes: pngBytes.length,
+              mimeType: 'image/png',
+            ),
+          ),
+        ],
+      ),
+    );
+
+    expect(capturedPost, isNotNull);
+    expect(capturedPost!.files.single.key, '0');
+
+    FormData? capturedPut;
+    when(
+      () => mockDio.put<dynamic>(
+        any(),
+        data: any(named: 'data'),
+        options: any(named: 'options'),
+      ),
+    ).thenAnswer((inv) async {
+      capturedPut = inv.namedArguments[#data] as FormData?;
+      return Response<dynamic>(
+        requestOptions: RequestOptions(path: ApiConstants.courseQuizzes('c1')),
+        statusCode: 200,
+        data: <String, dynamic>{'isSuccess': true, 'data': <String, dynamic>{}},
+      );
+    });
+
+    await ds.updateQuiz(
+      UpdateQuizInput(
+        courseId: 'c1',
+        quizId: 'q1',
+        title: 'Edited Quiz',
+        startDateTimeUtc: startAt,
+        durationMinutes: 15,
+        totalPoints: 5,
+        quizType: QuizType.writtenOnly,
+        questions: const [
+          QuizQuestionInput(
+            orderIndex: 0,
+            questionType: QuizQuestionType.written,
+            points: 5,
+            questionText: 'Describe image',
+            attachmentPath: '/uploads/existing.png',
+          ),
+        ],
+      ),
+    );
+
+    expect(capturedPut, isNotNull);
+    expect(
+      capturedPut!.fields.any(
+        (e) =>
+            e.key == 'Questions[0].AttachmentPath' &&
+            e.value == '/uploads/existing.png',
+      ),
+      isTrue,
+    );
+    expect(
+      capturedPut!.fields.any((e) => e.key == 'QuizId' && e.value == 'q1'),
+      isTrue,
+    );
+  });
+
+  test('maps CourseAccessRevokedException vs inline CheatDetectionChangeNotAllowed cleanly', () async {
+    when(() => remoteDataSource.updateQuiz(any())).thenThrow(
+      const ServerException(
+        'Cheat detection cannot be changed',
+        statusCode: 422,
+        errorCode: CourseQuizzesRemoteDataSourceImpl
+            .cheatDetectionChangeNotAllowedErrorCode,
+      ),
+    );
+
+    final inlineRes = await repository.updateQuiz(
+      UpdateQuizInput(
+        courseId: 'c1',
+        quizId: 'q1',
+        title: 'Quiz',
+        startDateTimeUtc: startAt,
+        durationMinutes: 15,
+        totalPoints: 5,
+        quizType: QuizType.writtenOnly,
+        questions: const [],
+      ),
+    );
+    inlineRes.fold((f) {
+      expect(f, isA<ServerFailure>());
+      expect(
+        (f as ServerFailure).errorCode,
+        CourseQuizzesRemoteDataSourceImpl
+            .cheatDetectionChangeNotAllowedErrorCode,
+      );
+    }, (_) => fail('Expected failure'));
+
+    when(
+      () => remoteDataSource.getQuizzes('c1', isArabic: any(named: 'isArabic')),
+    ).thenThrow(const CourseAccessRevokedException('Course deleted', 404));
+    final revokedRes = await repository.getQuizzes('c1', forceRefresh: true);
+    expect(
+      revokedRes.fold((f) => f, (_) => null),
+      isA<CourseAccessRevokedFailure>(),
+    );
+  });
+}

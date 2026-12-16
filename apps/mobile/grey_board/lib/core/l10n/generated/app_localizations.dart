@@ -3914,6 +3914,12 @@ abstract class AppLocalizations {
   /// **'Members'**
   String get peopleMembersSegment;
 
+  /// No description provided for @peopleRequestsTabLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get peopleRequestsTabLabel;
+
   /// No description provided for @peopleRequestsSegment.
   ///
   /// In en, this message translates to:
@@ -6133,6 +6139,426 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Grading configuration is missing for this assignment.'**
   String get classworkErrorGradeItemMissing;
+
+  /// No description provided for @classworkNewQuizAction.
+  ///
+  /// In en, this message translates to:
+  /// **'New Quiz'**
+  String get classworkNewQuizAction;
+
+  /// No description provided for @classworkCreateQuizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Quiz'**
+  String get classworkCreateQuizTitle;
+
+  /// No description provided for @classworkEditQuizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Quiz'**
+  String get classworkEditQuizTitle;
+
+  /// No description provided for @classworkDeleteQuizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Quiz'**
+  String get classworkDeleteQuizTitle;
+
+  /// No description provided for @classworkDeleteQuizMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{title}\"? This removes the quiz, all attempts, and its linked calendar event.'**
+  String classworkDeleteQuizMessage(String title);
+
+  /// No description provided for @classworkQuizCreatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz created.'**
+  String get classworkQuizCreatedToast;
+
+  /// No description provided for @classworkQuizUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz updated.'**
+  String get classworkQuizUpdatedToast;
+
+  /// No description provided for @classworkQuizDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz deleted.'**
+  String get classworkQuizDeletedToast;
+
+  /// No description provided for @classworkQuizzesLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load quizzes'**
+  String get classworkQuizzesLoadErrorTitle;
+
+  /// No description provided for @classworkQuizzesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No quizzes yet'**
+  String get classworkQuizzesEmptyTitle;
+
+  /// No description provided for @classworkQuizzesEmptyInstructorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a quiz with multiple-choice or written questions for this course.'**
+  String get classworkQuizzesEmptyInstructorSubtitle;
+
+  /// No description provided for @classworkQuizzesEmptyStudentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your instructor has not posted any quizzes yet.'**
+  String get classworkQuizzesEmptyStudentSubtitle;
+
+  /// No description provided for @classworkQuizDurationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{minutes}⁩ min'**
+  String classworkQuizDurationMinutes(int minutes);
+
+  /// No description provided for @classworkQuizQuestionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{⁦1⁩ question} other{⁦{count}⁩ questions}}'**
+  String classworkQuizQuestionsCount(int count);
+
+  /// No description provided for @classworkQuizStatusUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get classworkQuizStatusUpcoming;
+
+  /// No description provided for @classworkQuizStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get classworkQuizStatusActive;
+
+  /// No description provided for @classworkQuizStatusEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get classworkQuizStatusEnded;
+
+  /// No description provided for @classworkQuizStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get classworkQuizStatusCompleted;
+
+  /// No description provided for @classworkQuizTypeMcqOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple choice'**
+  String get classworkQuizTypeMcqOnly;
+
+  /// No description provided for @classworkQuizTypeWrittenOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Written'**
+  String get classworkQuizTypeWrittenOnly;
+
+  /// No description provided for @classworkQuizTypeBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get classworkQuizTypeBoth;
+
+  /// No description provided for @classworkQuizPolicyRandomized.
+  ///
+  /// In en, this message translates to:
+  /// **'Randomized order'**
+  String get classworkQuizPolicyRandomized;
+
+  /// No description provided for @classworkQuizPolicyShowAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows answers after end'**
+  String get classworkQuizPolicyShowAnswers;
+
+  /// No description provided for @classworkQuizPolicyAutoGradeWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-grade written'**
+  String get classworkQuizPolicyAutoGradeWritten;
+
+  /// No description provided for @classworkQuizPolicyCameraRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Anti-cheat camera (video only)'**
+  String get classworkQuizPolicyCameraRecorded;
+
+  /// No description provided for @classworkQuizTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Midterm Exam'**
+  String get classworkQuizTitleHint;
+
+  /// No description provided for @classworkQuizDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get classworkQuizDescriptionLabel;
+
+  /// No description provided for @classworkQuizDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional instructions for students'**
+  String get classworkQuizDescriptionHint;
+
+  /// No description provided for @classworkQuizStartDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Date'**
+  String get classworkQuizStartDateLabel;
+
+  /// No description provided for @classworkQuizStartTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Time'**
+  String get classworkQuizStartTimeLabel;
+
+  /// No description provided for @classworkQuizStartPastError.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time must be in the future.'**
+  String get classworkQuizStartPastError;
+
+  /// No description provided for @classworkQuizDurationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (minutes)'**
+  String get classworkQuizDurationLabel;
+
+  /// No description provided for @classworkQuizDurationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'30'**
+  String get classworkQuizDurationHint;
+
+  /// No description provided for @classworkQuizDurationRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a duration greater than ⁦0⁩ minutes.'**
+  String get classworkQuizDurationRequiredError;
+
+  /// No description provided for @classworkQuizSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz Settings'**
+  String get classworkQuizSettingsTitle;
+
+  /// No description provided for @classworkQuizRandomizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Randomize Question Order'**
+  String get classworkQuizRandomizeLabel;
+
+  /// No description provided for @classworkQuizShowAnswersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Correct Answers After Quiz Ends'**
+  String get classworkQuizShowAnswersLabel;
+
+  /// No description provided for @classworkQuizAutoGradeWrittenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Grade Written Questions'**
+  String get classworkQuizAutoGradeWrittenLabel;
+
+  /// No description provided for @classworkQuizCheatDetectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Anti-Cheat Camera Recording (Video Only)'**
+  String get classworkQuizCheatDetectionLabel;
+
+  /// No description provided for @classworkQuizCheatDetectionHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Records students\' front cameras (video only, no audio) during the quiz to detect cheating.'**
+  String get classworkQuizCheatDetectionHelper;
+
+  /// No description provided for @classworkQuizCheatConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Anti-Cheat Camera Recording?'**
+  String get classworkQuizCheatConfirmTitle;
+
+  /// No description provided for @classworkQuizCheatConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This records students\' front cameras (video only, no audio) to detect cheating and automatically ends the quiz if they leave the screen or app.\n\nOnly enable this for important exams, and be sure to notify students in advance.'**
+  String get classworkQuizCheatConfirmMessage;
+
+  /// No description provided for @classworkQuizCheatConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Recording'**
+  String get classworkQuizCheatConfirmAction;
+
+  /// No description provided for @classworkQuizCheatDetectionEndedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot enable camera recording after the quiz end time has passed.'**
+  String get classworkQuizCheatDetectionEndedNote;
+
+  /// No description provided for @classworkQuizQuestionsSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions (⁦{count}⁩)'**
+  String classworkQuizQuestionsSectionTitle(int count);
+
+  /// No description provided for @classworkQuizTotalPointsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: ⁦{points} pts⁩'**
+  String classworkQuizTotalPointsSummary(String points);
+
+  /// No description provided for @classworkQuizAddQuestionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Question'**
+  String get classworkQuizAddQuestionAction;
+
+  /// No description provided for @classworkQuizQuestionNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Question ⁦{number}⁩'**
+  String classworkQuizQuestionNumberLabel(int number);
+
+  /// No description provided for @classworkQuizQuestionTypeMcq.
+  ///
+  /// In en, this message translates to:
+  /// **'MCQ'**
+  String get classworkQuizQuestionTypeMcq;
+
+  /// No description provided for @classworkQuizQuestionTypeWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Written'**
+  String get classworkQuizQuestionTypeWritten;
+
+  /// No description provided for @classworkQuizQuestionTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Question Text'**
+  String get classworkQuizQuestionTextLabel;
+
+  /// No description provided for @classworkQuizQuestionTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the question prompt...'**
+  String get classworkQuizQuestionTextHint;
+
+  /// No description provided for @classworkQuizQuestionTextRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Question text is required.'**
+  String get classworkQuizQuestionTextRequiredError;
+
+  /// No description provided for @classworkQuizQuestionPointsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Points'**
+  String get classworkQuizQuestionPointsLabel;
+
+  /// No description provided for @classworkQuizQuestionPointsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Points must be greater than ⁦0⁩.'**
+  String get classworkQuizQuestionPointsError;
+
+  /// No description provided for @classworkQuizOptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Option ⁦{number}⁩'**
+  String classworkQuizOptionLabel(int number);
+
+  /// No description provided for @classworkQuizOptionRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Option text is required.'**
+  String get classworkQuizOptionRequiredError;
+
+  /// No description provided for @classworkQuizAddOptionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Option'**
+  String get classworkQuizAddOptionAction;
+
+  /// No description provided for @classworkQuizExpectedAnswerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected Answer (Optional)'**
+  String get classworkQuizExpectedAnswerLabel;
+
+  /// No description provided for @classworkQuizExpectedAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional reference answer for grading'**
+  String get classworkQuizExpectedAnswerHint;
+
+  /// No description provided for @classworkQuizAttachImageAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach Image'**
+  String get classworkQuizAttachImageAction;
+
+  /// No description provided for @classworkQuizReplaceImageAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace Image'**
+  String get classworkQuizReplaceImageAction;
+
+  /// No description provided for @classworkQuizExistingImageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current question image'**
+  String get classworkQuizExistingImageLabel;
+
+  /// No description provided for @classworkQuizAtLeastOneQuestionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one question.'**
+  String get classworkQuizAtLeastOneQuestionError;
+
+  /// No description provided for @classworkQuizMcqMinOptionsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Each multiple-choice question needs at least ⁦2⁩ options.'**
+  String get classworkQuizMcqMinOptionsError;
+
+  /// No description provided for @classworkQuizMcqCorrectOptionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the correct option for each multiple-choice question.'**
+  String get classworkQuizMcqCorrectOptionError;
+
+  /// No description provided for @classworkQuizErrorCheatDetectionChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot enable camera recording after the quiz end time has passed.'**
+  String get classworkQuizErrorCheatDetectionChange;
+
+  /// No description provided for @classworkQuizErrorNotActive.
+  ///
+  /// In en, this message translates to:
+  /// **'This quiz is not currently active.'**
+  String get classworkQuizErrorNotActive;
+
+  /// No description provided for @classworkQuizErrorDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This quiz has been deleted.'**
+  String get classworkQuizErrorDeleted;
+
+  /// No description provided for @classworkQuizErrorInstructorOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only course creators and instructors can manage quizzes.'**
+  String get classworkQuizErrorInstructorOnly;
 }
 
 class _AppLocalizationsDelegate

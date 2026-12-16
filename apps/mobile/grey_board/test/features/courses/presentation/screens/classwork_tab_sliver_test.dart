@@ -5,29 +5,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/errors/failures.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/theme/theme.dart';
+import 'package:grey_board/core/widgets/app_action_button.dart';
 import 'package:grey_board/core/widgets/secure_attachment_viewer_screen.dart';
 import 'package:grey_board/features/courses/domain/entities/assignment_submission.dart';
 import 'package:grey_board/features/courses/domain/entities/course_assignment.dart';
 import 'package:grey_board/features/courses/domain/entities/course_assignment_inputs.dart';
 import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
+import 'package:grey_board/features/courses/domain/entities/course_quiz.dart';
+import 'package:grey_board/features/courses/domain/entities/course_quiz_inputs.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_assignments_repository.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_course_quizzes_repository.dart';
 import 'package:grey_board/features/courses/domain/usecases/create_assignment_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/create_quiz_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_assignment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_my_submission_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/delete_quiz_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_assignment_detail_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_assignments_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_course_quizzes_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_my_assignment_submission_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_quiz_detail_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/submit_assignment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_assignment_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/update_quiz_usecase.dart';
 import 'package:grey_board/features/courses/presentation/bloc/classwork_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/classwork_event.dart';
+import 'package:grey_board/features/courses/presentation/bloc/course_quizzes_bloc.dart';
 import 'package:grey_board/features/courses/presentation/widgets/classwork_tab_sliver.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockAssignmentsRepository extends Mock
     implements ICourseAssignmentsRepository {}
+
+class _MockQuizzesRepository extends Mock implements ICourseQuizzesRepository {}
 
 void main() {
   late _MockAssignmentsRepository repository;
@@ -128,6 +140,29 @@ void main() {
         courseId: 'c1',
         assignmentId: 'a1',
         files: [],
+      ),
+    );
+    registerFallbackValue(
+      CreateQuizInput(
+        courseId: 'c1',
+        title: 'Fallback',
+        startDateTimeUtc: DateTime.utc(2027, 1, 1),
+        durationMinutes: 30,
+        totalPoints: 10,
+        quizType: QuizType.mcqOnly,
+        questions: const [],
+      ),
+    );
+    registerFallbackValue(
+      UpdateQuizInput(
+        courseId: 'c1',
+        quizId: 'q1',
+        title: 'Fallback',
+        startDateTimeUtc: DateTime.utc(2027, 1, 1),
+        durationMinutes: 30,
+        totalPoints: 10,
+        quizType: QuizType.mcqOnly,
+        questions: const [],
       ),
     );
   });
@@ -379,6 +414,182 @@ void main() {
 
       expect(find.text('Offline Cached Lab'), findsOneWidget);
       expect(find.text('No internet connection'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Quizzes segment renders QuizCard, explicit video-only camera disclosure, and Instructor Create/Edit/Delete flows',
+    (tester) async {
+      final quizRepo = _MockQuizzesRepository();
+      final quizUpdates =
+          StreamController<CourseQuizzesCacheUpdate>.broadcast();
+      final quizRemoved = StreamController<String>.broadcast();
+      addTearDown(() async {
+        await quizUpdates.close();
+        await quizRemoved.close();
+      });
+      when(() => quizRepo.quizzesUpdates).thenAnswer((_) => quizUpdates.stream);
+      when(() => quizRepo.courseRemovedEvents)
+          .thenAnswer((_) => quizRemoved.stream);
+
+      final quiz = CourseQuiz(
+        id: 'q1',
+        courseId: 'c1',
+        title: 'Proctored Midterm',
+        description: 'Covers Raft consensus.',
+        startDateTime: dueFuture,
+        durationMinutes: 45,
+        totalPoints: 20,
+        numberOfQuestions: 1,
+        quizType: QuizType.mcqOnly,
+        enableAutoGradingForWrittenQuestions: false,
+        enableCheatDetection: true,
+        isPublished: true,
+        status: QuizStatus.pending,
+        displayStatus: QuizDisplayStatus.upcoming,
+        submissionStatus: QuizSubmissionStatus.pending,
+        createdOn: createdOn,
+      );
+      final quizDetail = QuizDetail(
+        summary: quiz,
+        randomizeQuestions: true,
+        showCorrectAnswers: false,
+        questions: const [
+          QuizQuestion(
+            id: 'qq1',
+            orderIndex: 0,
+            questionType: QuizQuestionType.mcq,
+            points: 20,
+            questionText: 'What does Raft elect?',
+            correctOptionIndex: 0,
+            options: [
+              QuizOption(
+                id: 'o1',
+                orderIndex: 0,
+                optionText: 'Leader',
+                isCorrect: true,
+              ),
+              QuizOption(
+                id: 'o2',
+                orderIndex: 1,
+                optionText: 'Follower',
+                isCorrect: false,
+              ),
+            ],
+          ),
+        ],
+      );
+
+      when(() => repository.getCachedAssignmentsSync('c1')).thenReturn(
+        const CourseAssignmentsCacheSnapshot(assignments: [], isHydrated: true),
+      );
+      when(() => quizRepo.getCachedQuizzesSync('c1')).thenReturn(
+        CourseQuizzesCacheSnapshot(quizzes: [quiz], isHydrated: true),
+      );
+      when(() => quizRepo.getQuizDetail('c1', 'q1'))
+          .thenAnswer((_) async => Right(quizDetail));
+      when(() => quizRepo.updateQuiz(any()))
+          .thenAnswer((_) async => const Right(unit));
+      when(() => quizRepo.deleteQuiz('c1', 'q1'))
+          .thenAnswer((_) async => const Right(unit));
+
+      final bloc = buildBloc()
+        ..add(const ClassworkSegmentChanged(ClassworkSegment.quizzes));
+      final qBloc = CourseQuizzesBloc(
+        courseId: 'c1',
+        repository: quizRepo,
+        getQuizzesUseCase: GetCourseQuizzesUseCase(quizRepo),
+        getQuizDetailUseCase: GetQuizDetailUseCase(quizRepo),
+        createQuizUseCase: CreateQuizUseCase(quizRepo),
+        updateQuizUseCase: UpdateQuizUseCase(quizRepo),
+        deleteQuizUseCase: DeleteQuizUseCase(quizRepo),
+      );
+      addTearDown(() async {
+        await bloc.close();
+        await qBloc.close();
+      });
+
+      await tester.pumpWidget(
+        wrapSliver(
+          ClassworkTabSliver(
+            course: instructorCourse,
+            bloc: bloc,
+            quizzesBloc: qBloc,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('classwork_segment_assignments')),
+          matching: find.text('\u20660\u2069'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('classwork_segment_quizzes')),
+          matching: find.text('\u20661\u2069'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('quiz_card_q1')), findsOneWidget);
+      expect(find.byKey(const Key('quiz_published_q1')), findsOneWidget);
+
+      // Expand reveals explicit video-only camera disclosure
+      await tester.tap(find.byKey(const Key('quiz_header_q1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('quiz_camera_policy_q1')), findsOneWidget);
+
+      // Edit triggers getQuizDetail and opens QuizEditorSheet
+      await tester.tap(find.byKey(const Key('quiz_menu_q1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('quiz_menu_edit_q1')));
+      await tester.pumpAndSettle();
+      verify(() => quizRepo.getQuizDetail('c1', 'q1')).called(1);
+      expect(find.byKey(const Key('quiz_title_field')), findsOneWidget);
+      final submitButtonBeforeEdit = tester.widget<AppActionButton>(
+        find.byKey(const Key('quiz_editor_submit_button')),
+      );
+      expect(submitButtonBeforeEdit.onPressed, isNull);
+      await tester.enterText(
+        find.byKey(const Key('quiz_title_field')),
+        'Midterm Quiz Updated',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('quiz_editor_submit_button')));
+      await tester.pumpAndSettle();
+      verify(() => quizRepo.updateQuiz(any())).called(1);
+
+      // Delete opens destructive confirm dialog and deletes
+      await tester.tap(find.byKey(const Key('quiz_menu_q1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('quiz_menu_delete_q1')));
+      await tester.pumpAndSettle();
+      final deleteLabel = tester
+          .element(find.byType(ClassworkTabSliver))
+          .l10n
+          .delete;
+      await tester.tap(find.text(deleteLabel).last);
+      await tester.pumpAndSettle();
+      verify(() => quizRepo.deleteQuiz('c1', 'q1')).called(1);
+
+      // Archived course hides quiz menu
+      final archivedBloc = buildBloc()
+        ..add(const ClassworkSegmentChanged(ClassworkSegment.quizzes));
+      addTearDown(archivedBloc.close);
+      await tester.pumpWidget(
+        wrapSliver(
+          ClassworkTabSliver(
+            course: archivedInstructorCourse,
+            bloc: archivedBloc,
+            quizzesBloc: qBloc,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('quiz_menu_q1')), findsNothing);
     },
   );
 }

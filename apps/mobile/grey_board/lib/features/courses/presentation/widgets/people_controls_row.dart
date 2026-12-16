@@ -3,19 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/app_search_bar.dart';
-import '../../../../core/widgets/app_segmented_tabs.dart';
+import '../../../../core/widgets/app_sub_tab_bar.dart';
 import '../bloc/course_people_state.dart';
 
 /// Compact Option 1 header row for [PeopleTabSliver].
 ///
-/// When [showRequestsSegment] is true, displays compact `Members` /
-/// `Requests (N)` toggle pills beside a borderless search icon that morphs
-/// cleanly (`220ms`) into an auto-focused [AppSearchBar] with a close `×`
-/// button. When waitlists are disabled, renders the compact [AppSearchBar]
-/// directly.
+/// When [showRequestsSegment] is true, displays full-width `Members` /
+/// `Requests` pill tabs with individual counts beside a borderless search icon
+/// that morphs cleanly (`220ms`) into an auto-focused [AppSearchBar] with a
+/// close `×` button. When waitlists are disabled, renders the compact
+/// [AppSearchBar] directly.
 class PeopleControlsRow extends StatefulWidget {
   final bool showRequestsSegment;
   final CoursePeopleSegment activeSegment;
+  final int membersCount;
   final int pendingCount;
   final String searchQuery;
   final ValueChanged<CoursePeopleSegment> onSegmentChanged;
@@ -25,6 +26,7 @@ class PeopleControlsRow extends StatefulWidget {
     super.key,
     required this.showRequestsSegment,
     required this.activeSegment,
+    required this.membersCount,
     required this.pendingCount,
     required this.searchQuery,
     required this.onSegmentChanged,
@@ -162,23 +164,22 @@ class _PeopleControlsRowState extends State<PeopleControlsRow> {
                 key: const Key('people_compact_controls_row'),
                 children: [
                   Expanded(
-                    child: AppSegmentedTabs<CoursePeopleSegment>(
+                    child: AppSubTabBar<CoursePeopleSegment>(
                       activeValue: widget.activeSegment,
-                      minSegmentHeight: 34.0,
                       onChanged: widget.onSegmentChanged,
                       items: [
-                        AppSegmentedTabItem<CoursePeopleSegment>(
+                        AppSubTabItem<CoursePeopleSegment>(
                           value: CoursePeopleSegment.members,
                           label: l10n.peopleMembersSegment,
                           icon: AppIcons.students,
+                          count: widget.membersCount,
                           buttonKey: const Key('people_segment_members'),
                         ),
-                        AppSegmentedTabItem<CoursePeopleSegment>(
+                        AppSubTabItem<CoursePeopleSegment>(
                           value: CoursePeopleSegment.requests,
-                          label: l10n.peopleRequestsSegment(
-                            widget.pendingCount,
-                          ),
+                          label: l10n.peopleRequestsTabLabel,
                           icon: AppIcons.waitlist,
+                          count: widget.pendingCount,
                           buttonKey: const Key('people_segment_requests'),
                         ),
                       ],

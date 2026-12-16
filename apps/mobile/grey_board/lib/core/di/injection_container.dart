@@ -47,6 +47,8 @@ import '../../features/courses/data/datasources/course_content_remote_data_sourc
 import '../../features/courses/data/datasources/course_local_data_source.dart';
 import '../../features/courses/data/datasources/course_people_local_data_source.dart';
 import '../../features/courses/data/datasources/course_people_remote_data_source.dart';
+import '../../features/courses/data/datasources/course_quizzes_local_data_source.dart';
+import '../../features/courses/data/datasources/course_quizzes_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_remote_data_source.dart';
 import '../../features/courses/data/repositories/announcement_repository_impl.dart';
 import '../../features/courses/data/repositories/course_assignments_repository_impl.dart';
@@ -55,6 +57,7 @@ import '../../features/courses/data/repositories/course_calendar_repository_impl
 import '../../features/courses/data/repositories/course_content_repository_impl.dart';
 import '../../features/courses/data/repositories/course_offline_vault_repository_impl.dart';
 import '../../features/courses/data/repositories/course_people_repository_impl.dart';
+import '../../features/courses/data/repositories/course_quizzes_repository_impl.dart';
 import '../../features/courses/data/repositories/course_repository_impl.dart';
 import '../../features/courses/domain/repositories/i_announcement_repository.dart';
 import '../../features/courses/domain/repositories/i_course_assignments_repository.dart';
@@ -63,6 +66,7 @@ import '../../features/courses/domain/repositories/i_course_calendar_repository.
 import '../../features/courses/domain/repositories/i_course_content_repository.dart';
 import '../../features/courses/domain/repositories/i_course_offline_vault_repository.dart';
 import '../../features/courses/domain/repositories/i_course_people_repository.dart';
+import '../../features/courses/domain/repositories/i_course_quizzes_repository.dart';
 import '../../features/courses/domain/repositories/i_course_repository.dart';
 import '../../features/courses/domain/usecases/add_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/add_student_attendance_usecase.dart';
@@ -71,6 +75,7 @@ import '../../features/courses/domain/usecases/create_assignment_usecase.dart';
 import '../../features/courses/domain/usecases/create_course_calendar_event_usecase.dart';
 import '../../features/courses/domain/usecases/create_course_usecase.dart';
 import '../../features/courses/domain/usecases/create_material_module_usecase.dart';
+import '../../features/courses/domain/usecases/create_quiz_usecase.dart';
 import '../../features/courses/domain/usecases/delete_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/delete_announcement_usecase.dart';
 import '../../features/courses/domain/usecases/delete_assignment_usecase.dart';
@@ -80,6 +85,7 @@ import '../../features/courses/domain/usecases/delete_course_material_usecase.da
 import '../../features/courses/domain/usecases/delete_course_usecase.dart';
 import '../../features/courses/domain/usecases/delete_material_module_usecase.dart';
 import '../../features/courses/domain/usecases/delete_my_submission_usecase.dart';
+import '../../features/courses/domain/usecases/delete_quiz_usecase.dart';
 import '../../features/courses/domain/usecases/generate_attendance_qr_usecase.dart';
 import '../../features/courses/domain/usecases/get_announcement_comments_usecase.dart';
 import '../../features/courses/domain/usecases/get_announcement_detail_usecase.dart';
@@ -93,11 +99,13 @@ import '../../features/courses/domain/usecases/get_course_calendar_events_usecas
 import '../../features/courses/domain/usecases/get_course_content_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_detail_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_people_usecase.dart';
+import '../../features/courses/domain/usecases/get_course_quizzes_usecase.dart';
 import '../../features/courses/domain/usecases/get_enrolled_courses_usecase.dart';
 import '../../features/courses/domain/usecases/get_instructor_submission_detail_usecase.dart';
 import '../../features/courses/domain/usecases/get_my_assignment_submission_usecase.dart';
 import '../../features/courses/domain/usecases/get_plagiarism_report_usecase.dart';
 import '../../features/courses/domain/usecases/get_public_courses_usecase.dart';
+import '../../features/courses/domain/usecases/get_quiz_detail_usecase.dart';
 import '../../features/courses/domain/usecases/grade_assignment_submission_usecase.dart';
 import '../../features/courses/domain/usecases/join_course_usecase.dart';
 import '../../features/courses/domain/usecases/leave_course_usecase.dart';
@@ -120,6 +128,7 @@ import '../../features/courses/domain/usecases/update_assignment_usecase.dart';
 import '../../features/courses/domain/usecases/update_course_calendar_event_usecase.dart';
 import '../../features/courses/domain/usecases/update_course_usecase.dart';
 import '../../features/courses/domain/usecases/update_material_module_usecase.dart';
+import '../../features/courses/domain/usecases/update_quiz_usecase.dart';
 import '../../features/courses/domain/usecases/upload_course_material_usecase.dart';
 import '../../features/courses/presentation/bloc/announcement_comments_cubit.dart';
 import '../../features/courses/presentation/bloc/announcements_bloc.dart';
@@ -131,6 +140,7 @@ import '../../features/courses/presentation/bloc/course_calendar_bloc.dart';
 import '../../features/courses/presentation/bloc/course_content_bloc.dart';
 import '../../features/courses/presentation/bloc/course_offline_vault_cubit.dart';
 import '../../features/courses/presentation/bloc/course_people_bloc.dart';
+import '../../features/courses/presentation/bloc/course_quizzes_bloc.dart';
 import '../../features/courses/presentation/bloc/course_settings_cubit.dart';
 import '../../features/courses/presentation/bloc/course_workspace_bloc.dart';
 import '../../features/courses/presentation/bloc/courses_bloc.dart';
@@ -250,6 +260,7 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.courseAttendanceBox);
   storageService.registerUserBox(StorageKeys.courseCalendarBox);
   storageService.registerUserBox(StorageKeys.assignmentsBox);
+  storageService.registerUserBox(StorageKeys.quizzesBox);
   storageService.registerUserBox(StorageKeys.personalCalendarBox);
   storageService.registerUserBox(StorageKeys.pdfReaderStateBox);
   storageService.registerUserBox(StorageKeys.mediaPlayerStateBox);
@@ -1442,6 +1453,74 @@ Future<void> initDependencies({
         updatePlagiarismStatusUseCase: sl<UpdatePlagiarismStatusUseCase>(),
         initialCourse: params.initialCourse,
         initialAssignment: params.initialAssignment,
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 14. Feature: Course Classwork — Part B1 (Quizzes List & Instructor CRUD)
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<ICourseQuizzesLocalDataSource>()) {
+    sl.registerLazySingleton<ICourseQuizzesLocalDataSource>(
+      () => CourseQuizzesLocalDataSourceImpl(
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<ICourseQuizzesRemoteDataSource>()) {
+    sl.registerLazySingleton<ICourseQuizzesRemoteDataSource>(
+      () => CourseQuizzesRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<ICourseQuizzesRepository>()) {
+    sl.registerLazySingleton<ICourseQuizzesRepository>(
+      () => CourseQuizzesRepositoryImpl(
+        localDataSource: sl<ICourseQuizzesLocalDataSource>(),
+        remoteDataSource: sl<ICourseQuizzesRemoteDataSource>(),
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<ICourseQuizzesRepository>().resetHydration(),
+    );
+  }
+  if (!sl.isRegistered<GetCourseQuizzesUseCase>()) {
+    sl.registerLazySingleton<GetCourseQuizzesUseCase>(
+      () => GetCourseQuizzesUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetQuizDetailUseCase>()) {
+    sl.registerLazySingleton<GetQuizDetailUseCase>(
+      () => GetQuizDetailUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CreateQuizUseCase>()) {
+    sl.registerLazySingleton<CreateQuizUseCase>(
+      () => CreateQuizUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<UpdateQuizUseCase>()) {
+    sl.registerLazySingleton<UpdateQuizUseCase>(
+      () => UpdateQuizUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<DeleteQuizUseCase>()) {
+    sl.registerLazySingleton<DeleteQuizUseCase>(
+      () => DeleteQuizUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CourseQuizzesBloc>()) {
+    sl.registerFactoryParam<CourseQuizzesBloc, CourseQuizzesBlocParams, void>(
+      (params, _) => CourseQuizzesBloc(
+        courseId: params.courseId,
+        repository: sl<ICourseQuizzesRepository>(),
+        getQuizzesUseCase: sl<GetCourseQuizzesUseCase>(),
+        getQuizDetailUseCase: sl<GetQuizDetailUseCase>(),
+        createQuizUseCase: sl<CreateQuizUseCase>(),
+        updateQuizUseCase: sl<UpdateQuizUseCase>(),
+        deleteQuizUseCase: sl<DeleteQuizUseCase>(),
       ),
     );
   }

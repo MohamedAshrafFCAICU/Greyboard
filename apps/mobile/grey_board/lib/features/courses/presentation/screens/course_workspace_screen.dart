@@ -28,6 +28,7 @@ import '../bloc/course_content_bloc.dart';
 import '../bloc/course_offline_vault_cubit.dart';
 import '../bloc/course_offline_vault_state.dart';
 import '../bloc/course_people_bloc.dart';
+import '../bloc/course_quizzes_bloc.dart';
 import '../bloc/course_settings_cubit.dart';
 import '../bloc/course_workspace_bloc.dart';
 import '../bloc/course_workspace_event.dart';
@@ -45,6 +46,7 @@ import '../widgets/course_settings_sheet.dart';
 import '../widgets/course_workspace_skeleton.dart';
 import '../widgets/create_course_sheet.dart';
 import '../widgets/material_upload_sheet.dart';
+import '../widgets/quiz_editor_draft.dart';
 import '../widgets/remove_course_sheet.dart';
 
 /// Course Workspace shell for `/courses/:courseId` and `/courses/:courseId/:tab`.
@@ -61,6 +63,8 @@ class CourseWorkspaceScreen extends StatefulWidget {
   final AnnouncementAttachmentPickerCallback? pickAnnouncementAttachments;
   final ClassworkBloc? classworkBloc;
   final AnnouncementAttachmentPickerCallback? pickClassworkAttachments;
+  final CourseQuizzesBloc? quizzesBloc;
+  final QuizQuestionImagePickCallback? pickQuizQuestionImage;
   final AnnouncementCommentsCubit Function(CourseAnnouncement announcement)?
   announcementCommentsCubitBuilder;
   final ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride;
@@ -90,6 +94,8 @@ class CourseWorkspaceScreen extends StatefulWidget {
     this.pickAnnouncementAttachments,
     this.classworkBloc,
     this.pickClassworkAttachments,
+    this.quizzesBloc,
+    this.pickQuizQuestionImage,
     this.announcementCommentsCubitBuilder,
     this.onOpenAttachmentOverride,
     this.onOpenMediaOverride,
@@ -157,6 +163,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       seededCourse: _bloc.state.course,
       announcementsBlocOverride: widget.announcementsBloc,
       classworkBlocOverride: widget.classworkBloc,
+      quizzesBlocOverride: widget.quizzesBloc,
       contentBlocOverride: widget.contentBloc,
       offlineVaultCubitOverride: widget.offlineVaultCubit,
       peopleBlocOverride: widget.peopleBloc,
@@ -353,6 +360,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
                   pickAnnouncementAttachments:
                       widget.pickAnnouncementAttachments,
                   pickClassworkAttachments: widget.pickClassworkAttachments,
+                  pickQuizQuestionImage: widget.pickQuizQuestionImage,
                   pickMaterialFile: widget.pickMaterialFile,
                   lifecycleNotifier: _lifecycleNotifier,
                   attendanceCameraScannerBuilder:
@@ -427,6 +435,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       lifecycleNotifier: _lifecycleNotifier,
       pickAnnouncementAttachments: widget.pickAnnouncementAttachments,
       pickClassworkAttachments: widget.pickClassworkAttachments,
+      pickQuizQuestionImage: widget.pickQuizQuestionImage,
       commentsCubitBuilder: widget.announcementCommentsCubitBuilder,
       onOpenAttachmentOverride: widget.onOpenAttachmentOverride,
       onOpenMediaOverride: widget.onOpenMediaOverride,

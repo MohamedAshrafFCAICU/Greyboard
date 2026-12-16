@@ -62,6 +62,7 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   expandedQuizIds = signal<Set<string>>(new Set());
 
   showFormModal   = signal(false);
+  showCheatConfirmModal = signal(false);
   isEditMode      = signal(false);
   editingQuizId   = signal<string | null>(null);
   formSubmitting  = signal(false);
@@ -205,6 +206,27 @@ export class QuizzesComponent implements OnInit, OnDestroy {
 
   get enableCheatDetectionValue(): boolean {
     return !!this.quizForm.get('enableCheatDetection')?.value;
+  }
+
+  onCheatDetectionToggle(event: Event): void {
+    const checkbox = event.target as HTMLInputElement;
+    if (checkbox.checked) {
+      checkbox.checked = false;
+      this.quizForm.patchValue({ enableCheatDetection: false });
+      this.showCheatConfirmModal.set(true);
+    } else {
+      this.quizForm.patchValue({ enableCheatDetection: false });
+    }
+  }
+
+  confirmEnableCheatDetection(): void {
+    this.quizForm.patchValue({ enableCheatDetection: true });
+    this.showCheatConfirmModal.set(false);
+  }
+
+  cancelEnableCheatDetection(): void {
+    this.quizForm.patchValue({ enableCheatDetection: false });
+    this.showCheatConfirmModal.set(false);
   }
 
   get questionsPointsSum(): number {
@@ -456,6 +478,7 @@ export class QuizzesComponent implements OnInit, OnDestroy {
   }
 
   closeFormModal(): void {
+    this.showCheatConfirmModal.set(false);
     this.showFormModal.set(false);
   }
 

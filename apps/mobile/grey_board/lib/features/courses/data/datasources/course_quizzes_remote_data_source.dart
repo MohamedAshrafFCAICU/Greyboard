@@ -1,0 +1,213 @@
+import 'package:dio/dio.dart';
+
+import '../../../../core/constants/api_constants.dart';
+import '../../../../core/constants/media_limits.dart';
+import '../../../../core/errors/exceptions.dart';
+import '../../../../core/models/api_response.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/optional/multipart_upload_helper.dart';
+import '../../../../core/utils/dio_error_parser.dart';
+import '../../domain/entities/course_quiz_inputs.dart';
+import '../models/course_quiz_model.dart';
+import 'course_quizzes_remote_helper.dart';
+
+abstract class ICourseQuizzesRemoteDataSource {
+  Future<List<CourseQuizModel>> getQuizzes(
+    String courseId, {
+    bool isArabic = false,
+  });
+
+  Future<QuizDetailModel> getQuizDetail(
+    String courseId,
+    String quizId, {
+    bool isArabic = false,
+  });
+
+  Future<void> createQuiz(CreateQuizInput input);
+
+  Future<void> updateQuiz(UpdateQuizInput input);
+
+  Future<void> deleteQuiz(String courseId, String quizId);
+}
+
+class CourseQuizzesRemoteDataSourceImpl
+    implements ICourseQuizzesRemoteDataSource {
+  static const String cheatDetectionChangeNotAllowedErrorCode =
+      QuizRemoteMapper.cheatDetectionChangeNotAllowedErrorCode;
+  static const String quizNotActiveErrorCode =
+      QuizRemoteMapper.quizNotActiveErrorCode;
+  static const String quizDeletedErrorCode =
+      QuizRemoteMapper.quizDeletedErrorCode;
+  static const String instructorOnlyErrorCode =
+      QuizRemoteMapper.instructorOnlyErrorCode;
+
+  final ApiClient apiClient;
+
+  const CourseQuizzesRemoteDataSourceImpl({required this.apiClient});
+
+  @override
+  Future<List<CourseQuizModel>> getQuizzes(
+    String courseId, {
+    bool isArabic = false,
+  }) async {
+    try {
+      final response = await apiClient.dio.get<dynamic>(
+        ApiConstants.courseQuizzes(courseId),
+      );
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected quizzes response.');
+      }
+      final envelope = ApiResponse<List<CourseQuizModel>>.fromJson(data, (raw) {
+        if (raw is! List) return const <CourseQuizModel>[];
+        return raw
+            .whereType<Map>()
+            .map(
+              (item) => CourseQuizModel.fromJson(
+                Map<String, dynamic>.from(item),
+                fallbackCourseId: courseId,
+                isArabic: isArabic,
+              ),
+            )
+            .where((q) => q.id.isNotEmpty)
+            .toList(growable: false);
+      });
+      if (!envelope.isSuccess || envelope.data == null) {
+        throw ServerException(
+          envelope.message ?? DioErrorParser.serverErrorMessage,
+          statusCode: response.statusCode,
+          validationErrors: envelope.extractValidationErrors(),
+        );
+      }
+      return envelope.data!;
+    } on DioException catch (e) {
+      throw QuizRemoteMapper.toServerException(e, isCourseLevelRead: true);
+    }
+  }
+
+  @override
+  Future<QuizDetailModel> getQuizDetail(
+    String courseId,
+    String quizId, {
+    bool isArabic = false,
+  }) async {
+    try {
+      final response = await apiClient.dio.get<dynamic>(
+        ApiConstants.courseQuizById(courseId, quizId),
+      );
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected quiz detail response.');
+      }
+      final envelope = ApiResponse<QuizDetailModel>.fromJson(data, (raw) {
+        if (raw is! Map) {
+          throw const ServerException('Unexpected quiz detail payload.');
+        }
+        return QuizDetailModel.fromJson(
+          Map<String, dynamic>.from(raw),
+          fallbackCourseId: courseId,
+          isArabic: isArabic,
+        );
+      });
+      if (!envelope.isSuccess || envelope.data == null) {
+        throw ServerException(
+          envelope.message ?? DioErrorParser.serverErrorMessage,
+          statusCode: response.statusCode,
+          validationErrors: envelope.extractValidationErrors(),
+        );
+      }
+      return envelope.data!;
+    } on DioException catch (e) {
+      throw QuizRemoteMapper.toServerException(e, isCourseLevelRead: false);
+    }
+  }
+
+  @override
+  Future<void> createQuiz(CreateQuizInput input) async {
+    try {
+      final formData = await QuizRemoteMapper.buildQuizFormData(
+        title: input.title,
+        description: input.description,
+        startDateTimeUtc: input.startDateTimeUtc,
+        durationMinutes: input.durationMinutes,
+        totalPoints: input.totalPoints,
+        quizType: input.quizType,
+        randomizeQuestions: input.randomizeQuestions,
+        showCorrectAnswers: input.showCorrectAnswers,
+        enableAutoGradingForWrittenQuestions:
+            input.enableAutoGradingForWrittenQuestions,
+        enableCheatDetection: input.enableCheatDetection,
+        questions: input.questions,
+      );
+      final response = await apiClient.dio.post<dynamic>(
+        ApiConstants.courseQuizzes(input.courseId),
+        data: formData,
+        options: Options(
+          sendTimeout: MediaLimits.multipartRequestSendTimeout,
+          receiveTimeout: MediaLimits.multipartRequestReceiveTimeout,
+        ),
+      );
+      QuizRemoteMapper.ensureVoidEnvelopeSuccess(
+        response.data,
+        response.statusCode,
+      );
+    } on MediaValidationFailure {
+      rethrow;
+    } on DioException catch (e) {
+      throw QuizRemoteMapper.toServerException(e, isCourseLevelRead: false);
+    }
+  }
+
+  @override
+  Future<void> updateQuiz(UpdateQuizInput input) async {
+    try {
+      final formData = await QuizRemoteMapper.buildQuizFormData(
+        quizId: input.quizId,
+        title: input.title,
+        description: input.description,
+        startDateTimeUtc: input.startDateTimeUtc,
+        durationMinutes: input.durationMinutes,
+        totalPoints: input.totalPoints,
+        quizType: input.quizType,
+        randomizeQuestions: input.randomizeQuestions,
+        showCorrectAnswers: input.showCorrectAnswers,
+        enableAutoGradingForWrittenQuestions:
+            input.enableAutoGradingForWrittenQuestions,
+        enableCheatDetection: input.enableCheatDetection,
+        questions: input.questions,
+        includeEmptyDescription: true,
+      );
+      final response = await apiClient.dio.put<dynamic>(
+        ApiConstants.courseQuizzes(input.courseId),
+        data: formData,
+        options: Options(
+          sendTimeout: MediaLimits.multipartRequestSendTimeout,
+          receiveTimeout: MediaLimits.multipartRequestReceiveTimeout,
+        ),
+      );
+      QuizRemoteMapper.ensureVoidEnvelopeSuccess(
+        response.data,
+        response.statusCode,
+      );
+    } on MediaValidationFailure {
+      rethrow;
+    } on DioException catch (e) {
+      throw QuizRemoteMapper.toServerException(e, isCourseLevelRead: false);
+    }
+  }
+
+  @override
+  Future<void> deleteQuiz(String courseId, String quizId) async {
+    try {
+      final response = await apiClient.dio.delete<dynamic>(
+        ApiConstants.courseQuizById(courseId, quizId),
+      );
+      QuizRemoteMapper.ensureVoidEnvelopeSuccess(
+        response.data,
+        response.statusCode,
+      );
+    } on DioException catch (e) {
+      throw QuizRemoteMapper.toServerException(e, isCourseLevelRead: false);
+    }
+  }
+}

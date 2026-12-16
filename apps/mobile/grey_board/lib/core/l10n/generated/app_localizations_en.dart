@@ -2176,6 +2176,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get peopleMembersSegment => 'Members';
 
   @override
+  String get peopleRequestsTabLabel => 'Requests';
+
+  @override
   String peopleRequestsSegment(int count) {
     return 'Requests (⁦$count⁩)';
   }
@@ -3467,4 +3470,255 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get classworkErrorGradeItemMissing =>
       'Grading configuration is missing for this assignment.';
+
+  @override
+  String get classworkNewQuizAction => 'New Quiz';
+
+  @override
+  String get classworkCreateQuizTitle => 'Create Quiz';
+
+  @override
+  String get classworkEditQuizTitle => 'Edit Quiz';
+
+  @override
+  String get classworkDeleteQuizTitle => 'Delete Quiz';
+
+  @override
+  String classworkDeleteQuizMessage(String title) {
+    return 'Delete \"$title\"? This removes the quiz, all attempts, and its linked calendar event.';
+  }
+
+  @override
+  String get classworkQuizCreatedToast => 'Quiz created.';
+
+  @override
+  String get classworkQuizUpdatedToast => 'Quiz updated.';
+
+  @override
+  String get classworkQuizDeletedToast => 'Quiz deleted.';
+
+  @override
+  String get classworkQuizzesLoadErrorTitle => 'Could not load quizzes';
+
+  @override
+  String get classworkQuizzesEmptyTitle => 'No quizzes yet';
+
+  @override
+  String get classworkQuizzesEmptyInstructorSubtitle =>
+      'Create a quiz with multiple-choice or written questions for this course.';
+
+  @override
+  String get classworkQuizzesEmptyStudentSubtitle =>
+      'Your instructor has not posted any quizzes yet.';
+
+  @override
+  String classworkQuizDurationMinutes(int minutes) {
+    return '⁦$minutes⁩ min';
+  }
+
+  @override
+  String classworkQuizQuestionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ questions',
+      one: '⁦1⁩ question',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classworkQuizStatusUpcoming => 'Upcoming';
+
+  @override
+  String get classworkQuizStatusActive => 'Active';
+
+  @override
+  String get classworkQuizStatusEnded => 'Ended';
+
+  @override
+  String get classworkQuizStatusCompleted => 'Completed';
+
+  @override
+  String get classworkQuizTypeMcqOnly => 'Multiple choice';
+
+  @override
+  String get classworkQuizTypeWrittenOnly => 'Written';
+
+  @override
+  String get classworkQuizTypeBoth => 'Mixed';
+
+  @override
+  String get classworkQuizPolicyRandomized => 'Randomized order';
+
+  @override
+  String get classworkQuizPolicyShowAnswers => 'Shows answers after end';
+
+  @override
+  String get classworkQuizPolicyAutoGradeWritten => 'Auto-grade written';
+
+  @override
+  String get classworkQuizPolicyCameraRecorded =>
+      'Anti-cheat camera (video only)';
+
+  @override
+  String get classworkQuizTitleHint => 'e.g. Midterm Exam';
+
+  @override
+  String get classworkQuizDescriptionLabel => 'Description';
+
+  @override
+  String get classworkQuizDescriptionHint =>
+      'Optional instructions for students';
+
+  @override
+  String get classworkQuizStartDateLabel => 'Start Date';
+
+  @override
+  String get classworkQuizStartTimeLabel => 'Start Time';
+
+  @override
+  String get classworkQuizStartPastError => 'Start time must be in the future.';
+
+  @override
+  String get classworkQuizDurationLabel => 'Duration (minutes)';
+
+  @override
+  String get classworkQuizDurationHint => '30';
+
+  @override
+  String get classworkQuizDurationRequiredError =>
+      'Enter a duration greater than ⁦0⁩ minutes.';
+
+  @override
+  String get classworkQuizSettingsTitle => 'Quiz Settings';
+
+  @override
+  String get classworkQuizRandomizeLabel => 'Randomize Question Order';
+
+  @override
+  String get classworkQuizShowAnswersLabel =>
+      'Show Correct Answers After Quiz Ends';
+
+  @override
+  String get classworkQuizAutoGradeWrittenLabel =>
+      'Auto-Grade Written Questions';
+
+  @override
+  String get classworkQuizCheatDetectionLabel =>
+      'Anti-Cheat Camera Recording (Video Only)';
+
+  @override
+  String get classworkQuizCheatDetectionHelper =>
+      'Records students\' front cameras (video only, no audio) during the quiz to detect cheating.';
+
+  @override
+  String get classworkQuizCheatConfirmTitle =>
+      'Enable Anti-Cheat Camera Recording?';
+
+  @override
+  String get classworkQuizCheatConfirmMessage =>
+      'This records students\' front cameras (video only, no audio) to detect cheating and automatically ends the quiz if they leave the screen or app.\n\nOnly enable this for important exams, and be sure to notify students in advance.';
+
+  @override
+  String get classworkQuizCheatConfirmAction => 'Enable Recording';
+
+  @override
+  String get classworkQuizCheatDetectionEndedNote =>
+      'Cannot enable camera recording after the quiz end time has passed.';
+
+  @override
+  String classworkQuizQuestionsSectionTitle(int count) {
+    return 'Questions (⁦$count⁩)';
+  }
+
+  @override
+  String classworkQuizTotalPointsSummary(String points) {
+    return 'Total: ⁦$points pts⁩';
+  }
+
+  @override
+  String get classworkQuizAddQuestionAction => 'Add Question';
+
+  @override
+  String classworkQuizQuestionNumberLabel(int number) {
+    return 'Question ⁦$number⁩';
+  }
+
+  @override
+  String get classworkQuizQuestionTypeMcq => 'MCQ';
+
+  @override
+  String get classworkQuizQuestionTypeWritten => 'Written';
+
+  @override
+  String get classworkQuizQuestionTextLabel => 'Question Text';
+
+  @override
+  String get classworkQuizQuestionTextHint => 'Enter the question prompt...';
+
+  @override
+  String get classworkQuizQuestionTextRequiredError =>
+      'Question text is required.';
+
+  @override
+  String get classworkQuizQuestionPointsLabel => 'Points';
+
+  @override
+  String get classworkQuizQuestionPointsError =>
+      'Points must be greater than ⁦0⁩.';
+
+  @override
+  String classworkQuizOptionLabel(int number) {
+    return 'Option ⁦$number⁩';
+  }
+
+  @override
+  String get classworkQuizOptionRequiredError => 'Option text is required.';
+
+  @override
+  String get classworkQuizAddOptionAction => 'Add Option';
+
+  @override
+  String get classworkQuizExpectedAnswerLabel => 'Expected Answer (Optional)';
+
+  @override
+  String get classworkQuizExpectedAnswerHint =>
+      'Optional reference answer for grading';
+
+  @override
+  String get classworkQuizAttachImageAction => 'Attach Image';
+
+  @override
+  String get classworkQuizReplaceImageAction => 'Replace Image';
+
+  @override
+  String get classworkQuizExistingImageLabel => 'Current question image';
+
+  @override
+  String get classworkQuizAtLeastOneQuestionError =>
+      'Add at least one question.';
+
+  @override
+  String get classworkQuizMcqMinOptionsError =>
+      'Each multiple-choice question needs at least ⁦2⁩ options.';
+
+  @override
+  String get classworkQuizMcqCorrectOptionError =>
+      'Select the correct option for each multiple-choice question.';
+
+  @override
+  String get classworkQuizErrorCheatDetectionChange =>
+      'Cannot enable camera recording after the quiz end time has passed.';
+
+  @override
+  String get classworkQuizErrorNotActive =>
+      'This quiz is not currently active.';
+
+  @override
+  String get classworkQuizErrorDeleted => 'This quiz has been deleted.';
+
+  @override
+  String get classworkQuizErrorInstructorOnly =>
+      'Only course creators and instructors can manage quizzes.';
 }

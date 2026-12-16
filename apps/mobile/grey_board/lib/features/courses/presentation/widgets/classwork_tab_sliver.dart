@@ -12,6 +12,7 @@ import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_content_card.dart';
 import '../../../../core/widgets/app_dialog.dart';
 import '../../../../core/widgets/app_header_badge.dart';
+import '../../../../core/widgets/app_sub_tab_bar.dart';
 import '../../../../core/widgets/empty_state_indicator.dart';
 import '../../../../core/widgets/media_player_screen.dart';
 import '../../../../core/widgets/secure_attachment_viewer_screen.dart';
@@ -20,24 +21,30 @@ import '../../domain/entities/course_detail.dart';
 import '../bloc/classwork_bloc.dart';
 import '../bloc/classwork_event.dart';
 import '../bloc/classwork_state.dart';
+import '../bloc/course_quizzes_bloc.dart';
+import '../bloc/course_quizzes_state.dart';
 import '../utils/assignment_submissions_route_args.dart';
 import '../utils/classwork_ui_helper.dart';
+import '../utils/quiz_ui_helper.dart';
 import 'announcement_editor_sheet.dart';
 import 'assignment_card.dart';
 import 'assignment_editor_sheet.dart';
 import 'assignment_submit_sheet.dart';
-import 'classwork_segment_pills.dart';
 import 'classwork_skeleton.dart';
 import 'my_submission_sheet.dart';
+import 'quiz_editor_draft.dart';
+import 'quizzes_tab_content.dart';
 
 /// Sliver-based Classwork tab embedded inside [CourseWorkspaceScreen]'s
 /// `CustomScrollView` (Rule 15: compact `Assignments` | `Quizzes` pill toggle
-/// with clean Part B seam and zero redundant `"Classwork (N)"` header).
+/// with zero redundant `"Classwork (N)"` header).
 class ClassworkTabSliver extends StatelessWidget {
   final CourseDetail course;
   final ClassworkBloc bloc;
+  final CourseQuizzesBloc? quizzesBloc;
   final VoidCallback? onAccessRevoked;
   final AnnouncementAttachmentPickerCallback? pickAttachments;
+  final QuizQuestionImagePickCallback? pickQuizQuestionImage;
   final ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride;
   final ValueChanged<MediaPlayerArgs>? onOpenMediaOverride;
   final ValueChanged<CourseAssignment>? onReviewSubmissionsOverride;
@@ -46,8 +53,10 @@ class ClassworkTabSliver extends StatelessWidget {
     super.key,
     required this.course,
     required this.bloc,
+    this.quizzesBloc,
     this.onAccessRevoked,
     this.pickAttachments,
+    this.pickQuizQuestionImage,
     this.onOpenAttachmentOverride,
     this.onOpenMediaOverride,
     this.onReviewSubmissionsOverride,
@@ -219,8 +228,11 @@ class ClassworkTabSliver extends StatelessWidget {
         }
       },
       builder: (context, state) {
-        final hasFab =
-            canManage && state.activeSegment == ClassworkSegment.assignments;
+        final isQuizzesSegment =
+            state.activeSegment == ClassworkSegment.quizzes;
+        final hasFab = isQuizzesSegment
+            ? (quizzesBloc != null && QuizUiHelper.canManageQuizzes(course))
+            : canManage;
         final bottomClearance = hasFab ? 72.0 : 0.0;
 
         return SliverMainAxisGroup(
@@ -228,13 +240,25 @@ class ClassworkTabSliver extends StatelessWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: ClassworkSegmentPills(
+                child: _ClassworkSegmentSubTabs(
                   activeSegment: state.activeSegment,
+                  assignmentsCount: state.hasVisibleContent
+                      ? state.assignments.length
+                      : null,
+                  quizzesBloc: quizzesBloc,
                   onChanged: (seg) => bloc.add(ClassworkSegmentChanged(seg)),
                 ),
               ),
             ),
-            if (state.activeSegment == ClassworkSegment.quizzes)
+            if (isQuizzesSegment && quizzesBloc != null)
+              QuizzesTabContent(
+                course: course,
+                bloc: quizzesBloc!,
+                bottomClearance: bottomClearance,
+                onAccessRevoked: onAccessRevoked,
+                pickQuestionImage: pickQuizQuestionImage,
+              )
+            else if (isQuizzesSegment)
               const SliverToBoxAdapter(child: _QuizzesComingSoonCard())
             else if (!state.hasVisibleContent &&
                 (state.status == ClassworkStatus.initial ||
@@ -351,6 +375,60 @@ class ClassworkTabSliver extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _ClassworkSegmentSubTabs extends StatelessWidget {
+  final ClassworkSegment activeSegment;
+  final int? assignmentsCount;
+  final CourseQuizzesBloc? quizzesBloc;
+  final ValueChanged<ClassworkSegment> onChanged;
+
+  const _ClassworkSegmentSubTabs({
+    required this.activeSegment,
+    required this.assignmentsCount,
+    required this.quizzesBloc,
+    required this.onChanged,
+  });
+
+  Widget _buildBar(BuildContext context, {int? quizzesCount}) {
+    final l10n = context.l10n;
+    return AppSubTabBar<ClassworkSegment>(
+      activeValue: activeSegment,
+      onChanged: onChanged,
+      items: [
+        AppSubTabItem<ClassworkSegment>(
+          buttonKey: const Key('classwork_segment_assignments'),
+          value: ClassworkSegment.assignments,
+          label: l10n.classworkAssignmentsSegment,
+          icon: AppIcons.classwork,
+          count: assignmentsCount,
+        ),
+        AppSubTabItem<ClassworkSegment>(
+          buttonKey: const Key('classwork_segment_quizzes'),
+          value: ClassworkSegment.quizzes,
+          label: l10n.classworkQuizzesSegment,
+          icon: AppIcons.quiz,
+          count: quizzesCount,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final qBloc = quizzesBloc;
+    if (qBloc == null) return _buildBar(context);
+    return BlocBuilder<CourseQuizzesBloc, CourseQuizzesState>(
+      bloc: qBloc,
+      buildWhen: (prev, curr) =>
+          prev.hasVisibleContent != curr.hasVisibleContent ||
+          prev.quizzes.length != curr.quizzes.length,
+      builder: (ctx, qState) => _buildBar(
+        ctx,
+        quizzesCount: qState.hasVisibleContent ? qState.quizzes.length : null,
+      ),
     );
   }
 }

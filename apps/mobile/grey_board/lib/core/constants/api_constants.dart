@@ -405,6 +405,64 @@ class ApiConstants {
   static String courseQuizzes(String courseId) =>
       '$prefix/courses/${Uri.encodeComponent(courseId)}/quizzes';
 
+  static String courseQuizById(String courseId, String quizId) =>
+      '${courseQuizzes(courseId)}/${Uri.encodeComponent(quizId)}';
+
+  static String submitQuiz(String courseId, String quizId) =>
+      '${courseQuizById(courseId, quizId)}/submit';
+
+  static String quizSubmissions(String courseId, String quizId) =>
+      '${courseQuizById(courseId, quizId)}/submissions';
+
+  static String quizSubmissionById(
+    String courseId,
+    String quizId,
+    String submissionId,
+  ) =>
+      '${quizSubmissions(courseId, quizId)}/${Uri.encodeComponent(submissionId)}';
+
+  static String quizCheatingReport(
+    String courseId,
+    String quizId,
+    String submissionId,
+  ) => '${quizSubmissionById(courseId, quizId, submissionId)}/report';
+
+  static String quizViolationCaptures(
+    String courseId,
+    String quizId, {
+    String? submissionId,
+  }) {
+    final base = '${courseQuizById(courseId, quizId)}/violation-captures';
+    final sub = submissionId?.trim();
+    if (sub == null || sub.isEmpty) return base;
+    return '$base?submissionId=${Uri.encodeQueryComponent(sub)}';
+  }
+
+  static String quizViolationCaptureFile(
+    String courseId,
+    String quizId,
+    String fileName,
+  ) =>
+      '${courseQuizById(courseId, quizId)}/violation-captures/${Uri.encodeComponent(fileName)}';
+
+  static String gradeQuizQuestionAnswer(
+    String courseId,
+    String quizId,
+    String submissionId,
+    String answerId,
+  ) =>
+      '${courseById(courseId)}/quiz/${Uri.encodeComponent(quizId)}/submissions/${Uri.encodeComponent(submissionId)}/answers/${Uri.encodeComponent(answerId)}/grade';
+
+  static String gradeQuizSubmission(
+    String courseId,
+    String quizId,
+    String submissionId,
+  ) =>
+      '${courseById(courseId)}/grades/quiz/${Uri.encodeComponent(quizId)}/submissions/${Uri.encodeComponent(submissionId)}/grade';
+
+  static String publishQuizGrades(String courseId, String quizId) =>
+      '${courseById(courseId)}/grades/quiz/${Uri.encodeComponent(quizId)}/publish';
+
   static const String personalCalendar = '$prefix/calendar';
   static const String personalCalendarEvents = '$personalCalendar/events';
 

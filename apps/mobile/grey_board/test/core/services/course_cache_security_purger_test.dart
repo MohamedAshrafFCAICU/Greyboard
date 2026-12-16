@@ -503,20 +503,24 @@ void main() {
     expect(calBox.containsKey('c2'), isFalse);
   });
 
-  test('purgeCourseClasswork clears assignments_box and classwork previews without touching announcements or calendar', () async {
+  test('purgeCourseClasswork clears assignments_box, quizzes_box, and classwork previews without touching announcements or calendar', () async {
     storage.registerUserBox(StorageKeys.assignmentsBox);
+    storage.registerUserBox(StorageKeys.quizzesBox);
     storage.registerUserBox(StorageKeys.courseCalendarBox);
     storage.registerUserBox(StorageKeys.mediaPlayerStateBox);
     await storage.closeUserBoxes();
     await storage.openUserBoxes('user_99');
 
     final assignmentsBox = storage.getUserBox(StorageKeys.assignmentsBox)!;
+    final quizzesBox = storage.getUserBox(StorageKeys.quizzesBox)!;
     final annBox = storage.getUserBox(StorageKeys.announcementsBox)!;
     final calBox = storage.getUserBox(StorageKeys.courseCalendarBox)!;
     final mediaBox = storage.getUserBox(StorageKeys.mediaPlayerStateBox)!;
 
     await assignmentsBox.put('c1', '{"_schemaVersion":1,"assignments":[]}');
     await assignmentsBox.put('c2', '{"_schemaVersion":1,"assignments":[]}');
+    await quizzesBox.put('c1', '{"_schemaVersion":1,"items":[]}');
+    await quizzesBox.put('c2', '{"_schemaVersion":1,"items":[]}');
     await annBox.put('c1', '{"items":[]}');
     await calBox.put('c1', '{"_schemaVersion":1,"items":[]}');
     await mediaBox.put('c1::classwork::att1', 'position=12');
@@ -537,6 +541,8 @@ void main() {
 
     expect(assignmentsBox.containsKey('c1'), isFalse);
     expect(assignmentsBox.containsKey('c2'), isTrue);
+    expect(quizzesBox.containsKey('c1'), isFalse);
+    expect(quizzesBox.containsKey('c2'), isTrue);
     expect(annBox.containsKey('c1'), isTrue);
     expect(calBox.containsKey('c1'), isTrue);
     expect(mediaBox.containsKey('c1::classwork::att1'), isFalse);
@@ -544,9 +550,10 @@ void main() {
     expect(await classworkPreviewDir.exists(), isFalse);
     expect(purgedIds, equals(['c1']));
 
-    // Full purgeCourse also removes remaining assignments_box entries.
+    // Full purgeCourse also removes remaining assignments_box & quizzes_box entries.
     await purger.purgeCourse('c2');
     expect(assignmentsBox.containsKey('c2'), isFalse);
+    expect(quizzesBox.containsKey('c2'), isFalse);
   });
 
   test('notifyCourseCalendarInvalidated emits courseId on calendarInvalidatedEvents', () async {

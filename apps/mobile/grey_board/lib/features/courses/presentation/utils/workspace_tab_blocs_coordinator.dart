@@ -20,6 +20,9 @@ import '../bloc/course_offline_vault_cubit.dart';
 import '../bloc/course_people_bloc.dart';
 import '../bloc/course_people_event.dart';
 import '../bloc/course_people_state.dart';
+import '../bloc/course_quizzes_bloc.dart';
+import '../bloc/course_quizzes_event.dart';
+import '../bloc/course_quizzes_state.dart';
 import '../bloc/course_workspace_bloc.dart';
 import '../bloc/course_workspace_event.dart';
 import '../bloc/course_workspace_state.dart';
@@ -32,6 +35,8 @@ class WorkspaceTabBlocsCoordinator {
   final bool _ownsAnnouncementsBloc;
   final ClassworkBloc? classworkBloc;
   final bool _ownsClassworkBloc;
+  final CourseQuizzesBloc? quizzesBloc;
+  final bool _ownsQuizzesBloc;
   final CourseContentBloc? contentBloc;
   final bool _ownsContentBloc;
   final CourseOfflineVaultCubit? offlineVaultCubit;
@@ -51,6 +56,7 @@ class WorkspaceTabBlocsCoordinator {
   WorkspaceTabBlocsCoordinator._(
     this._ownsAnnouncementsBloc,
     this._ownsClassworkBloc,
+    this._ownsQuizzesBloc,
     this._ownsContentBloc,
     this._ownsOfflineVaultCubit,
     this._ownsPeopleBloc,
@@ -58,6 +64,7 @@ class WorkspaceTabBlocsCoordinator {
     this._ownsCalendarBloc, {
     required this.announcementsBloc,
     required this.classworkBloc,
+    required this.quizzesBloc,
     required this.contentBloc,
     required this.offlineVaultCubit,
     required this.peopleBloc,
@@ -71,6 +78,7 @@ class WorkspaceTabBlocsCoordinator {
     required CourseDetail? seededCourse,
     AnnouncementsBloc? announcementsBlocOverride,
     ClassworkBloc? classworkBlocOverride,
+    CourseQuizzesBloc? quizzesBlocOverride,
     CourseContentBloc? contentBlocOverride,
     CourseOfflineVaultCubit? offlineVaultCubitOverride,
     CoursePeopleBloc? peopleBlocOverride,
@@ -92,6 +100,12 @@ class WorkspaceTabBlocsCoordinator {
     final classwork = resolveBloc<ClassworkBloc>(
       classworkBlocOverride,
       () => sl<ClassworkBloc>(param1: ClassworkBlocParams(courseId: courseId)),
+    );
+    final quizzes = resolveBloc<CourseQuizzesBloc>(
+      quizzesBlocOverride,
+      () => sl<CourseQuizzesBloc>(
+        param1: CourseQuizzesBlocParams(courseId: courseId),
+      ),
     );
     final content = resolveBloc<CourseContentBloc>(
       contentBlocOverride,
@@ -132,6 +146,7 @@ class WorkspaceTabBlocsCoordinator {
     return WorkspaceTabBlocsCoordinator._(
       announcementsBlocOverride == null && ann != null,
       classworkBlocOverride == null && classwork != null,
+      quizzesBlocOverride == null && quizzes != null,
       contentBlocOverride == null && content != null,
       offlineVaultCubitOverride == null && vault != null,
       peopleBlocOverride == null && people != null,
@@ -139,6 +154,7 @@ class WorkspaceTabBlocsCoordinator {
       calendarBlocOverride == null && calendar != null,
       announcementsBloc: ann,
       classworkBloc: classwork,
+      quizzesBloc: quizzes,
       contentBloc: content,
       offlineVaultCubit: vault,
       peopleBloc: people,
@@ -162,10 +178,10 @@ class WorkspaceTabBlocsCoordinator {
         announcementsBloc!.state.status == AnnouncementsStatus.initial) {
       announcementsBloc!.add(const AnnouncementsLoadRequested());
     } else if (tab == CourseWorkspaceTab.classwork &&
-        classworkBloc != null &&
         !_didTriggerClassworkLoad) {
       _didTriggerClassworkLoad = true;
-      classworkBloc!.add(const ClassworkLoadRequested());
+      classworkBloc?.add(const ClassworkLoadRequested());
+      quizzesBloc?.add(const CourseQuizzesLoadRequested());
     } else if (tab == CourseWorkspaceTab.content &&
         contentBloc != null &&
         contentBloc!.state.status == CourseContentStatus.initial) {
@@ -204,15 +220,24 @@ class WorkspaceTabBlocsCoordinator {
   }) async {
     final ann = announcementsBloc;
     final classwork = classworkBloc;
+    final quizzes = quizzesBloc;
     final content = contentBloc;
     final people = peopleBloc;
     final attendance = attendanceBloc;
     final calendar = calendarBloc;
 
+    final activeClassworkSegment =
+        classwork?.state.activeSegment ?? ClassworkSegment.assignments;
     final refreshAnnouncements =
         ann != null && activeTab == CourseWorkspaceTab.announcements;
     final refreshClasswork =
-        classwork != null && activeTab == CourseWorkspaceTab.classwork;
+        classwork != null &&
+        activeTab == CourseWorkspaceTab.classwork &&
+        activeClassworkSegment == ClassworkSegment.assignments;
+    final refreshQuizzes =
+        quizzes != null &&
+        activeTab == CourseWorkspaceTab.classwork &&
+        activeClassworkSegment == ClassworkSegment.quizzes;
     final refreshContent =
         content != null && activeTab == CourseWorkspaceTab.content;
     final refreshPeople =
@@ -230,6 +255,9 @@ class WorkspaceTabBlocsCoordinator {
     }
     if (refreshClasswork) {
       classwork.add(const ClassworkLoadRequested(forceRefresh: true));
+    }
+    if (refreshQuizzes) {
+      quizzes.add(const CourseQuizzesLoadRequested(forceRefresh: true));
     }
     if (refreshContent) {
       content.add(const CourseContentLoadRequested(forceRefresh: true));
@@ -266,6 +294,10 @@ class WorkspaceTabBlocsCoordinator {
         classwork.stream.firstWhere(
           (s) => !s.isRefreshing && s.status != ClassworkStatus.loading,
         ),
+      if (refreshQuizzes)
+        quizzes.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != CourseQuizzesStatus.loading,
+        ),
       if (refreshContent)
         content.stream.firstWhere(
           (s) => !s.isRefreshing && s.status != CourseContentStatus.loading,
@@ -288,6 +320,7 @@ class WorkspaceTabBlocsCoordinator {
   void dispose() {
     if (_ownsAnnouncementsBloc) announcementsBloc?.close();
     if (_ownsClassworkBloc) classworkBloc?.close();
+    if (_ownsQuizzesBloc) quizzesBloc?.close();
     if (_ownsContentBloc) contentBloc?.close();
     if (_ownsOfflineVaultCubit) offlineVaultCubit?.close();
     if (_ownsPeopleBloc) peopleBloc?.close();

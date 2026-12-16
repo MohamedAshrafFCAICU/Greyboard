@@ -18,6 +18,7 @@ class AppActionButton extends StatelessWidget {
   final IconData? icon;
   final Widget? leadingIcon;
   final bool isFullWidth;
+  final bool shrinkLabelToFit;
   final double height;
   final double borderRadius;
   final Color? color;
@@ -38,6 +39,7 @@ class AppActionButton extends StatelessWidget {
     this.icon,
     this.leadingIcon,
     this.isFullWidth = true,
+    this.shrinkLabelToFit = false,
     this.height = 48.0,
     this.borderRadius = AppSpacing.radiusMd,
     this.color,
@@ -109,8 +111,28 @@ class AppActionButton extends StatelessWidget {
 
     final hasLeading = leadingIcon != null || icon != null;
 
-    final Widget content = Row(
-      mainAxisSize: isFullWidth ? MainAxisSize.max : MainAxisSize.min,
+    final labelStyle =
+        textStyle ??
+        TextStyle(
+          color: contentColor,
+          fontSize: fontSize ?? 15.0,
+          fontWeight: FontWeight.w700,
+        );
+
+    Widget buildLabel(String text) => shrinkLabelToFit
+        ? Text(text, maxLines: 1, style: labelStyle)
+        : Flexible(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: labelStyle,
+            ),
+          );
+
+    final Widget rawRow = Row(
+      mainAxisSize: isFullWidth && !shrinkLabelToFit
+          ? MainAxisSize.max
+          : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (isLoading) ...[
@@ -123,37 +145,17 @@ class AppActionButton extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Text(
-              loadingLabel ?? label,
-              overflow: TextOverflow.ellipsis,
-              style:
-                  textStyle ??
-                  TextStyle(
-                    color: contentColor,
-                    fontSize: fontSize ?? 15.0,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ),
+          buildLabel(loadingLabel ?? label),
         ] else ...[
           if (hasLeading) ...[leading, const SizedBox(width: AppSpacing.sm)],
-          Flexible(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style:
-                  textStyle ??
-                  TextStyle(
-                    color: contentColor,
-                    fontSize: fontSize ?? 15.0,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ),
+          buildLabel(label),
         ],
       ],
     );
+
+    final Widget content = shrinkLabelToFit
+        ? FittedBox(fit: BoxFit.scaleDown, child: rawRow)
+        : rawRow;
 
     return SizedBox(
       height: height,
