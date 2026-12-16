@@ -1763,5 +1763,49 @@
         "type": "int"
       }
     }
-  }
+  },
+  "classworkQuizSubmissionsTitle": "Quiz Submissions",
+  "classworkQuizPublishConfirmTitle": "Publish Quiz Grades?",
+  "classworkQuizProctoringAction": "Proctoring",
+  "classworkQuizCheatingReportTitle": "Proctoring Report",
+  "classworkQuizReportNotReadyMessage": "The AI proctoring analysis is still processing or unavailable for this submission.",
+  "classworkQuizTotalScoreLabel": "Total Score",
+  "classworkQuizOverallScoreLabel": "Overall Score Override",
+  "classworkQuizSaveAnswerScoreAction": "Save",
+  "classworkQuizAnswerGradeSavedToast": "Answer score saved.",
+  "classworkQuizOverallGradeSavedToast": "Overall score saved.",
+  "classworkQuizStudentAnswerLabel": "Student's Answer",
+  "classworkQuizChosenAnswerBadge": "Student's choice",
+  "classworkQuizNoAnswerProvided": "No answer provided.",
+  "classworkQuizMcqSectionTitle": "Multiple Choice",
+  "classworkQuizWrittenSectionTitle": "Written Questions",
+  "classworkQuizSuspiciousBehaviorTitle": "Suspicious Behavior",
+  "classworkQuizNoSuspiciousBehavior": "No suspicious behavior detected.",
+  "classworkQuizDetectedObjectsTitle": "Detected Objects",
+  "classworkQuizNoDetectedObjects": "No prohibited objects detected.",
+  "classworkQuizViolationCapturesTitle": "Violation Captures",
+  "classworkQuizNoViolationCaptures": "No violation screenshots captured.",
+  "classworkQuizCaptureLoadFailed": "Failed to load capture",
+  "classworkQuizAnalysisSummaryTitle": "Analysis Summary",
+  "classworkQuizViolationsTimelineTitle": "Detected Events (\u2066{count}\u2069)",
+  "@classworkQuizViolationsTimelineTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "classworkQuizFramesProcessedLabel": "Frames processed",
+  "classworkQuizTotalViolationsLabel": "Total violations",
+  "classworkQuizOccurrencesCount": "\u2066{count}\u2069×",
+  "@classworkQuizOccurrencesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "classworkQuizErrorScoreExceedsPoints": "Score exceeds the maximum points for this question.",
+  "classworkQuizErrorScoreExceedsTotal": "Score exceeds the total points for this quiz.",
+  "classworkQuizErrorGradeItemMissing": "Grading configuration is missing for this quiz.",
+  "classworkQuizErrorHasSubmissions": "Cannot change questions, total points, or proctoring settings after students have submitted.",
+  "classworkQuizErrorAlreadyPublished": "Cannot modify a quiz whose grades have already been published.",
+  "classworkQuizPendingStatusBadge": "Pending",
+  "classworkQuizGradedStatusBadge": "Graded"
 }

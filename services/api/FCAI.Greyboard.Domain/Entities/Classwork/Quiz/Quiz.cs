@@ -146,6 +146,16 @@ public class Quiz : Entity<Guid>, IAggregateRoot
         Status = QuizStatus.Ended;
     }
 
+    public void RecalculateStatus(DateTime utcNow)
+    {
+        if (utcNow < StartDateTime)
+            Status = QuizStatus.Pending;
+        else if (utcNow <= DeadlineWithGrace)
+            Status = QuizStatus.Launched;
+        else
+            Status = QuizStatus.Ended;
+    }
+
     public void ClearQuestions()
     {
         Questions.Clear();

@@ -514,8 +514,8 @@ export class QuizzesComponent implements OnInit, OnDestroy {
 
     const v = this.quizForm.value;
 
-    // Validate past date
-    if (new Date(v.startDateTime) < new Date()) {
+    // Validate past date on create only (edit mode allows extending duration or rescheduling)
+    if (!this.isEditMode() && new Date(v.startDateTime) < new Date()) {
       this.formError.set('Start date and time cannot be in the past.');
       return;
     }

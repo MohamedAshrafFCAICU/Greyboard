@@ -284,5 +284,33 @@ void main() {
         isNull,
       );
     });
+
+    test('protects /courses/:courseId/quizzes/:quizId/submissions for authenticated non-Admin only', () {
+      final subsPath = AppRouter.quizSubmissionsLocation('c1', 'q1');
+      expect(subsPath, equals('/courses/c1/quizzes/q1/submissions'));
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: subsPath,
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: subsPath,
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: subsPath,
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        isNull,
+      );
+    });
   });
 }

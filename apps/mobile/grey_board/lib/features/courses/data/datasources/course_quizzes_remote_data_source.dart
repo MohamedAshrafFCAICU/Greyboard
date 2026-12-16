@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../../../../core/constants/api_constants.dart';
@@ -8,7 +10,10 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/optional/multipart_upload_helper.dart';
 import '../../../../core/utils/dio_error_parser.dart';
 import '../../domain/entities/course_quiz_inputs.dart';
+import '../../domain/entities/quiz_grading_inputs.dart';
 import '../models/course_quiz_model.dart';
+import '../models/quiz_submission_model.dart';
+import 'course_quizzes_grading_remote_helper.dart';
 import 'course_quizzes_remote_helper.dart';
 
 abstract class ICourseQuizzesRemoteDataSource {
@@ -30,6 +35,41 @@ abstract class ICourseQuizzesRemoteDataSource {
   Future<void> deleteQuiz(String courseId, String quizId);
 
   Future<void> submitQuiz(SubmitQuizInput input);
+
+  Future<List<QuizSubmissionListItemModel>> getQuizSubmissions(
+    String courseId,
+    String quizId,
+  );
+
+  Future<QuizSubmissionDetailModel> getQuizSubmissionDetail(
+    String courseId,
+    String quizId,
+    String submissionId,
+  );
+
+  Future<void> gradeQuestionAnswer(GradeQuizQuestionAnswerInput input);
+
+  Future<void> gradeQuizSubmission(GradeQuizSubmissionInput input);
+
+  Future<void> publishQuizGrades(String courseId, String quizId);
+
+  Future<CheatingDetectionReportModel> getCheatingDetectionReport(
+    String courseId,
+    String quizId,
+    String submissionId,
+  );
+
+  Future<List<ViolationCaptureItemModel>> getViolationCaptures(
+    String courseId,
+    String quizId,
+    String submissionId,
+  );
+
+  Future<Uint8List> getViolationCaptureBytes(
+    String courseId,
+    String quizId,
+    String fileName,
+  );
 }
 
 class CourseQuizzesRemoteDataSourceImpl
@@ -49,6 +89,20 @@ class CourseQuizzesRemoteDataSourceImpl
       QuizRemoteMapper.alreadySubmittedErrorCode;
   static const String quizNotAvailableErrorCode =
       QuizRemoteMapper.quizNotAvailableErrorCode;
+  static const String scoreExceedsPointsErrorCode =
+      QuizRemoteMapper.scoreExceedsPointsErrorCode;
+  static const String scoreExceedsTotalPointsErrorCode =
+      QuizRemoteMapper.scoreExceedsTotalPointsErrorCode;
+  static const String alreadyPublishedErrorCode =
+      QuizRemoteMapper.alreadyPublishedErrorCode;
+  static const String cheatingReportNotReadyErrorCode =
+      QuizRemoteMapper.cheatingReportNotReadyErrorCode;
+  static const String gradeItemMissingErrorCode =
+      QuizRemoteMapper.gradeItemMissingErrorCode;
+  static const String quizHasSubmissionsErrorCode =
+      QuizRemoteMapper.quizHasSubmissionsErrorCode;
+  static const String quizAlreadyPublishedErrorCode =
+      QuizRemoteMapper.quizAlreadyPublishedErrorCode;
 
   final ApiClient apiClient;
 
@@ -242,4 +296,78 @@ class CourseQuizzesRemoteDataSourceImpl
       throw QuizRemoteMapper.toServerException(e, isCourseLevelRead: false);
     }
   }
+
+  @override
+  Future<List<QuizSubmissionListItemModel>> getQuizSubmissions(
+    String courseId,
+    String quizId,
+  ) => CourseQuizzesGradingRemoteHelper.getQuizSubmissions(
+    apiClient,
+    courseId,
+    quizId,
+  );
+
+  @override
+  Future<QuizSubmissionDetailModel> getQuizSubmissionDetail(
+    String courseId,
+    String quizId,
+    String submissionId,
+  ) => CourseQuizzesGradingRemoteHelper.getQuizSubmissionDetail(
+    apiClient,
+    courseId,
+    quizId,
+    submissionId,
+  );
+
+  @override
+  Future<void> gradeQuestionAnswer(GradeQuizQuestionAnswerInput input) =>
+      CourseQuizzesGradingRemoteHelper.gradeQuestionAnswer(apiClient, input);
+
+  @override
+  Future<void> gradeQuizSubmission(GradeQuizSubmissionInput input) =>
+      CourseQuizzesGradingRemoteHelper.gradeQuizSubmission(apiClient, input);
+
+  @override
+  Future<void> publishQuizGrades(String courseId, String quizId) =>
+      CourseQuizzesGradingRemoteHelper.publishQuizGrades(
+        apiClient,
+        courseId,
+        quizId,
+      );
+
+  @override
+  Future<CheatingDetectionReportModel> getCheatingDetectionReport(
+    String courseId,
+    String quizId,
+    String submissionId,
+  ) => CourseQuizzesGradingRemoteHelper.getCheatingDetectionReport(
+    apiClient,
+    courseId,
+    quizId,
+    submissionId,
+  );
+
+  @override
+  Future<List<ViolationCaptureItemModel>> getViolationCaptures(
+    String courseId,
+    String quizId,
+    String submissionId,
+  ) => CourseQuizzesGradingRemoteHelper.getViolationCaptures(
+    apiClient,
+    courseId,
+    quizId,
+    submissionId,
+  );
+
+  @override
+  Future<Uint8List> getViolationCaptureBytes(
+    String courseId,
+    String quizId,
+    String fileName,
+  ) => CourseQuizzesGradingRemoteHelper.getViolationCaptureBytes(
+    apiClient,
+    courseId,
+    quizId,
+    fileName,
+  );
 }

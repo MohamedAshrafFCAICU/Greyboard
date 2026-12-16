@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -241,6 +243,218 @@ namespace FCAI.Greyboard.Application.UnitTests.Classwork
 
             var detail = await _sut.GetQuizByIdAsync(courseId, userId, q1Id);
             detail.IsPublished.Should().BeTrue();
+        }
+
+        #endregion
+
+        #region UpdateQuizAsync Reactivation & Safety Tests
+
+        private (Course course, Quiz quiz, GradeItem gradeItem, Mock<IGenericRepository<QuizQuestion, Guid>> questionRepo, Mock<IGenericRepository<QuestionOption, Guid>> optionRepo) SetupUpdateQuizFixture(
+            Guid courseId,
+            Guid userId,
+            Guid quizId,
+            DateTime startUtc,
+            int durationMinutes,
+            QuizStatus initialStatus,
+            bool enableCheatDetection = false,
+            bool isPublished = false,
+            bool hasSubmissions = false)
+        {
+            var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto, "TC", "Desc", 100, false, null, CourseVisibility.Public, null, null, null);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            var quiz = Quiz.Create(courseId, userId, "Quiz 1", startUtc, durationMinutes, QuizType.MCQOnly, "Desc", false, false, false, enableCheatDetection);
+            typeof(Quiz).GetProperty("Id")!.SetValue(quiz, quizId);
+            if (initialStatus == QuizStatus.Launched) quiz.Launch();
+            else if (initialStatus == QuizStatus.Ended) quiz.End();
+
+            var q1 = QuizQuestion.Create(quizId, 0, QuestionType.MCQ, 10m, "2+2?", null, 1, 2, null);
+            q1.Options = new List<QuestionOption>
+            {
+                QuestionOption.Create(q1.Id, 0, "3", false),
+                QuestionOption.Create(q1.Id, 1, "4", true)
+            };
+            quiz.Questions = new List<QuizQuestion> { q1 };
+            quiz.SetNumberOfQuestions(1);
+
+            _quizRepositoryMock
+                .Setup(r => r.GetQuizWithQuestionsAndOptionsForUpdateAsync(quizId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(quiz);
+
+            var gradeItem = GradeItem.Create(courseId, "Quiz 1", 10m, GradeItemType.Quiz, isPublished: isPublished, quizId: quizId);
+            var gradeItemRepoMock = new Mock<IGenericRepository<GradeItem, Guid>>();
+            gradeItemRepoMock
+                .Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<Expression<Func<GradeItem, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(gradeItem);
+            gradeItemRepoMock
+                .Setup(r => r.GetByIdForUpdateAsync(gradeItem.Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(gradeItem);
+            _unitOfWorkMock.Setup(u => u.Repository<GradeItem, Guid>()).Returns(gradeItemRepoMock.Object);
+
+            var submissionRepoMock = new Mock<IGenericRepository<QuizSubmission, Guid>>();
+            submissionRepoMock
+                .Setup(r => r.ExistsAsync(It.IsAny<Expression<Func<QuizSubmission, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(hasSubmissions);
+            _unitOfWorkMock.Setup(u => u.Repository<QuizSubmission, Guid>()).Returns(submissionRepoMock.Object);
+
+            var questionRepoMock = new Mock<IGenericRepository<QuizQuestion, Guid>>();
+            var optionRepoMock = new Mock<IGenericRepository<QuestionOption, Guid>>();
+            _unitOfWorkMock.Setup(u => u.Repository<QuizQuestion, Guid>()).Returns(questionRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<QuestionOption, Guid>()).Returns(optionRepoMock.Object);
+
+            return (course, quiz, gradeItem, questionRepoMock, optionRepoMock);
+        }
+
+        private static CreateOrUpdateQuizRequest BuildMatchingUpdateRequest(Guid quizId, DateTime startUtc, int durationMinutes, decimal totalPoints = 10m, bool enableCheatDetection = false, string questionText = "2+2?")
+            => new()
+            {
+                QuizId = quizId,
+                Title = "Quiz 1",
+                Description = "Desc",
+                StartDateTime = startUtc,
+                DurationMinutes = durationMinutes,
+                TotalPoints = totalPoints,
+                QuizType = QuizType.MCQOnly,
+                EnableCheatDetection = enableCheatDetection,
+                Questions = new List<QuizQuestionDto>
+                {
+                    new()
+                    {
+                        OrderIndex = 0,
+                        QuestionType = QuestionType.MCQ,
+                        Points = totalPoints,
+                        QuestionText = questionText,
+                        CorrectOptionIndex = 1,
+                        Options = new List<QuizQuestionOptionDto>
+                        {
+                            new() { OrderIndex = 0, OptionText = "3", IsCorrect = false },
+                            new() { OrderIndex = 1, OptionText = "4", IsCorrect = true }
+                        }
+                    }
+                }
+            };
+
+        [Fact]
+        public async Task UpdateQuizAsync_WhenEndedQuizRescheduledToFuture_TransitionsToPendingAndAllowsCheatDetection()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var quizId = Guid.NewGuid();
+            var (_, quiz, _, questionRepo, _) = SetupUpdateQuizFixture(
+                courseId, userId, quizId, DateTime.UtcNow.AddDays(-2), 15, QuizStatus.Ended, enableCheatDetection: false);
+
+            var request = BuildMatchingUpdateRequest(quizId, DateTime.UtcNow.AddHours(2), 30, enableCheatDetection: true);
+
+            await _sut.UpdateQuizAsync(courseId, userId, request, null);
+
+            quiz.Status.Should().Be(QuizStatus.Pending);
+            quiz.EnableCheatDetection.Should().BeTrue();
+            questionRepo.Verify(r => r.HardDelete(It.IsAny<QuizQuestion>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task UpdateQuizAsync_WhenEndedQuizExtendedIntoActiveWindow_TransitionsToLaunched()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var quizId = Guid.NewGuid();
+            var (_, quiz, _, _, _) = SetupUpdateQuizFixture(
+                courseId, userId, quizId, DateTime.UtcNow.AddDays(-1), 15, QuizStatus.Ended);
+
+            var request = BuildMatchingUpdateRequest(quizId, DateTime.UtcNow.AddMinutes(-5), 30);
+
+            await _sut.UpdateQuizAsync(courseId, userId, request, null);
+
+            quiz.Status.Should().Be(QuizStatus.Launched);
+        }
+
+        [Fact]
+        public async Task UpdateQuizAsync_WhenKeptEndedAndEnablingCheatDetection_ThrowsCheatDetectionChangeNotAllowed()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var quizId = Guid.NewGuid();
+            SetupUpdateQuizFixture(
+                courseId, userId, quizId, DateTime.UtcNow.AddDays(-2), 15, QuizStatus.Ended, enableCheatDetection: false);
+
+            var request = BuildMatchingUpdateRequest(quizId, DateTime.UtcNow.AddDays(-1), 15, enableCheatDetection: true);
+
+            Func<Task> act = async () => await _sut.UpdateQuizAsync(courseId, userId, request, null);
+
+            await act.Should().ThrowAsync<BusinessRuleException>()
+                .Where(ex => ex.RuleName == "CheatDetectionChangeNotAllowed");
+        }
+
+        [Fact]
+        public async Task UpdateQuizAsync_WhenKeptInPast_StaysEnded()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var quizId = Guid.NewGuid();
+            var (_, quiz, _, _, _) = SetupUpdateQuizFixture(
+                courseId, userId, quizId, DateTime.UtcNow.AddDays(-2), 15, QuizStatus.Pending);
+
+            var request = BuildMatchingUpdateRequest(quizId, DateTime.UtcNow.AddHours(-3), 30);
+
+            await _sut.UpdateQuizAsync(courseId, userId, request, null);
+
+            quiz.Status.Should().Be(QuizStatus.Ended);
+        }
+
+        [Fact]
+        public async Task UpdateQuizAsync_WhenHasSubmissionsAndQuestionsUnchanged_ReactivatesWithoutDeletingQuestions()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var quizId = Guid.NewGuid();
+            var (_, quiz, _, questionRepo, optionRepo) = SetupUpdateQuizFixture(
+                courseId, userId, quizId, DateTime.UtcNow.AddDays(-1), 15, QuizStatus.Ended, hasSubmissions: true);
+
+            var request = BuildMatchingUpdateRequest(quizId, DateTime.UtcNow.AddHours(1), 25);
+
+            await _sut.UpdateQuizAsync(courseId, userId, request, null);
+
+            quiz.Status.Should().Be(QuizStatus.Pending);
+            questionRepo.Verify(r => r.HardDelete(It.IsAny<QuizQuestion>()), Times.Never);
+            optionRepo.Verify(r => r.HardDeleteRange(It.IsAny<IEnumerable<QuestionOption>>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task UpdateQuizAsync_WhenHasSubmissionsAndQuestionsChanged_ThrowsQuizHasSubmissions()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var quizId = Guid.NewGuid();
+            SetupUpdateQuizFixture(
+                courseId, userId, quizId, DateTime.UtcNow.AddDays(-1), 15, QuizStatus.Ended, hasSubmissions: true);
+
+            var request = BuildMatchingUpdateRequest(quizId, DateTime.UtcNow.AddHours(1), 25, questionText: "3+3?");
+
+            Func<Task> act = async () => await _sut.UpdateQuizAsync(courseId, userId, request, null);
+
+            await act.Should().ThrowAsync<BusinessRuleException>()
+                .Where(ex => ex.RuleName == "QuizHasSubmissions");
+        }
+
+        [Fact]
+        public async Task UpdateQuizAsync_WhenGradesPublished_ThrowsQuizAlreadyPublished()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var quizId = Guid.NewGuid();
+            SetupUpdateQuizFixture(
+                courseId, userId, quizId, DateTime.UtcNow.AddDays(-1), 15, QuizStatus.Ended, isPublished: true);
+
+            var request = BuildMatchingUpdateRequest(quizId, DateTime.UtcNow.AddHours(1), 25);
+
+            Func<Task> act = async () => await _sut.UpdateQuizAsync(courseId, userId, request, null);
+
+            await act.Should().ThrowAsync<BusinessRuleException>()
+                .Where(ex => ex.RuleName == "QuizAlreadyPublished");
         }
 
         #endregion

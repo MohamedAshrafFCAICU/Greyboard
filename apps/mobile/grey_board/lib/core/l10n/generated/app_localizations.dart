@@ -6799,6 +6799,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Type your answer here...'**
   String get classworkQuizTextAnswerHint;
+
+  /// No description provided for @classworkQuizSubmissionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz Submissions'**
+  String get classworkQuizSubmissionsTitle;
+
+  /// No description provided for @classworkQuizPublishConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish Quiz Grades?'**
+  String get classworkQuizPublishConfirmTitle;
+
+  /// No description provided for @classworkQuizProctoringAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Proctoring'**
+  String get classworkQuizProctoringAction;
+
+  /// No description provided for @classworkQuizCheatingReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Proctoring Report'**
+  String get classworkQuizCheatingReportTitle;
+
+  /// No description provided for @classworkQuizReportNotReadyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI proctoring analysis is still processing or unavailable for this submission.'**
+  String get classworkQuizReportNotReadyMessage;
+
+  /// No description provided for @classworkQuizTotalScoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Score'**
+  String get classworkQuizTotalScoreLabel;
+
+  /// No description provided for @classworkQuizOverallScoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall Score Override'**
+  String get classworkQuizOverallScoreLabel;
+
+  /// No description provided for @classworkQuizSaveAnswerScoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get classworkQuizSaveAnswerScoreAction;
+
+  /// No description provided for @classworkQuizAnswerGradeSavedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer score saved.'**
+  String get classworkQuizAnswerGradeSavedToast;
+
+  /// No description provided for @classworkQuizOverallGradeSavedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall score saved.'**
+  String get classworkQuizOverallGradeSavedToast;
+
+  /// No description provided for @classworkQuizStudentAnswerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Student\'s Answer'**
+  String get classworkQuizStudentAnswerLabel;
+
+  /// No description provided for @classworkQuizChosenAnswerBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Student\'s choice'**
+  String get classworkQuizChosenAnswerBadge;
+
+  /// No description provided for @classworkQuizNoAnswerProvided.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer provided.'**
+  String get classworkQuizNoAnswerProvided;
+
+  /// No description provided for @classworkQuizMcqSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple Choice'**
+  String get classworkQuizMcqSectionTitle;
+
+  /// No description provided for @classworkQuizWrittenSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Written Questions'**
+  String get classworkQuizWrittenSectionTitle;
+
+  /// No description provided for @classworkQuizSuspiciousBehaviorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspicious Behavior'**
+  String get classworkQuizSuspiciousBehaviorTitle;
+
+  /// No description provided for @classworkQuizNoSuspiciousBehavior.
+  ///
+  /// In en, this message translates to:
+  /// **'No suspicious behavior detected.'**
+  String get classworkQuizNoSuspiciousBehavior;
+
+  /// No description provided for @classworkQuizDetectedObjectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected Objects'**
+  String get classworkQuizDetectedObjectsTitle;
+
+  /// No description provided for @classworkQuizNoDetectedObjects.
+  ///
+  /// In en, this message translates to:
+  /// **'No prohibited objects detected.'**
+  String get classworkQuizNoDetectedObjects;
+
+  /// No description provided for @classworkQuizViolationCapturesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Violation Captures'**
+  String get classworkQuizViolationCapturesTitle;
+
+  /// No description provided for @classworkQuizNoViolationCaptures.
+  ///
+  /// In en, this message translates to:
+  /// **'No violation screenshots captured.'**
+  String get classworkQuizNoViolationCaptures;
+
+  /// No description provided for @classworkQuizCaptureLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load capture'**
+  String get classworkQuizCaptureLoadFailed;
+
+  /// No description provided for @classworkQuizAnalysisSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis Summary'**
+  String get classworkQuizAnalysisSummaryTitle;
+
+  /// No description provided for @classworkQuizViolationsTimelineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected Events (⁦{count}⁩)'**
+  String classworkQuizViolationsTimelineTitle(int count);
+
+  /// No description provided for @classworkQuizFramesProcessedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames processed'**
+  String get classworkQuizFramesProcessedLabel;
+
+  /// No description provided for @classworkQuizTotalViolationsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total violations'**
+  String get classworkQuizTotalViolationsLabel;
+
+  /// No description provided for @classworkQuizOccurrencesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{count}⁩×'**
+  String classworkQuizOccurrencesCount(int count);
+
+  /// No description provided for @classworkQuizErrorScoreExceedsPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Score exceeds the maximum points for this question.'**
+  String get classworkQuizErrorScoreExceedsPoints;
+
+  /// No description provided for @classworkQuizErrorScoreExceedsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Score exceeds the total points for this quiz.'**
+  String get classworkQuizErrorScoreExceedsTotal;
+
+  /// No description provided for @classworkQuizErrorGradeItemMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Grading configuration is missing for this quiz.'**
+  String get classworkQuizErrorGradeItemMissing;
+
+  /// No description provided for @classworkQuizErrorHasSubmissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot change questions, total points, or proctoring settings after students have submitted.'**
+  String get classworkQuizErrorHasSubmissions;
+
+  /// No description provided for @classworkQuizErrorAlreadyPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot modify a quiz whose grades have already been published.'**
+  String get classworkQuizErrorAlreadyPublished;
+
+  /// No description provided for @classworkQuizPendingStatusBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get classworkQuizPendingStatusBadge;
+
+  /// No description provided for @classworkQuizGradedStatusBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Graded'**
+  String get classworkQuizGradedStatusBadge;
 }
 
 class _AppLocalizationsDelegate

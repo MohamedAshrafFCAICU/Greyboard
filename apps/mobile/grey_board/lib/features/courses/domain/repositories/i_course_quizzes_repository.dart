@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../entities/course_quiz.dart';
 import '../entities/course_quiz_inputs.dart';
+import '../entities/quiz_grading_inputs.dart';
+import '../entities/quiz_submission.dart';
 
 /// 0ms synchronous cache snapshot for Course Quizzes (safe metadata only).
 class CourseQuizzesCacheSnapshot extends Equatable {
@@ -66,4 +70,79 @@ abstract class ICourseQuizzesRepository {
   Future<Either<Failure, Unit>> deleteQuiz(String courseId, String quizId);
 
   Future<Either<Failure, Unit>> submitQuiz(SubmitQuizInput input);
+
+  // ---------------------------------------------------------------------------
+  // Part B3: Instructor Submissions, Grading, Publish & Tier-1 Proctoring
+  // ---------------------------------------------------------------------------
+
+  List<QuizSubmissionListItem>? getCachedQuizSubmissionsSync(
+    String courseId,
+    String quizId,
+  );
+
+  QuizSubmissionDetail? getCachedQuizSubmissionDetailSync(
+    String courseId,
+    String quizId,
+    String submissionId,
+  );
+
+  CheatingDetectionReport? getCachedCheatingReportSync(
+    String courseId,
+    String quizId,
+    String submissionId,
+  );
+
+  List<ViolationCaptureItem>? getCachedViolationCapturesSync(
+    String courseId,
+    String quizId,
+    String submissionId,
+  );
+
+  void clearProctoringSessionCaches(String courseId, String quizId);
+
+  Future<Either<Failure, List<QuizSubmissionListItem>>> getQuizSubmissions(
+    String courseId,
+    String quizId, {
+    bool forceRefresh = false,
+  });
+
+  Future<Either<Failure, QuizSubmissionDetail>> getQuizSubmissionDetail(
+    String courseId,
+    String quizId,
+    String submissionId, {
+    bool forceRefresh = false,
+  });
+
+  Future<Either<Failure, Unit>> gradeQuestionAnswer(
+    GradeQuizQuestionAnswerInput input,
+  );
+
+  Future<Either<Failure, Unit>> gradeQuizSubmission(
+    GradeQuizSubmissionInput input,
+  );
+
+  Future<Either<Failure, Unit>> publishQuizGrades(
+    String courseId,
+    String quizId,
+  );
+
+  Future<Either<Failure, CheatingDetectionReport>> getCheatingDetectionReport(
+    String courseId,
+    String quizId,
+    String submissionId, {
+    bool forceRefresh = false,
+  });
+
+  Future<Either<Failure, List<ViolationCaptureItem>>> getViolationCaptures(
+    String courseId,
+    String quizId,
+    String submissionId, {
+    bool forceRefresh = false,
+  });
+
+  Future<Either<Failure, Uint8List>> getViolationCaptureBytes(
+    String courseId,
+    String quizId,
+    String fileName,
+  );
 }

@@ -333,4 +333,60 @@ void main() {
       expect(find.text('Should Be Ignored'), findsNothing);
     },
   );
+
+  testWidgets(
+    'Rescheduling an ended quiz into the future via duration unlocks Anti-Cheat toggle',
+    (tester) async {
+      final endedStart = DateTime.now().toUtc().subtract(
+        const Duration(hours: 2),
+      );
+      final endedDetail = QuizDetail(
+        summary: CourseQuiz(
+          id: 'q-ended',
+          courseId: 'c1',
+          title: 'Ended Quiz',
+          startDateTime: endedStart,
+          durationMinutes: 15,
+          totalPoints: 5,
+          numberOfQuestions: 1,
+          quizType: QuizType.mcqOnly,
+          enableAutoGradingForWrittenQuestions: false,
+          enableCheatDetection: false,
+          status: QuizStatus.ended,
+          createdOn: createdOn,
+        ),
+        randomizeQuestions: false,
+        showCorrectAnswers: false,
+        questions: sampleDetail().questions,
+      );
+
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+
+      await tester.pumpWidget(
+        wrapSheet(
+          QuizEditorSheet(courseId: 'c1', bloc: bloc, initialQuiz: endedDetail),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Initially ended -> switch is disabled and ended note is shown
+      var cheatSwitch = tester.widget<SwitchListTile>(
+        find.byKey(const Key('quiz_cheat_detection_switch')),
+      );
+      expect(cheatSwitch.onChanged, isNull);
+
+      // Extending duration into the future unlocks the toggle
+      await tester.enterText(
+        find.byKey(const Key('quiz_duration_field')),
+        '300',
+      );
+      await tester.pumpAndSettle();
+
+      cheatSwitch = tester.widget<SwitchListTile>(
+        find.byKey(const Key('quiz_cheat_detection_switch')),
+      );
+      expect(cheatSwitch.onChanged, isNotNull);
+    },
+  );
 }

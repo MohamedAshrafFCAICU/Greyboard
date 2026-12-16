@@ -11,7 +11,7 @@ import '../../domain/entities/course_quiz.dart';
 import '../utils/quiz_ui_helper.dart';
 import 'quiz_card_parts.dart';
 
-enum _QuizMenuAction { edit, delete }
+enum _QuizMenuAction { viewSubmissions, edit, delete }
 
 /// Modernized 2026 monochrome expandable quiz card matching [AssignmentCard]
 /// with a clean 2-line header, middot metadata, high-signal status pills,
@@ -49,6 +49,9 @@ class QuizCard extends StatelessWidget {
     final localeTag = Localizations.localeOf(context).toLanguageTag();
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final canManage = QuizUiHelper.canManageQuizzes(course);
+    final showMenu =
+        course.isInstructorOrCreator &&
+        (onReviewSubmissions != null || canManage);
     final isStudent = QuizUiHelper.isStudentView(course);
     final displayStatus = quiz.effectiveDisplayStatusAt(DateTime.now().toUtc());
     final showPublished = quiz.isPublished && !isStudent;
@@ -101,7 +104,7 @@ class QuizCard extends StatelessWidget {
                       Expanded(
                         child: Padding(
                           padding: EdgeInsetsDirectional.only(
-                            end: canManage ? 0 : AppSpacing.sm,
+                            end: showMenu ? 0 : AppSpacing.sm,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,28 +171,41 @@ class QuizCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (canManage)
+                      if (showMenu)
                         AppPopupMenu<_QuizMenuAction>(
                           key: Key('quiz_menu_${quiz.id}'),
-                          tooltip: l10n.classworkEditQuizTitle,
+                          tooltip: l10n.classworkViewSubmissionsMenuAction,
                           showTriggerBackground: false,
                           items: [
-                            AppPopupMenuItem<_QuizMenuAction>(
-                              itemKey: Key('quiz_menu_edit_${quiz.id}'),
-                              value: _QuizMenuAction.edit,
-                              label: l10n.classworkEditQuizTitle,
-                              icon: AppIcons.edit,
-                            ),
-                            AppPopupMenuItem<_QuizMenuAction>(
-                              itemKey: Key('quiz_menu_delete_${quiz.id}'),
-                              value: _QuizMenuAction.delete,
-                              label: l10n.delete,
-                              icon: AppIcons.trash,
-                              isDestructive: true,
-                            ),
+                            if (onReviewSubmissions != null)
+                              AppPopupMenuItem<_QuizMenuAction>(
+                                itemKey: Key(
+                                  'quiz_menu_submissions_${quiz.id}',
+                                ),
+                                value: _QuizMenuAction.viewSubmissions,
+                                label: l10n.classworkViewSubmissionsMenuAction,
+                                icon: AppIcons.assignmentTurnedIn,
+                              ),
+                            if (canManage) ...[
+                              AppPopupMenuItem<_QuizMenuAction>(
+                                itemKey: Key('quiz_menu_edit_${quiz.id}'),
+                                value: _QuizMenuAction.edit,
+                                label: l10n.classworkEditQuizTitle,
+                                icon: AppIcons.edit,
+                              ),
+                              AppPopupMenuItem<_QuizMenuAction>(
+                                itemKey: Key('quiz_menu_delete_${quiz.id}'),
+                                value: _QuizMenuAction.delete,
+                                label: l10n.delete,
+                                icon: AppIcons.trash,
+                                isDestructive: true,
+                              ),
+                            ],
                           ],
                           onSelected: (action) {
                             switch (action) {
+                              case _QuizMenuAction.viewSubmissions:
+                                onReviewSubmissions?.call();
                               case _QuizMenuAction.edit:
                                 onEdit();
                               case _QuizMenuAction.delete:

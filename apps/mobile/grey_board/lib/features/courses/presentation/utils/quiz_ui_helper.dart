@@ -106,6 +106,18 @@ class QuizUiHelper {
         return l10n.classworkQuizErrorAlreadySubmitted;
       case CourseQuizzesRemoteDataSourceImpl.quizNotAvailableErrorCode:
         return l10n.classworkQuizErrorNotAvailable;
+      case CourseQuizzesRemoteDataSourceImpl.scoreExceedsPointsErrorCode:
+        return l10n.classworkQuizErrorScoreExceedsPoints;
+      case CourseQuizzesRemoteDataSourceImpl.scoreExceedsTotalPointsErrorCode:
+        return l10n.classworkQuizErrorScoreExceedsTotal;
+      case CourseQuizzesRemoteDataSourceImpl.alreadyPublishedErrorCode:
+        return l10n.classworkGradesAlreadyPublishedToast;
+      case CourseQuizzesRemoteDataSourceImpl.gradeItemMissingErrorCode:
+        return l10n.classworkQuizErrorGradeItemMissing;
+      case CourseQuizzesRemoteDataSourceImpl.quizHasSubmissionsErrorCode:
+        return l10n.classworkQuizErrorHasSubmissions;
+      case CourseQuizzesRemoteDataSourceImpl.quizAlreadyPublishedErrorCode:
+        return l10n.classworkQuizErrorAlreadyPublished;
       default:
         final trimmed = fallbackMessage?.trim() ?? '';
         return trimmed.isNotEmpty ? trimmed : l10n.unexpectedError;

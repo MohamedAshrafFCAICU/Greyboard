@@ -589,7 +589,7 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => quizRepo.deleteQuiz('c1', 'q1')).called(1);
 
-      // Archived course hides quiz menu
+      // Archived course keeps View submissions in quiz menu while hiding Edit/Delete
       final archivedBloc = buildBloc()
         ..add(const ClassworkSegmentChanged(ClassworkSegment.quizzes));
       addTearDown(archivedBloc.close);
@@ -603,7 +603,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('quiz_menu_q1')), findsNothing);
+      await tester.tap(find.byKey(const Key('quiz_menu_q1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('quiz_menu_submissions_q1')), findsOneWidget);
+      expect(find.byKey(const Key('quiz_menu_edit_q1')), findsNothing);
+      expect(find.byKey(const Key('quiz_menu_delete_q1')), findsNothing);
     },
   );
 

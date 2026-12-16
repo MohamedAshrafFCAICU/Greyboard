@@ -3866,4 +3866,119 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get classworkQuizTextAnswerHint => 'Type your answer here...';
+
+  @override
+  String get classworkQuizSubmissionsTitle => 'Quiz Submissions';
+
+  @override
+  String get classworkQuizPublishConfirmTitle => 'Publish Quiz Grades?';
+
+  @override
+  String get classworkQuizProctoringAction => 'Proctoring';
+
+  @override
+  String get classworkQuizCheatingReportTitle => 'Proctoring Report';
+
+  @override
+  String get classworkQuizReportNotReadyMessage =>
+      'The AI proctoring analysis is still processing or unavailable for this submission.';
+
+  @override
+  String get classworkQuizTotalScoreLabel => 'Total Score';
+
+  @override
+  String get classworkQuizOverallScoreLabel => 'Overall Score Override';
+
+  @override
+  String get classworkQuizSaveAnswerScoreAction => 'Save';
+
+  @override
+  String get classworkQuizAnswerGradeSavedToast => 'Answer score saved.';
+
+  @override
+  String get classworkQuizOverallGradeSavedToast => 'Overall score saved.';
+
+  @override
+  String get classworkQuizStudentAnswerLabel => 'Student\'s Answer';
+
+  @override
+  String get classworkQuizChosenAnswerBadge => 'Student\'s choice';
+
+  @override
+  String get classworkQuizNoAnswerProvided => 'No answer provided.';
+
+  @override
+  String get classworkQuizMcqSectionTitle => 'Multiple Choice';
+
+  @override
+  String get classworkQuizWrittenSectionTitle => 'Written Questions';
+
+  @override
+  String get classworkQuizSuspiciousBehaviorTitle => 'Suspicious Behavior';
+
+  @override
+  String get classworkQuizNoSuspiciousBehavior =>
+      'No suspicious behavior detected.';
+
+  @override
+  String get classworkQuizDetectedObjectsTitle => 'Detected Objects';
+
+  @override
+  String get classworkQuizNoDetectedObjects =>
+      'No prohibited objects detected.';
+
+  @override
+  String get classworkQuizViolationCapturesTitle => 'Violation Captures';
+
+  @override
+  String get classworkQuizNoViolationCaptures =>
+      'No violation screenshots captured.';
+
+  @override
+  String get classworkQuizCaptureLoadFailed => 'Failed to load capture';
+
+  @override
+  String get classworkQuizAnalysisSummaryTitle => 'Analysis Summary';
+
+  @override
+  String classworkQuizViolationsTimelineTitle(int count) {
+    return 'Detected Events (⁦$count⁩)';
+  }
+
+  @override
+  String get classworkQuizFramesProcessedLabel => 'Frames processed';
+
+  @override
+  String get classworkQuizTotalViolationsLabel => 'Total violations';
+
+  @override
+  String classworkQuizOccurrencesCount(int count) {
+    return '⁦$count⁩×';
+  }
+
+  @override
+  String get classworkQuizErrorScoreExceedsPoints =>
+      'Score exceeds the maximum points for this question.';
+
+  @override
+  String get classworkQuizErrorScoreExceedsTotal =>
+      'Score exceeds the total points for this quiz.';
+
+  @override
+  String get classworkQuizErrorGradeItemMissing =>
+      'Grading configuration is missing for this quiz.';
+
+  @override
+  String get classworkQuizErrorHasSubmissions =>
+      'Cannot change questions, total points, or proctoring settings after students have submitted.';
+
+  @override
+  String get classworkQuizErrorAlreadyPublished =>
+      'Cannot modify a quiz whose grades have already been published.';
+
+  @override
+  String get classworkQuizPendingStatusBadge => 'Pending';
+
+  @override
+  String get classworkQuizGradedStatusBadge => 'Graded';
 }

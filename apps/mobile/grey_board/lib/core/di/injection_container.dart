@@ -111,6 +111,7 @@ import '../../features/courses/domain/usecases/join_course_usecase.dart';
 import '../../features/courses/domain/usecases/leave_course_usecase.dart';
 import '../../features/courses/domain/usecases/manage_enrollment_usecase.dart';
 import '../../features/courses/domain/usecases/publish_assignment_grades_usecase.dart';
+import '../../features/courses/domain/usecases/quiz_submissions_usecases.dart';
 import '../../features/courses/domain/usecases/update_plagiarism_status_usecase.dart';
 import '../../features/courses/domain/usecases/publish_attendance_grades_usecase.dart';
 import '../../features/courses/domain/usecases/purge_course_cache_usecase.dart';
@@ -147,6 +148,7 @@ import '../../features/courses/presentation/bloc/course_workspace_bloc.dart';
 import '../../features/courses/presentation/bloc/courses_bloc.dart';
 import '../../features/courses/presentation/bloc/create_course_cubit.dart';
 import '../../features/courses/presentation/bloc/join_course_bloc.dart';
+import '../../features/courses/presentation/bloc/quiz_submissions_bloc.dart';
 import '../../features/courses/presentation/bloc/quiz_take_bloc.dart';
 import '../../features/courses/presentation/bloc/remove_course_cubit.dart';
 import '../../features/courses/presentation/utils/quiz_proctoring_recorder.dart';
@@ -1519,6 +1521,46 @@ Future<void> initDependencies({
       () => SubmitQuizUseCase(sl<ICourseQuizzesRepository>()),
     );
   }
+  if (!sl.isRegistered<GetQuizSubmissionsUseCase>()) {
+    sl.registerLazySingleton<GetQuizSubmissionsUseCase>(
+      () => GetQuizSubmissionsUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetQuizSubmissionDetailUseCase>()) {
+    sl.registerLazySingleton<GetQuizSubmissionDetailUseCase>(
+      () => GetQuizSubmissionDetailUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GradeQuizQuestionAnswerUseCase>()) {
+    sl.registerLazySingleton<GradeQuizQuestionAnswerUseCase>(
+      () => GradeQuizQuestionAnswerUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GradeQuizSubmissionUseCase>()) {
+    sl.registerLazySingleton<GradeQuizSubmissionUseCase>(
+      () => GradeQuizSubmissionUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<PublishQuizGradesUseCase>()) {
+    sl.registerLazySingleton<PublishQuizGradesUseCase>(
+      () => PublishQuizGradesUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetCheatingDetectionReportUseCase>()) {
+    sl.registerLazySingleton<GetCheatingDetectionReportUseCase>(
+      () => GetCheatingDetectionReportUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetViolationCapturesUseCase>()) {
+    sl.registerLazySingleton<GetViolationCapturesUseCase>(
+      () => GetViolationCapturesUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetViolationCaptureBytesUseCase>()) {
+    sl.registerLazySingleton<GetViolationCaptureBytesUseCase>(
+      () => GetViolationCaptureBytesUseCase(sl<ICourseQuizzesRepository>()),
+    );
+  }
   if (!sl.isRegistered<IQuizProctoringRecorder>()) {
     sl.registerFactory<IQuizProctoringRecorder>(
       () => CameraQuizProctoringRecorder(),
@@ -1551,6 +1593,33 @@ Future<void> initDependencies({
         recorder: params.recorderOverride ?? sl<IQuizProctoringRecorder>(),
         lifecycleNotifier: sl<AppLifecycleNotifier>(),
         nowUtc: params.nowUtcOverride,
+      ),
+    );
+  }
+  if (!sl.isRegistered<QuizSubmissionsBloc>()) {
+    sl.registerFactoryParam<
+      QuizSubmissionsBloc,
+      QuizSubmissionsBlocParams,
+      void
+    >(
+      (params, _) => QuizSubmissionsBloc(
+        courseId: params.courseId,
+        quizId: params.quizId,
+        courseRepository: sl<ICourseRepository>(),
+        quizzesRepository: sl<ICourseQuizzesRepository>(),
+        getCourseDetailUseCase: sl<GetCourseDetailUseCase>(),
+        getQuizDetailUseCase: sl<GetQuizDetailUseCase>(),
+        getQuizSubmissionsUseCase: sl<GetQuizSubmissionsUseCase>(),
+        getQuizSubmissionDetailUseCase: sl<GetQuizSubmissionDetailUseCase>(),
+        gradeQuestionAnswerUseCase: sl<GradeQuizQuestionAnswerUseCase>(),
+        gradeQuizSubmissionUseCase: sl<GradeQuizSubmissionUseCase>(),
+        publishQuizGradesUseCase: sl<PublishQuizGradesUseCase>(),
+        getCheatingDetectionReportUseCase:
+            sl<GetCheatingDetectionReportUseCase>(),
+        getViolationCapturesUseCase: sl<GetViolationCapturesUseCase>(),
+        getViolationCaptureBytesUseCase: sl<GetViolationCaptureBytesUseCase>(),
+        initialCourse: params.initialCourse,
+        initialQuiz: params.initialQuiz,
       ),
     );
   }

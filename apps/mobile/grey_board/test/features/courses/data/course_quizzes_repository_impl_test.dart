@@ -15,10 +15,14 @@ import 'package:grey_board/core/services/storage_service.dart';
 import 'package:grey_board/features/courses/data/datasources/course_quizzes_local_data_source.dart';
 import 'package:grey_board/features/courses/data/datasources/course_quizzes_remote_data_source.dart';
 import 'package:grey_board/features/courses/data/models/course_quiz_model.dart';
+import 'package:grey_board/features/courses/data/models/quiz_submission_model.dart';
 import 'package:grey_board/features/courses/data/repositories/course_quizzes_repository_impl.dart';
+import 'package:grey_board/features/courses/domain/entities/assignment_submission.dart';
 import 'package:grey_board/features/courses/domain/entities/attachment_upload_input.dart';
 import 'package:grey_board/features/courses/domain/entities/course_quiz.dart';
 import 'package:grey_board/features/courses/domain/entities/course_quiz_inputs.dart';
+import 'package:grey_board/features/courses/domain/entities/quiz_grading_inputs.dart';
+import 'package:grey_board/features/courses/domain/entities/quiz_submission.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_quizzes_repository.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mocktail/mocktail.dart';
@@ -105,6 +109,23 @@ void main() {
         courseId: 'c1',
         quizId: 'q1',
         answers: [QuizAnswerInput(questionId: 'q-1', chosenOptionIndex: 0)],
+      ),
+    );
+    registerFallbackValue(
+      const GradeQuizQuestionAnswerInput(
+        courseId: 'c1',
+        quizId: 'q1',
+        submissionId: 'sub-1',
+        answerId: 'ans-1',
+        score: 5,
+      ),
+    );
+    registerFallbackValue(
+      const GradeQuizSubmissionInput(
+        courseId: 'c1',
+        quizId: 'q1',
+        submissionId: 'sub-1',
+        score: 8,
       ),
     );
   });
@@ -641,5 +662,162 @@ void main() {
       );
     }, (_) => fail('Expected ServerFailure'));
     expect(repository.getCachedQuizzesSync('c1')!.quizzes, isNotEmpty);
+  });
+
+  test('Part B3: RAM SWR caches, in-place grading patches, Tier-1 404 report isolation, publish sync & wipe', () async {
+    when(
+      () => remoteDataSource.getQuizzes('c1', isArabic: any(named: 'isArabic')),
+    ).thenAnswer((_) async => [makeQuiz(id: 'q1')]);
+    await repository.getQuizzes('c1');
+
+    final subItem = QuizSubmissionListItemModel(
+      submissionId: 'sub-1',
+      studentFullName: 'Sara Hassan',
+      studentIdInCourse: 'S1',
+      submissionDateTime: DateTime.utc(2026, 12, 10, 12),
+      gradingStatus: GradingStatus.pending,
+    );
+    when(() => remoteDataSource.getQuizSubmissions('c1', 'q1'))
+        .thenAnswer((_) async => [subItem]);
+
+    final subsRes = await repository.getQuizSubmissions('c1', 'q1');
+    expect(subsRes.isRight(), isTrue);
+    expect(repository.getCachedQuizSubmissionsSync('c1', 'q1')?.length, 1);
+
+    final detailModel = QuizSubmissionDetailModel(
+      submissionId: 'sub-1',
+      studentFullName: 'Sara Hassan',
+      studentIdInCourse: 'S1',
+      submissionDateTime: DateTime.utc(2026, 12, 10, 12),
+      totalScore: 0,
+      quizTotalPoints: 10,
+      gradingStatus: GradingStatus.pending,
+      questions: const [
+        QuizSubmissionQuestion(
+          questionId: 'qq1',
+          orderIndex: 0,
+          questionType: QuizQuestionType.written,
+          points: 10,
+          questionText: 'Explain',
+          studentAnswer: QuizSubmissionAnswer(
+            answerId: 'ans-1',
+            textAnswer: 'Answer',
+          ),
+        ),
+      ],
+    );
+    when(() => remoteDataSource.getQuizSubmissionDetail('c1', 'q1', 'sub-1'))
+        .thenAnswer((_) async => detailModel);
+
+    final d1 = await repository.getQuizSubmissionDetail('c1', 'q1', 'sub-1');
+    expect(d1.isRight(), isTrue);
+    // Second call hits RAM cache with 0 extra network GETs
+    await repository.getQuizSubmissionDetail('c1', 'q1', 'sub-1');
+    verify(() => remoteDataSource.getQuizSubmissionDetail('c1', 'q1', 'sub-1'))
+        .called(1);
+
+    // Grade written answer -> patches detail & promotes list item to Graded in RAM
+    when(() => remoteDataSource.gradeQuestionAnswer(any()))
+        .thenAnswer((_) async {});
+    await repository.gradeQuestionAnswer(
+      const GradeQuizQuestionAnswerInput(
+        courseId: 'c1',
+        quizId: 'q1',
+        submissionId: 'sub-1',
+        answerId: 'ans-1',
+        score: 8,
+      ),
+    );
+    final patchedDetail = repository.getCachedQuizSubmissionDetailSync(
+      'c1',
+      'q1',
+      'sub-1',
+    )!;
+    expect(patchedDetail.totalScore, 8);
+    expect(patchedDetail.isGraded, isTrue);
+    expect(
+      repository.getCachedQuizSubmissionsSync('c1', 'q1')!.single.isGraded,
+      isTrue,
+    );
+
+    // 404 cheating report is NEVER cached; 200 OK IS cached in RAM only
+    when(
+      () => remoteDataSource.getCheatingDetectionReport('c1', 'q1', 'sub-1'),
+    ).thenThrow(
+      const ServerException(
+        'CheatingDetectionReport not found',
+        statusCode: 404,
+        errorCode:
+            CourseQuizzesRemoteDataSourceImpl.cheatingReportNotReadyErrorCode,
+      ),
+    );
+    final notReady = await repository.getCheatingDetectionReport(
+      'c1',
+      'q1',
+      'sub-1',
+    );
+    expect(notReady.isLeft(), isTrue);
+    expect(repository.getCachedCheatingReportSync('c1', 'q1', 'sub-1'), isNull);
+
+    const reportModel = CheatingDetectionReportModel(
+      submissionId: 'sub-1',
+      studentFullName: 'Sara Hassan',
+      riskScore: 45,
+      suspiciousBehavior: '[]',
+      detectedObjects: '[]',
+      reportJson: '{}',
+    );
+    when(() => remoteDataSource.getCheatingDetectionReport('c1', 'q1', 'sub-1'))
+        .thenAnswer((_) async => reportModel);
+    await repository.getCheatingDetectionReport('c1', 'q1', 'sub-1');
+    await repository.getCheatingDetectionReport('c1', 'q1', 'sub-1');
+    verify(
+      () => remoteDataSource.getCheatingDetectionReport('c1', 'q1', 'sub-1'),
+    ).called(2);
+    expect(
+      repository.getCachedCheatingReportSync('c1', 'q1', 'sub-1')?.riskScore,
+      45,
+    );
+
+    // Violation capture bytes are cached strictly in RAM and cleared on close
+    final imgBytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]);
+    when(
+      () => remoteDataSource.getViolationCaptureBytes('c1', 'q1', 'cap1.jpg'),
+    ).thenAnswer((_) async => imgBytes);
+    final b1 = await repository.getViolationCaptureBytes(
+      'c1',
+      'q1',
+      'cap1.jpg',
+    );
+    final b2 = await repository.getViolationCaptureBytes(
+      'c1',
+      'q1',
+      'cap1.jpg',
+    );
+    expect(b1.isRight() && b2.isRight(), isTrue);
+    verify(
+      () => remoteDataSource.getViolationCaptureBytes('c1', 'q1', 'cap1.jpg'),
+    ).called(1);
+
+    repository.clearProctoringSessionCaches('c1', 'q1');
+    expect(repository.getCachedCheatingReportSync('c1', 'q1', 'sub-1'), isNull);
+
+    // Publish 422 AlreadyPublished self-heals quizzes_box isPublished=true
+    when(() => remoteDataSource.publishQuizGrades('c1', 'q1')).thenThrow(
+      const ServerException(
+        'Already published',
+        statusCode: 422,
+        errorCode: CourseQuizzesRemoteDataSourceImpl.alreadyPublishedErrorCode,
+      ),
+    );
+    final pubRes = await repository.publishQuizGrades('c1', 'q1');
+    expect(pubRes.isLeft(), isTrue);
+    expect(
+      repository.getCachedQuizzesSync('c1')!.quizzes.single.isPublished,
+      isTrue,
+    );
+
+    repository.resetHydration();
+    expect(repository.getCachedQuizSubmissionsSync('c1', 'q1'), isNull);
   });
 }

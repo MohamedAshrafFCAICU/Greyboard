@@ -1301,5 +1301,49 @@
         "type": "int"
       }
     }
-  }
+  },
+  "classworkQuizSubmissionsTitle": "تسليمات الاختبار",
+  "classworkQuizPublishConfirmTitle": "نشر درجات الاختبار؟",
+  "classworkQuizProctoringAction": "المراقبة",
+  "classworkQuizCheatingReportTitle": "تقرير المراقبة",
+  "classworkQuizReportNotReadyMessage": "لا يزال تحليل المراقبة بالذكاء الاصطناعي قيد المعالجة أو غير متاح لهذا التسليم.",
+  "classworkQuizTotalScoreLabel": "الدرجة الإجمالية",
+  "classworkQuizOverallScoreLabel": "تعديل الدرجة الإجمالية",
+  "classworkQuizSaveAnswerScoreAction": "حفظ",
+  "classworkQuizAnswerGradeSavedToast": "تم حفظ درجة السؤال.",
+  "classworkQuizOverallGradeSavedToast": "تم حفظ الدرجة الإجمالية.",
+  "classworkQuizStudentAnswerLabel": "إجابة الطالب",
+  "classworkQuizChosenAnswerBadge": "إجابة الطالب",
+  "classworkQuizNoAnswerProvided": "لم يتم تقديم إجابة.",
+  "classworkQuizMcqSectionTitle": "أسئلة الاختيار من متعدد",
+  "classworkQuizWrittenSectionTitle": "الأسئلة المقالية",
+  "classworkQuizSuspiciousBehaviorTitle": "السلوك المشبوه",
+  "classworkQuizNoSuspiciousBehavior": "لم يتم رصد أي سلوك مشبوه.",
+  "classworkQuizDetectedObjectsTitle": "الأجسام المرصودة",
+  "classworkQuizNoDetectedObjects": "لم يتم رصد أي أجسام محظورة.",
+  "classworkQuizViolationCapturesTitle": "لقطات المخالفات",
+  "classworkQuizNoViolationCaptures": "لم يتم التقاط أي صور للمخالفات.",
+  "classworkQuizCaptureLoadFailed": "تعذّر تحميل اللقطة",
+  "classworkQuizAnalysisSummaryTitle": "ملخص التحليل",
+  "classworkQuizViolationsTimelineTitle": "الأحداث المرصودة (\u2066{count}\u2069)",
+  "@classworkQuizViolationsTimelineTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "classworkQuizFramesProcessedLabel": "الإطارات المعالجة",
+  "classworkQuizTotalViolationsLabel": "إجمالي المخالفات",
+  "classworkQuizOccurrencesCount": "\u2066{count}\u2069×",
+  "@classworkQuizOccurrencesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "classworkQuizErrorScoreExceedsPoints": "الدرجة تتجاوز الحد الأقصى لنقاط هذا السؤال.",
+  "classworkQuizErrorScoreExceedsTotal": "الدرجة تتجاوز إجمالي نقاط هذا الاختبار.",
+  "classworkQuizErrorGradeItemMissing": "إعدادات الدرجات مفقودة لهذا الاختبار.",
+  "classworkQuizErrorHasSubmissions": "لا يمكن تعديل الأسئلة أو إجمالي النقاط أو إعدادات المراقبة بعد تسليم الطلاب.",
+  "classworkQuizErrorAlreadyPublished": "لا يمكن تعديل اختبار تم نشر درجاته بالفعل.",
+  "classworkQuizPendingStatusBadge": "قيد المراجعة",
+  "classworkQuizGradedStatusBadge": "مُصحّح"
 }

@@ -109,11 +109,19 @@ class _QuizEditorSheetState extends State<QuizEditorSheet> {
 
   bool get _isEditMode => _baselineQuiz != null;
 
-  bool get _isAlreadyEndedEdit =>
-      _isEditMode && _baselineQuiz!.summary.isEndedAt(DateTime.now().toUtc());
+  DateTime get _proposedEndUtc {
+    final duration =
+        ArabicNumberUtils.tryParseInt(_durationController.text) ??
+        _baselineQuiz?.summary.durationMinutes ??
+        0;
+    return _startLocal.toUtc().add(Duration(minutes: duration));
+  }
+
+  bool get _isProposedEndedEdit =>
+      _isEditMode && !DateTime.now().toUtc().isBefore(_proposedEndUtc);
 
   bool get _canToggleCheatDetection =>
-      !_isAlreadyEndedEdit || _baselineQuiz!.summary.enableCheatDetection;
+      !_isProposedEndedEdit || _baselineQuiz!.summary.enableCheatDetection;
 
   double get _totalPoints =>
       _questions.fold<double>(0.0, (sum, q) => sum + q.parsedPoints);
@@ -203,7 +211,13 @@ class _QuizEditorSheetState extends State<QuizEditorSheet> {
   }
 
   void _onDraftTextChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      if (_isProposedEndedEdit &&
+          !_baselineQuiz!.summary.enableCheatDetection) {
+        _enableCheatDetection = false;
+      }
+    });
   }
 
   void _attachOptionListener(QuizOptionDraft opt) {
@@ -295,6 +309,10 @@ class _QuizEditorSheetState extends State<QuizEditorSheet> {
         _startLocal.hour,
         _startLocal.minute,
       );
+      if (_isProposedEndedEdit &&
+          !(_baselineQuiz?.summary.enableCheatDetection ?? false)) {
+        _enableCheatDetection = false;
+      }
     });
   }
 
@@ -317,6 +335,10 @@ class _QuizEditorSheetState extends State<QuizEditorSheet> {
         picked.hour,
         picked.minute,
       );
+      if (_isProposedEndedEdit &&
+          !(_baselineQuiz?.summary.enableCheatDetection ?? false)) {
+        _enableCheatDetection = false;
+      }
     });
   }
 

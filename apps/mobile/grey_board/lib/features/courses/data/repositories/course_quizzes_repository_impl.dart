@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dartz/dartz.dart';
 
@@ -7,13 +8,20 @@ import '../../../../core/errors/failures.dart';
 import '../../../../core/network/optional/multipart_upload_helper.dart';
 import '../../../../core/services/course_cache_security_purger.dart';
 import '../../../../core/services/storage_service.dart';
+import '../../../../core/utils/field_update.dart';
 import '../../../../core/utils/media_file_validator.dart';
+import '../../domain/entities/assignment_submission.dart';
 import '../../domain/entities/course_quiz.dart';
 import '../../domain/entities/course_quiz_inputs.dart';
+import '../../domain/entities/quiz_grading_inputs.dart';
+import '../../domain/entities/quiz_submission.dart';
 import '../../domain/repositories/i_course_quizzes_repository.dart';
 import '../datasources/course_quizzes_local_data_source.dart';
 import '../datasources/course_quizzes_remote_data_source.dart';
+import '../datasources/course_quizzes_remote_helper.dart';
 import '../models/course_quiz_model.dart';
+
+part 'course_quizzes_repository_grading_part.dart';
 
 /// Tier-2 Encrypted SWR + Tier-3 Security-Locked repository for Course Quizzes.
 ///
@@ -28,8 +36,18 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
   final Set<String> _hydratedScopes = <String>{};
   final Map<String, Future<Either<Failure, List<CourseQuiz>>>> _inFlightLoads =
       <String, Future<Either<Failure, List<CourseQuiz>>>>{};
-  // Strictly Tier-1 RAM-only instructor edit cache; never persisted to Hive.
+  // Strictly Tier-1 RAM-only caches; never persisted to Hive.
   final Map<String, QuizDetail> _quizDetailRamCache = <String, QuizDetail>{};
+  final Map<String, List<QuizSubmissionListItem>> _quizSubmissionsRamCache =
+      <String, List<QuizSubmissionListItem>>{};
+  final Map<String, QuizSubmissionDetail> _quizSubmissionDetailRamCache =
+      <String, QuizSubmissionDetail>{};
+  final Map<String, CheatingDetectionReport> _cheatingReportRamCache =
+      <String, CheatingDetectionReport>{};
+  final Map<String, List<ViolationCaptureItem>> _violationCapturesRamCache =
+      <String, List<ViolationCaptureItem>>{};
+  final Map<String, Uint8List> _violationCaptureBytesRamCache =
+      <String, Uint8List>{};
   final StreamController<CourseQuizzesCacheUpdate> _updatesController =
       StreamController<CourseQuizzesCacheUpdate>.broadcast();
   final StreamController<String> _courseRemovedController =
@@ -84,6 +102,21 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
     _quizDetailRamCache.removeWhere(
       (k, _) => k.contains('::quiz_detail::$trimmed::'),
     );
+    _quizSubmissionsRamCache.removeWhere(
+      (k, _) => k.contains('::quiz_subs::$trimmed::'),
+    );
+    _quizSubmissionDetailRamCache.removeWhere(
+      (k, _) => k.contains('::quiz_sub_detail::$trimmed::'),
+    );
+    _cheatingReportRamCache.removeWhere(
+      (k, _) => k.contains('::quiz_report::$trimmed::'),
+    );
+    _violationCapturesRamCache.removeWhere(
+      (k, _) => k.contains('::quiz_captures::$trimmed::'),
+    );
+    _violationCaptureBytesRamCache.removeWhere(
+      (k, _) => k.contains('::quiz_capture_bytes::$trimmed::'),
+    );
   }
 
   void _clearQuizDetailCacheEntry(String courseId, String quizId) {
@@ -93,6 +126,13 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
     _quizDetailRamCache.removeWhere(
       (k, _) => k.endsWith('::quiz_detail::$cId::$qId'),
     );
+    _quizSubmissionsRamCache.removeWhere(
+      (k, _) => k.endsWith('::quiz_subs::$cId::$qId'),
+    );
+    _quizSubmissionDetailRamCache.removeWhere(
+      (k, _) => k.contains('::quiz_sub_detail::$cId::$qId::'),
+    );
+    _clearProctoringSessionCachesImpl(cId, qId);
   }
 
   @override
@@ -120,6 +160,11 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
     _hydratedScopes.clear();
     _inFlightLoads.clear();
     _quizDetailRamCache.clear();
+    _quizSubmissionsRamCache.clear();
+    _quizSubmissionDetailRamCache.clear();
+    _cheatingReportRamCache.clear();
+    _violationCapturesRamCache.clear();
+    _violationCaptureBytesRamCache.clear();
   }
 
   String _scopeKey(String userId, String courseId) =>
@@ -323,6 +368,106 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
       return Left(ServerFailure(e.toString()));
     }
   }
+
+  @override
+  List<QuizSubmissionListItem>? getCachedQuizSubmissionsSync(
+    String courseId,
+    String quizId,
+  ) => _getCachedQuizSubmissionsSyncImpl(courseId, quizId);
+
+  @override
+  QuizSubmissionDetail? getCachedQuizSubmissionDetailSync(
+    String courseId,
+    String quizId,
+    String submissionId,
+  ) => _getCachedQuizSubmissionDetailSyncImpl(courseId, quizId, submissionId);
+
+  @override
+  CheatingDetectionReport? getCachedCheatingReportSync(
+    String courseId,
+    String quizId,
+    String submissionId,
+  ) => _getCachedCheatingReportSyncImpl(courseId, quizId, submissionId);
+
+  @override
+  List<ViolationCaptureItem>? getCachedViolationCapturesSync(
+    String courseId,
+    String quizId,
+    String submissionId,
+  ) => _getCachedViolationCapturesSyncImpl(courseId, quizId, submissionId);
+
+  @override
+  void clearProctoringSessionCaches(String courseId, String quizId) =>
+      _clearProctoringSessionCachesImpl(courseId, quizId);
+
+  @override
+  Future<Either<Failure, List<QuizSubmissionListItem>>> getQuizSubmissions(
+    String courseId,
+    String quizId, {
+    bool forceRefresh = false,
+  }) => _getQuizSubmissionsImpl(courseId, quizId, forceRefresh: forceRefresh);
+
+  @override
+  Future<Either<Failure, QuizSubmissionDetail>> getQuizSubmissionDetail(
+    String courseId,
+    String quizId,
+    String submissionId, {
+    bool forceRefresh = false,
+  }) => _getQuizSubmissionDetailImpl(
+    courseId,
+    quizId,
+    submissionId,
+    forceRefresh: forceRefresh,
+  );
+
+  @override
+  Future<Either<Failure, Unit>> gradeQuestionAnswer(
+    GradeQuizQuestionAnswerInput input,
+  ) => _gradeQuestionAnswerImpl(input);
+
+  @override
+  Future<Either<Failure, Unit>> gradeQuizSubmission(
+    GradeQuizSubmissionInput input,
+  ) => _gradeQuizSubmissionImpl(input);
+
+  @override
+  Future<Either<Failure, Unit>> publishQuizGrades(
+    String courseId,
+    String quizId,
+  ) => _publishQuizGradesImpl(courseId, quizId);
+
+  @override
+  Future<Either<Failure, CheatingDetectionReport>> getCheatingDetectionReport(
+    String courseId,
+    String quizId,
+    String submissionId, {
+    bool forceRefresh = false,
+  }) => _getCheatingDetectionReportImpl(
+    courseId,
+    quizId,
+    submissionId,
+    forceRefresh: forceRefresh,
+  );
+
+  @override
+  Future<Either<Failure, List<ViolationCaptureItem>>> getViolationCaptures(
+    String courseId,
+    String quizId,
+    String submissionId, {
+    bool forceRefresh = false,
+  }) => _getViolationCapturesImpl(
+    courseId,
+    quizId,
+    submissionId,
+    forceRefresh: forceRefresh,
+  );
+
+  @override
+  Future<Either<Failure, Uint8List>> getViolationCaptureBytes(
+    String courseId,
+    String quizId,
+    String fileName,
+  ) => _getViolationCaptureBytesImpl(courseId, quizId, fileName);
 
   Future<void> _syncListAfterMutation(
     String courseId,

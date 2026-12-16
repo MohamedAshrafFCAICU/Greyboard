@@ -18,6 +18,7 @@ import '../../../../core/widgets/media_player_screen.dart';
 import '../../../../core/widgets/secure_attachment_viewer_screen.dart';
 import '../../domain/entities/course_assignment.dart';
 import '../../domain/entities/course_detail.dart';
+import '../../domain/entities/course_quiz.dart';
 import '../bloc/classwork_bloc.dart';
 import '../bloc/classwork_event.dart';
 import '../bloc/classwork_state.dart';
@@ -48,6 +49,7 @@ class ClassworkTabSliver extends StatelessWidget {
   final ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride;
   final ValueChanged<MediaPlayerArgs>? onOpenMediaOverride;
   final ValueChanged<CourseAssignment>? onReviewSubmissionsOverride;
+  final ValueChanged<CourseQuiz>? onReviewQuizSubmissionsOverride;
 
   const ClassworkTabSliver({
     super.key,
@@ -60,6 +62,7 @@ class ClassworkTabSliver extends StatelessWidget {
     this.onOpenAttachmentOverride,
     this.onOpenMediaOverride,
     this.onReviewSubmissionsOverride,
+    this.onReviewQuizSubmissionsOverride,
   });
 
   Future<void> _confirmDelete(
@@ -257,6 +260,7 @@ class ClassworkTabSliver extends StatelessWidget {
                 bottomClearance: bottomClearance,
                 onAccessRevoked: onAccessRevoked,
                 pickQuestionImage: pickQuizQuestionImage,
+                onReviewSubmissionsOverride: onReviewQuizSubmissionsOverride,
               )
             else if (isQuizzesSegment)
               const SliverToBoxAdapter(child: _QuizzesComingSoonCard())

@@ -3864,4 +3864,117 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get classworkQuizTextAnswerHint => 'اكتب إجابتك هنا...';
+
+  @override
+  String get classworkQuizSubmissionsTitle => 'تسليمات الاختبار';
+
+  @override
+  String get classworkQuizPublishConfirmTitle => 'نشر درجات الاختبار؟';
+
+  @override
+  String get classworkQuizProctoringAction => 'المراقبة';
+
+  @override
+  String get classworkQuizCheatingReportTitle => 'تقرير المراقبة';
+
+  @override
+  String get classworkQuizReportNotReadyMessage =>
+      'لا يزال تحليل المراقبة بالذكاء الاصطناعي قيد المعالجة أو غير متاح لهذا التسليم.';
+
+  @override
+  String get classworkQuizTotalScoreLabel => 'الدرجة الإجمالية';
+
+  @override
+  String get classworkQuizOverallScoreLabel => 'تعديل الدرجة الإجمالية';
+
+  @override
+  String get classworkQuizSaveAnswerScoreAction => 'حفظ';
+
+  @override
+  String get classworkQuizAnswerGradeSavedToast => 'تم حفظ درجة السؤال.';
+
+  @override
+  String get classworkQuizOverallGradeSavedToast => 'تم حفظ الدرجة الإجمالية.';
+
+  @override
+  String get classworkQuizStudentAnswerLabel => 'إجابة الطالب';
+
+  @override
+  String get classworkQuizChosenAnswerBadge => 'إجابة الطالب';
+
+  @override
+  String get classworkQuizNoAnswerProvided => 'لم يتم تقديم إجابة.';
+
+  @override
+  String get classworkQuizMcqSectionTitle => 'أسئلة الاختيار من متعدد';
+
+  @override
+  String get classworkQuizWrittenSectionTitle => 'الأسئلة المقالية';
+
+  @override
+  String get classworkQuizSuspiciousBehaviorTitle => 'السلوك المشبوه';
+
+  @override
+  String get classworkQuizNoSuspiciousBehavior => 'لم يتم رصد أي سلوك مشبوه.';
+
+  @override
+  String get classworkQuizDetectedObjectsTitle => 'الأجسام المرصودة';
+
+  @override
+  String get classworkQuizNoDetectedObjects => 'لم يتم رصد أي أجسام محظورة.';
+
+  @override
+  String get classworkQuizViolationCapturesTitle => 'لقطات المخالفات';
+
+  @override
+  String get classworkQuizNoViolationCaptures =>
+      'لم يتم التقاط أي صور للمخالفات.';
+
+  @override
+  String get classworkQuizCaptureLoadFailed => 'تعذّر تحميل اللقطة';
+
+  @override
+  String get classworkQuizAnalysisSummaryTitle => 'ملخص التحليل';
+
+  @override
+  String classworkQuizViolationsTimelineTitle(int count) {
+    return 'الأحداث المرصودة (⁦$count⁩)';
+  }
+
+  @override
+  String get classworkQuizFramesProcessedLabel => 'الإطارات المعالجة';
+
+  @override
+  String get classworkQuizTotalViolationsLabel => 'إجمالي المخالفات';
+
+  @override
+  String classworkQuizOccurrencesCount(int count) {
+    return '⁦$count⁩×';
+  }
+
+  @override
+  String get classworkQuizErrorScoreExceedsPoints =>
+      'الدرجة تتجاوز الحد الأقصى لنقاط هذا السؤال.';
+
+  @override
+  String get classworkQuizErrorScoreExceedsTotal =>
+      'الدرجة تتجاوز إجمالي نقاط هذا الاختبار.';
+
+  @override
+  String get classworkQuizErrorGradeItemMissing =>
+      'إعدادات الدرجات مفقودة لهذا الاختبار.';
+
+  @override
+  String get classworkQuizErrorHasSubmissions =>
+      'لا يمكن تعديل الأسئلة أو إجمالي النقاط أو إعدادات المراقبة بعد تسليم الطلاب.';
+
+  @override
+  String get classworkQuizErrorAlreadyPublished =>
+      'لا يمكن تعديل اختبار تم نشر درجاته بالفعل.';
+
+  @override
+  String get classworkQuizPendingStatusBadge => 'قيد المراجعة';
+
+  @override
+  String get classworkQuizGradedStatusBadge => 'مُصحّح';
 }

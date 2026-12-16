@@ -188,62 +188,97 @@ public class QuizService : IQuizService
             ValidateQuizExists(quiz, request.QuizId.Value);
             ValidateQuizBelongsToCourse(quiz!, courseId);
 
-            ValidateCheatDetectionChange(quiz!, request.EnableCheatDetection);
+            var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
+                .GetFirstOrDefaultAsync(g => g.QuizId == quiz!.Id && !g.IsDeleted, ct);
+            if (gradeItem is { IsPublished: true })
+                throw new BusinessRuleException("QuizAlreadyPublished", "Cannot modify a quiz whose grades have already been published.");
 
-            HardDeleteExistingQuestionsAndOptions(quiz!);
+            var hasSubmissions = await _unitOfWork.Repository<QuizSubmission, Guid>()
+                .ExistsAsync(s => s.QuizId == quiz!.Id && !s.IsDeleted, ct);
 
-            quiz!.UpdateDetails(
-                request.Title,
-                request.Description,
-                request.StartDateTime,
-                request.DurationMinutes,
-                request.QuizType,
-                request.RandomizeQuestions,
-                request.ShowCorrectAnswers,
-                request.EnableAutoGradingForWrittenQuestions,
-                request.EnableCheatDetection);
-
-            quiz.SetNumberOfQuestions(request.Questions.Count);
-
-            foreach (var questionDto in request.Questions)
+            if (hasSubmissions)
             {
-                if (attachments != null && attachments.TryGetValue(questionDto.OrderIndex, out var attachment))
+                ValidateNoStructuralChangesWithSubmissions(quiz!, request, gradeItem, attachments);
+
+                quiz!.UpdateDetails(
+                    request.Title,
+                    request.Description,
+                    request.StartDateTime,
+                    request.DurationMinutes,
+                    request.QuizType,
+                    request.RandomizeQuestions,
+                    request.ShowCorrectAnswers,
+                    request.EnableAutoGradingForWrittenQuestions,
+                    quiz.EnableCheatDetection);
+
+                quiz.RecalculateStatus(DateTime.UtcNow);
+
+                if (gradeItem is not null)
                 {
-                    var fileExtension = Path.GetExtension(attachment.FileName);
-                    var newFileName = $"{Guid.NewGuid()}{fileExtension}";
-                    var containerName = $"courses/{courseId}/quizzes/{quiz.Id}/questions";
-                    
-                    var fileOptions = new FileStorageOptions { ContentType = attachment.ContentType };
-                    var result = await _fileStorageService.SaveFileAsync(
-                        attachment.Content, 
-                        newFileName, 
-                        containerName, 
-                        fileOptions, 
-                        ct);
-                        
-                    if (result.Success)
+                    var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
+                        .GetByIdForUpdateAsync(gradeItem.Id, ct);
+                    gradeItemForUpdate?.UpdateDetails(request.Title, gradeItem.TotalPoints);
+                }
+            }
+            else
+            {
+                var newEndDateTime = request.StartDateTime.AddMinutes(request.DurationMinutes);
+                ValidateCheatDetectionChange(quiz!, request.EnableCheatDetection, newEndDateTime);
+
+                HardDeleteExistingQuestionsAndOptions(quiz!);
+
+                quiz!.UpdateDetails(
+                    request.Title,
+                    request.Description,
+                    request.StartDateTime,
+                    request.DurationMinutes,
+                    request.QuizType,
+                    request.RandomizeQuestions,
+                    request.ShowCorrectAnswers,
+                    request.EnableAutoGradingForWrittenQuestions,
+                    request.EnableCheatDetection);
+
+                quiz.RecalculateStatus(DateTime.UtcNow);
+                quiz.SetNumberOfQuestions(request.Questions.Count);
+
+                foreach (var questionDto in request.Questions)
+                {
+                    if (attachments != null && attachments.TryGetValue(questionDto.OrderIndex, out var attachment))
                     {
-                        questionDto.AttachmentPath = result.Url ?? result.FilePath;
+                        var fileExtension = Path.GetExtension(attachment.FileName);
+                        var newFileName = $"{Guid.NewGuid()}{fileExtension}";
+                        var containerName = $"courses/{courseId}/quizzes/{quiz.Id}/questions";
+                        
+                        var fileOptions = new FileStorageOptions { ContentType = attachment.ContentType };
+                        var result = await _fileStorageService.SaveFileAsync(
+                            attachment.Content, 
+                            newFileName, 
+                            containerName, 
+                            fileOptions, 
+                            ct);
+                            
+                        if (result.Success)
+                        {
+                            questionDto.AttachmentPath = result.Url ?? result.FilePath;
+                        }
+                    }
+
+                    var question = BuildQuestion(quiz.Id, questionDto);
+                    await _unitOfWork.Repository<QuizQuestion, Guid>().AddAsync(question, ct);
+
+                    foreach (var optionDto in questionDto.Options)
+                    {
+                        var option = QuestionOption.Create(question.Id, optionDto.OrderIndex, optionDto.OptionText, optionDto.IsCorrect);
+                        await _unitOfWork.Repository<QuestionOption, Guid>().AddAsync(option, ct);
                     }
                 }
 
-                var question = BuildQuestion(quiz.Id, questionDto);
-                await _unitOfWork.Repository<QuizQuestion, Guid>().AddAsync(question, ct);
-
-                foreach (var optionDto in questionDto.Options)
+                if (gradeItem is not null)
                 {
-                    var option = QuestionOption.Create(question.Id, optionDto.OrderIndex, optionDto.OptionText, optionDto.IsCorrect);
-                    await _unitOfWork.Repository<QuestionOption, Guid>().AddAsync(option, ct);
+                    var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
+                        .GetByIdForUpdateAsync(gradeItem.Id, ct);
+                    gradeItemForUpdate?.UpdateDetails(request.Title, request.TotalPoints);
                 }
-            }
-
-            var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
-                .GetFirstOrDefaultAsync(g => g.QuizId == quiz.Id, ct);
-            if (gradeItem is not null)
-            {
-                var gradeItemForUpdate = await _unitOfWork.Repository<GradeItem, Guid>()
-                    .GetByIdForUpdateAsync(gradeItem.Id, ct);
-                gradeItemForUpdate?.UpdateDetails(request.Title, request.TotalPoints);
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
@@ -562,10 +597,81 @@ public class QuizService : IQuizService
             throw new BusinessRuleException("QuizNotInCourse", "This quiz does not belong to the specified course.");
     }
 
-    private static void ValidateCheatDetectionChange(Quiz existingQuiz, bool newEnableCheatDetection)
+    private static void ValidateCheatDetectionChange(Quiz existingQuiz, bool newEnableCheatDetection, DateTime newEndDateTime)
     {
-        if (!existingQuiz.EnableCheatDetection && newEnableCheatDetection && DateTime.UtcNow > existingQuiz.EndDateTime)
+        if (!existingQuiz.EnableCheatDetection && newEnableCheatDetection && DateTime.UtcNow > newEndDateTime)
             throw new BusinessRuleException("CheatDetectionChangeNotAllowed", "Cannot enable cheat detection after the quiz end date time has passed.");
+    }
+
+    private static void ValidateNoStructuralChangesWithSubmissions(
+        Quiz existingQuiz,
+        CreateOrUpdateQuizRequest request,
+        GradeItem? gradeItem,
+        Dictionary<int, FileUploadRequest>? attachments)
+    {
+        if (request.EnableCheatDetection != existingQuiz.EnableCheatDetection
+            || (gradeItem is not null && request.TotalPoints != gradeItem.TotalPoints)
+            || !QuestionsMatchExisting(existingQuiz.Questions, request.Questions, attachments))
+        {
+            throw new BusinessRuleException(
+                "QuizHasSubmissions",
+                "Cannot modify questions, total points, or proctoring settings after students have submitted.");
+        }
+    }
+
+    private static bool QuestionsMatchExisting(
+        ICollection<QuizQuestion> existingQuestions,
+        List<QuizQuestionDto> incomingQuestions,
+        Dictionary<int, FileUploadRequest>? attachments)
+    {
+        if (attachments is { Count: > 0 })
+            return false;
+
+        var existing = existingQuestions.Where(q => !q.IsDeleted).OrderBy(q => q.OrderIndex).ToList();
+        var incoming = incomingQuestions.OrderBy(q => q.OrderIndex).ToList();
+        if (existing.Count != incoming.Count)
+            return false;
+
+        for (int i = 0; i < existing.Count; i++)
+        {
+            var ex = existing[i];
+            var inc = incoming[i];
+
+            if (ex.OrderIndex != inc.OrderIndex
+                || ex.QuestionType != inc.QuestionType
+                || ex.Points != inc.Points
+                || !string.Equals(ex.QuestionText.Trim(), inc.QuestionText.Trim(), StringComparison.Ordinal)
+                || !string.Equals(ex.AttachmentPath?.Trim() ?? string.Empty, inc.AttachmentPath?.Trim() ?? string.Empty, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (ex.QuestionType == QuestionType.MCQ)
+            {
+                if (ex.CorrectOptionIndex != inc.CorrectOptionIndex)
+                    return false;
+
+                var exOpts = ex.Options.Where(o => !o.IsDeleted).OrderBy(o => o.OrderIndex).ToList();
+                var incOpts = inc.Options.OrderBy(o => o.OrderIndex).ToList();
+                if (exOpts.Count != incOpts.Count)
+                    return false;
+
+                for (int j = 0; j < exOpts.Count; j++)
+                {
+                    if (exOpts[j].OrderIndex != incOpts[j].OrderIndex
+                        || !string.Equals(exOpts[j].OptionText.Trim(), incOpts[j].OptionText.Trim(), StringComparison.Ordinal))
+                    {
+                        return false;
+                    }
+                }
+            }
+            else if (!string.Equals(ex.CorrectAnswer?.Trim() ?? string.Empty, inc.CorrectAnswer?.Trim() ?? string.Empty, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void HardDeleteExistingQuestionsAndOptions(Quiz quiz)

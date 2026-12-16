@@ -23,6 +23,15 @@ class QuizRemoteMapper {
   static const String quizNotLaunchedErrorCode = 'QUIZ_NOT_LAUNCHED';
   static const String alreadySubmittedErrorCode = 'ALREADY_SUBMITTED';
   static const String quizNotAvailableErrorCode = 'QUIZ_NOT_AVAILABLE';
+  static const String scoreExceedsPointsErrorCode = 'SCORE_EXCEEDS_POINTS';
+  static const String scoreExceedsTotalPointsErrorCode =
+      'SCORE_EXCEEDS_TOTAL_POINTS';
+  static const String alreadyPublishedErrorCode = 'ALREADY_PUBLISHED';
+  static const String cheatingReportNotReadyErrorCode =
+      'CHEATING_REPORT_NOT_READY';
+  static const String gradeItemMissingErrorCode = 'GRADE_ITEM_NOT_FOUND';
+  static const String quizHasSubmissionsErrorCode = 'QUIZ_HAS_SUBMISSIONS';
+  static const String quizAlreadyPublishedErrorCode = 'QUIZ_ALREADY_PUBLISHED';
 
   const QuizRemoteMapper._();
 
@@ -249,6 +258,9 @@ class QuizRemoteMapper {
                 !msgLower.contains('quiz') &&
                 !msgLower.contains('submission') &&
                 !msgLower.contains('question') &&
+                !msgLower.contains('answer') &&
+                !msgLower.contains('report') &&
+                !msgLower.contains('capture') &&
                 !msgLower.contains('grade')));
 
     final isCourseForbidden =
@@ -315,6 +327,42 @@ class QuizRemoteMapper {
         codeUpper == quizNotLaunchedErrorCode ||
         msgLower.contains('cannot submit this quiz yet')) {
       return quizNotLaunchedErrorCode;
+    }
+    if (status == 404 &&
+        (msgLower.contains('cheatingdetectionreport') ||
+            msgLower.contains('cheating detection report') ||
+            msgLower.contains('report was not found'))) {
+      return cheatingReportNotReadyErrorCode;
+    }
+    if (status == 404 && msgLower.contains('gradeitem not found')) {
+      return gradeItemMissingErrorCode;
+    }
+    if (codeUpper == 'SCOREEXCEEDSPOINTS' ||
+        codeUpper == scoreExceedsPointsErrorCode ||
+        msgLower.contains("question's points")) {
+      return scoreExceedsPointsErrorCode;
+    }
+    if (codeUpper == 'SCOREEXCEEDSTOTALPOINTS' ||
+        codeUpper == scoreExceedsTotalPointsErrorCode ||
+        msgLower.contains('cannot exceed total points')) {
+      return scoreExceedsTotalPointsErrorCode;
+    }
+    if (codeUpper == 'ALREADYPUBLISHED' ||
+        codeUpper == alreadyPublishedErrorCode ||
+        msgLower.contains('already been published')) {
+      if (msgLower.contains('cannot modify a quiz')) {
+        return quizAlreadyPublishedErrorCode;
+      }
+      return alreadyPublishedErrorCode;
+    }
+    if (codeUpper == 'QUIZALREADYPUBLISHED' ||
+        codeUpper == quizAlreadyPublishedErrorCode) {
+      return quizAlreadyPublishedErrorCode;
+    }
+    if (codeUpper == 'QUIZHASSUBMISSIONS' ||
+        codeUpper == quizHasSubmissionsErrorCode ||
+        msgLower.contains('after students have submitted')) {
+      return quizHasSubmissionsErrorCode;
     }
     if (codeUpper == 'ALREADYSUBMITTED' ||
         codeUpper == alreadySubmittedErrorCode ||

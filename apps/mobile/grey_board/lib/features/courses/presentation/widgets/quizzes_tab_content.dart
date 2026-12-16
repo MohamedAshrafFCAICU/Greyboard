@@ -13,6 +13,7 @@ import '../../domain/entities/course_quiz.dart';
 import '../bloc/course_quizzes_bloc.dart';
 import '../bloc/course_quizzes_event.dart';
 import '../bloc/course_quizzes_state.dart';
+import '../utils/quiz_submissions_route_args.dart';
 import '../utils/quiz_take_route_args.dart';
 import '../utils/quiz_ui_helper.dart';
 import 'classwork_skeleton.dart';
@@ -28,6 +29,7 @@ class QuizzesTabContent extends StatelessWidget {
   final double bottomClearance;
   final VoidCallback? onAccessRevoked;
   final QuizQuestionImagePickCallback? pickQuestionImage;
+  final ValueChanged<CourseQuiz>? onReviewSubmissionsOverride;
 
   const QuizzesTabContent({
     super.key,
@@ -36,6 +38,7 @@ class QuizzesTabContent extends StatelessWidget {
     required this.bottomClearance,
     this.onAccessRevoked,
     this.pickQuestionImage,
+    this.onReviewSubmissionsOverride,
   });
 
   Future<void> _confirmDelete(BuildContext context, CourseQuiz quiz) async {
@@ -207,6 +210,26 @@ class QuizzesTabContent extends StatelessWidget {
                 ),
                 onViewAnswers: () =>
                     bloc.add(CourseQuizReviewRequested(quiz.id)),
+                onReviewSubmissions: course.isInstructorOrCreator
+                    ? () {
+                        if (onReviewSubmissionsOverride != null) {
+                          onReviewSubmissionsOverride!(quiz);
+                          return;
+                        }
+                        if (GoRouter.maybeOf(ctx) != null) {
+                          ctx.push(
+                            AppRouter.quizSubmissionsLocation(
+                              course.courseId,
+                              quiz.id,
+                            ),
+                            extra: QuizSubmissionsRouteArgs(
+                              course: course,
+                              quiz: quiz,
+                            ),
+                          );
+                        }
+                      }
+                    : null,
               );
             },
           ),
