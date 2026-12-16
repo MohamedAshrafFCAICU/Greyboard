@@ -9,6 +9,8 @@ import '../../../../core/utils/dio_error_parser.dart';
 import '../../domain/entities/course_assignment_inputs.dart';
 import '../models/assignment_submission_model.dart';
 import '../models/course_assignment_model.dart';
+import '../models/instructor_submission_model.dart';
+import 'course_assignments_grading_remote_helper.dart';
 import 'course_assignments_remote_helper.dart';
 
 abstract class ICourseAssignmentsRemoteDataSource {
@@ -45,6 +47,29 @@ abstract class ICourseAssignmentsRemoteDataSource {
   );
 
   Future<void> deleteMySubmission(String courseId, String assignmentId);
+
+  Future<List<AssignmentSubmissionListItemModel>> getAssignmentSubmissions(
+    String courseId,
+    String assignmentId,
+  );
+
+  Future<InstructorSubmissionDetailModel> getInstructorSubmissionDetail(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  );
+
+  Future<void> gradeSubmission(GradeAssignmentSubmissionInput input);
+
+  Future<void> publishGrades(String courseId, String assignmentId);
+
+  Future<PlagiarismReportModel> getPlagiarismReport(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  );
+
+  Future<void> updatePlagiarismStatus(UpdatePlagiarismStatusInput input);
 }
 
 class CourseAssignmentsRemoteDataSourceImpl
@@ -61,6 +86,18 @@ class CourseAssignmentsRemoteDataSourceImpl
       AssignmentRemoteMapper.submissionGradedErrorCode;
   static const String deletionNotAllowedErrorCode =
       AssignmentRemoteMapper.deletionNotAllowedErrorCode;
+  static const String deadlineNotPassedErrorCode =
+      AssignmentRemoteMapper.deadlineNotPassedErrorCode;
+  static const String scoreExceedsMaxErrorCode =
+      AssignmentRemoteMapper.scoreExceedsMaxErrorCode;
+  static const String alreadyPublishedErrorCode =
+      AssignmentRemoteMapper.alreadyPublishedErrorCode;
+  static const String gradeItemMissingErrorCode =
+      AssignmentRemoteMapper.gradeItemMissingErrorCode;
+  static const String plagiarismReportNotReadyErrorCode =
+      AssignmentRemoteMapper.plagiarismReportNotReadyErrorCode;
+  static const String instructorOnlyErrorCode =
+      AssignmentRemoteMapper.instructorOnlyErrorCode;
 
   final ApiClient apiClient;
 
@@ -257,109 +294,75 @@ class CourseAssignmentsRemoteDataSourceImpl
   Future<StudentAssignmentSubmissionModel?> getMySubmission(
     String courseId,
     String assignmentId,
-  ) async {
-    try {
-      final response = await apiClient.dio.get<dynamic>(
-        ApiConstants.assignmentMySubmission(courseId, assignmentId),
-      );
-      final data = response.data;
-      if (data is! Map<String, dynamic>) {
-        throw const ServerException('Unexpected submission response.');
-      }
-      final envelope = ApiResponse<StudentAssignmentSubmissionModel?>.fromJson(
-        data,
-        (raw) {
-          if (raw == null) return null;
-          if (raw is! Map) {
-            throw const ServerException('Unexpected submission payload.');
-          }
-          return StudentAssignmentSubmissionModel.fromJson(
-            Map<String, dynamic>.from(raw),
-          );
-        },
-      );
-      if (!envelope.isSuccess) {
-        throw ServerException(
-          envelope.message ?? DioErrorParser.serverErrorMessage,
-          statusCode: response.statusCode,
-          validationErrors: envelope.extractValidationErrors(),
-        );
-      }
-      return envelope.data;
-    } on DioException catch (e) {
-      throw AssignmentRemoteMapper.toServerException(
-        e,
-        isCourseLevelRead: false,
-      );
-    }
-  }
+  ) => CourseAssignmentsGradingRemoteHelper.getMySubmission(
+    apiClient,
+    courseId,
+    assignmentId,
+  );
 
   @override
   Future<StudentAssignmentSubmissionModel> submitAssignment(
     SubmitAssignmentInput input,
-  ) async {
-    try {
-      final response = await MultipartUploadHelper.postMultiAttachmentMultipart(
-        dio: apiClient.dio,
-        endpoint: ApiConstants.assignmentSubmissions(
-          input.courseId,
-          input.assignmentId,
-        ),
-        fields: const <String, dynamic>{},
-        attachments: AssignmentRemoteMapper.toXFiles(input.files),
-        fileNameOverrides: input.files
-            .map((a) => a.fileName)
-            .toList(growable: false),
-        fileFieldName: 'files',
-      );
-      final data = response.data;
-      if (data is! Map<String, dynamic>) {
-        throw const ServerException('Unexpected submission response.');
-      }
-      final envelope = ApiResponse<StudentAssignmentSubmissionModel>.fromJson(
-        data,
-        (raw) {
-          if (raw is! Map) {
-            throw const ServerException('Unexpected submission payload.');
-          }
-          return StudentAssignmentSubmissionModel.fromJson(
-            Map<String, dynamic>.from(raw),
-          );
-        },
-      );
-      if (!envelope.isSuccess || envelope.data == null) {
-        throw ServerException(
-          envelope.message ?? DioErrorParser.serverErrorMessage,
-          statusCode: response.statusCode,
-          validationErrors: envelope.extractValidationErrors(),
-        );
-      }
-      return envelope.data!;
-    } on MediaValidationFailure {
-      rethrow;
-    } on DioException catch (e) {
-      throw AssignmentRemoteMapper.toServerException(
-        e,
-        isCourseLevelRead: false,
-      );
-    }
-  }
+  ) => CourseAssignmentsGradingRemoteHelper.submitAssignment(apiClient, input);
 
   @override
-  Future<void> deleteMySubmission(String courseId, String assignmentId) async {
-    try {
-      final response = await apiClient.dio.delete<dynamic>(
-        ApiConstants.assignmentSubmissions(courseId, assignmentId),
+  Future<void> deleteMySubmission(String courseId, String assignmentId) =>
+      CourseAssignmentsGradingRemoteHelper.deleteMySubmission(
+        apiClient,
+        courseId,
+        assignmentId,
       );
-      AssignmentRemoteMapper.ensureVoidEnvelopeSuccess(
-        response.data,
-        response.statusCode,
+
+  @override
+  Future<List<AssignmentSubmissionListItemModel>> getAssignmentSubmissions(
+    String courseId,
+    String assignmentId,
+  ) => CourseAssignmentsGradingRemoteHelper.getAssignmentSubmissions(
+    apiClient,
+    courseId,
+    assignmentId,
+  );
+
+  @override
+  Future<InstructorSubmissionDetailModel> getInstructorSubmissionDetail(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  ) => CourseAssignmentsGradingRemoteHelper.getInstructorSubmissionDetail(
+    apiClient,
+    courseId,
+    assignmentId,
+    submissionId,
+  );
+
+  @override
+  Future<void> gradeSubmission(GradeAssignmentSubmissionInput input) =>
+      CourseAssignmentsGradingRemoteHelper.gradeSubmission(apiClient, input);
+
+  @override
+  Future<void> publishGrades(String courseId, String assignmentId) =>
+      CourseAssignmentsGradingRemoteHelper.publishGrades(
+        apiClient,
+        courseId,
+        assignmentId,
       );
-    } on DioException catch (e) {
-      throw AssignmentRemoteMapper.toServerException(
-        e,
-        isCourseLevelRead: false,
+
+  @override
+  Future<PlagiarismReportModel> getPlagiarismReport(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  ) => CourseAssignmentsGradingRemoteHelper.getPlagiarismReport(
+    apiClient,
+    courseId,
+    assignmentId,
+    submissionId,
+  );
+
+  @override
+  Future<void> updatePlagiarismStatus(UpdatePlagiarismStatusInput input) =>
+      CourseAssignmentsGradingRemoteHelper.updatePlagiarismStatus(
+        apiClient,
+        input,
       );
-    }
-  }
 }

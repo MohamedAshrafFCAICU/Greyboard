@@ -10,7 +10,73 @@ import '../../domain/entities/course_detail.dart';
 import '../utils/announcement_ui_helper.dart';
 import '../utils/classwork_ui_helper.dart';
 
-/// Attachment list + loading indicator inside an expanded [AssignmentCard].
+/// Secondary assignment policies shown concisely inside an expanded [AssignmentCard].
+class AssignmentExpandedPolicyLine extends StatelessWidget {
+  final CourseAssignment assignment;
+
+  const AssignmentExpandedPolicyLine({super.key, required this.assignment});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!assignment.allowLateSubmission && !assignment.checkPlagiarism) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final muted = theme.colorScheme.onSurfaceVariant;
+
+    String? lateCaption;
+    if (assignment.allowLateSubmission) {
+      lateCaption =
+          assignment.latePenaltyDurationDays != null &&
+              assignment.latePenaltyPercentagePerDay != null
+          ? l10n.classworkLatePenaltyDetailCaption(
+              assignment.latePenaltyDurationDays!,
+              ClassworkUiHelper.formatNumericValue(
+                assignment.latePenaltyPercentagePerDay!,
+              ),
+            )
+          : l10n.classworkLatePolicyCaption;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Wrap(
+        spacing: AppSpacing.md,
+        runSpacing: AppSpacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (lateCaption != null)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(AppIcons.clock, size: 14, color: muted),
+                const SizedBox(width: 4),
+                Text(
+                  lateCaption,
+                  style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                ),
+              ],
+            ),
+          if (assignment.checkPlagiarism)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(AppIcons.plagiarism, size: 14, color: muted),
+                const SizedBox(width: 4),
+                Text(
+                  l10n.classworkPlagiarismBadge,
+                  style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Flattened tonal attachment rows inside an expanded [AssignmentCard].
 class AssignmentAttachmentsSection extends StatelessWidget {
   final CourseAssignment assignment;
   final bool isLoadingDetail;
@@ -65,7 +131,7 @@ class AssignmentAttachmentsSection extends StatelessWidget {
         children: [
           for (var i = 0; i < attachments.length; i++) ...[
             if (i > 0) const SizedBox(height: AppSpacing.xs),
-            _AttachmentTile(
+            _AttachmentTonalStrip(
               attachment: attachments[i],
               onTap: () => onOpenAttachment(attachments[i]),
             ),
@@ -76,21 +142,21 @@ class AssignmentAttachmentsSection extends StatelessWidget {
   }
 }
 
-class _AttachmentTile extends StatelessWidget {
+class _AttachmentTonalStrip extends StatelessWidget {
   final AssignmentAttachment attachment;
   final VoidCallback onTap;
 
-  const _AttachmentTile({required this.attachment, required this.onTap});
+  const _AttachmentTonalStrip({required this.attachment, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final fill = theme.isOled
+        ? AppColors.oledCard
+        : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.42);
     return Material(
-      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        side: BorderSide(color: theme.dividerColor),
-      ),
+      color: fill,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('assignment_attachment_${attachment.id}'),

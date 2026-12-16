@@ -109,3 +109,170 @@ class StudentAssignmentSubmission extends Equatable {
     createdOn,
   ];
 }
+
+/// Instructor-facing summary row from `GET .../assignments/{id}/submissions`.
+class AssignmentSubmissionListItem extends Equatable {
+  final String submissionId;
+  final String studentUserId;
+  final String studentName;
+  final String? studentIdInCourse;
+  final DateTime submissionDate;
+  final bool isCheated;
+  final double? grade;
+  final GradingStatus? gradingStatus;
+
+  const AssignmentSubmissionListItem({
+    required this.submissionId,
+    required this.studentUserId,
+    required this.studentName,
+    this.studentIdInCourse,
+    required this.submissionDate,
+    required this.isCheated,
+    this.grade,
+    this.gradingStatus,
+  });
+
+  bool get isGraded => gradingStatus == GradingStatus.graded && grade != null;
+
+  AssignmentSubmissionListItem copyWith({
+    bool? isCheated,
+    double? grade,
+    GradingStatus? gradingStatus,
+  }) => AssignmentSubmissionListItem(
+    submissionId: submissionId,
+    studentUserId: studentUserId,
+    studentName: studentName,
+    studentIdInCourse: studentIdInCourse,
+    submissionDate: submissionDate,
+    isCheated: isCheated ?? this.isCheated,
+    grade: grade ?? this.grade,
+    gradingStatus: gradingStatus ?? this.gradingStatus,
+  );
+
+  @override
+  List<Object?> get props => [
+    submissionId,
+    studentUserId,
+    studentName,
+    studentIdInCourse,
+    submissionDate,
+    isCheated,
+    grade,
+    gradingStatus,
+  ];
+}
+
+/// Instructor-facing detail payload from `GET .../submissions/{submissionId}`.
+class InstructorSubmissionDetail extends Equatable {
+  final String submissionId;
+  final String studentUserId;
+  final String studentName;
+  final String? studentIdInCourse;
+  final AssignmentSubmissionStatus status;
+  final bool isLate;
+  final int? lateDurationMinutes;
+  final double? grade;
+  final GradingStatus? gradingStatus;
+  final DateTime? gradedAt;
+  final DateTime submissionDate;
+  final List<SubmissionAttachment> attachments;
+  final bool isCheated;
+
+  const InstructorSubmissionDetail({
+    required this.submissionId,
+    required this.studentUserId,
+    required this.studentName,
+    this.studentIdInCourse,
+    required this.status,
+    required this.isLate,
+    this.lateDurationMinutes,
+    this.grade,
+    this.gradingStatus,
+    this.gradedAt,
+    required this.submissionDate,
+    required this.attachments,
+    required this.isCheated,
+  });
+
+  bool get isGraded => gradingStatus == GradingStatus.graded && grade != null;
+
+  InstructorSubmissionDetail copyWith({
+    double? grade,
+    GradingStatus? gradingStatus,
+    DateTime? gradedAt,
+    bool? isCheated,
+  }) => InstructorSubmissionDetail(
+    submissionId: submissionId,
+    studentUserId: studentUserId,
+    studentName: studentName,
+    studentIdInCourse: studentIdInCourse,
+    status: status,
+    isLate: isLate,
+    lateDurationMinutes: lateDurationMinutes,
+    grade: grade ?? this.grade,
+    gradingStatus: gradingStatus ?? this.gradingStatus,
+    gradedAt: gradedAt ?? this.gradedAt,
+    submissionDate: submissionDate,
+    attachments: attachments,
+    isCheated: isCheated ?? this.isCheated,
+  );
+
+  @override
+  List<Object?> get props => [
+    submissionId,
+    studentUserId,
+    studentName,
+    studentIdInCourse,
+    status,
+    isLate,
+    lateDurationMinutes,
+    grade,
+    gradingStatus,
+    gradedAt,
+    submissionDate,
+    attachments,
+    isCheated,
+  ];
+}
+
+/// Tier-1 memory-only plagiarism report (`GET .../plagiarism-report`).
+class PlagiarismReport extends Equatable {
+  final String id;
+  final String assignmentSubmissionId;
+  final double confidence;
+  final String category;
+  final double riskScore;
+  final String reportJson;
+  final bool isCheated;
+
+  const PlagiarismReport({
+    required this.id,
+    required this.assignmentSubmissionId,
+    required this.confidence,
+    required this.category,
+    required this.riskScore,
+    required this.reportJson,
+    required this.isCheated,
+  });
+
+  PlagiarismReport copyWith({bool? isCheated}) => PlagiarismReport(
+    id: id,
+    assignmentSubmissionId: assignmentSubmissionId,
+    confidence: confidence,
+    category: category,
+    riskScore: riskScore,
+    reportJson: reportJson,
+    isCheated: isCheated ?? this.isCheated,
+  );
+
+  @override
+  List<Object?> get props => [
+    id,
+    assignmentSubmissionId,
+    confidence,
+    category,
+    riskScore,
+    reportJson,
+    isCheated,
+  ];
+}

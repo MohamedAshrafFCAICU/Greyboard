@@ -1390,5 +1390,186 @@
   "classworkErrorSubmissionClosed": "The due date has passed and late submissions are not allowed.",
   "classworkErrorLatePeriodExpired": "The late submission window for this assignment has expired.",
   "classworkErrorSubmissionGraded": "Cannot delete a submission that has already been graded.",
-  "classworkErrorDeletionNotAllowed": "Submissions cannot be deleted after the deadline."
+  "classworkErrorDeletionNotAllowed": "Submissions cannot be deleted after the deadline.",
+  "classworkPublishedBadge": "Published",
+  "classworkLatePolicyCaption": "Late submission allowed",
+  "classworkLatePenaltyDetailCaption": "Late allowed (\u2066{days}\u2069d window · \u2066-{percent}%\u2069/day)",
+  "@classworkLatePenaltyDetailCaption": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkReviewSubmissionsAction": "Review submissions (\u2066{count}\u2069)",
+  "@classworkReviewSubmissionsAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkViewSubmissionsMenuAction": "View submissions",
+  "classworkSubmissionsTitle": "Submissions",
+  "classworkSubmissionsSubmittedStat": "Submitted",
+  "classworkSubmissionsGradedStat": "Graded",
+  "classworkSubmissionsPendingStat": "Pending",
+  "classworkSubmissionsSearchHint": "Search student name or ID...",
+  "classworkSubmissionsFilterAll": "All",
+  "classworkSubmissionsFilterGraded": "Graded",
+  "classworkSubmissionsFilterPending": "Pending",
+  "classworkSubmissionsFilterFlagged": "Flagged",
+  "classworkSubmissionsEmptyTitle": "No submissions yet",
+  "classworkSubmissionsEmptyMessage": "Student submissions will appear here once submitted.",
+  "classworkSubmissionsNoMatchesTitle": "No matching submissions",
+  "classworkSubmissionsNoMatchesMessage": "Try clearing your search or switching filters.",
+  "classworkSubmissionsLoadErrorTitle": "Could not load submissions",
+  "classworkPreDeadlineLockBanner": "Grading is open now; publishing grades unlocks after the deadline (\u2066{date}\u2069).",
+  "@classworkPreDeadlineLockBanner": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkPublishGradesAction": "Publish Grades",
+  "classworkPublishingGradesAction": "Publishing...",
+  "classworkPublishConfirmTitle": "Publish Assignment Grades?",
+  "classworkPublishConfirmMessage": "Students will see their scores in Grades.\nGraded: \u2066{graded}\u2069 · Pending: \u2066{pending}\u2069",
+  "@classworkPublishConfirmMessage": {
+    "placeholders": {
+      "graded": {
+        "type": "int"
+      },
+      "pending": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkGradesPublishedToast": "Grades published.",
+  "classworkGradesAlreadyPublishedToast": "Grades are already published.",
+  "classworkGradeAssignedToast": "Grade saved.",
+  "classworkGradeAction": "Grade",
+  "classworkEditGradeAction": "Edit Grade",
+  "classworkSaveGradeAction": "Save Grade",
+  "classworkSavingGradeAction": "Saving...",
+  "classworkScoreLabel": "Score",
+  "classworkScoreHint": "0 – \u2066{maxPoints}\u2069",
+  "@classworkScoreHint": {
+    "placeholders": {
+      "maxPoints": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkScoreRangeError": "Enter a score between \u20660\u2069 and \u2066{maxPoints}\u2069.",
+  "@classworkScoreRangeError": {
+    "placeholders": {
+      "maxPoints": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkScoreFormat": "\u2066{score} / {maxPoints}\u2069",
+  "@classworkScoreFormat": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      },
+      "maxPoints": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkStudentIdLabel": "ID: \u2066{studentId}\u2069",
+  "@classworkStudentIdLabel": {
+    "placeholders": {
+      "studentId": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkFlaggedBadge": "Flagged",
+  "classworkSubmissionDetailTitle": "Submission Details",
+  "classworkNoAttachmentsLabel": "No files attached.",
+  "classworkPlagiarismReportTitle": "Plagiarism Report",
+  "classworkPlagiarismReportAction": "Plagiarism",
+  "classworkRiskScoreLabel": "Risk Score",
+  "classworkRiskScoreOutOf100": "\u2066{score}\u2069 / \u2066100\u2069",
+  "@classworkRiskScoreOutOf100": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkCategoryLabel": "Category",
+  "classworkConfidenceLabel": "Confidence",
+  "classworkPercentValue": "\u2066{percent}%\u2069",
+  "@classworkPercentValue": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkInstructorOverrideLabel": "Flag as Cheated",
+  "classworkInstructorOverrideSubtitle": "Manually override automatic detection verdict",
+  "classworkFlaggedAsCheatedStatus": "Flagged as cheated",
+  "classworkNotCheatedStatus": "Not flagged",
+  "classworkPlagiarismStatusUpdatedToast": "Plagiarism status updated.",
+  "classworkReportNotReadyTitle": "Report Not Ready Yet",
+  "classworkReportNotReadyMessage": "The plagiarism analysis report is still processing or unavailable. Please check back shortly.",
+  "classworkOverallRiskLevelLabel": "Overall Risk",
+  "classworkSubmissionTypeLabel": "Submission Type",
+  "classworkArchiveTypeLabel": "Archive (\u2066{count}\u2069 files)",
+  "@classworkArchiveTypeLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkSingleFileTypeLabel": "Single File",
+  "classworkFilesAnalyzedSummary": "\u2066{total}\u2069 analyzed · \u2066{flagged}\u2069 flagged",
+  "@classworkFilesAnalyzedSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "flagged": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkMatchesFoundTitle": "Matches (\u2066{count}\u2069)",
+  "@classworkMatchesFoundTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkNoMatchesDetected": "No suspicious matches detected.",
+  "classworkMatchedWithLabel": "Matched with",
+  "classworkDetectorBreakdownTitle": "Detector Breakdown",
+  "classworkDetectorSyntax": "Code Syntax",
+  "classworkDetectorFingerprint": "Code Pattern",
+  "classworkDetectorSemantic": "Code Meaning",
+  "classworkDetectorStructural": "Code Structure",
+  "classworkVerdictSuspicious": "Suspicious",
+  "classworkVerdictFlagged": "Flagged",
+  "classworkVerdictClear": "Clear",
+  "classworkRiskCritical": "Critical",
+  "classworkRiskHigh": "High",
+  "classworkRiskMedium": "Medium",
+  "classworkRiskLow": "Low",
+  "classworkRawJsonToggleLabel": "Raw Report JSON",
+  "classworkErrorDeadlineNotPassed": "Cannot grade or publish before the assignment deadline has passed.",
+  "classworkErrorScoreExceedsMax": "Score exceeds the maximum points allowed for this assignment.",
+  "classworkErrorInstructorOnly": "Only course creators and instructors can view student submissions.",
+  "classworkErrorGradeItemMissing": "Grading configuration is missing for this assignment."
 }

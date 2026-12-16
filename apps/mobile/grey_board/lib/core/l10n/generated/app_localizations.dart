@@ -5665,6 +5665,474 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Submissions cannot be deleted after the deadline.'**
   String get classworkErrorDeletionNotAllowed;
+
+  /// No description provided for @classworkPublishedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get classworkPublishedBadge;
+
+  /// No description provided for @classworkLatePolicyCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Late submission allowed'**
+  String get classworkLatePolicyCaption;
+
+  /// No description provided for @classworkLatePenaltyDetailCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Late allowed (⁦{days}⁩d window · ⁦-{percent}%⁩/day)'**
+  String classworkLatePenaltyDetailCaption(int days, String percent);
+
+  /// No description provided for @classworkReviewSubmissionsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Review submissions (⁦{count}⁩)'**
+  String classworkReviewSubmissionsAction(int count);
+
+  /// No description provided for @classworkViewSubmissionsMenuAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View submissions'**
+  String get classworkViewSubmissionsMenuAction;
+
+  /// No description provided for @classworkSubmissionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submissions'**
+  String get classworkSubmissionsTitle;
+
+  /// No description provided for @classworkSubmissionsSubmittedStat.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get classworkSubmissionsSubmittedStat;
+
+  /// No description provided for @classworkSubmissionsGradedStat.
+  ///
+  /// In en, this message translates to:
+  /// **'Graded'**
+  String get classworkSubmissionsGradedStat;
+
+  /// No description provided for @classworkSubmissionsPendingStat.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get classworkSubmissionsPendingStat;
+
+  /// No description provided for @classworkSubmissionsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search student name or ID...'**
+  String get classworkSubmissionsSearchHint;
+
+  /// No description provided for @classworkSubmissionsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get classworkSubmissionsFilterAll;
+
+  /// No description provided for @classworkSubmissionsFilterGraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Graded'**
+  String get classworkSubmissionsFilterGraded;
+
+  /// No description provided for @classworkSubmissionsFilterPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get classworkSubmissionsFilterPending;
+
+  /// No description provided for @classworkSubmissionsFilterFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged'**
+  String get classworkSubmissionsFilterFlagged;
+
+  /// No description provided for @classworkSubmissionsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No submissions yet'**
+  String get classworkSubmissionsEmptyTitle;
+
+  /// No description provided for @classworkSubmissionsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Student submissions will appear here once submitted.'**
+  String get classworkSubmissionsEmptyMessage;
+
+  /// No description provided for @classworkSubmissionsNoMatchesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching submissions'**
+  String get classworkSubmissionsNoMatchesTitle;
+
+  /// No description provided for @classworkSubmissionsNoMatchesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try clearing your search or switching filters.'**
+  String get classworkSubmissionsNoMatchesMessage;
+
+  /// No description provided for @classworkSubmissionsLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load submissions'**
+  String get classworkSubmissionsLoadErrorTitle;
+
+  /// No description provided for @classworkPreDeadlineLockBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Grading is open now; publishing grades unlocks after the deadline (⁦{date}⁩).'**
+  String classworkPreDeadlineLockBanner(String date);
+
+  /// No description provided for @classworkPublishGradesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish Grades'**
+  String get classworkPublishGradesAction;
+
+  /// No description provided for @classworkPublishingGradesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Publishing...'**
+  String get classworkPublishingGradesAction;
+
+  /// No description provided for @classworkPublishConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish Assignment Grades?'**
+  String get classworkPublishConfirmTitle;
+
+  /// No description provided for @classworkPublishConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Students will see their scores in Grades.\nGraded: ⁦{graded}⁩ · Pending: ⁦{pending}⁩'**
+  String classworkPublishConfirmMessage(int graded, int pending);
+
+  /// No description provided for @classworkGradesPublishedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Grades published.'**
+  String get classworkGradesPublishedToast;
+
+  /// No description provided for @classworkGradesAlreadyPublishedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Grades are already published.'**
+  String get classworkGradesAlreadyPublishedToast;
+
+  /// No description provided for @classworkGradeAssignedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade saved.'**
+  String get classworkGradeAssignedToast;
+
+  /// No description provided for @classworkGradeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade'**
+  String get classworkGradeAction;
+
+  /// No description provided for @classworkEditGradeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Grade'**
+  String get classworkEditGradeAction;
+
+  /// No description provided for @classworkSaveGradeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Grade'**
+  String get classworkSaveGradeAction;
+
+  /// No description provided for @classworkSavingGradeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get classworkSavingGradeAction;
+
+  /// No description provided for @classworkScoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get classworkScoreLabel;
+
+  /// No description provided for @classworkScoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0 – ⁦{maxPoints}⁩'**
+  String classworkScoreHint(String maxPoints);
+
+  /// No description provided for @classworkScoreRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a score between ⁦0⁩ and ⁦{maxPoints}⁩.'**
+  String classworkScoreRangeError(String maxPoints);
+
+  /// No description provided for @classworkScoreFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{score} / {maxPoints}⁩'**
+  String classworkScoreFormat(String score, String maxPoints);
+
+  /// No description provided for @classworkStudentIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ID: ⁦{studentId}⁩'**
+  String classworkStudentIdLabel(String studentId);
+
+  /// No description provided for @classworkFlaggedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged'**
+  String get classworkFlaggedBadge;
+
+  /// No description provided for @classworkSubmissionDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submission Details'**
+  String get classworkSubmissionDetailTitle;
+
+  /// No description provided for @classworkNoAttachmentsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'No files attached.'**
+  String get classworkNoAttachmentsLabel;
+
+  /// No description provided for @classworkPlagiarismReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plagiarism Report'**
+  String get classworkPlagiarismReportTitle;
+
+  /// No description provided for @classworkPlagiarismReportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Plagiarism'**
+  String get classworkPlagiarismReportAction;
+
+  /// No description provided for @classworkRiskScoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk Score'**
+  String get classworkRiskScoreLabel;
+
+  /// No description provided for @classworkRiskScoreOutOf100.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{score}⁩ / ⁦100⁩'**
+  String classworkRiskScoreOutOf100(String score);
+
+  /// No description provided for @classworkCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get classworkCategoryLabel;
+
+  /// No description provided for @classworkConfidenceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence'**
+  String get classworkConfidenceLabel;
+
+  /// No description provided for @classworkPercentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{percent}%⁩'**
+  String classworkPercentValue(String percent);
+
+  /// No description provided for @classworkInstructorOverrideLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag as Cheated'**
+  String get classworkInstructorOverrideLabel;
+
+  /// No description provided for @classworkInstructorOverrideSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manually override automatic detection verdict'**
+  String get classworkInstructorOverrideSubtitle;
+
+  /// No description provided for @classworkFlaggedAsCheatedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged as cheated'**
+  String get classworkFlaggedAsCheatedStatus;
+
+  /// No description provided for @classworkNotCheatedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Not flagged'**
+  String get classworkNotCheatedStatus;
+
+  /// No description provided for @classworkPlagiarismStatusUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Plagiarism status updated.'**
+  String get classworkPlagiarismStatusUpdatedToast;
+
+  /// No description provided for @classworkReportNotReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Not Ready Yet'**
+  String get classworkReportNotReadyTitle;
+
+  /// No description provided for @classworkReportNotReadyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The plagiarism analysis report is still processing or unavailable. Please check back shortly.'**
+  String get classworkReportNotReadyMessage;
+
+  /// No description provided for @classworkOverallRiskLevelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall Risk'**
+  String get classworkOverallRiskLevelLabel;
+
+  /// No description provided for @classworkSubmissionTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Submission Type'**
+  String get classworkSubmissionTypeLabel;
+
+  /// No description provided for @classworkArchiveTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive (⁦{count}⁩ files)'**
+  String classworkArchiveTypeLabel(int count);
+
+  /// No description provided for @classworkSingleFileTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Single File'**
+  String get classworkSingleFileTypeLabel;
+
+  /// No description provided for @classworkFilesAnalyzedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{total}⁩ analyzed · ⁦{flagged}⁩ flagged'**
+  String classworkFilesAnalyzedSummary(int total, int flagged);
+
+  /// No description provided for @classworkMatchesFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches (⁦{count}⁩)'**
+  String classworkMatchesFoundTitle(int count);
+
+  /// No description provided for @classworkNoMatchesDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'No suspicious matches detected.'**
+  String get classworkNoMatchesDetected;
+
+  /// No description provided for @classworkMatchedWithLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched with'**
+  String get classworkMatchedWithLabel;
+
+  /// No description provided for @classworkDetectorBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Detector Breakdown'**
+  String get classworkDetectorBreakdownTitle;
+
+  /// No description provided for @classworkDetectorSyntax.
+  ///
+  /// In en, this message translates to:
+  /// **'Code Syntax'**
+  String get classworkDetectorSyntax;
+
+  /// No description provided for @classworkDetectorFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Code Pattern'**
+  String get classworkDetectorFingerprint;
+
+  /// No description provided for @classworkDetectorSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Code Meaning'**
+  String get classworkDetectorSemantic;
+
+  /// No description provided for @classworkDetectorStructural.
+  ///
+  /// In en, this message translates to:
+  /// **'Code Structure'**
+  String get classworkDetectorStructural;
+
+  /// No description provided for @classworkVerdictSuspicious.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspicious'**
+  String get classworkVerdictSuspicious;
+
+  /// No description provided for @classworkVerdictFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged'**
+  String get classworkVerdictFlagged;
+
+  /// No description provided for @classworkVerdictClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get classworkVerdictClear;
+
+  /// No description provided for @classworkRiskCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get classworkRiskCritical;
+
+  /// No description provided for @classworkRiskHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get classworkRiskHigh;
+
+  /// No description provided for @classworkRiskMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get classworkRiskMedium;
+
+  /// No description provided for @classworkRiskLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get classworkRiskLow;
+
+  /// No description provided for @classworkRawJsonToggleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw Report JSON'**
+  String get classworkRawJsonToggleLabel;
+
+  /// No description provided for @classworkErrorDeadlineNotPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot grade or publish before the assignment deadline has passed.'**
+  String get classworkErrorDeadlineNotPassed;
+
+  /// No description provided for @classworkErrorScoreExceedsMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Score exceeds the maximum points allowed for this assignment.'**
+  String get classworkErrorScoreExceedsMax;
+
+  /// No description provided for @classworkErrorInstructorOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only course creators and instructors can view student submissions.'**
+  String get classworkErrorInstructorOnly;
+
+  /// No description provided for @classworkErrorGradeItemMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Grading configuration is missing for this assignment.'**
+  String get classworkErrorGradeItemMissing;
 }
 
 class _AppLocalizationsDelegate

@@ -14,7 +14,10 @@ import '../../domain/entities/course_assignment_inputs.dart';
 import '../../domain/repositories/i_course_assignments_repository.dart';
 import '../datasources/course_assignments_local_data_source.dart';
 import '../datasources/course_assignments_remote_data_source.dart';
+import '../datasources/course_assignments_remote_helper.dart';
 import '../models/course_assignment_model.dart';
+
+part 'course_assignments_repository_grading_part.dart';
 
 /// Tier-2 Encrypted SWR + Tier-3 Security-Locked repository for Course
 /// Assignments & Student Submissions.
@@ -25,6 +28,13 @@ class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
   final CourseCacheSecurityPurger securityPurger;
 
   final Set<String> _hydratedScopes = <String>{};
+  final Set<String> _hydratedMySubmissionScopes = <String>{};
+  final Map<String, List<AssignmentSubmissionListItem>> _submissionsRamCache =
+      <String, List<AssignmentSubmissionListItem>>{};
+  final Map<String, InstructorSubmissionDetail> _submissionDetailRamCache =
+      <String, InstructorSubmissionDetail>{};
+  final Map<String, PlagiarismReport> _plagiarismReportRamCache =
+      <String, PlagiarismReport>{};
   final Map<String, Future<Either<Failure, List<CourseAssignment>>>>
   _inFlightLoads = <String, Future<Either<Failure, List<CourseAssignment>>>>{};
   final StreamController<CourseAssignmentsCacheUpdate> _updatesController =
@@ -73,12 +83,59 @@ class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
     _hydratedScopes.removeWhere(
       (s) => s.contains('::assignments::') && s.endsWith('::$courseId'),
     );
+    _hydratedMySubmissionScopes.removeWhere(
+      (s) => s.contains('::my_sub::$courseId::'),
+    );
+    _submissionsRamCache.removeWhere(
+      (k, _) => k.contains('::subs::$courseId::'),
+    );
+    _submissionDetailRamCache.removeWhere(
+      (k, _) => k.contains('::sub_detail::$courseId::'),
+    );
+    _plagiarismReportRamCache.removeWhere(
+      (k, _) => k.contains('::plag::$courseId::'),
+    );
     _inFlightLoads.remove(courseId);
+  }
+
+  void _clearAssignmentRamCaches(String courseId, String assignmentId) {
+    _hydratedMySubmissionScopes.removeWhere(
+      (s) => s.endsWith('::my_sub::$courseId::$assignmentId'),
+    );
+    _submissionsRamCache.removeWhere(
+      (k, _) => k.endsWith('::subs::$courseId::$assignmentId'),
+    );
+    _submissionDetailRamCache.removeWhere(
+      (k, _) => k.contains('::sub_detail::$courseId::$assignmentId::'),
+    );
+    _plagiarismReportRamCache.removeWhere(
+      (k, _) => k.contains('::plag::$courseId::$assignmentId::'),
+    );
   }
 
   @override
   CourseAssignmentsCacheSnapshot? getCachedAssignmentsSync(String courseId) =>
       localDataSource.getCachedAssignmentsSync(courseId);
+
+  @override
+  List<AssignmentSubmissionListItem>? getCachedAssignmentSubmissionsSync(
+    String courseId,
+    String assignmentId,
+  ) => _getCachedSubmissionsSyncImpl(courseId, assignmentId);
+
+  @override
+  InstructorSubmissionDetail? getCachedSubmissionDetailSync(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  ) => _getCachedSubmissionDetailSyncImpl(courseId, assignmentId, submissionId);
+
+  @override
+  PlagiarismReport? getCachedPlagiarismReportSync(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  ) => _getCachedPlagiarismReportSyncImpl(courseId, assignmentId, submissionId);
 
   @override
   Stream<CourseAssignmentsCacheUpdate> get assignmentsUpdates =>
@@ -90,11 +147,18 @@ class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
   @override
   void resetHydration() {
     _hydratedScopes.clear();
+    _hydratedMySubmissionScopes.clear();
+    _submissionsRamCache.clear();
+    _submissionDetailRamCache.clear();
+    _plagiarismReportRamCache.clear();
     _inFlightLoads.clear();
   }
 
   String _scopeKey(String userId, String courseId) =>
       '$userId::assignments::${courseId.trim()}';
+
+  String _mySubScopeKey(String userId, String courseId, String assignmentId) =>
+      '$userId::my_sub::${courseId.trim()}::${assignmentId.trim()}';
 
   bool _sessionChanged(String capturedUserId) =>
       capturedUserId.isEmpty || storageService.activeUserId != capturedUserId;
@@ -147,6 +211,12 @@ class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
     final trimmedId = courseId.trim();
     final capturedUserId = storageService.activeUserId;
     final scope = _scopeKey(capturedUserId, trimmedId);
+
+    if (forceRefresh) {
+      _hydratedMySubmissionScopes.removeWhere(
+        (s) => s.contains('::my_sub::$trimmedId::'),
+      );
+    }
 
     if (!forceRefresh &&
         capturedUserId.isNotEmpty &&
@@ -263,12 +333,11 @@ class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
     String assignmentId,
   ) => _runGuarded(courseId, (capturedUserId) async {
     final cId = courseId.trim();
-    await remoteDataSource.deleteAssignment(cId, assignmentId.trim());
+    final aId = assignmentId.trim();
+    await remoteDataSource.deleteAssignment(cId, aId);
     _assertSession(capturedUserId);
-    final updated = await localDataSource.removeAssignment(
-      cId,
-      assignmentId.trim(),
-    );
+    _clearAssignmentRamCaches(cId, aId);
+    final updated = await localDataSource.removeAssignment(cId, aId);
     _emitUpdate(
       cId,
       _toEntities(updated),
@@ -281,20 +350,33 @@ class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
   @override
   Future<Either<Failure, StudentAssignmentSubmission?>> getMySubmission(
     String courseId,
-    String assignmentId,
-  ) => _runGuarded(courseId, (capturedUserId) async {
+    String assignmentId, {
+    bool forceRefresh = false,
+  }) {
     final cId = courseId.trim();
     final aId = assignmentId.trim();
-    final model = await remoteDataSource.getMySubmission(cId, aId);
-    _assertSession(capturedUserId);
-    final subs = await localDataSource.saveMySubmission(cId, aId, model);
-    _emitUpdate(
-      cId,
-      _toEntities(localDataSource.getCachedAssignments(cId)),
-      subs,
-    );
-    return model?.toEntity();
-  });
+    final capturedUserId = storageService.activeUserId;
+    final scope = _mySubScopeKey(capturedUserId, cId, aId);
+    if (!forceRefresh &&
+        capturedUserId.isNotEmpty &&
+        _hydratedMySubmissionScopes.contains(scope)) {
+      return Future.value(
+        Right(localDataSource.getCachedMySubmissions(cId)[aId]),
+      );
+    }
+    return _runGuarded(cId, (guardedUserId) async {
+      final model = await remoteDataSource.getMySubmission(cId, aId);
+      _assertSession(guardedUserId);
+      final subs = await localDataSource.saveMySubmission(cId, aId, model);
+      _hydratedMySubmissionScopes.add(_mySubScopeKey(guardedUserId, cId, aId));
+      _emitUpdate(
+        cId,
+        _toEntities(localDataSource.getCachedAssignments(cId)),
+        subs,
+      );
+      return model?.toEntity();
+    });
+  }
 
   @override
   Future<Either<Failure, StudentAssignmentSubmission>> submitAssignment(
@@ -306,6 +388,7 @@ class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
     _assertSession(capturedUserId);
     final prevSub = localDataSource.getCachedMySubmissions(cId)[aId];
     final subs = await localDataSource.saveMySubmission(cId, aId, model);
+    _hydratedMySubmissionScopes.add(_mySubScopeKey(capturedUserId, cId, aId));
     final updatedList = prevSub == null || !prevSub.isSubmitted
         ? await localDataSource.adjustSubmissionCount(cId, aId, 1)
         : localDataSource.getCachedAssignments(cId);
@@ -324,12 +407,68 @@ class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
     _assertSession(capturedUserId);
     final prevSub = localDataSource.getCachedMySubmissions(cId)[aId];
     final subs = await localDataSource.saveMySubmission(cId, aId, null);
+    _hydratedMySubmissionScopes.add(_mySubScopeKey(capturedUserId, cId, aId));
     final updatedList = prevSub != null && prevSub.isSubmitted
         ? await localDataSource.adjustSubmissionCount(cId, aId, -1)
         : localDataSource.getCachedAssignments(cId);
     _emitUpdate(cId, _toEntities(updatedList), subs);
     return unit;
   });
+
+  @override
+  Future<Either<Failure, List<AssignmentSubmissionListItem>>>
+  getAssignmentSubmissions(
+    String courseId,
+    String assignmentId, {
+    bool forceRefresh = false,
+  }) => _getAssignmentSubmissionsImpl(
+    courseId,
+    assignmentId,
+    forceRefresh: forceRefresh,
+  );
+
+  @override
+  Future<Either<Failure, InstructorSubmissionDetail>>
+  getInstructorSubmissionDetail(
+    String courseId,
+    String assignmentId,
+    String submissionId, {
+    bool forceRefresh = false,
+  }) => _getInstructorSubmissionDetailImpl(
+    courseId,
+    assignmentId,
+    submissionId,
+    forceRefresh: forceRefresh,
+  );
+
+  @override
+  Future<Either<Failure, Unit>> gradeSubmission(
+    GradeAssignmentSubmissionInput input,
+  ) => _gradeSubmissionImpl(input);
+
+  @override
+  Future<Either<Failure, Unit>> publishGrades(
+    String courseId,
+    String assignmentId,
+  ) => _publishGradesImpl(courseId, assignmentId);
+
+  @override
+  Future<Either<Failure, PlagiarismReport>> getPlagiarismReport(
+    String courseId,
+    String assignmentId,
+    String submissionId, {
+    bool forceRefresh = false,
+  }) => _getPlagiarismReportImpl(
+    courseId,
+    assignmentId,
+    submissionId,
+    forceRefresh: forceRefresh,
+  );
+
+  @override
+  Future<Either<Failure, Unit>> updatePlagiarismStatus(
+    UpdatePlagiarismStatusInput input,
+  ) => _updatePlagiarismStatusImpl(input);
 
   void _emitUpdate(
     String courseId,

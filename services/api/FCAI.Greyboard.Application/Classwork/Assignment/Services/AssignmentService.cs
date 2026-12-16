@@ -228,19 +228,24 @@ public class AssignmentService : IAssignmentService
         return assignments
             .Where(a => !a.IsDeleted)
             .OrderByDescending(a => a.CreatedOn)
-            .Select(a => new AssignmentListItemResponse
+            .Select(a =>
             {
-                Id = a.Id,
-                Title = a.Title,
-                MaxPoints = gradeItemMap.TryGetValue(a.Id, out var gi) ? gi.TotalPoints : 0,
-                DueDate = a.DueDate,
-                Status = a.Status.ToString(),
-                AllowLateSubmission = a.AllowLateSubmission,
-                CheckPlagiarism = a.CheckPlagiarism,
-                IsAutoGraded = a.IsAutoGraded,
-                AttachmentCount = a.Attachments?.Count(att => !att.IsDeleted) ?? 0,
-                SubmissionCount = a.Submissions?.Count(s => !s.IsDeleted) ?? 0,
-                CreatedOn = a.CreatedOn
+                gradeItemMap.TryGetValue(a.Id, out var gi);
+                return new AssignmentListItemResponse
+                {
+                    Id = a.Id,
+                    Title = a.Title,
+                    MaxPoints = gi?.TotalPoints ?? 0,
+                    DueDate = a.DueDate,
+                    Status = a.Status.ToString(),
+                    AllowLateSubmission = a.AllowLateSubmission,
+                    CheckPlagiarism = a.CheckPlagiarism,
+                    IsAutoGraded = a.IsAutoGraded,
+                    IsPublished = gi?.IsPublished ?? false,
+                    AttachmentCount = a.Attachments?.Count(att => !att.IsDeleted) ?? 0,
+                    SubmissionCount = a.Submissions?.Count(s => !s.IsDeleted) ?? 0,
+                    CreatedOn = a.CreatedOn
+                };
             })
             .ToList();
     }
@@ -679,7 +684,7 @@ public class AssignmentService : IAssignmentService
             throw NotFoundException.ForEntity<Assignment>(assignmentId);
 
         var gradeItem = await _unitOfWork.Repository<GradeItem, Guid>()
-            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId, cancellationToken);
+            .GetFirstOrDefaultAsync(gi => gi.AssignmentId == assignmentId && !gi.IsDeleted, cancellationToken);
 
         var response = new AssignmentDetailResponse
         {
@@ -695,6 +700,7 @@ public class AssignmentService : IAssignmentService
             CheckPlagiarism = assignment.CheckPlagiarism,
             PlagiarismRiskThreshold = assignment.PlagiarismRiskThreshold,
             IsAutoGraded = assignment.IsAutoGraded,
+            IsPublished = gradeItem?.IsPublished ?? false,
             SubmissionCount = assignment.Submissions?.Count(s => !s.IsDeleted) ?? 0,
             Attachments = assignment.Attachments?
                 .Where(a => !a.IsDeleted)

@@ -189,7 +189,32 @@ void main() {
     verify(() => repository.getMySubmission('c1', 'a1')).called(1);
     expect(bloc.state.mySubmissionsByAssignmentId['a1'], mySub);
 
-    // Prepare edit fetches hydrated detail when missing, then sets trigger
+    // Collapse and re-expand triggers 0 redundant detail/submission GETs
+    bloc.add(
+      const ClassworkAssignmentExpansionToggled('a1', isStudentView: true),
+    );
+    await Future<void>.delayed(Duration.zero);
+    bloc.add(
+      const ClassworkAssignmentExpansionToggled('a1', isStudentView: true),
+    );
+    await Future<void>.delayed(Duration.zero);
+    verifyNever(() => repository.getAssignmentDetail('c1', 'a1'));
+    verifyNever(() => repository.getMySubmission('c1', 'a1'));
+
+    // Explicit pull-to-refresh resets hydration so next expand refreshes submission
+    bloc.add(const ClassworkLoadRequested(forceRefresh: true));
+    await Future<void>.delayed(Duration.zero);
+    bloc.add(
+      const ClassworkAssignmentExpansionToggled('a1', isStudentView: true),
+    );
+    await Future<void>.delayed(Duration.zero);
+    bloc.add(
+      const ClassworkAssignmentExpansionToggled('a1', isStudentView: true),
+    );
+    await Future<void>.delayed(Duration.zero);
+    verify(() => repository.getMySubmission('c1', 'a1')).called(1);
+
+    // Prepare edit reuses already-hydrated detail (0 additional detail GETs)
     bloc.add(const ClassworkPrepareEditRequested('a1'));
     await Future<void>.delayed(Duration.zero);
     expect(bloc.state.readyToEditAssignment, hydrated);
@@ -262,6 +287,22 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(bloc.state.submissionSuccess, isTrue);
     expect(bloc.state.lastMutation, ClassworkMutationKind.submitted);
+    expect(bloc.state.hydratedMySubmissionIds, contains('a2'));
+
+    // Expanding a2 right after submit triggers 0 redundant getMySubmission calls
+    updatesController.add(
+      CourseAssignmentsCacheUpdate(
+        courseId: 'c1',
+        assignments: [created],
+        mySubmissionsByAssignmentId: {'a2': sub},
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    bloc.add(
+      const ClassworkAssignmentExpansionToggled('a2', isStudentView: true),
+    );
+    await Future<void>.delayed(Duration.zero);
+    verifyNever(() => repository.getMySubmission('c1', 'a2'));
 
     bloc.add(const ClassworkDeleteMySubmissionRequested('a2'));
     await Future<void>.delayed(Duration.zero);

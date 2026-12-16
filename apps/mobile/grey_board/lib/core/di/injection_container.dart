@@ -86,6 +86,7 @@ import '../../features/courses/domain/usecases/get_announcement_detail_usecase.d
 import '../../features/courses/domain/usecases/get_announcements_usecase.dart';
 import '../../features/courses/domain/usecases/get_archived_courses_usecase.dart';
 import '../../features/courses/domain/usecases/get_assignment_detail_usecase.dart';
+import '../../features/courses/domain/usecases/get_assignment_submissions_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_assignments_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_attendance_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_calendar_events_usecase.dart';
@@ -93,11 +94,16 @@ import '../../features/courses/domain/usecases/get_course_content_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_detail_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_people_usecase.dart';
 import '../../features/courses/domain/usecases/get_enrolled_courses_usecase.dart';
+import '../../features/courses/domain/usecases/get_instructor_submission_detail_usecase.dart';
 import '../../features/courses/domain/usecases/get_my_assignment_submission_usecase.dart';
+import '../../features/courses/domain/usecases/get_plagiarism_report_usecase.dart';
 import '../../features/courses/domain/usecases/get_public_courses_usecase.dart';
+import '../../features/courses/domain/usecases/grade_assignment_submission_usecase.dart';
 import '../../features/courses/domain/usecases/join_course_usecase.dart';
 import '../../features/courses/domain/usecases/leave_course_usecase.dart';
 import '../../features/courses/domain/usecases/manage_enrollment_usecase.dart';
+import '../../features/courses/domain/usecases/publish_assignment_grades_usecase.dart';
+import '../../features/courses/domain/usecases/update_plagiarism_status_usecase.dart';
 import '../../features/courses/domain/usecases/publish_attendance_grades_usecase.dart';
 import '../../features/courses/domain/usecases/purge_course_cache_usecase.dart';
 import '../../features/courses/domain/usecases/remove_attendance_scan_usecase.dart';
@@ -118,6 +124,7 @@ import '../../features/courses/domain/usecases/upload_course_material_usecase.da
 import '../../features/courses/presentation/bloc/announcement_comments_cubit.dart';
 import '../../features/courses/presentation/bloc/announcements_bloc.dart';
 import '../../features/courses/presentation/bloc/archived_courses_bloc.dart';
+import '../../features/courses/presentation/bloc/assignment_submissions_bloc.dart';
 import '../../features/courses/presentation/bloc/classwork_bloc.dart';
 import '../../features/courses/presentation/bloc/course_attendance_bloc.dart';
 import '../../features/courses/presentation/bloc/course_calendar_bloc.dart';
@@ -1364,6 +1371,39 @@ Future<void> initDependencies({
       () => DeleteMySubmissionUseCase(sl<ICourseAssignmentsRepository>()),
     );
   }
+  if (!sl.isRegistered<GetAssignmentSubmissionsUseCase>()) {
+    sl.registerLazySingleton<GetAssignmentSubmissionsUseCase>(
+      () => GetAssignmentSubmissionsUseCase(sl<ICourseAssignmentsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetInstructorSubmissionDetailUseCase>()) {
+    sl.registerLazySingleton<GetInstructorSubmissionDetailUseCase>(
+      () => GetInstructorSubmissionDetailUseCase(
+        sl<ICourseAssignmentsRepository>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<GradeAssignmentSubmissionUseCase>()) {
+    sl.registerLazySingleton<GradeAssignmentSubmissionUseCase>(
+      () =>
+          GradeAssignmentSubmissionUseCase(sl<ICourseAssignmentsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<PublishAssignmentGradesUseCase>()) {
+    sl.registerLazySingleton<PublishAssignmentGradesUseCase>(
+      () => PublishAssignmentGradesUseCase(sl<ICourseAssignmentsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<GetPlagiarismReportUseCase>()) {
+    sl.registerLazySingleton<GetPlagiarismReportUseCase>(
+      () => GetPlagiarismReportUseCase(sl<ICourseAssignmentsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<UpdatePlagiarismStatusUseCase>()) {
+    sl.registerLazySingleton<UpdatePlagiarismStatusUseCase>(
+      () => UpdatePlagiarismStatusUseCase(sl<ICourseAssignmentsRepository>()),
+    );
+  }
   if (!sl.isRegistered<ClassworkBloc>()) {
     sl.registerFactoryParam<ClassworkBloc, ClassworkBlocParams, void>(
       (params, _) => ClassworkBloc(
@@ -1377,6 +1417,31 @@ Future<void> initDependencies({
         getMySubmissionUseCase: sl<GetMyAssignmentSubmissionUseCase>(),
         submitAssignmentUseCase: sl<SubmitAssignmentUseCase>(),
         deleteMySubmissionUseCase: sl<DeleteMySubmissionUseCase>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<AssignmentSubmissionsBloc>()) {
+    sl.registerFactoryParam<
+      AssignmentSubmissionsBloc,
+      AssignmentSubmissionsBlocParams,
+      void
+    >(
+      (params, _) => AssignmentSubmissionsBloc(
+        courseId: params.courseId,
+        assignmentId: params.assignmentId,
+        courseRepository: sl<ICourseRepository>(),
+        assignmentsRepository: sl<ICourseAssignmentsRepository>(),
+        getCourseDetailUseCase: sl<GetCourseDetailUseCase>(),
+        getAssignmentDetailUseCase: sl<GetAssignmentDetailUseCase>(),
+        getAssignmentSubmissionsUseCase: sl<GetAssignmentSubmissionsUseCase>(),
+        getInstructorSubmissionDetailUseCase:
+            sl<GetInstructorSubmissionDetailUseCase>(),
+        gradeSubmissionUseCase: sl<GradeAssignmentSubmissionUseCase>(),
+        publishGradesUseCase: sl<PublishAssignmentGradesUseCase>(),
+        getPlagiarismReportUseCase: sl<GetPlagiarismReportUseCase>(),
+        updatePlagiarismStatusUseCase: sl<UpdatePlagiarismStatusUseCase>(),
+        initialCourse: params.initialCourse,
+        initialAssignment: params.initialAssignment,
       ),
     );
   }

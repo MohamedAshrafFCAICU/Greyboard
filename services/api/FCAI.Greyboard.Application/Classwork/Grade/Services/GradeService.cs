@@ -149,9 +149,6 @@ public class GradeService : IGradeService
             if (assignment is null || assignment.CourseId != courseId || assignment.IsDeleted)
                 throw NotFoundException.ForEntity<Assignment>(itemId);
 
-            if (DateTime.UtcNow < assignment.DueDate)
-                throw new BusinessRuleException("DeadlineNotPassed", "Cannot grade assignment submissions before the deadline has passed.");
-
             var submission = await _unitOfWork.Repository<AssignmentSubmission, Guid>().GetByIdAsync(submissionId, cancellationToken);
             if (submission is null || submission.AssignmentId != itemId || submission.IsDeleted)
                 throw NotFoundException.ForEntity<AssignmentSubmission>(submissionId);

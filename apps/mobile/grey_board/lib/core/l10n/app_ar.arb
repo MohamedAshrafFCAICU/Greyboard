@@ -928,5 +928,186 @@
   "classworkErrorSubmissionClosed": "انتهى الموعد النهائي ولا يُسمح بالتسليم المتأخر.",
   "classworkErrorLatePeriodExpired": "انتهت مهلة التسليم المتأخر لهذا الواجب.",
   "classworkErrorSubmissionGraded": "لا يمكن حذف تسليم تم تقييمه بالفعل.",
-  "classworkErrorDeletionNotAllowed": "لا يمكن حذف التسليم بعد انتهاء الموعد النهائي."
+  "classworkErrorDeletionNotAllowed": "لا يمكن حذف التسليم بعد انتهاء الموعد النهائي.",
+  "classworkPublishedBadge": "منشور",
+  "classworkLatePolicyCaption": "يُسمح بالتسليم المتأخر",
+  "classworkLatePenaltyDetailCaption": "متأخر (\u2066{days}\u2069 أيام · \u2066-{percent}%\u2069/يوم)",
+  "@classworkLatePenaltyDetailCaption": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkReviewSubmissionsAction": "مراجعة التسليمات (\u2066{count}\u2069)",
+  "@classworkReviewSubmissionsAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkViewSubmissionsMenuAction": "عرض التسليمات",
+  "classworkSubmissionsTitle": "التسليمات",
+  "classworkSubmissionsSubmittedStat": "مسلّمة",
+  "classworkSubmissionsGradedStat": "مُقيّمة",
+  "classworkSubmissionsPendingStat": "قيد الانتظار",
+  "classworkSubmissionsSearchHint": "ابحث باسم الطالب أو الرقم الجامعي...",
+  "classworkSubmissionsFilterAll": "الكل",
+  "classworkSubmissionsFilterGraded": "مُقيّمة",
+  "classworkSubmissionsFilterPending": "قيد الانتظار",
+  "classworkSubmissionsFilterFlagged": "مُعلّمة",
+  "classworkSubmissionsEmptyTitle": "لا توجد تسليمات بعد",
+  "classworkSubmissionsEmptyMessage": "ستظهر تسليمات الطلاب هنا فور إرسالها.",
+  "classworkSubmissionsNoMatchesTitle": "لا توجد تسليمات مطابقة",
+  "classworkSubmissionsNoMatchesMessage": "جرّب مسح البحث أو تغيير الفلتر.",
+  "classworkSubmissionsLoadErrorTitle": "تعذّر تحميل التسليمات",
+  "classworkPreDeadlineLockBanner": "التقييم متاح الآن؛ ويُفتح نشر الدرجات بعد انتهاء الموعد النهائي (\u2066{date}\u2069).",
+  "@classworkPreDeadlineLockBanner": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkPublishGradesAction": "نشر الدرجات",
+  "classworkPublishingGradesAction": "جارٍ النشر...",
+  "classworkPublishConfirmTitle": "نشر درجات الواجب؟",
+  "classworkPublishConfirmMessage": "سيتمكن الطلاب من رؤية درجاتهم.\nمُقيّم: \u2066{graded}\u2069 · قيد الانتظار: \u2066{pending}\u2069",
+  "@classworkPublishConfirmMessage": {
+    "placeholders": {
+      "graded": {
+        "type": "int"
+      },
+      "pending": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkGradesPublishedToast": "تم نشر الدرجات بنجاح.",
+  "classworkGradesAlreadyPublishedToast": "تم نشر الدرجات مسبقاً.",
+  "classworkGradeAssignedToast": "تم حفظ الدرجة.",
+  "classworkGradeAction": "تقييم",
+  "classworkEditGradeAction": "تعديل الدرجة",
+  "classworkSaveGradeAction": "حفظ الدرجة",
+  "classworkSavingGradeAction": "جارٍ الحفظ...",
+  "classworkScoreLabel": "الدرجة",
+  "classworkScoreHint": "0 – \u2066{maxPoints}\u2069",
+  "@classworkScoreHint": {
+    "placeholders": {
+      "maxPoints": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkScoreRangeError": "أدخل درجة بين \u20660\u2069 و \u2066{maxPoints}\u2069.",
+  "@classworkScoreRangeError": {
+    "placeholders": {
+      "maxPoints": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkScoreFormat": "\u2066{score} / {maxPoints}\u2069",
+  "@classworkScoreFormat": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      },
+      "maxPoints": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkStudentIdLabel": "الرقم: \u2066{studentId}\u2069",
+  "@classworkStudentIdLabel": {
+    "placeholders": {
+      "studentId": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkFlaggedBadge": "انتحال",
+  "classworkSubmissionDetailTitle": "تفاصيل التسليم",
+  "classworkNoAttachmentsLabel": "لا توجد ملفات مرفقة.",
+  "classworkPlagiarismReportTitle": "تقرير الانتحال",
+  "classworkPlagiarismReportAction": "تقرير الانتحال",
+  "classworkRiskScoreLabel": "مؤشر الخطورة",
+  "classworkRiskScoreOutOf100": "\u2066{score}\u2069 / \u2066100\u2069",
+  "@classworkRiskScoreOutOf100": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkCategoryLabel": "التصنيف",
+  "classworkConfidenceLabel": "نسبة الثقة",
+  "classworkPercentValue": "\u2066{percent}%\u2069",
+  "@classworkPercentValue": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "classworkInstructorOverrideLabel": "تحديد كحالة غش",
+  "classworkInstructorOverrideSubtitle": "تعديل النتيجة التلقائية يدوياً",
+  "classworkFlaggedAsCheatedStatus": "محدد كحالة غش",
+  "classworkNotCheatedStatus": "غير محدد كغش",
+  "classworkPlagiarismStatusUpdatedToast": "تم تحديث حالة الانتحال.",
+  "classworkReportNotReadyTitle": "التقرير غير جاهز بعد",
+  "classworkReportNotReadyMessage": "تقرير فحص الانتحال ما زال قيد المعالجة أو غير متاح حالياً. يُرجى المحاولة لاحقاً.",
+  "classworkOverallRiskLevelLabel": "مستوى الخطورة العام",
+  "classworkSubmissionTypeLabel": "نوع التسليم",
+  "classworkArchiveTypeLabel": "أرشيف (\u2066{count}\u2069 ملفات)",
+  "@classworkArchiveTypeLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkSingleFileTypeLabel": "ملف واحد",
+  "classworkFilesAnalyzedSummary": "فُحص \u2066{total}\u2069 · اشتباه \u2066{flagged}\u2069",
+  "@classworkFilesAnalyzedSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "flagged": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkMatchesFoundTitle": "التطابقات (\u2066{count}\u2069)",
+  "@classworkMatchesFoundTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classworkNoMatchesDetected": "لم يتم اكتشاف تطابقات مشبوهة.",
+  "classworkMatchedWithLabel": "تطابق مع",
+  "classworkDetectorBreakdownTitle": "تفاصيل المحللات",
+  "classworkDetectorSyntax": "بنية الكود",
+  "classworkDetectorFingerprint": "أنماط الكود",
+  "classworkDetectorSemantic": "المعنى الدلالي",
+  "classworkDetectorStructural": "الهيكل العام",
+  "classworkVerdictSuspicious": "مشتبه به",
+  "classworkVerdictFlagged": "مُعلّم",
+  "classworkVerdictClear": "سليم",
+  "classworkRiskCritical": "حرج",
+  "classworkRiskHigh": "مرتفع",
+  "classworkRiskMedium": "متوسط",
+  "classworkRiskLow": "منخفض",
+  "classworkRawJsonToggleLabel": "ملف JSON الخام",
+  "classworkErrorDeadlineNotPassed": "لا يمكن التقييم أو النشر قبل انتهاء الموعد النهائي للواجب.",
+  "classworkErrorScoreExceedsMax": "الدرجة تتجاوز الحد الأقصى للنقاط لهذا الواجب.",
+  "classworkErrorInstructorOnly": "يمكن لمنشئ المقرر والمعلمين فقط عرض تسليمات الطلاب.",
+  "classworkErrorGradeItemMissing": "إعدادات التقييم مفقودة لهذا الواجب."
 }

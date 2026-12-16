@@ -12,7 +12,6 @@ import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_content_card.dart';
 import '../../../../core/widgets/app_dialog.dart';
 import '../../../../core/widgets/app_header_badge.dart';
-import '../../../../core/widgets/app_segmented_tabs.dart';
 import '../../../../core/widgets/empty_state_indicator.dart';
 import '../../../../core/widgets/media_player_screen.dart';
 import '../../../../core/widgets/secure_attachment_viewer_screen.dart';
@@ -21,17 +20,19 @@ import '../../domain/entities/course_detail.dart';
 import '../bloc/classwork_bloc.dart';
 import '../bloc/classwork_event.dart';
 import '../bloc/classwork_state.dart';
+import '../utils/assignment_submissions_route_args.dart';
 import '../utils/classwork_ui_helper.dart';
 import 'announcement_editor_sheet.dart';
 import 'assignment_card.dart';
 import 'assignment_editor_sheet.dart';
 import 'assignment_submit_sheet.dart';
+import 'classwork_segment_pills.dart';
 import 'classwork_skeleton.dart';
 import 'my_submission_sheet.dart';
 
 /// Sliver-based Classwork tab embedded inside [CourseWorkspaceScreen]'s
-/// `CustomScrollView` (Rule 15: zero redundant `"Classwork (N)"` header;
-/// compact `Assignments` | `Quizzes` toggle with clean Part B seam).
+/// `CustomScrollView` (Rule 15: compact `Assignments` | `Quizzes` pill toggle
+/// with clean Part B seam and zero redundant `"Classwork (N)"` header).
 class ClassworkTabSliver extends StatelessWidget {
   final CourseDetail course;
   final ClassworkBloc bloc;
@@ -39,6 +40,7 @@ class ClassworkTabSliver extends StatelessWidget {
   final AnnouncementAttachmentPickerCallback? pickAttachments;
   final ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride;
   final ValueChanged<MediaPlayerArgs>? onOpenMediaOverride;
+  final ValueChanged<CourseAssignment>? onReviewSubmissionsOverride;
 
   const ClassworkTabSliver({
     super.key,
@@ -48,6 +50,7 @@ class ClassworkTabSliver extends StatelessWidget {
     this.pickAttachments,
     this.onOpenAttachmentOverride,
     this.onOpenMediaOverride,
+    this.onReviewSubmissionsOverride,
   });
 
   Future<void> _confirmDelete(
@@ -66,6 +69,22 @@ class ClassworkTabSliver extends StatelessWidget {
     );
     if (!confirmed || !context.mounted) return;
     bloc.add(ClassworkDeleteAssignmentRequested(assignment.id));
+  }
+
+  void _openSubmissions(BuildContext context, CourseAssignment assignment) {
+    if (onReviewSubmissionsOverride != null) {
+      onReviewSubmissionsOverride!(assignment);
+      return;
+    }
+    if (GoRouter.maybeOf(context) != null) {
+      context.push(
+        AppRouter.assignmentSubmissionsLocation(course.courseId, assignment.id),
+        extra: AssignmentSubmissionsRouteArgs(
+          course: course,
+          assignment: assignment,
+        ),
+      );
+    }
   }
 
   void _openAttachment(
@@ -209,29 +228,14 @@ class ClassworkTabSliver extends StatelessWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: AppSegmentedTabs<ClassworkSegment>(
-                  activeValue: state.activeSegment,
-                  minSegmentHeight: 34.0,
+                child: ClassworkSegmentPills(
+                  activeSegment: state.activeSegment,
                   onChanged: (seg) => bloc.add(ClassworkSegmentChanged(seg)),
-                  items: [
-                    AppSegmentedTabItem<ClassworkSegment>(
-                      value: ClassworkSegment.assignments,
-                      label: l10n.classworkAssignmentsSegment,
-                      icon: AppIcons.classwork,
-                      buttonKey: const Key('classwork_segment_assignments'),
-                    ),
-                    AppSegmentedTabItem<ClassworkSegment>(
-                      value: ClassworkSegment.quizzes,
-                      label: l10n.classworkQuizzesSegment,
-                      icon: AppIcons.quiz,
-                      buttonKey: const Key('classwork_segment_quizzes'),
-                    ),
-                  ],
                 ),
               ),
             ),
             if (state.activeSegment == ClassworkSegment.quizzes)
-              SliverToBoxAdapter(child: _QuizzesComingSoonCard())
+              const SliverToBoxAdapter(child: _QuizzesComingSoonCard())
             else if (!state.hasVisibleContent &&
                 (state.status == ClassworkStatus.initial ||
                     state.status == ClassworkStatus.loading))
@@ -314,6 +318,8 @@ class ClassworkTabSliver extends StatelessWidget {
                           isStudentView: isStudent,
                         ),
                       ),
+                      onReviewSubmissions: () =>
+                          _openSubmissions(ctx, assignment),
                       onEdit: () => bloc.add(
                         ClassworkPrepareEditRequested(assignment.id),
                       ),
@@ -350,6 +356,8 @@ class ClassworkTabSliver extends StatelessWidget {
 }
 
 class _QuizzesComingSoonCard extends StatelessWidget {
+  const _QuizzesComingSoonCard();
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;

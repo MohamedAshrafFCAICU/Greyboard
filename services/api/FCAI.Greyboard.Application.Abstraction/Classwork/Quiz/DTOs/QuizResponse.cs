@@ -12,6 +12,7 @@ public class QuizListItemResponse
     public string QuizType { get; set; } = string.Empty;
     public bool EnableAutoGradingForWrittenQuestions { get; set; }
     public bool EnableCheatDetection { get; set; }
+    public bool IsPublished { get; set; }
     public string Status { get; set; } = string.Empty;
     public string? DisplayStatus { get; set; }
     public string? SubmissionStatus { get; set; }
@@ -32,6 +33,7 @@ public class QuizDetailResponse
     public bool ShowCorrectAnswers { get; set; }
     public bool EnableAutoGradingForWrittenQuestions { get; set; }
     public bool EnableCheatDetection { get; set; }
+    public bool IsPublished { get; set; }
     public string Status { get; set; } = string.Empty;
     public DateTime CreatedOn { get; set; }
     public List<QuizQuestionResponse> Questions { get; set; } = [];

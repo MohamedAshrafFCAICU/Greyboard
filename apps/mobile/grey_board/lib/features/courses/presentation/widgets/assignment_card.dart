@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/theme/theme.dart';
+import '../../../../core/widgets/app_action_button.dart';
 import '../../../../core/widgets/app_content_card.dart';
 import '../../../../core/widgets/app_popup_menu.dart';
 import '../../../../core/widgets/app_status_badge.dart';
@@ -11,11 +12,11 @@ import '../../domain/entities/course_detail.dart';
 import '../utils/classwork_ui_helper.dart';
 import 'assignment_card_parts.dart';
 
-enum _AssignmentMenuAction { edit, delete }
+enum _AssignmentMenuAction { viewSubmissions, edit, delete }
 
-/// Expandable monochrome assignment card with smooth 220ms `AnimatedSize`,
-/// lazy detail/attachment preview, instructor management menu, and student
-/// submission status/actions.
+/// Modernized 2026 monochrome expandable assignment card with a clean 2-line
+/// collapsed header, high-signal status pills, `220ms` `Curves.easeOutCubic`
+/// expansion, flattened tonal attachments, and Part A2 submissions trigger.
 class AssignmentCard extends StatelessWidget {
   final CourseDetail course;
   final CourseAssignment assignment;
@@ -25,6 +26,7 @@ class AssignmentCard extends StatelessWidget {
   final bool isLoadingSubmission;
   final bool isBusy;
   final VoidCallback onToggleExpand;
+  final VoidCallback onReviewSubmissions;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onOpenSubmitSheet;
@@ -41,6 +43,7 @@ class AssignmentCard extends StatelessWidget {
     required this.isLoadingSubmission,
     required this.isBusy,
     required this.onToggleExpand,
+    required this.onReviewSubmissions,
     required this.onEdit,
     required this.onDelete,
     required this.onOpenSubmitSheet,
@@ -55,9 +58,29 @@ class AssignmentCard extends StatelessWidget {
     final localeTag = Localizations.localeOf(context).toLanguageTag();
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final canManage = ClassworkUiHelper.canManageAssignments(course);
+    final showMenu = course.isInstructorOrCreator;
     final isStudent = ClassworkUiHelper.isStudentView(course);
     final isPastDue = assignment.isPastDueAt(DateTime.now().toUtc());
     final hasSubmitted = mySubmission != null && mySubmission!.isSubmitted;
+    final showPublished = assignment.isPublishedLocally && !isStudent;
+    final showStudentGraded =
+        isStudent &&
+        hasSubmitted &&
+        mySubmission!.isGraded &&
+        mySubmission!.grade != null;
+
+    final hasHighSignalBadges =
+        isPastDue || showPublished || (isStudent && hasSubmitted);
+
+    final dueStr = l10n.classworkDueLabel(
+      ClassworkUiHelper.formatDueDateTime(assignment.dueDate, localeTag),
+    );
+    final metaTail = <String>[
+      if (course.isInstructorOrCreator)
+        l10n.classworkSubmissionsCount(assignment.submissionCount),
+      if (assignment.attachmentCount > 0)
+        l10n.classworkAttachmentsCount(assignment.attachmentCount),
+    ];
 
     return AnimatedOpacity(
       opacity: isBusy ? 0.55 : 1.0,
@@ -99,134 +122,162 @@ class AssignmentCard extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              assignment.title,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Wrap(
-                              spacing: AppSpacing.sm,
-                              runSpacing: AppSpacing.xs,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      AppIcons.clock,
-                                      size: 14,
-                                      color: isPastDue
-                                          ? theme.colorScheme.error
-                                          : theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      l10n.classworkDueLabel(
-                                        ClassworkUiHelper.formatDueDateTime(
-                                          assignment.dueDate,
-                                          localeTag,
-                                        ),
-                                      ),
-                                      style: theme.textTheme.bodySmall
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.only(
+                            end: showMenu ? 0 : AppSpacing.sm,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      assignment.title,
+                                      style: theme.textTheme.titleMedium
                                           ?.copyWith(
-                                            color: isPastDue
-                                                ? theme.colorScheme.error
-                                                : theme
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                            fontWeight: FontWeight.w600,
+                                            fontWeight: FontWeight.w800,
                                           ),
                                     ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      l10n.classworkPointsBadge(
+                                        ClassworkUiHelper.formatNumericValue(
+                                          assignment.maxPoints,
+                                        ),
+                                      ),
+                                      style: theme.textTheme.labelLarge
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: theme.colorScheme.onSurface,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text.rich(
+                                TextSpan(
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: dueStr,
+                                      style: isPastDue
+                                          ? TextStyle(
+                                              color: theme.colorScheme.error,
+                                              fontWeight: FontWeight.w600,
+                                            )
+                                          : null,
+                                    ),
+                                    if (metaTail.isNotEmpty)
+                                      TextSpan(
+                                        text: ' · ${metaTail.join(' · ')}',
+                                      ),
                                   ],
                                 ),
-                                AppStatusBadge(
-                                  label: l10n.classworkPointsBadge(
-                                    ClassworkUiHelper.formatNumericValue(
-                                      assignment.maxPoints,
-                                    ),
-                                  ),
-                                  icon: AppIcons.grades,
-                                  variant: AppStatusBadgeVariant.neutral,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (hasHighSignalBadges) ...[
+                                const SizedBox(height: AppSpacing.xs + 2),
+                                Wrap(
+                                  spacing: AppSpacing.xs + 2,
+                                  runSpacing: AppSpacing.xs,
+                                  children: [
+                                    if (isPastDue)
+                                      AppStatusBadge(
+                                        label: l10n.classworkPastDueBadge,
+                                        variant: AppStatusBadgeVariant.danger,
+                                      ),
+                                    if (showPublished)
+                                      AppStatusBadge(
+                                        key: Key(
+                                          'assignment_published_${assignment.id}',
+                                        ),
+                                        label: l10n.classworkPublishedBadge,
+                                        icon: AppIcons.checkmarkCircle,
+                                        variant: AppStatusBadgeVariant.success,
+                                      ),
+                                    if (isStudent && hasSubmitted)
+                                      AppStatusBadge(
+                                        label: showStudentGraded
+                                            ? l10n.classworkPublishedGrade(
+                                                ClassworkUiHelper.formatNumericValue(
+                                                  mySubmission!.grade!,
+                                                ),
+                                                ClassworkUiHelper.formatNumericValue(
+                                                  assignment.maxPoints,
+                                                ),
+                                              )
+                                            : (mySubmission!.isLate
+                                                  ? l10n.classworkLateBadge
+                                                  : l10n.classworkSubmittedBadge),
+                                        icon: showStudentGraded
+                                            ? AppIcons.grades
+                                            : AppIcons.checkmarkCircle,
+                                        variant: showStudentGraded
+                                            ? AppStatusBadgeVariant.info
+                                            : (mySubmission!.isLate
+                                                  ? AppStatusBadgeVariant
+                                                        .warning
+                                                  : AppStatusBadgeVariant
+                                                        .success),
+                                      ),
+                                  ],
                                 ),
                               ],
-                            ),
-                            const SizedBox(height: AppSpacing.xs + 2),
-                            Wrap(
-                              spacing: AppSpacing.xs + 2,
-                              runSpacing: AppSpacing.xs,
-                              children: [
-                                if (isPastDue)
-                                  AppStatusBadge(
-                                    label: l10n.classworkPastDueBadge,
-                                    variant: AppStatusBadgeVariant.danger,
-                                  ),
-                                if (assignment.allowLateSubmission)
-                                  AppStatusBadge(
-                                    label: l10n.classworkLateAllowedBadge,
-                                    variant: AppStatusBadgeVariant.warning,
-                                  ),
-                                if (assignment.checkPlagiarism)
-                                  AppStatusBadge(
-                                    label: l10n.classworkPlagiarismBadge,
-                                    icon: AppIcons.plagiarism,
-                                    variant: AppStatusBadgeVariant.info,
-                                  ),
-                                if (course.isInstructorOrCreator)
-                                  AppStatusBadge(
-                                    label: l10n.classworkSubmissionsCount(
-                                      assignment.submissionCount,
-                                    ),
-                                    icon: AppIcons.students,
-                                    variant: AppStatusBadgeVariant.neutral,
-                                  ),
-                                if (isStudent && hasSubmitted)
-                                  AppStatusBadge(
-                                    label: l10n.classworkSubmittedBadge,
-                                    icon: AppIcons.checkmarkCircle,
-                                    variant: AppStatusBadgeVariant.success,
-                                  ),
-                                if (assignment.attachmentCount > 0)
-                                  AppStatusBadge(
-                                    label: l10n.classworkAttachmentsCount(
-                                      assignment.attachmentCount,
-                                    ),
-                                    icon: AppIcons.attachment,
-                                    variant: AppStatusBadgeVariant.neutral,
-                                  ),
-                              ],
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                      if (canManage)
+                      if (showMenu)
                         AppPopupMenu<_AssignmentMenuAction>(
                           key: Key('assignment_menu_${assignment.id}'),
                           tooltip: l10n.classworkEditAssignmentTitle,
                           showTriggerBackground: false,
                           items: [
                             AppPopupMenuItem<_AssignmentMenuAction>(
-                              itemKey: Key('assignment_edit_${assignment.id}'),
-                              value: _AssignmentMenuAction.edit,
-                              label: l10n.classworkEditAssignmentTitle,
-                              icon: AppIcons.edit,
-                            ),
-                            AppPopupMenuItem<_AssignmentMenuAction>(
                               itemKey: Key(
-                                'assignment_delete_${assignment.id}',
+                                'assignment_view_submissions_${assignment.id}',
                               ),
-                              value: _AssignmentMenuAction.delete,
-                              label: l10n.delete,
-                              icon: AppIcons.trash,
-                              isDestructive: true,
+                              value: _AssignmentMenuAction.viewSubmissions,
+                              label: l10n.classworkViewSubmissionsMenuAction,
+                              icon: AppIcons.assignmentTurnedIn,
                             ),
+                            if (canManage) ...[
+                              AppPopupMenuItem<_AssignmentMenuAction>(
+                                itemKey: Key(
+                                  'assignment_edit_${assignment.id}',
+                                ),
+                                value: _AssignmentMenuAction.edit,
+                                label: l10n.classworkEditAssignmentTitle,
+                                icon: AppIcons.edit,
+                              ),
+                              AppPopupMenuItem<_AssignmentMenuAction>(
+                                itemKey: Key(
+                                  'assignment_delete_${assignment.id}',
+                                ),
+                                value: _AssignmentMenuAction.delete,
+                                label: l10n.delete,
+                                icon: AppIcons.trash,
+                                isDestructive: true,
+                              ),
+                            ],
                           ],
                           onSelected: (action) {
                             switch (action) {
+                              case _AssignmentMenuAction.viewSubmissions:
+                                onReviewSubmissions();
                               case _AssignmentMenuAction.edit:
                                 onEdit();
                               case _AssignmentMenuAction.delete:
@@ -254,6 +305,9 @@ class AssignmentCard extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
+                                  AssignmentExpandedPolicyLine(
+                                    assignment: assignment,
+                                  ),
                                   if (assignment.instructions != null &&
                                       assignment.instructions!
                                           .trim()
@@ -268,6 +322,21 @@ class AssignmentCard extends StatelessWidget {
                                     isLoadingDetail: isLoadingDetail,
                                     onOpenAttachment: onOpenAttachment,
                                   ),
+                                  if (course.isInstructorOrCreator) ...[
+                                    const SizedBox(height: AppSpacing.md),
+                                    AppActionButton(
+                                      key: Key(
+                                        'classwork_review_submissions_${assignment.id}',
+                                      ),
+                                      label: l10n
+                                          .classworkReviewSubmissionsAction(
+                                            assignment.submissionCount,
+                                          ),
+                                      icon: AppIcons.assignmentTurnedIn,
+                                      variant: AppButtonVariant.outline,
+                                      onPressed: onReviewSubmissions,
+                                    ),
+                                  ],
                                   if (isStudent)
                                     AssignmentStudentSubmissionStrip(
                                       course: course,

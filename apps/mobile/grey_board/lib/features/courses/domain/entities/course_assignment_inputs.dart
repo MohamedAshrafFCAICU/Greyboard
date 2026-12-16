@@ -117,3 +117,39 @@ class SubmitAssignmentInput extends Equatable {
   @override
   List<Object?> get props => [courseId, assignmentId, files];
 }
+
+/// Input payload for `PUT /api/course/{courseId}/grades/assignment/{assignmentId}/submissions/{submissionId}/grade`.
+class GradeAssignmentSubmissionInput extends Equatable {
+  final String courseId;
+  final String assignmentId;
+  final String submissionId;
+  final double score;
+
+  const GradeAssignmentSubmissionInput({
+    required this.courseId,
+    required this.assignmentId,
+    required this.submissionId,
+    required this.score,
+  });
+
+  @override
+  List<Object?> get props => [courseId, assignmentId, submissionId, score];
+}
+
+/// Input payload for `PUT /api/course/{courseId}/assignments/{assignmentId}/submissions/{submissionId}/plagiarism-status`.
+class UpdatePlagiarismStatusInput extends Equatable {
+  final String courseId;
+  final String assignmentId;
+  final String submissionId;
+  final bool isCheated;
+
+  const UpdatePlagiarismStatusInput({
+    required this.courseId,
+    required this.assignmentId,
+    required this.submissionId,
+    required this.isCheated,
+  });
+
+  @override
+  List<Object?> get props => [courseId, assignmentId, submissionId, isCheated];
+}

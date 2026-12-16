@@ -16,6 +16,13 @@ class AssignmentRemoteMapper {
   static const String latePeriodExpiredErrorCode = 'LATE_PERIOD_EXPIRED';
   static const String submissionGradedErrorCode = 'SUBMISSION_GRADED';
   static const String deletionNotAllowedErrorCode = 'DELETION_NOT_ALLOWED';
+  static const String deadlineNotPassedErrorCode = 'DEADLINE_NOT_PASSED';
+  static const String scoreExceedsMaxErrorCode = 'SCORE_EXCEEDS_TOTAL_POINTS';
+  static const String alreadyPublishedErrorCode = 'ALREADY_PUBLISHED';
+  static const String gradeItemMissingErrorCode = 'GRADE_ITEM_NOT_FOUND';
+  static const String plagiarismReportNotReadyErrorCode =
+      'PLAGIARISM_REPORT_NOT_READY';
+  static const String instructorOnlyErrorCode = 'INSTRUCTOR_ONLY';
 
   const AssignmentRemoteMapper._();
 
@@ -136,7 +143,10 @@ class AssignmentRemoteMapper {
             (msgLower.contains('course') &&
                 !msgLower.contains('assignment') &&
                 !msgLower.contains('submission') &&
-                !msgLower.contains('attachment')));
+                !msgLower.contains('attachment') &&
+                !msgLower.contains('report') &&
+                !msgLower.contains('plagiarism') &&
+                !msgLower.contains('grade')));
 
     final isCourseForbidden =
         status == 403 &&
@@ -148,7 +158,12 @@ class AssignmentRemoteMapper {
       return CourseAccessRevokedException(parsed.message, status);
     }
 
-    final mappedCode = _mapKnownErrorCode(codeUpper, msgLower, parsed.code);
+    final mappedCode = _mapKnownErrorCode(
+      status,
+      codeUpper,
+      msgLower,
+      parsed.code,
+    );
     final normalizedFields = _normalizeFieldErrors(parsed.fieldErrors);
     return ServerException(
       parsed.message,
@@ -159,10 +174,21 @@ class AssignmentRemoteMapper {
   }
 
   static String? _mapKnownErrorCode(
+    int? status,
     String codeUpper,
     String msgLower,
     String? rawCode,
   ) {
+    if (status == 403 &&
+        (msgLower.contains('only instructors') ||
+            msgLower.contains('creator or instructors'))) {
+      return instructorOnlyErrorCode;
+    }
+    if (status == 404 &&
+        (msgLower.contains('plagiarism report') ||
+            msgLower.contains('report was not found'))) {
+      return plagiarismReportNotReadyErrorCode;
+    }
     if (codeUpper == 'ASSIGNMENTDELETED' ||
         codeUpper == assignmentDeletedErrorCode ||
         msgLower.contains('assignment has been deleted')) {
@@ -194,6 +220,24 @@ class AssignmentRemoteMapper {
         codeUpper == deletionNotAllowedErrorCode ||
         msgLower.contains('cannot delete submission after')) {
       return deletionNotAllowedErrorCode;
+    }
+    if (codeUpper == 'DEADLINENOTPASSED' ||
+        codeUpper == deadlineNotPassedErrorCode ||
+        msgLower.contains('before the deadline has passed')) {
+      return deadlineNotPassedErrorCode;
+    }
+    if (codeUpper == 'SCOREEXCEEDSTOTALPOINTS' ||
+        codeUpper == scoreExceedsMaxErrorCode ||
+        msgLower.contains('cannot exceed total points')) {
+      return scoreExceedsMaxErrorCode;
+    }
+    if (codeUpper == 'ALREADYPUBLISHED' ||
+        codeUpper == alreadyPublishedErrorCode ||
+        msgLower.contains('already been published')) {
+      return alreadyPublishedErrorCode;
+    }
+    if (status == 404 && msgLower.contains('gradeitem not found')) {
+      return gradeItemMissingErrorCode;
     }
     return rawCode;
   }

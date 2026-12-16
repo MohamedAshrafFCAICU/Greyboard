@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/features/courses/data/models/assignment_submission_model.dart';
 import 'package:grey_board/features/courses/data/models/course_assignment_model.dart';
+import 'package:grey_board/features/courses/data/models/instructor_submission_model.dart';
 import 'package:grey_board/features/courses/domain/entities/assignment_submission.dart';
 import 'package:grey_board/features/courses/domain/entities/course_assignment.dart';
 
@@ -179,6 +180,116 @@ void main() {
         graded.toLocalJson(),
       );
       expect(roundtrip?.toEntity(), graded.toEntity());
+    });
+  });
+
+  group('Part A2 InstructorSubmission & PlagiarismReport models', () {
+    test('AssignmentSubmissionListItemModel & InstructorSubmissionDetailModel parse UTC without Z and optional studentIdInCourse', () {
+      final listItem = AssignmentSubmissionListItemModel.fromJson(
+        const <String, dynamic>{
+          'submissionId': 'sub-10',
+          'studentUserId': 'u-10',
+          'studentName': 'Omar Ali',
+          'studentIdInCourse': null,
+          'submissionDate': '2026-12-22T14:30:00',
+          'isCheated': true,
+          'grade': 88.5,
+          'gradingStatus': 'Graded',
+        },
+      );
+      expect(listItem.submissionId, 'sub-10');
+      expect(listItem.studentIdInCourse, isNull);
+      expect(listItem.submissionDate, DateTime.utc(2026, 12, 22, 14, 30));
+      expect(listItem.isCheated, isTrue);
+      expect(listItem.isGraded, isTrue);
+
+      final detail = InstructorSubmissionDetailModel.fromJson(
+        const <String, dynamic>{
+          'submissionId': 'sub-10',
+          'studentUserId': 'u-10',
+          'studentName': 'Omar Ali',
+          'studentIdInCourse': '2023001',
+          'status': 'Submitted',
+          'isLate': true,
+          'lateDurationMinutes': 20,
+          'grade': null,
+          'gradingStatus': 'Pending',
+          'gradedAt': null,
+          'submissionDate': '2026-12-22T14:30:00Z',
+          'isCheated': false,
+          'attachments': [
+            <String, dynamic>{
+              'id': 'att-1',
+              'fileName': 'main.py',
+              'fileSize': 512,
+              'createdOn': '2026-12-22T14:30:00Z',
+            },
+          ],
+        },
+      );
+      expect(detail.studentIdInCourse, '2023001');
+      expect(detail.isLate, isTrue);
+      expect(detail.lateDurationMinutes, 20);
+      expect(detail.isGraded, isFalse);
+      expect(detail.attachments.single.fileExtension, 'py');
+    });
+
+    test('PlagiarismReportModel parses scores and reportJson cleanly', () {
+      final report = PlagiarismReportModel.fromJson(const <String, dynamic>{
+        'id': 'rep-1',
+        'assignmentSubmissionId': 'sub-10',
+        'confidence': 0.91,
+        'category': 'High Similarity',
+        'riskScore': 0.84,
+        'reportJson': '{"submissionType":"single","matches":[]}',
+        'isCheated': true,
+      });
+      expect(report.id, 'rep-1');
+      expect(report.confidence, 0.91);
+      expect(report.riskScore, 0.84);
+      expect(report.isCheated, isTrue);
+    });
+
+    test('CourseAssignmentModel persists isPublishedLocally in local JSON', () {
+      final published = CourseAssignmentModel(
+        id: 'asgn-pub',
+        courseId: 'c1',
+        title: 'Published Lab',
+        maxPoints: 50,
+        dueDate: DateTime.utc(2026, 12, 20),
+        status: AssignmentStatus.launched,
+        allowLateSubmission: false,
+        checkPlagiarism: false,
+        isAutoGraded: false,
+        attachmentCount: 0,
+        submissionCount: 3,
+        createdOn: DateTime.utc(2026, 12, 1),
+        isPublishedLocally: true,
+      );
+      final roundtrip = CourseAssignmentModel.fromLocalJson(
+        published.toLocalJson(),
+      );
+      expect(roundtrip?.isPublishedLocally, isTrue);
+
+      final fromServerPublished = CourseAssignmentModel.fromJson(
+        const <String, dynamic>{
+          'id': 'asgn-srv-pub',
+          'title': 'Server Published',
+          'maxPoints': 30,
+          'dueDate': '2026-12-20T12:00:00Z',
+          'status': 'Launched',
+          'allowLateSubmission': false,
+          'checkPlagiarism': false,
+          'isAutoGraded': false,
+          'isPublished': true,
+          'attachmentCount': 0,
+          'submissionCount': 2,
+          'createdOn': '2026-12-01T10:00:00Z',
+        },
+        fallbackCourseId: 'c1',
+      );
+      expect(fromServerPublished.isPublishedLocally, isTrue);
+      expect(roundtrip?.id, 'asgn-pub');
     });
   });
 }

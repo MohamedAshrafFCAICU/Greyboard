@@ -451,7 +451,8 @@ export class AssignmentsComponent implements OnInit, OnDestroy {
         assignmentTitle: item.title,
         assignmentMaxPoints: item.maxPoints,
         assignmentDueDate: item.dueDate,
-        checkPlagiarism: item.checkPlagiarism
+        checkPlagiarism: item.checkPlagiarism,
+        isPublished: item.isPublished
       }
     });
   }

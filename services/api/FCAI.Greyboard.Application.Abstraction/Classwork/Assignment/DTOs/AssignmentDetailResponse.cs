@@ -14,6 +14,7 @@ public class AssignmentDetailResponse
     public bool CheckPlagiarism { get; set; }
     public decimal? PlagiarismRiskThreshold { get; set; }
     public bool IsAutoGraded { get; set; }
+    public bool IsPublished { get; set; }
     public int SubmissionCount { get; set; }
     public List<AssignmentAttachmentResponse> Attachments { get; set; } = [];
     public DateTime CreatedOn { get; set; }

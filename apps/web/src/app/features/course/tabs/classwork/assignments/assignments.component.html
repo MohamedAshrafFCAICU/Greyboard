@@ -29,6 +29,9 @@
               <div class="assignment-main">
                 <div class="assignment-title-row">
                   <span class="assignment-title">{{ item.title }}</span>
+                  @if (item.isPublished && isCreatorOrInstructor) {
+                    <span class="badge-chip badge-published ms-2">Published</span>
+                  }
                 </div>
                 <div class="assignment-meta-row">
                   <span class="meta-item">

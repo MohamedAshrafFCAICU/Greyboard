@@ -202,6 +202,47 @@ namespace FCAI.Greyboard.Application.UnitTests.Classwork
             await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*yet*");
         }
 
+        [Fact]
+        public async Task GetQuizzesAndDetail_ProjectsIsPublishedFromGradeItem()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var q1Id = Guid.NewGuid();
+            var q2Id = Guid.NewGuid();
+
+            var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto, "TC", "Desc", 100, false, null, CourseVisibility.Public, null, null, null);
+            typeof(Course).GetProperty("Id").SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            var q1 = Quiz.Create(courseId, userId, "Quiz 1", DateTime.UtcNow.AddDays(-1), 15, QuizType.MCQOnly, "Desc", false, false, false, false);
+            typeof(Quiz).GetProperty("Id").SetValue(q1, q1Id);
+            var gi1 = GradeItem.Create(courseId, "Quiz 1", 10m, GradeItemType.Quiz, isPublished: true, quizId: q1Id);
+            typeof(Quiz).GetProperty("GradeItem").SetValue(q1, gi1);
+
+            var q2 = Quiz.Create(courseId, userId, "Quiz 2", DateTime.UtcNow.AddDays(1), 15, QuizType.MCQOnly, "Desc", false, false, false, false);
+            typeof(Quiz).GetProperty("Id").SetValue(q2, q2Id);
+            var gi2 = GradeItem.Create(courseId, "Quiz 2", 10m, GradeItemType.Quiz, isPublished: false, quizId: q2Id);
+            typeof(Quiz).GetProperty("GradeItem").SetValue(q2, gi2);
+
+            _quizRepositoryMock
+                .Setup(r => r.GetQuizzesByCourseIdAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<Quiz> { q1, q2 });
+            _quizRepositoryMock
+                .Setup(r => r.GetQuizWithQuestionsAndOptionsAsync(q1Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(q1);
+
+            var list = await _sut.GetQuizzesAsync(courseId, userId);
+            list.Should().HaveCount(2);
+            list.Single(q => q.Id == q1Id).IsPublished.Should().BeTrue();
+            list.Single(q => q.Id == q2Id).IsPublished.Should().BeFalse();
+
+            var detail = await _sut.GetQuizByIdAsync(courseId, userId, q1Id);
+            detail.IsPublished.Should().BeTrue();
+        }
+
         #endregion
     }
 }

@@ -95,6 +95,7 @@ class CourseAssignmentModel extends CourseAssignment {
     required super.submissionCount,
     super.attachments,
     required super.createdOn,
+    super.isPublishedLocally = false,
   });
 
   factory CourseAssignmentModel.fromJson(
@@ -172,6 +173,9 @@ class CourseAssignmentModel extends CourseAssignment {
             json['createdOn'] ?? json['CreatedOn'],
           ) ??
           DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      isPublishedLocally: _parseBool(
+        json['isPublished'] ?? json['IsPublished'],
+      ),
     );
   }
 
@@ -227,6 +231,7 @@ class CourseAssignmentModel extends CourseAssignment {
       createdOn:
           CalendarGridHelper.parseUtcTimestamp(json['createdOn']) ??
           DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      isPublishedLocally: _parseBool(json['isPublishedLocally']),
     );
   }
 
@@ -251,6 +256,7 @@ class CourseAssignmentModel extends CourseAssignment {
           ?.map(AssignmentAttachmentModel.fromEntity)
           .toList(growable: false),
       createdOn: entity.createdOn,
+      isPublishedLocally: entity.isPublishedLocally,
     );
   }
 
@@ -262,6 +268,7 @@ class CourseAssignmentModel extends CourseAssignment {
     int? attachmentCount,
     int? submissionCount,
     FieldUpdate<List<AssignmentAttachment>?>? attachments,
+    bool? isPublishedLocally,
   }) {
     return CourseAssignmentModel(
       id: id,
@@ -289,6 +296,7 @@ class CourseAssignmentModel extends CourseAssignment {
       submissionCount: submissionCount ?? this.submissionCount,
       attachments: attachments != null ? attachments.value : this.attachments,
       createdOn: createdOn,
+      isPublishedLocally: isPublishedLocally ?? this.isPublishedLocally,
     );
   }
 
@@ -320,6 +328,7 @@ class CourseAssignmentModel extends CourseAssignment {
         )
         .toList(growable: false),
     createdOn: createdOn,
+    isPublishedLocally: isPublishedLocally,
   );
 
   Map<String, dynamic> toLocalJson() => <String, dynamic>{
@@ -347,6 +356,7 @@ class CourseAssignmentModel extends CourseAssignment {
           .map((a) => AssignmentAttachmentModel.fromEntity(a).toLocalJson())
           .toList(growable: false),
     'createdOn': createdOn.toUtc().toIso8601String(),
+    if (isPublishedLocally) 'isPublishedLocally': isPublishedLocally,
   };
 }
 

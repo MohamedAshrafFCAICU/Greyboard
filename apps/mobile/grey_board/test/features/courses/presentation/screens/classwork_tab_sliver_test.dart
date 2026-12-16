@@ -322,10 +322,10 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => repository.deleteMySubmission('c1', 'a2')).called(1);
 
-      // Archived instructor course hides popup menu & empty CTA
+      // Archived instructor course keeps View submissions menu, hides Edit & Delete
       when(() => repository.getCachedAssignmentsSync('c1')).thenReturn(
         CourseAssignmentsCacheSnapshot(
-          assignments: [unsubmitted],
+          assignments: [unsubmitted.copyWith(isPublishedLocally: true)],
           isHydrated: true,
         ),
       );
@@ -341,7 +341,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('assignment_menu_a1')), findsNothing);
+      expect(find.byKey(const Key('assignment_published_a1')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('assignment_menu_a1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('assignment_view_submissions_a1')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('assignment_edit_a1')), findsNothing);
+      expect(find.byKey(const Key('assignment_delete_a1')), findsNothing);
     },
   );
 

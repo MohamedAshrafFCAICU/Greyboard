@@ -107,7 +107,17 @@ class ClassworkBloc extends Bloc<ClassworkEvent, ClassworkState> {
     final hasVisible = state.hasVisibleContent;
 
     if (hasVisible) {
-      emit(state.copyWith(isRefreshing: true));
+      emit(
+        state.copyWith(
+          isRefreshing: true,
+          hydratedDetailIds: event.forceRefresh
+              ? const <String>{}
+              : state.hydratedDetailIds,
+          hydratedMySubmissionIds: event.forceRefresh
+              ? const <String>{}
+              : state.hydratedMySubmissionIds,
+        ),
+      );
     } else {
       emit(state.clearedFeedback().copyWith(status: ClassworkStatus.loading));
     }
@@ -182,10 +192,14 @@ class ClassworkBloc extends Bloc<ClassworkEvent, ClassworkState> {
     if (target == null) return;
 
     final futures = <Future<void>>[];
-    if (!target.hasHydratedDetail && !state.loadingDetailIds.contains(id)) {
+    if (!target.hasHydratedDetail &&
+        !state.hydratedDetailIds.contains(id) &&
+        !state.loadingDetailIds.contains(id)) {
       futures.add(_fetchDetailFor(id, emit));
     }
-    if (event.isStudentView && !state.loadingSubmissionIds.contains(id)) {
+    if (event.isStudentView &&
+        !state.hydratedMySubmissionIds.contains(id) &&
+        !state.loadingSubmissionIds.contains(id)) {
       futures.add(_fetchMySubmissionFor(id, emit));
     }
     if (futures.isNotEmpty) {
@@ -218,9 +232,12 @@ class ClassworkBloc extends Bloc<ClassworkEvent, ClassworkState> {
         final nextList = state.assignments
             .map((a) => a.id == detail.id ? detail : a)
             .toList(growable: false);
+        final nextHydratedDetails = Set<String>.of(state.hydratedDetailIds)
+          ..add(assignmentId);
         emit(
           state.copyWith(
             loadingDetailIds: clearedLoading,
+            hydratedDetailIds: Set<String>.unmodifiable(nextHydratedDetails),
             assignments: List<CourseAssignment>.unmodifiable(nextList),
           ),
         );
@@ -265,9 +282,12 @@ class ClassworkBloc extends Bloc<ClassworkEvent, ClassworkState> {
         final nextList = state.assignments
             .map((a) => a.id == detail.id ? detail : a)
             .toList(growable: false);
+        final nextHydratedDetails = Set<String>.of(state.hydratedDetailIds)
+          ..add(id);
         emit(
           state.copyWith(
             busyAssignmentIds: clearedBusy,
+            hydratedDetailIds: Set<String>.unmodifiable(nextHydratedDetails),
             assignments: List<CourseAssignment>.unmodifiable(nextList),
             readyToEditAssignment: FieldUpdate<CourseAssignment?>(detail),
             editTriggerTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
@@ -296,11 +316,14 @@ class ClassworkBloc extends Bloc<ClassworkEvent, ClassworkState> {
     emit(state.clearedFeedback().copyWith(isSubmitting: true));
 
     final result = await createAssignmentUseCase(event.input);
-    result.fold((failure) => _emitSubmissionFailure(emit, failure), (_) {
+    result.fold((failure) => _emitSubmissionFailure(emit, failure), (created) {
+      final nextHydratedDetails = Set<String>.of(state.hydratedDetailIds)
+        ..add(created.id);
       emit(
         state.copyWith(
           status: ClassworkStatus.loaded,
           isSubmitting: false,
+          hydratedDetailIds: Set<String>.unmodifiable(nextHydratedDetails),
           editorSuccess: true,
           lastMutation: const FieldUpdate<ClassworkMutationKind?>(
             ClassworkMutationKind.created,
@@ -318,10 +341,13 @@ class ClassworkBloc extends Bloc<ClassworkEvent, ClassworkState> {
     emit(state.clearedFeedback().copyWith(isSubmitting: true));
 
     final result = await updateAssignmentUseCase(event.input);
-    result.fold((failure) => _emitSubmissionFailure(emit, failure), (_) {
+    result.fold((failure) => _emitSubmissionFailure(emit, failure), (updated) {
+      final nextHydratedDetails = Set<String>.of(state.hydratedDetailIds)
+        ..add(updated.id);
       emit(
         state.copyWith(
           isSubmitting: false,
+          hydratedDetailIds: Set<String>.unmodifiable(nextHydratedDetails),
           editorSuccess: true,
           lastMutation: const FieldUpdate<ClassworkMutationKind?>(
             ClassworkMutationKind.updated,

@@ -49,6 +49,11 @@ abstract class ICourseAssignmentsLocalDataSource {
     StudentAssignmentSubmissionModel? submission,
   );
 
+  Future<List<CourseAssignmentModel>> markAssignmentPublished(
+    String courseId,
+    String assignmentId,
+  );
+
   Future<void> purgeCourseClasswork(String courseId);
 }
 
@@ -191,6 +196,7 @@ class CourseAssignmentsLocalDataSourceImpl
                   )
                   .toList(growable: false),
             ),
+            isPublishedLocally: item.isPublishedLocally,
           ),
         );
       } else {
@@ -272,6 +278,24 @@ class CourseAssignmentsLocalDataSourceImpl
     )..[assignmentId.trim()] = submission?.toEntity();
     await _saveEnvelope(trimmed, getCachedAssignments(trimmed), subs);
     return Map<String, StudentAssignmentSubmission?>.unmodifiable(subs);
+  }
+
+  @override
+  Future<List<CourseAssignmentModel>> markAssignmentPublished(
+    String courseId,
+    String assignmentId,
+  ) async {
+    final trimmed = courseId.trim();
+    final current = List<CourseAssignmentModel>.of(
+      getCachedAssignments(trimmed),
+    );
+    final idx = current.indexWhere((a) => a.id == assignmentId.trim());
+    if (idx < 0) return current;
+    if (!current[idx].isPublishedLocally) {
+      current[idx] = current[idx].copyWithModel(isPublishedLocally: true);
+      await _saveEnvelope(trimmed, current, getCachedMySubmissions(trimmed));
+    }
+    return current;
   }
 
   @override

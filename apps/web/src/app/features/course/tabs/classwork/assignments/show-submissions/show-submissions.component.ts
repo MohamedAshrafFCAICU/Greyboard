@@ -55,6 +55,7 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
   gradeSuccess = signal<string | null>(null);
   gradeError = signal<string | null>(null);
   publishLoading = signal(false);
+  isPublished = signal(false);
 
   readonly submissions$     = this.classworkState.assignmentSubmissions$;
   readonly submissionDetail$ = this.classworkState.assignmentSubmissionDetail$;
@@ -83,13 +84,20 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     this.assignmentMaxPoints.set(state?.assignmentMaxPoints ?? null);
     this.assignmentDueDate.set(state?.assignmentDueDate ?? null);
     
-    if (state && 'checkPlagiarism' in state) {
+    if (state && 'isPublished' in state) {
+      this.isPublished.set(!!state.isPublished);
+    }
+    if (state && 'checkPlagiarism' in state && 'isPublished' in state) {
       this.checkPlagiarism.set(state.checkPlagiarism);
     } else {
+      if (state && 'checkPlagiarism' in state) {
+        this.checkPlagiarism.set(state.checkPlagiarism);
+      }
       this.classworkApi.getAssignmentById(this.courseId, this.assignmentId).subscribe({
         next: (res) => {
           if (res.data) {
             this.checkPlagiarism.set(res.data.checkPlagiarism ?? false);
+            this.isPublished.set(!!res.data.isPublished);
             this.assignmentDueDate.set(res.data.dueDate);
             if (!this.assignmentMaxPoints()) {
               this.assignmentMaxPoints.set(res.data.maxPoints);
@@ -200,12 +208,17 @@ export class AssignmentShowSubmissionsComponent implements OnInit, OnDestroy {
     this.gradesState.publishGrades(this.courseId, 'assignment', this.assignmentId).subscribe({
       next: () => {
         this.publishLoading.set(false);
+        this.isPublished.set(true);
         this.notif.success('Grades published successfully.');
         this.cdr.markForCheck();
       },
       error: (err) => {
         this.publishLoading.set(false);
+        const code = err?.error?.errorCode ?? err?.error?.code ?? '';
         const errMsg = err?.error?.message ?? err?.message ?? 'Failed to publish grades.';
+        if (code === 'AlreadyPublished' || errMsg.toLowerCase().includes('already been published')) {
+          this.isPublished.set(true);
+        }
         this.notif.error(errMsg);
         this.cdr.markForCheck();
       }

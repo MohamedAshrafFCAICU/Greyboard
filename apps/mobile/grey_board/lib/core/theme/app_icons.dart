@@ -120,6 +120,8 @@ class AppIcons {
   static const IconData assignmentTurnedIn = Icons.assignment_turned_in_rounded;
   static const IconData quiz = Icons.quiz_rounded;
   static const IconData plagiarism = Icons.plagiarism_rounded;
+  static const IconData flag = Icons.flag_rounded;
+  static const IconData code = Icons.code_rounded;
   static const IconData content = Icons.folder_copy_rounded;
   static const IconData grades = Icons.grade_rounded;
   static const IconData attendance = Icons.fact_check_rounded;

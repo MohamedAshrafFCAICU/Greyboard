@@ -53,6 +53,23 @@ class CourseAssignmentsCacheUpdate extends Equatable {
 abstract class ICourseAssignmentsRepository {
   CourseAssignmentsCacheSnapshot? getCachedAssignmentsSync(String courseId);
 
+  List<AssignmentSubmissionListItem>? getCachedAssignmentSubmissionsSync(
+    String courseId,
+    String assignmentId,
+  );
+
+  InstructorSubmissionDetail? getCachedSubmissionDetailSync(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  );
+
+  PlagiarismReport? getCachedPlagiarismReportSync(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  );
+
   Stream<CourseAssignmentsCacheUpdate> get assignmentsUpdates;
 
   Stream<String> get courseRemovedEvents;
@@ -84,8 +101,9 @@ abstract class ICourseAssignmentsRepository {
 
   Future<Either<Failure, StudentAssignmentSubmission?>> getMySubmission(
     String courseId,
-    String assignmentId,
-  );
+    String assignmentId, {
+    bool forceRefresh = false,
+  });
 
   Future<Either<Failure, StudentAssignmentSubmission>> submitAssignment(
     SubmitAssignmentInput input,
@@ -94,5 +112,40 @@ abstract class ICourseAssignmentsRepository {
   Future<Either<Failure, Unit>> deleteMySubmission(
     String courseId,
     String assignmentId,
+  );
+
+  Future<Either<Failure, List<AssignmentSubmissionListItem>>>
+  getAssignmentSubmissions(
+    String courseId,
+    String assignmentId, {
+    bool forceRefresh = false,
+  });
+
+  Future<Either<Failure, InstructorSubmissionDetail>>
+  getInstructorSubmissionDetail(
+    String courseId,
+    String assignmentId,
+    String submissionId, {
+    bool forceRefresh = false,
+  });
+
+  Future<Either<Failure, Unit>> gradeSubmission(
+    GradeAssignmentSubmissionInput input,
+  );
+
+  Future<Either<Failure, Unit>> publishGrades(
+    String courseId,
+    String assignmentId,
+  );
+
+  Future<Either<Failure, PlagiarismReport>> getPlagiarismReport(
+    String courseId,
+    String assignmentId,
+    String submissionId, {
+    bool forceRefresh = false,
+  });
+
+  Future<Either<Failure, Unit>> updatePlagiarismStatus(
+    UpdatePlagiarismStatusInput input,
   );
 }

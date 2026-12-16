@@ -11,6 +11,11 @@ class GetMyAssignmentSubmissionUseCase {
 
   Future<Either<Failure, StudentAssignmentSubmission?>> call(
     String courseId,
-    String assignmentId,
-  ) => repository.getMySubmission(courseId, assignmentId);
+    String assignmentId, {
+    bool forceRefresh = false,
+  }) => repository.getMySubmission(
+    courseId,
+    assignmentId,
+    forceRefresh: forceRefresh,
+  );
 }

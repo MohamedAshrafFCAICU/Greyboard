@@ -16,11 +16,13 @@ import 'package:grey_board/features/courses/data/datasources/course_assignments_
 import 'package:grey_board/features/courses/data/datasources/course_assignments_remote_data_source.dart';
 import 'package:grey_board/features/courses/data/models/assignment_submission_model.dart';
 import 'package:grey_board/features/courses/data/models/course_assignment_model.dart';
+import 'package:grey_board/features/courses/data/models/instructor_submission_model.dart';
 import 'package:grey_board/features/courses/data/repositories/course_assignments_repository_impl.dart';
 import 'package:grey_board/features/courses/domain/entities/assignment_submission.dart';
 import 'package:grey_board/features/courses/domain/entities/attachment_upload_input.dart';
 import 'package:grey_board/features/courses/domain/entities/course_assignment.dart';
 import 'package:grey_board/features/courses/domain/entities/course_assignment_inputs.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_course_assignments_repository.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -84,6 +86,7 @@ void main() {
     List<AssignmentAttachmentModel>? attachments,
     int attachmentCount = 0,
     int submissionCount = 2,
+    bool isPublishedLocally = false,
   }) => CourseAssignmentModel(
     id: id,
     courseId: 'c1',
@@ -101,6 +104,7 @@ void main() {
     submissionCount: submissionCount,
     attachments: attachments,
     createdOn: createdOn,
+    isPublishedLocally: isPublishedLocally,
   );
 
   StudentAssignmentSubmissionModel makeSubmission({
@@ -147,6 +151,22 @@ void main() {
         courseId: 'c1',
         assignmentId: 'a1',
         files: [],
+      ),
+    );
+    registerFallbackValue(
+      const GradeAssignmentSubmissionInput(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        submissionId: 's1',
+        score: 90,
+      ),
+    );
+    registerFallbackValue(
+      const UpdatePlagiarismStatusInput(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        submissionId: 's1',
+        isCheated: true,
       ),
     );
   });
@@ -627,6 +647,428 @@ void main() {
           CourseAssignmentsRemoteDataSourceImpl.assignmentDeletedErrorCode,
         ),
       ),
+    );
+
+    // 403 instructor-only does NOT trigger course purge; maps to INSTRUCTOR_ONLY
+    when(
+      () =>
+          mockDio.get<dynamic>(ApiConstants.assignmentSubmissions('c1', 'a1')),
+    ).thenThrow(
+      DioException(
+        requestOptions: RequestOptions(
+          path: ApiConstants.assignmentSubmissions('c1', 'a1'),
+        ),
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(
+            path: ApiConstants.assignmentSubmissions('c1', 'a1'),
+          ),
+          statusCode: 403,
+          data: <String, dynamic>{
+            'isSuccess': false,
+            'message': 'Only instructors can manage modules in this course.',
+          },
+        ),
+        type: DioExceptionType.badResponse,
+      ),
+    );
+    await expectLater(
+      remote.getAssignmentSubmissions('c1', 'a1'),
+      throwsA(
+        isA<ServerException>().having(
+          (e) => e.errorCode,
+          'errorCode',
+          CourseAssignmentsRemoteDataSourceImpl.instructorOnlyErrorCode,
+        ),
+      ),
+    );
+
+    // 404 plagiarism report maps to PLAGIARISM_REPORT_NOT_READY
+    when(
+      () => mockDio.get<dynamic>(
+        ApiConstants.assignmentPlagiarismReport('c1', 'a1', 'sub-1'),
+      ),
+    ).thenThrow(
+      DioException(
+        requestOptions: RequestOptions(
+          path: ApiConstants.assignmentPlagiarismReport('c1', 'a1', 'sub-1'),
+        ),
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(
+            path: ApiConstants.assignmentPlagiarismReport('c1', 'a1', 'sub-1'),
+          ),
+          statusCode: 404,
+          data: <String, dynamic>{
+            'isSuccess': false,
+            'message': 'Plagiarism report was not found for this submission.',
+          },
+        ),
+        type: DioExceptionType.badResponse,
+      ),
+    );
+    await expectLater(
+      remote.getPlagiarismReport('c1', 'a1', 'sub-1'),
+      throwsA(
+        isA<ServerException>().having(
+          (e) => e.errorCode,
+          'errorCode',
+          CourseAssignmentsRemoteDataSourceImpl
+              .plagiarismReportNotReadyErrorCode,
+        ),
+      ),
+    );
+  });
+
+  test('Part A2 publishGrades syncs isPublishedLocally on 200 and 422 AlreadyPublished while plagiarism stays Tier-1 memory-only', () async {
+    await localDataSource.replaceAssignments('c1', [
+      makeAssignment(id: 'a1'),
+      makeAssignment(id: 'a2'),
+    ]);
+
+    final updates = <CourseAssignmentsCacheUpdate>[];
+    final sub = repository.assignmentsUpdates.listen(updates.add);
+    addTearDown(sub.cancel);
+
+    // 200 OK publish marks a1 published in assignments_box & emits update
+    when(() => remoteDataSource.publishGrades('c1', 'a1'))
+        .thenAnswer((_) async {});
+    final pub1 = await repository.publishGrades('c1', 'a1');
+    await Future<void>.delayed(Duration.zero);
+    expect(pub1.isRight(), isTrue);
+    expect(
+      localDataSource
+          .getCachedAssignments('c1')
+          .firstWhere((a) => a.id == 'a1')
+          .isPublishedLocally,
+      isTrue,
+    );
+    expect(
+      updates.last.assignments
+          .firstWhere((a) => a.id == 'a1')
+          .isPublishedLocally,
+      isTrue,
+    );
+
+    // 422 ALREADY_PUBLISHED also marks a2 published locally in assignments_box
+    when(() => remoteDataSource.publishGrades('c1', 'a2')).thenThrow(
+      const ServerException(
+        'Already published',
+        statusCode: 422,
+        errorCode:
+            CourseAssignmentsRemoteDataSourceImpl.alreadyPublishedErrorCode,
+      ),
+    );
+    final pub2 = await repository.publishGrades('c1', 'a2');
+    await Future<void>.delayed(Duration.zero);
+    expect(pub2.isLeft(), isTrue);
+    expect(
+      localDataSource
+          .getCachedAssignments('c1')
+          .firstWhere((a) => a.id == 'a2')
+          .isPublishedLocally,
+      isTrue,
+    );
+
+    // Tier-1 plagiarism report does not write to assignments_box
+    final rawBefore = storage.getUserBox(StorageKeys.assignmentsBox)!.get('c1');
+    when(() => remoteDataSource.getPlagiarismReport('c1', 'a1', 'sub-1'))
+        .thenAnswer(
+          (_) async => const PlagiarismReportModel(
+            id: 'rep-1',
+            assignmentSubmissionId: 'sub-1',
+            confidence: 0.9,
+            category: 'High',
+            riskScore: 0.8,
+            reportJson: '{"submissionType":"single"}',
+            isCheated: true,
+          ),
+        );
+    final reportRes = await repository.getPlagiarismReport('c1', 'a1', 'sub-1');
+    expect(reportRes.isRight(), isTrue);
+    expect(
+      storage.getUserBox(StorageKeys.assignmentsBox)!.get('c1'),
+      equals(rawBefore),
+    );
+  });
+
+  test('Wave 1 RAM SWR caches: _submissionsRamCache, Tier-1 _plagiarismReportRamCache (never 404), and _hydratedMySubmissionScopes', () async {
+    await localDataSource.replaceAssignments('c1', [makeAssignment(id: 'a1')]);
+
+    // 1. _submissionsRamCache: populates on fetch, patches on grade/plagiarism, clears on purge/reset
+    final subItem = AssignmentSubmissionListItemModel(
+      submissionId: 'sub-1',
+      studentUserId: 'stu-1',
+      studentName: 'Sara Hassan',
+      submissionDate: createdOn,
+      isCheated: false,
+    );
+    when(() => remoteDataSource.getAssignmentSubmissions('c1', 'a1'))
+        .thenAnswer((_) async => [subItem]);
+    when(() => remoteDataSource.gradeSubmission(any()))
+        .thenAnswer((_) async {});
+    when(() => remoteDataSource.updatePlagiarismStatus(any()))
+        .thenAnswer((_) async {});
+
+    expect(repository.getCachedAssignmentSubmissionsSync('c1', 'a1'), isNull);
+    final subsRes = await repository.getAssignmentSubmissions('c1', 'a1');
+    expect(subsRes.isRight(), isTrue);
+    expect(
+      repository.getCachedAssignmentSubmissionsSync('c1', 'a1')?.single.grade,
+      isNull,
+    );
+
+    await repository.gradeSubmission(
+      const GradeAssignmentSubmissionInput(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        submissionId: 'sub-1',
+        score: 18,
+      ),
+    );
+    expect(
+      repository.getCachedAssignmentSubmissionsSync('c1', 'a1')?.single.grade,
+      18,
+    );
+
+    await repository.updatePlagiarismStatus(
+      const UpdatePlagiarismStatusInput(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        submissionId: 'sub-1',
+        isCheated: true,
+      ),
+    );
+    expect(
+      repository
+          .getCachedAssignmentSubmissionsSync('c1', 'a1')
+          ?.single
+          .isCheated,
+      isTrue,
+    );
+
+    // 2. Tier-1 _plagiarismReportRamCache: never caches 404; caches 200; forceRefresh bypasses; patches isCheated
+    var plagCalls = 0;
+    when(() => remoteDataSource.getPlagiarismReport('c1', 'a1', 'sub-1'))
+        .thenAnswer((_) async {
+          plagCalls++;
+          if (plagCalls == 1) {
+            throw const ServerException(
+              'Not ready',
+              statusCode: 404,
+              errorCode: CourseAssignmentsRemoteDataSourceImpl
+                  .plagiarismReportNotReadyErrorCode,
+            );
+          }
+          return PlagiarismReportModel(
+            id: 'rep-1',
+            assignmentSubmissionId: 'sub-1',
+            confidence: 0.9,
+            category: 'High',
+            riskScore: 0.8,
+            reportJson: '{"submissionType":"single"}',
+            isCheated: plagCalls >= 3,
+          );
+        });
+
+    final miss1 = await repository.getPlagiarismReport('c1', 'a1', 'sub-1');
+    expect(miss1.isLeft(), isTrue);
+    // 404 was NOT cached -> next call still invokes remote
+    final hit1 = await repository.getPlagiarismReport('c1', 'a1', 'sub-1');
+    expect(hit1.isRight(), isTrue);
+    expect(plagCalls, 2);
+    // Cached in RAM -> next call uses RAM without incrementing remote counter
+    final hitCached = await repository.getPlagiarismReport('c1', 'a1', 'sub-1');
+    expect(hitCached.getOrElse(() => throw StateError('')).isCheated, isFalse);
+    expect(plagCalls, 2);
+
+    // updatePlagiarismStatus patches RAM cache immediately
+    await repository.updatePlagiarismStatus(
+      const UpdatePlagiarismStatusInput(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        submissionId: 'sub-1',
+        isCheated: true,
+      ),
+    );
+    final hitPatched = await repository.getPlagiarismReport(
+      'c1',
+      'a1',
+      'sub-1',
+    );
+    expect(hitPatched.getOrElse(() => throw StateError('')).isCheated, isTrue);
+    expect(plagCalls, 2);
+
+    // forceRefresh hits remote again
+    await repository.getPlagiarismReport(
+      'c1',
+      'a1',
+      'sub-1',
+      forceRefresh: true,
+    );
+    expect(plagCalls, 3);
+
+    // Purge clears both RAM caches
+    await purger.purgeCourseClasswork('c1');
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.getCachedAssignmentSubmissionsSync('c1', 'a1'), isNull);
+    await repository.getPlagiarismReport('c1', 'a1', 'sub-1');
+    expect(plagCalls, 4);
+
+    // deleteAssignment also clears RAM caches for that assignment
+    when(() => remoteDataSource.deleteAssignment('c1', 'a1'))
+        .thenAnswer((_) async {});
+    await repository.getAssignmentSubmissions('c1', 'a1');
+    expect(
+      repository.getCachedAssignmentSubmissionsSync('c1', 'a1'),
+      isNotNull,
+    );
+    await repository.deleteAssignment('c1', 'a1');
+    expect(repository.getCachedAssignmentSubmissionsSync('c1', 'a1'), isNull);
+    await repository.getPlagiarismReport('c1', 'a1', 'sub-1');
+    expect(plagCalls, 5);
+
+    // 3. _hydratedMySubmissionScopes: caches null & submitted; resets on forceRefresh assignments
+    var mySubCalls = 0;
+    when(() => remoteDataSource.getMySubmission('c1', 'a1'))
+        .thenAnswer((_) async {
+          mySubCalls++;
+          return null;
+        });
+    when(
+      () => remoteDataSource.getAssignments(
+        'c1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenAnswer((_) async => [makeAssignment(id: 'a1')]);
+
+    final s1 = await repository.getMySubmission('c1', 'a1');
+    expect(s1.getOrElse(() => throw StateError('')), isNull);
+    final s2 = await repository.getMySubmission('c1', 'a1');
+    expect(s2.getOrElse(() => throw StateError('')), isNull);
+    expect(mySubCalls, 1);
+
+    await repository.getAssignments('c1', forceRefresh: true);
+    await repository.getMySubmission('c1', 'a1');
+    expect(mySubCalls, 2);
+
+    // submitAssignment marks hydrated -> subsequent getMySubmission is 0ms cache hit
+    when(() => remoteDataSource.submitAssignment(any())).thenAnswer(
+      (_) async => StudentAssignmentSubmissionModel(
+        id: 'sub-new',
+        assignmentId: 'a1',
+        studentUserId: 'stu-1',
+        status: AssignmentSubmissionStatus.submitted,
+        isLate: false,
+        attachments: const [],
+        createdOn: createdOn,
+      ),
+    );
+    await repository.submitAssignment(
+      const SubmitAssignmentInput(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        files: [],
+      ),
+    );
+    final afterSubmit = await repository.getMySubmission('c1', 'a1');
+    expect(afterSubmit.getOrElse(() => throw StateError(''))?.id, 'sub-new');
+    expect(mySubCalls, 2);
+
+    // resetHydration clears everything cleanly
+    repository.resetHydration();
+    await repository.getMySubmission('c1', 'a1');
+    expect(mySubCalls, 3);
+  });
+
+  test('Wave 2 server-truth IsPublished & _submissionDetailRamCache 0ms caching / pull-to-refresh invalidation', () async {
+    await localDataSource.replaceAssignments('c1', [
+      makeAssignment(id: 'a1', isPublishedLocally: true),
+    ]);
+    await localDataSource.replaceAssignments('c1', [
+      makeAssignment(id: 'a1', isPublishedLocally: false),
+    ]);
+    expect(
+      localDataSource.getCachedAssignments('c1').single.isPublishedLocally,
+      isFalse,
+    );
+    await localDataSource.upsertAssignment(
+      'c1',
+      makeAssignment(id: 'a1', isPublishedLocally: true),
+    );
+    expect(
+      localDataSource.getCachedAssignments('c1').single.isPublishedLocally,
+      isTrue,
+    );
+
+    var detailCalls = 0;
+    when(
+      () => remoteDataSource.getInstructorSubmissionDetail('c1', 'a1', 'sub-1'),
+    ).thenAnswer((_) async {
+      detailCalls++;
+      return InstructorSubmissionDetailModel(
+        submissionId: 'sub-1',
+        studentUserId: 'stu-1',
+        studentName: 'Sara Hassan',
+        status: AssignmentSubmissionStatus.submitted,
+        isLate: false,
+        submissionDate: createdOn,
+        attachments: const [],
+        isCheated: false,
+      );
+    });
+    when(() => remoteDataSource.getAssignmentSubmissions('c1', 'a1'))
+        .thenAnswer((_) async => const []);
+    when(() => remoteDataSource.gradeSubmission(any()))
+        .thenAnswer((_) async {});
+    when(() => remoteDataSource.updatePlagiarismStatus(any()))
+        .thenAnswer((_) async {});
+
+    expect(
+      repository.getCachedSubmissionDetailSync('c1', 'a1', 'sub-1'),
+      isNull,
+    );
+    final d1 = await repository.getInstructorSubmissionDetail(
+      'c1',
+      'a1',
+      'sub-1',
+    );
+    expect(d1.isRight(), isTrue);
+    expect(detailCalls, 1);
+    final d2 = await repository.getInstructorSubmissionDetail(
+      'c1',
+      'a1',
+      'sub-1',
+    );
+    expect(d2.isRight(), isTrue);
+    expect(detailCalls, 1);
+
+    await repository.gradeSubmission(
+      const GradeAssignmentSubmissionInput(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        submissionId: 'sub-1',
+        score: 91,
+      ),
+    );
+    await repository.updatePlagiarismStatus(
+      const UpdatePlagiarismStatusInput(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        submissionId: 'sub-1',
+        isCheated: true,
+      ),
+    );
+    final cachedDetail = repository.getCachedSubmissionDetailSync(
+      'c1',
+      'a1',
+      'sub-1',
+    );
+    expect(cachedDetail?.grade, 91);
+    expect(cachedDetail?.isCheated, isTrue);
+
+    await repository.getAssignmentSubmissions('c1', 'a1', forceRefresh: true);
+    expect(
+      repository.getCachedSubmissionDetailSync('c1', 'a1', 'sub-1'),
+      isNull,
     );
   });
 }

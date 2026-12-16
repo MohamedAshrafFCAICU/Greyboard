@@ -32,9 +32,12 @@ extension _ClassworkBlocMutationHandlers on ClassworkBloc {
         final nextMap = Map<String, StudentAssignmentSubmission?>.of(
           state.mySubmissionsByAssignmentId,
         )..[assignmentId] = submission;
+        final nextHydratedSubs = Set<String>.of(state.hydratedMySubmissionIds)
+          ..add(assignmentId);
         emit(
           state.copyWith(
             loadingSubmissionIds: clearedLoading,
+            hydratedMySubmissionIds: Set<String>.unmodifiable(nextHydratedSubs),
             mySubmissionsByAssignmentId:
                 Map<String, StudentAssignmentSubmission?>.unmodifiable(nextMap),
           ),
@@ -64,10 +67,16 @@ extension _ClassworkBlocMutationHandlers on ClassworkBloc {
         }
       },
       (_) {
+        final nextHydratedDetails = Set<String>.of(state.hydratedDetailIds)
+          ..remove(id);
+        final nextHydratedSubs = Set<String>.of(state.hydratedMySubmissionIds)
+          ..remove(id);
         emit(
           state.copyWith(
             busyAssignmentIds: clearedBusy,
             expandedIds: Set<String>.of(state.expandedIds)..remove(id),
+            hydratedDetailIds: Set<String>.unmodifiable(nextHydratedDetails),
+            hydratedMySubmissionIds: Set<String>.unmodifiable(nextHydratedSubs),
             lastMutation: const FieldUpdate<ClassworkMutationKind?>(
               ClassworkMutationKind.deleted,
             ),
@@ -91,10 +100,13 @@ extension _ClassworkBlocMutationHandlers on ClassworkBloc {
       final nextSubs = Map<String, StudentAssignmentSubmission?>.of(
         state.mySubmissionsByAssignmentId,
       )..[event.input.assignmentId] = submission;
+      final nextHydratedSubs = Set<String>.of(state.hydratedMySubmissionIds)
+        ..add(event.input.assignmentId);
       emit(
         state.copyWith(
           isSubmitting: false,
           submissionSuccess: true,
+          hydratedMySubmissionIds: Set<String>.unmodifiable(nextHydratedSubs),
           mySubmissionsByAssignmentId:
               Map<String, StudentAssignmentSubmission?>.unmodifiable(nextSubs),
           lastMutation: const FieldUpdate<ClassworkMutationKind?>(
@@ -120,10 +132,13 @@ extension _ClassworkBlocMutationHandlers on ClassworkBloc {
       final nextSubs = Map<String, StudentAssignmentSubmission?>.of(
         state.mySubmissionsByAssignmentId,
       )..[event.assignmentId] = null;
+      final nextHydratedSubs = Set<String>.of(state.hydratedMySubmissionIds)
+        ..add(event.assignmentId);
       emit(
         state.copyWith(
           isSubmitting: false,
           submissionDeleteSuccess: true,
+          hydratedMySubmissionIds: Set<String>.unmodifiable(nextHydratedSubs),
           mySubmissionsByAssignmentId:
               Map<String, StudentAssignmentSubmission?>.unmodifiable(nextSubs),
           lastMutation: const FieldUpdate<ClassworkMutationKind?>(

@@ -88,12 +88,13 @@ namespace FCAI.Greyboard.Application.UnitTests.Classwork
         }
 
         [Fact]
-        public async Task AssignSubmissionGradeAsync_WhenDeadlineNotPassed_ThrowsBusinessRuleException()
+        public async Task AssignSubmissionGradeAsync_WhenDeadlineNotPassed_AssignsGradeSuccessfully()
         {
             var courseId = Guid.NewGuid();
             var userId = Guid.NewGuid();
             var assignmentId = Guid.NewGuid();
             var submissionId = Guid.NewGuid();
+            var studentUserId = Guid.NewGuid();
             
             var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto, "TC", "Desc", 100, false, null, CourseVisibility.Public, null, null, null);
             typeof(Course).GetProperty("Id").SetValue(course, courseId);
@@ -109,10 +110,30 @@ namespace FCAI.Greyboard.Application.UnitTests.Classwork
             assignmentRepoMock.Setup(r => r.GetByIdAsync(assignmentId, It.IsAny<CancellationToken>())).ReturnsAsync(assignment);
             _unitOfWorkMock.Setup(u => u.Repository<Assignment, Guid>()).Returns(assignmentRepoMock.Object);
 
-            var request = new AssignSubmissionGradeRequest { Score = 10 };
-            Func<Task> act = async () => await _sut.AssignSubmissionGradeAsync(courseId, "assignment", assignmentId, submissionId, userId, request);
+            var submission = AssignmentSubmission.Create(assignmentId, studentUserId);
+            typeof(AssignmentSubmission).GetProperty("Id").SetValue(submission, submissionId);
+            var subRepoMock = new Mock<IGenericRepository<AssignmentSubmission, Guid>>();
+            subRepoMock.Setup(r => r.GetByIdAsync(submissionId, It.IsAny<CancellationToken>())).ReturnsAsync(submission);
+            _unitOfWorkMock.Setup(u => u.Repository<AssignmentSubmission, Guid>()).Returns(subRepoMock.Object);
 
-            await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*before the deadline*");
+            var gradeItem = GradeItem.Create(courseId, "A1", 20m, GradeItemType.Assignment, isPublished: false, assignmentId: assignmentId);
+            var gradeItemRepoMock = new Mock<IGenericRepository<GradeItem, Guid>>();
+            gradeItemRepoMock
+                .Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<Expression<Func<GradeItem, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(gradeItem);
+            _unitOfWorkMock.Setup(u => u.Repository<GradeItem, Guid>()).Returns(gradeItemRepoMock.Object);
+
+            var gradeRepoMock = new Mock<IGenericRepository<Grade, Guid>>();
+            gradeRepoMock
+                .Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<Expression<Func<Grade, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((Grade?)null);
+            _unitOfWorkMock.Setup(u => u.Repository<Grade, Guid>()).Returns(gradeRepoMock.Object);
+
+            var request = new AssignSubmissionGradeRequest { Score = 18m };
+            await _sut.AssignSubmissionGradeAsync(courseId, "assignment", assignmentId, submissionId, userId, request);
+
+            gradeRepoMock.Verify(r => r.AddAsync(It.Is<Grade>(g => g.Score == 18m && g.GradingStatus == GradingStatus.Graded), It.IsAny<CancellationToken>()), Times.Once);
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]

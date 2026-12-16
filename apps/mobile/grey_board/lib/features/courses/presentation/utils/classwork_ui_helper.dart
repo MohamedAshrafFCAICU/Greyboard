@@ -60,7 +60,8 @@ class ClassworkUiHelper {
     if (value == value.roundToDouble()) {
       return value.toInt().toString();
     }
-    return value.toStringAsFixed(1);
+    final fixed = value.toStringAsFixed(2);
+    return fixed.endsWith('0') ? fixed.substring(0, fixed.length - 1) : fixed;
   }
 
   static String? mutationSuccessToast(
@@ -94,6 +95,19 @@ class ClassworkUiHelper {
         return l10n.classworkErrorSubmissionGraded;
       case CourseAssignmentsRemoteDataSourceImpl.deletionNotAllowedErrorCode:
         return l10n.classworkErrorDeletionNotAllowed;
+      case CourseAssignmentsRemoteDataSourceImpl.deadlineNotPassedErrorCode:
+        return l10n.classworkErrorDeadlineNotPassed;
+      case CourseAssignmentsRemoteDataSourceImpl.scoreExceedsMaxErrorCode:
+        return l10n.classworkErrorScoreExceedsMax;
+      case CourseAssignmentsRemoteDataSourceImpl.alreadyPublishedErrorCode:
+        return l10n.classworkGradesAlreadyPublishedToast;
+      case CourseAssignmentsRemoteDataSourceImpl.gradeItemMissingErrorCode:
+        return l10n.classworkErrorGradeItemMissing;
+      case CourseAssignmentsRemoteDataSourceImpl
+          .plagiarismReportNotReadyErrorCode:
+        return l10n.classworkReportNotReadyMessage;
+      case CourseAssignmentsRemoteDataSourceImpl.instructorOnlyErrorCode:
+        return l10n.classworkErrorInstructorOnly;
       default:
         final trimmed = fallbackMessage?.trim() ?? '';
         return trimmed.isNotEmpty ? trimmed : l10n.unexpectedError;

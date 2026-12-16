@@ -181,6 +181,7 @@ export interface AssignmentListItem {
   allowLateSubmission: boolean;
   checkPlagiarism: boolean;
   isAutoGraded: boolean;
+  isPublished: boolean;
   attachmentCount: number;
   submissionCount: number;
   createdOn: string;

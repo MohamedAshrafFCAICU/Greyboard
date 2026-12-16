@@ -234,6 +234,58 @@ namespace FCAI.Greyboard.Application.UnitTests.Classwork
             await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*passed*");
         }
 
+        [Fact]
+        public async Task GetAllAssignmentsAndDetail_ProjectsIsPublishedFromActiveGradeItem()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var a1Id = Guid.NewGuid();
+            var a2Id = Guid.NewGuid();
+
+            var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto, "TC", "Desc", 100, false, null, CourseVisibility.Public, null, null, null);
+            typeof(Course).GetProperty("Id").SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+
+            var a1 = Assignment.Create(courseId, userId, "Published Assignment", DateTime.UtcNow.AddDays(-1), "Desc", false, null, null, false, false, null);
+            typeof(Assignment).GetProperty("Id").SetValue(a1, a1Id);
+            var a2 = Assignment.Create(courseId, userId, "Unpublished Assignment", DateTime.UtcNow.AddDays(1), "Desc", false, null, null, false, false, null);
+            typeof(Assignment).GetProperty("Id").SetValue(a2, a2Id);
+
+            var assignmentRepoMock = new Mock<IGenericRepository<Assignment, Guid>>();
+            assignmentRepoMock
+                .Setup(r => r.GetAsync(It.IsAny<Expression<Func<Assignment, bool>>>(), It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<Assignment, object>>[]>()))
+                .ReturnsAsync(new List<Assignment> { a1, a2 });
+            assignmentRepoMock
+                .Setup(r => r.GetByIdAsync(a1Id, false, It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<Assignment, object>>[]>()))
+                .ReturnsAsync(a1);
+
+            var gi1 = GradeItem.Create(courseId, "Published Assignment", 25m, GradeItemType.Assignment, isPublished: true, assignmentId: a1Id);
+            var gi2 = GradeItem.Create(courseId, "Unpublished Assignment", 15m, GradeItemType.Assignment, isPublished: false, assignmentId: a2Id);
+
+            var gradeItemRepoMock = new Mock<IGenericRepository<GradeItem, Guid>>();
+            gradeItemRepoMock
+                .Setup(r => r.GetAsync(It.IsAny<Expression<Func<GradeItem, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<GradeItem> { gi1, gi2 });
+            gradeItemRepoMock
+                .Setup(r => r.GetFirstOrDefaultAsync(It.IsAny<Expression<Func<GradeItem, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(gi1);
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<Assignment, Guid>()).Returns(assignmentRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<GradeItem, Guid>()).Returns(gradeItemRepoMock.Object);
+
+            var list = await _sut.GetAllAssignmentsAsync(courseId, userId);
+            list.Should().HaveCount(2);
+            list.Single(x => x.Id == a1Id).IsPublished.Should().BeTrue();
+            list.Single(x => x.Id == a2Id).IsPublished.Should().BeFalse();
+
+            var detail = await _sut.GetAssignmentByIdAsync(courseId, a1Id, userId);
+            detail.IsPublished.Should().BeTrue();
+            detail.MaxPoints.Should().Be(25m);
+        }
+
         #endregion
     }
 }

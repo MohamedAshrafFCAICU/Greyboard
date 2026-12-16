@@ -3197,4 +3197,274 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get classworkErrorDeletionNotAllowed =>
       'Submissions cannot be deleted after the deadline.';
+
+  @override
+  String get classworkPublishedBadge => 'Published';
+
+  @override
+  String get classworkLatePolicyCaption => 'Late submission allowed';
+
+  @override
+  String classworkLatePenaltyDetailCaption(int days, String percent) {
+    return 'Late allowed (⁦$days⁩d window · ⁦-$percent%⁩/day)';
+  }
+
+  @override
+  String classworkReviewSubmissionsAction(int count) {
+    return 'Review submissions (⁦$count⁩)';
+  }
+
+  @override
+  String get classworkViewSubmissionsMenuAction => 'View submissions';
+
+  @override
+  String get classworkSubmissionsTitle => 'Submissions';
+
+  @override
+  String get classworkSubmissionsSubmittedStat => 'Submitted';
+
+  @override
+  String get classworkSubmissionsGradedStat => 'Graded';
+
+  @override
+  String get classworkSubmissionsPendingStat => 'Pending';
+
+  @override
+  String get classworkSubmissionsSearchHint => 'Search student name or ID...';
+
+  @override
+  String get classworkSubmissionsFilterAll => 'All';
+
+  @override
+  String get classworkSubmissionsFilterGraded => 'Graded';
+
+  @override
+  String get classworkSubmissionsFilterPending => 'Pending';
+
+  @override
+  String get classworkSubmissionsFilterFlagged => 'Flagged';
+
+  @override
+  String get classworkSubmissionsEmptyTitle => 'No submissions yet';
+
+  @override
+  String get classworkSubmissionsEmptyMessage =>
+      'Student submissions will appear here once submitted.';
+
+  @override
+  String get classworkSubmissionsNoMatchesTitle => 'No matching submissions';
+
+  @override
+  String get classworkSubmissionsNoMatchesMessage =>
+      'Try clearing your search or switching filters.';
+
+  @override
+  String get classworkSubmissionsLoadErrorTitle => 'Could not load submissions';
+
+  @override
+  String classworkPreDeadlineLockBanner(String date) {
+    return 'Grading is open now; publishing grades unlocks after the deadline (⁦$date⁩).';
+  }
+
+  @override
+  String get classworkPublishGradesAction => 'Publish Grades';
+
+  @override
+  String get classworkPublishingGradesAction => 'Publishing...';
+
+  @override
+  String get classworkPublishConfirmTitle => 'Publish Assignment Grades?';
+
+  @override
+  String classworkPublishConfirmMessage(int graded, int pending) {
+    return 'Students will see their scores in Grades.\nGraded: ⁦$graded⁩ · Pending: ⁦$pending⁩';
+  }
+
+  @override
+  String get classworkGradesPublishedToast => 'Grades published.';
+
+  @override
+  String get classworkGradesAlreadyPublishedToast =>
+      'Grades are already published.';
+
+  @override
+  String get classworkGradeAssignedToast => 'Grade saved.';
+
+  @override
+  String get classworkGradeAction => 'Grade';
+
+  @override
+  String get classworkEditGradeAction => 'Edit Grade';
+
+  @override
+  String get classworkSaveGradeAction => 'Save Grade';
+
+  @override
+  String get classworkSavingGradeAction => 'Saving...';
+
+  @override
+  String get classworkScoreLabel => 'Score';
+
+  @override
+  String classworkScoreHint(String maxPoints) {
+    return '0 – ⁦$maxPoints⁩';
+  }
+
+  @override
+  String classworkScoreRangeError(String maxPoints) {
+    return 'Enter a score between ⁦0⁩ and ⁦$maxPoints⁩.';
+  }
+
+  @override
+  String classworkScoreFormat(String score, String maxPoints) {
+    return '⁦$score / $maxPoints⁩';
+  }
+
+  @override
+  String classworkStudentIdLabel(String studentId) {
+    return 'ID: ⁦$studentId⁩';
+  }
+
+  @override
+  String get classworkFlaggedBadge => 'Flagged';
+
+  @override
+  String get classworkSubmissionDetailTitle => 'Submission Details';
+
+  @override
+  String get classworkNoAttachmentsLabel => 'No files attached.';
+
+  @override
+  String get classworkPlagiarismReportTitle => 'Plagiarism Report';
+
+  @override
+  String get classworkPlagiarismReportAction => 'Plagiarism';
+
+  @override
+  String get classworkRiskScoreLabel => 'Risk Score';
+
+  @override
+  String classworkRiskScoreOutOf100(String score) {
+    return '⁦$score⁩ / ⁦100⁩';
+  }
+
+  @override
+  String get classworkCategoryLabel => 'Category';
+
+  @override
+  String get classworkConfidenceLabel => 'Confidence';
+
+  @override
+  String classworkPercentValue(String percent) {
+    return '⁦$percent%⁩';
+  }
+
+  @override
+  String get classworkInstructorOverrideLabel => 'Flag as Cheated';
+
+  @override
+  String get classworkInstructorOverrideSubtitle =>
+      'Manually override automatic detection verdict';
+
+  @override
+  String get classworkFlaggedAsCheatedStatus => 'Flagged as cheated';
+
+  @override
+  String get classworkNotCheatedStatus => 'Not flagged';
+
+  @override
+  String get classworkPlagiarismStatusUpdatedToast =>
+      'Plagiarism status updated.';
+
+  @override
+  String get classworkReportNotReadyTitle => 'Report Not Ready Yet';
+
+  @override
+  String get classworkReportNotReadyMessage =>
+      'The plagiarism analysis report is still processing or unavailable. Please check back shortly.';
+
+  @override
+  String get classworkOverallRiskLevelLabel => 'Overall Risk';
+
+  @override
+  String get classworkSubmissionTypeLabel => 'Submission Type';
+
+  @override
+  String classworkArchiveTypeLabel(int count) {
+    return 'Archive (⁦$count⁩ files)';
+  }
+
+  @override
+  String get classworkSingleFileTypeLabel => 'Single File';
+
+  @override
+  String classworkFilesAnalyzedSummary(int total, int flagged) {
+    return '⁦$total⁩ analyzed · ⁦$flagged⁩ flagged';
+  }
+
+  @override
+  String classworkMatchesFoundTitle(int count) {
+    return 'Matches (⁦$count⁩)';
+  }
+
+  @override
+  String get classworkNoMatchesDetected => 'No suspicious matches detected.';
+
+  @override
+  String get classworkMatchedWithLabel => 'Matched with';
+
+  @override
+  String get classworkDetectorBreakdownTitle => 'Detector Breakdown';
+
+  @override
+  String get classworkDetectorSyntax => 'Code Syntax';
+
+  @override
+  String get classworkDetectorFingerprint => 'Code Pattern';
+
+  @override
+  String get classworkDetectorSemantic => 'Code Meaning';
+
+  @override
+  String get classworkDetectorStructural => 'Code Structure';
+
+  @override
+  String get classworkVerdictSuspicious => 'Suspicious';
+
+  @override
+  String get classworkVerdictFlagged => 'Flagged';
+
+  @override
+  String get classworkVerdictClear => 'Clear';
+
+  @override
+  String get classworkRiskCritical => 'Critical';
+
+  @override
+  String get classworkRiskHigh => 'High';
+
+  @override
+  String get classworkRiskMedium => 'Medium';
+
+  @override
+  String get classworkRiskLow => 'Low';
+
+  @override
+  String get classworkRawJsonToggleLabel => 'Raw Report JSON';
+
+  @override
+  String get classworkErrorDeadlineNotPassed =>
+      'Cannot grade or publish before the assignment deadline has passed.';
+
+  @override
+  String get classworkErrorScoreExceedsMax =>
+      'Score exceeds the maximum points allowed for this assignment.';
+
+  @override
+  String get classworkErrorInstructorOnly =>
+      'Only course creators and instructors can view student submissions.';
+
+  @override
+  String get classworkErrorGradeItemMissing =>
+      'Grading configuration is missing for this assignment.';
 }

@@ -24,6 +24,8 @@ class ClassworkState extends Equatable {
   final Set<String> expandedIds;
   final Set<String> loadingDetailIds;
   final Set<String> loadingSubmissionIds;
+  final Set<String> hydratedDetailIds;
+  final Set<String> hydratedMySubmissionIds;
   final Set<String> busyAssignmentIds;
   final bool isRefreshing;
   final bool isSubmitting;
@@ -49,6 +51,8 @@ class ClassworkState extends Equatable {
     this.expandedIds = const <String>{},
     this.loadingDetailIds = const <String>{},
     this.loadingSubmissionIds = const <String>{},
+    this.hydratedDetailIds = const <String>{},
+    this.hydratedMySubmissionIds = const <String>{},
     this.busyAssignmentIds = const <String>{},
     this.isRefreshing = false,
     this.isSubmitting = false,
@@ -87,6 +91,8 @@ class ClassworkState extends Equatable {
     Set<String>? expandedIds,
     Set<String>? loadingDetailIds,
     Set<String>? loadingSubmissionIds,
+    Set<String>? hydratedDetailIds,
+    Set<String>? hydratedMySubmissionIds,
     Set<String>? busyAssignmentIds,
     bool? isRefreshing,
     bool? isSubmitting,
@@ -112,6 +118,9 @@ class ClassworkState extends Equatable {
       expandedIds: expandedIds ?? this.expandedIds,
       loadingDetailIds: loadingDetailIds ?? this.loadingDetailIds,
       loadingSubmissionIds: loadingSubmissionIds ?? this.loadingSubmissionIds,
+      hydratedDetailIds: hydratedDetailIds ?? this.hydratedDetailIds,
+      hydratedMySubmissionIds:
+          hydratedMySubmissionIds ?? this.hydratedMySubmissionIds,
       busyAssignmentIds: busyAssignmentIds ?? this.busyAssignmentIds,
       isRefreshing: isRefreshing ?? this.isRefreshing,
       isSubmitting: isSubmitting ?? this.isSubmitting,
@@ -164,6 +173,8 @@ class ClassworkState extends Equatable {
     expandedIds,
     loadingDetailIds,
     loadingSubmissionIds,
+    hydratedDetailIds,
+    hydratedMySubmissionIds,
     busyAssignmentIds,
     isRefreshing,
     isSubmitting,

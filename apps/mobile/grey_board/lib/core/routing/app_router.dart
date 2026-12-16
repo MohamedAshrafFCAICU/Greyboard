@@ -17,8 +17,10 @@ import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/utils/auth_route_args.dart';
 import '../../features/courses/domain/entities/course_workspace_tab.dart';
 import '../../features/courses/presentation/screens/archived_courses_screen.dart';
+import '../../features/courses/presentation/screens/assignment_submissions_screen.dart';
 import '../../features/courses/presentation/screens/course_workspace_screen.dart';
 import '../../features/courses/presentation/screens/courses_screen.dart';
+import '../../features/courses/presentation/utils/assignment_submissions_route_args.dart';
 import '../../features/calendar/presentation/screens/calendar_screen.dart';
 import '../../features/home/presentation/screens/settings_placeholder_screen.dart';
 import '../../features/profile/domain/usecases/get_user_profile_usecase.dart';
@@ -58,6 +60,8 @@ class AppRouter {
   static const String attachmentPreviewPath =
       '/courses/:courseId/attachment-preview';
   static const String mediaPlayerPath = '/courses/:courseId/media-player';
+  static const String assignmentSubmissionsPath =
+      '/courses/:courseId/assignments/:assignmentId/submissions';
   static const String calendarPath = '/calendar';
 
   static String attachmentPreviewLocation(String courseId) =>
@@ -65,6 +69,12 @@ class AppRouter {
 
   static String mediaPlayerLocation(String courseId) =>
       '/courses/${Uri.encodeComponent(courseId)}/media-player';
+
+  static String assignmentSubmissionsLocation(
+    String courseId,
+    String assignmentId,
+  ) =>
+      '/courses/${Uri.encodeComponent(courseId)}/assignments/${Uri.encodeComponent(assignmentId)}/submissions';
 
   static String courseDetailLocation(
     String courseId, {
@@ -418,6 +428,23 @@ class AppRouter {
               return CourseWorkspaceScreen(courseId: courseId);
             }
             return MediaPlayerScreen(args: args);
+          },
+        ),
+        GoRoute(
+          path: assignmentSubmissionsPath,
+          name: 'assignmentSubmissions',
+          builder: (context, state) {
+            final courseId = state.pathParameters['courseId'] ?? '';
+            final assignmentId = state.pathParameters['assignmentId'] ?? '';
+            final args = state.extra is AssignmentSubmissionsRouteArgs
+                ? state.extra as AssignmentSubmissionsRouteArgs
+                : null;
+            return AssignmentSubmissionsScreen(
+              courseId: courseId,
+              assignmentId: assignmentId,
+              initialCourse: args?.course,
+              initialAssignment: args?.assignment,
+            );
           },
         ),
         GoRoute(

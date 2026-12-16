@@ -3196,4 +3196,273 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get classworkErrorDeletionNotAllowed =>
       'لا يمكن حذف التسليم بعد انتهاء الموعد النهائي.';
+
+  @override
+  String get classworkPublishedBadge => 'منشور';
+
+  @override
+  String get classworkLatePolicyCaption => 'يُسمح بالتسليم المتأخر';
+
+  @override
+  String classworkLatePenaltyDetailCaption(int days, String percent) {
+    return 'متأخر (⁦$days⁩ أيام · ⁦-$percent%⁩/يوم)';
+  }
+
+  @override
+  String classworkReviewSubmissionsAction(int count) {
+    return 'مراجعة التسليمات (⁦$count⁩)';
+  }
+
+  @override
+  String get classworkViewSubmissionsMenuAction => 'عرض التسليمات';
+
+  @override
+  String get classworkSubmissionsTitle => 'التسليمات';
+
+  @override
+  String get classworkSubmissionsSubmittedStat => 'مسلّمة';
+
+  @override
+  String get classworkSubmissionsGradedStat => 'مُقيّمة';
+
+  @override
+  String get classworkSubmissionsPendingStat => 'قيد الانتظار';
+
+  @override
+  String get classworkSubmissionsSearchHint =>
+      'ابحث باسم الطالب أو الرقم الجامعي...';
+
+  @override
+  String get classworkSubmissionsFilterAll => 'الكل';
+
+  @override
+  String get classworkSubmissionsFilterGraded => 'مُقيّمة';
+
+  @override
+  String get classworkSubmissionsFilterPending => 'قيد الانتظار';
+
+  @override
+  String get classworkSubmissionsFilterFlagged => 'مُعلّمة';
+
+  @override
+  String get classworkSubmissionsEmptyTitle => 'لا توجد تسليمات بعد';
+
+  @override
+  String get classworkSubmissionsEmptyMessage =>
+      'ستظهر تسليمات الطلاب هنا فور إرسالها.';
+
+  @override
+  String get classworkSubmissionsNoMatchesTitle => 'لا توجد تسليمات مطابقة';
+
+  @override
+  String get classworkSubmissionsNoMatchesMessage =>
+      'جرّب مسح البحث أو تغيير الفلتر.';
+
+  @override
+  String get classworkSubmissionsLoadErrorTitle => 'تعذّر تحميل التسليمات';
+
+  @override
+  String classworkPreDeadlineLockBanner(String date) {
+    return 'التقييم متاح الآن؛ ويُفتح نشر الدرجات بعد انتهاء الموعد النهائي (⁦$date⁩).';
+  }
+
+  @override
+  String get classworkPublishGradesAction => 'نشر الدرجات';
+
+  @override
+  String get classworkPublishingGradesAction => 'جارٍ النشر...';
+
+  @override
+  String get classworkPublishConfirmTitle => 'نشر درجات الواجب؟';
+
+  @override
+  String classworkPublishConfirmMessage(int graded, int pending) {
+    return 'سيتمكن الطلاب من رؤية درجاتهم.\nمُقيّم: ⁦$graded⁩ · قيد الانتظار: ⁦$pending⁩';
+  }
+
+  @override
+  String get classworkGradesPublishedToast => 'تم نشر الدرجات بنجاح.';
+
+  @override
+  String get classworkGradesAlreadyPublishedToast => 'تم نشر الدرجات مسبقاً.';
+
+  @override
+  String get classworkGradeAssignedToast => 'تم حفظ الدرجة.';
+
+  @override
+  String get classworkGradeAction => 'تقييم';
+
+  @override
+  String get classworkEditGradeAction => 'تعديل الدرجة';
+
+  @override
+  String get classworkSaveGradeAction => 'حفظ الدرجة';
+
+  @override
+  String get classworkSavingGradeAction => 'جارٍ الحفظ...';
+
+  @override
+  String get classworkScoreLabel => 'الدرجة';
+
+  @override
+  String classworkScoreHint(String maxPoints) {
+    return '0 – ⁦$maxPoints⁩';
+  }
+
+  @override
+  String classworkScoreRangeError(String maxPoints) {
+    return 'أدخل درجة بين ⁦0⁩ و ⁦$maxPoints⁩.';
+  }
+
+  @override
+  String classworkScoreFormat(String score, String maxPoints) {
+    return '⁦$score / $maxPoints⁩';
+  }
+
+  @override
+  String classworkStudentIdLabel(String studentId) {
+    return 'الرقم: ⁦$studentId⁩';
+  }
+
+  @override
+  String get classworkFlaggedBadge => 'انتحال';
+
+  @override
+  String get classworkSubmissionDetailTitle => 'تفاصيل التسليم';
+
+  @override
+  String get classworkNoAttachmentsLabel => 'لا توجد ملفات مرفقة.';
+
+  @override
+  String get classworkPlagiarismReportTitle => 'تقرير الانتحال';
+
+  @override
+  String get classworkPlagiarismReportAction => 'تقرير الانتحال';
+
+  @override
+  String get classworkRiskScoreLabel => 'مؤشر الخطورة';
+
+  @override
+  String classworkRiskScoreOutOf100(String score) {
+    return '⁦$score⁩ / ⁦100⁩';
+  }
+
+  @override
+  String get classworkCategoryLabel => 'التصنيف';
+
+  @override
+  String get classworkConfidenceLabel => 'نسبة الثقة';
+
+  @override
+  String classworkPercentValue(String percent) {
+    return '⁦$percent%⁩';
+  }
+
+  @override
+  String get classworkInstructorOverrideLabel => 'تحديد كحالة غش';
+
+  @override
+  String get classworkInstructorOverrideSubtitle =>
+      'تعديل النتيجة التلقائية يدوياً';
+
+  @override
+  String get classworkFlaggedAsCheatedStatus => 'محدد كحالة غش';
+
+  @override
+  String get classworkNotCheatedStatus => 'غير محدد كغش';
+
+  @override
+  String get classworkPlagiarismStatusUpdatedToast => 'تم تحديث حالة الانتحال.';
+
+  @override
+  String get classworkReportNotReadyTitle => 'التقرير غير جاهز بعد';
+
+  @override
+  String get classworkReportNotReadyMessage =>
+      'تقرير فحص الانتحال ما زال قيد المعالجة أو غير متاح حالياً. يُرجى المحاولة لاحقاً.';
+
+  @override
+  String get classworkOverallRiskLevelLabel => 'مستوى الخطورة العام';
+
+  @override
+  String get classworkSubmissionTypeLabel => 'نوع التسليم';
+
+  @override
+  String classworkArchiveTypeLabel(int count) {
+    return 'أرشيف (⁦$count⁩ ملفات)';
+  }
+
+  @override
+  String get classworkSingleFileTypeLabel => 'ملف واحد';
+
+  @override
+  String classworkFilesAnalyzedSummary(int total, int flagged) {
+    return 'فُحص ⁦$total⁩ · اشتباه ⁦$flagged⁩';
+  }
+
+  @override
+  String classworkMatchesFoundTitle(int count) {
+    return 'التطابقات (⁦$count⁩)';
+  }
+
+  @override
+  String get classworkNoMatchesDetected => 'لم يتم اكتشاف تطابقات مشبوهة.';
+
+  @override
+  String get classworkMatchedWithLabel => 'تطابق مع';
+
+  @override
+  String get classworkDetectorBreakdownTitle => 'تفاصيل المحللات';
+
+  @override
+  String get classworkDetectorSyntax => 'بنية الكود';
+
+  @override
+  String get classworkDetectorFingerprint => 'أنماط الكود';
+
+  @override
+  String get classworkDetectorSemantic => 'المعنى الدلالي';
+
+  @override
+  String get classworkDetectorStructural => 'الهيكل العام';
+
+  @override
+  String get classworkVerdictSuspicious => 'مشتبه به';
+
+  @override
+  String get classworkVerdictFlagged => 'مُعلّم';
+
+  @override
+  String get classworkVerdictClear => 'سليم';
+
+  @override
+  String get classworkRiskCritical => 'حرج';
+
+  @override
+  String get classworkRiskHigh => 'مرتفع';
+
+  @override
+  String get classworkRiskMedium => 'متوسط';
+
+  @override
+  String get classworkRiskLow => 'منخفض';
+
+  @override
+  String get classworkRawJsonToggleLabel => 'ملف JSON الخام';
+
+  @override
+  String get classworkErrorDeadlineNotPassed =>
+      'لا يمكن التقييم أو النشر قبل انتهاء الموعد النهائي للواجب.';
+
+  @override
+  String get classworkErrorScoreExceedsMax =>
+      'الدرجة تتجاوز الحد الأقصى للنقاط لهذا الواجب.';
+
+  @override
+  String get classworkErrorInstructorOnly =>
+      'يمكن لمنشئ المقرر والمعلمين فقط عرض تسليمات الطلاب.';
+
+  @override
+  String get classworkErrorGradeItemMissing =>
+      'إعدادات التقييم مفقودة لهذا الواجب.';
 }

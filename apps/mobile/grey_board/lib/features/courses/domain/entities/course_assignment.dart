@@ -60,6 +60,7 @@ class CourseAssignment extends Equatable {
   final int submissionCount;
   final List<AssignmentAttachment>? attachments;
   final DateTime createdOn;
+  final bool isPublishedLocally;
 
   const CourseAssignment({
     required this.id,
@@ -79,6 +80,7 @@ class CourseAssignment extends Equatable {
     required this.submissionCount,
     this.attachments,
     required this.createdOn,
+    this.isPublishedLocally = false,
   });
 
   bool get hasHydratedDetail => attachments != null;
@@ -117,6 +119,7 @@ class CourseAssignment extends Equatable {
     int? submissionCount,
     FieldUpdate<List<AssignmentAttachment>?>? attachments,
     DateTime? createdOn,
+    bool? isPublishedLocally,
   }) {
     return CourseAssignment(
       id: id ?? this.id,
@@ -144,6 +147,7 @@ class CourseAssignment extends Equatable {
       submissionCount: submissionCount ?? this.submissionCount,
       attachments: attachments != null ? attachments.value : this.attachments,
       createdOn: createdOn ?? this.createdOn,
+      isPublishedLocally: isPublishedLocally ?? this.isPublishedLocally,
     );
   }
 
@@ -166,5 +170,6 @@ class CourseAssignment extends Equatable {
     submissionCount,
     attachments,
     createdOn,
+    isPublishedLocally,
   ];
 }

@@ -634,6 +634,7 @@ public class QuizService : IQuizService
             QuizType = q.QuizType.ToString(),
             EnableAutoGradingForWrittenQuestions = q.EnableAutoGradingForWrittenQuestions,
             EnableCheatDetection = q.EnableCheatDetection,
+            IsPublished = q.GradeItem != null && !q.GradeItem.IsDeleted && q.GradeItem.IsPublished,
             Status = q.Status.ToString(),
             DisplayStatus = q.HasEnded ? "Disabled" : (q.IsActive ? "Enabled" : "Disabled"),
             SubmissionStatus = submissionMap.TryGetValue(q.Id, out var hasSub) && hasSub ? "Submitted" : "Pending",
@@ -655,6 +656,7 @@ public class QuizService : IQuizService
             QuizType = q.QuizType.ToString(),
             EnableAutoGradingForWrittenQuestions = q.EnableAutoGradingForWrittenQuestions,
             EnableCheatDetection = q.EnableCheatDetection,
+            IsPublished = q.GradeItem != null && !q.GradeItem.IsDeleted && q.GradeItem.IsPublished,
             Status = q.Status.ToString(),
             CreatedOn = q.CreatedOn
         }).ToList();
@@ -691,6 +693,7 @@ public class QuizService : IQuizService
             ShowCorrectAnswers = quiz.ShowCorrectAnswers,
             EnableAutoGradingForWrittenQuestions = quiz.EnableAutoGradingForWrittenQuestions,
             EnableCheatDetection = quiz.EnableCheatDetection,
+            IsPublished = quiz.GradeItem != null && !quiz.GradeItem.IsDeleted && quiz.GradeItem.IsPublished,
             Status = quiz.Status.ToString(),
             CreatedOn = quiz.CreatedOn,
             Questions = questions.Select(q => new QuizQuestionResponse

@@ -266,35 +266,44 @@ class MySubmissionSheet extends StatelessWidget {
                   AppSpacing.lg,
                   AppSpacing.md,
                 ),
-                child: Row(
-                  children: [
-                    AppActionButton(
-                      key: const Key('my_submission_close_button'),
-                      label: l10n.close,
-                      variant: AppButtonVariant.outline,
-                      isFullWidth: !canDelete,
-                      onPressed: state.isSubmitting
-                          ? null
-                          : () => Navigator.of(context).pop(false),
-                    ),
-                    if (canDelete) ...[
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: AppActionButton(
-                          key: const Key('my_submission_delete_button'),
-                          label: l10n.classworkDeleteSubmissionAction,
-                          loadingLabel: l10n.classworkDeletingSubmissionAction,
-                          variant: AppButtonVariant.danger,
-                          icon: AppIcons.trash,
-                          isLoading: state.isSubmitting,
-                          onPressed: state.isSubmitting
-                              ? null
-                              : () => _confirmDelete(context),
-                        ),
+                child: !canDelete
+                    ? AppActionButton(
+                        key: const Key('my_submission_close_button'),
+                        label: l10n.close,
+                        variant: AppButtonVariant.outline,
+                        isFullWidth: true,
+                        onPressed: state.isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(false),
+                      )
+                    : Row(
+                        children: [
+                          AppActionButton(
+                            key: const Key('my_submission_close_button'),
+                            label: l10n.close,
+                            variant: AppButtonVariant.outline,
+                            isFullWidth: false,
+                            onPressed: state.isSubmitting
+                                ? null
+                                : () => Navigator.of(context).pop(false),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: AppActionButton(
+                              key: const Key('my_submission_delete_button'),
+                              label: l10n.classworkDeleteSubmissionAction,
+                              loadingLabel:
+                                  l10n.classworkDeletingSubmissionAction,
+                              variant: AppButtonVariant.danger,
+                              icon: AppIcons.trash,
+                              isLoading: state.isSubmitting,
+                              onPressed: state.isSubmitting
+                                  ? null
+                                  : () => _confirmDelete(context),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ],
-                ),
               ),
             ],
           );
