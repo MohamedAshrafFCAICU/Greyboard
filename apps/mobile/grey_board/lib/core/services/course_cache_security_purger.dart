@@ -29,6 +29,8 @@ class CourseCacheSecurityPurger {
       StreamController<String>.broadcast();
   final StreamController<String> _attendancePurgedController =
       StreamController<String>.broadcast();
+  final StreamController<String> _calendarPurgedController =
+      StreamController<String>.broadcast();
   final StreamController<({String courseId, List<String> materialIds})>
   _materialsEvictedController =
       StreamController<
@@ -62,6 +64,10 @@ class CourseCacheSecurityPurger {
   /// (e.g. `DELETE /api/course/{id}?deleteAttendance=true` or full purge).
   Stream<String> get attendancePurgedEvents =>
       _attendancePurgedController.stream;
+
+  /// Emits `courseId` whenever cached course calendar events are evicted
+  /// (e.g. `DELETE /api/course/{id}?deleteCalendar=true` or full purge).
+  Stream<String> get calendarPurgedEvents => _calendarPurgedController.stream;
 
   /// Emits evicted `(courseId, materialIds)` whenever specific materials or
   /// modules are deleted or course content is purged so in-memory caches evict.
@@ -133,6 +139,7 @@ class CourseCacheSecurityPurger {
         await purgeCourseContent(courseId);
         await purgeCoursePeople(courseId);
         await purgeCourseAttendance(courseId);
+        await purgeCourseCalendar(courseId);
         await _deleteKeysWithPrefixFromBox(
           StorageKeys.mediaPlayerStateBox,
           '$courseId::',
@@ -163,6 +170,7 @@ class CourseCacheSecurityPurger {
     await purgeCourseContent(trimmed);
     await purgeCoursePeople(trimmed);
     await purgeCourseAttendance(trimmed);
+    await purgeCourseCalendar(trimmed);
     await _deleteKeysWithPrefixFromBox(
       StorageKeys.mediaPlayerStateBox,
       '$trimmed::',
@@ -218,6 +226,17 @@ class CourseCacheSecurityPurger {
     await _deleteKeyFromBox(StorageKeys.courseAttendanceBox, trimmed);
     if (!_attendancePurgedController.isClosed) {
       _attendancePurgedController.add(trimmed);
+    }
+  }
+
+  /// Evicts cached course calendar events for [courseId] from
+  /// `course_calendar_box` and broadcasts eviction without touching other tabs.
+  Future<void> purgeCourseCalendar(String courseId) async {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    await _deleteKeyFromBox(StorageKeys.courseCalendarBox, trimmed);
+    if (!_calendarPurgedController.isClosed) {
+      _calendarPurgedController.add(trimmed);
     }
   }
 

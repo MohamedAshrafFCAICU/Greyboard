@@ -4765,6 +4765,390 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Grades for this attendance topic have already been published.'**
   String get attendanceErrorAlreadyPublished;
+
+  /// No description provided for @calendarTodayAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get calendarTodayAction;
+
+  /// No description provided for @calendarTomorrowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get calendarTomorrowLabel;
+
+  /// No description provided for @calendarYesterdayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get calendarYesterdayLabel;
+
+  /// No description provided for @calendarPrevMonthTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get calendarPrevMonthTooltip;
+
+  /// No description provided for @calendarNextMonthTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get calendarNextMonthTooltip;
+
+  /// No description provided for @calendarToggleWeekStartTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch week start (Sat / Sun)'**
+  String get calendarToggleWeekStartTooltip;
+
+  /// No description provided for @calendarSelectMonthYearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Month & Year'**
+  String get calendarSelectMonthYearTitle;
+
+  /// No description provided for @calendarEventsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{count}⁩ event(s)'**
+  String calendarEventsCount(int count);
+
+  /// No description provided for @calendarNoEventsDayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No events on this day'**
+  String get calendarNoEventsDayTitle;
+
+  /// No description provided for @calendarNoEventsDaySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select another day on the calendar or check back later.'**
+  String get calendarNoEventsDaySubtitle;
+
+  /// No description provided for @calendarEmptyCourseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No course events yet'**
+  String get calendarEmptyCourseTitle;
+
+  /// No description provided for @calendarEmptyInstructorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule lectures, labs, exams, or meetings for your students.'**
+  String get calendarEmptyInstructorSubtitle;
+
+  /// No description provided for @calendarEmptyStudentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled lectures, labs, exams, and quiz/assignment dates will appear here.'**
+  String get calendarEmptyStudentSubtitle;
+
+  /// No description provided for @calendarLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load calendar'**
+  String get calendarLoadErrorTitle;
+
+  /// No description provided for @calendarAddEventAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Event'**
+  String get calendarAddEventAction;
+
+  /// No description provided for @calendarCreateEventTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Calendar Event'**
+  String get calendarCreateEventTitle;
+
+  /// No description provided for @calendarEditEventTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Calendar Event'**
+  String get calendarEditEventTitle;
+
+  /// No description provided for @calendarSavingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get calendarSavingLabel;
+
+  /// No description provided for @calendarEventTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get calendarEventTitleLabel;
+
+  /// No description provided for @calendarEventTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Guest Lecture, Lab Session'**
+  String get calendarEventTitleHint;
+
+  /// No description provided for @calendarEventDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get calendarEventDescriptionLabel;
+
+  /// No description provided for @calendarEventDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Brief details about this event'**
+  String get calendarEventDescriptionHint;
+
+  /// No description provided for @calendarEventTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Event Type'**
+  String get calendarEventTypeLabel;
+
+  /// No description provided for @calendarStartDateTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Date & Time'**
+  String get calendarStartDateTimeLabel;
+
+  /// No description provided for @calendarEndDateTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End Date & Time'**
+  String get calendarEndDateTimeLabel;
+
+  /// No description provided for @calendarRecurringToggleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat weekly'**
+  String get calendarRecurringToggleLabel;
+
+  /// No description provided for @calendarRecurringToggleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Creates weekly occurrences up to the end date.'**
+  String get calendarRecurringToggleSubtitle;
+
+  /// No description provided for @calendarRecurrenceEndLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat Until'**
+  String get calendarRecurrenceEndLabel;
+
+  /// No description provided for @calendarSelectDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date'**
+  String get calendarSelectDateHint;
+
+  /// No description provided for @calendarRecurringUpdateScopeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring Event Scope'**
+  String get calendarRecurringUpdateScopeLabel;
+
+  /// No description provided for @calendarEditSingleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This event only'**
+  String get calendarEditSingleTitle;
+
+  /// No description provided for @calendarEditSingleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update title, type, and times for this occurrence only.'**
+  String get calendarEditSingleSubtitle;
+
+  /// No description provided for @calendarEditSeriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This and future events'**
+  String get calendarEditSeriesTitle;
+
+  /// No description provided for @calendarEditSeriesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update title, description, and type for upcoming occurrences in this series.'**
+  String get calendarEditSeriesSubtitle;
+
+  /// No description provided for @calendarEditSeriesTimePreservedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Series updates preserve each occurrence\'s existing date and time.'**
+  String get calendarEditSeriesTimePreservedNote;
+
+  /// No description provided for @calendarDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Event?'**
+  String get calendarDeleteConfirmTitle;
+
+  /// No description provided for @calendarDeleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"⁦{eventTitle}⁩\"? This action cannot be undone.'**
+  String calendarDeleteConfirmMessage(String eventTitle);
+
+  /// No description provided for @calendarDeleteSingleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This event only'**
+  String get calendarDeleteSingleTitle;
+
+  /// No description provided for @calendarDeleteSingleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove only this occurrence from the calendar.'**
+  String get calendarDeleteSingleSubtitle;
+
+  /// No description provided for @calendarDeleteSeriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Entire recurring series'**
+  String get calendarDeleteSeriesTitle;
+
+  /// No description provided for @calendarDeleteSeriesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all past and upcoming occurrences in this series.'**
+  String get calendarDeleteSeriesSubtitle;
+
+  /// No description provided for @calendarEventCreatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar event added.'**
+  String get calendarEventCreatedToast;
+
+  /// No description provided for @calendarEventUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar event updated.'**
+  String get calendarEventUpdatedToast;
+
+  /// No description provided for @calendarEventDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar event deleted.'**
+  String get calendarEventDeletedToast;
+
+  /// No description provided for @calendarTypeLecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Lecture'**
+  String get calendarTypeLecture;
+
+  /// No description provided for @calendarTypeLab.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab'**
+  String get calendarTypeLab;
+
+  /// No description provided for @calendarTypeExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam'**
+  String get calendarTypeExam;
+
+  /// No description provided for @calendarTypeMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting'**
+  String get calendarTypeMeeting;
+
+  /// No description provided for @calendarTypeAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment'**
+  String get calendarTypeAssignment;
+
+  /// No description provided for @calendarTypeQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz'**
+  String get calendarTypeQuiz;
+
+  /// No description provided for @calendarTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get calendarTypeOther;
+
+  /// No description provided for @calendarAutoSyncedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-synced'**
+  String get calendarAutoSyncedBadge;
+
+  /// No description provided for @calendarRecurringBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring'**
+  String get calendarRecurringBadge;
+
+  /// No description provided for @calendarCreatedByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by ⁦{name}⁩'**
+  String calendarCreatedByLabel(String name);
+
+  /// No description provided for @calendarCreatedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by you'**
+  String get calendarCreatedByYou;
+
+  /// No description provided for @calendarValidationTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Title is required.'**
+  String get calendarValidationTitleRequired;
+
+  /// No description provided for @calendarValidationTitleMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Title must not exceed ⁦256⁩ characters.'**
+  String get calendarValidationTitleMax;
+
+  /// No description provided for @calendarValidationEndAfterStart.
+  ///
+  /// In en, this message translates to:
+  /// **'End date and time must be after start date and time.'**
+  String get calendarValidationEndAfterStart;
+
+  /// No description provided for @calendarValidationRecurrenceRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurrence end date is required for recurring events.'**
+  String get calendarValidationRecurrenceRequired;
+
+  /// No description provided for @calendarValidationRecurrenceAfterEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurrence end date must be after the event end date and time.'**
+  String get calendarValidationRecurrenceAfterEnd;
+
+  /// No description provided for @calendarErrorCannotEditAutoEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-synced quiz and assignment events cannot be edited manually.'**
+  String get calendarErrorCannotEditAutoEvent;
+
+  /// No description provided for @calendarErrorCannotDeleteAutoEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-synced quiz and assignment events cannot be deleted manually.'**
+  String get calendarErrorCannotDeleteAutoEvent;
+
+  /// No description provided for @calendarErrorEventDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This calendar event has already been deleted.'**
+  String get calendarErrorEventDeleted;
+
+  /// No description provided for @calendarErrorEventNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar event could not be found.'**
+  String get calendarErrorEventNotFound;
 }
 
 class _AppLocalizationsDelegate

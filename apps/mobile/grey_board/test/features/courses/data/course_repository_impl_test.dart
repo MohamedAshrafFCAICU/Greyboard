@@ -755,4 +755,46 @@ void main() {
     );
     expect(localDataSource.getCachedEnrolled(), hasLength(1));
   });
+
+  test('deleteCourse with deleteCalendar purges course_calendar_box without removing course', () async {
+    storage.registerUserBox(StorageKeys.courseCalendarBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_a');
+
+    await localDataSource.replaceEnrolledCourses([makeModel('c1', 'Systems')]);
+    await storage
+        .getUserBox(StorageKeys.courseCalendarBox)!
+        .put('c1', '{"_schemaVersion":1,"items":[]}');
+
+    when(
+      () => remoteDataSource.deleteCourse('c1', any()),
+    ).thenAnswer((_) async => const DeleteCourseResult(courseDeleted: false));
+    when(
+      () => remoteDataSource.getCourseById(
+        'c1',
+        isArabic: any(named: 'isArabic'),
+      ),
+    ).thenAnswer(
+      (_) async => const CourseDetailModel(
+        courseId: 'c1',
+        courseName: 'Systems',
+        generatedCode: 'CODE1234',
+        numberOfStudentsEnrolled: 5,
+        allowWaitlist: false,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.creator,
+      ),
+    );
+
+    final res = await repository.deleteCourse(
+      'c1',
+      const DeleteCourseOptions(deleteCalendar: true),
+    );
+    expect(res.getOrElse(() => throw StateError('')).courseDeleted, isFalse);
+    expect(
+      storage.getUserBox(StorageKeys.courseCalendarBox)!.containsKey('c1'),
+      isFalse,
+    );
+    expect(localDataSource.getCachedEnrolled(), hasLength(1));
+  });
 }

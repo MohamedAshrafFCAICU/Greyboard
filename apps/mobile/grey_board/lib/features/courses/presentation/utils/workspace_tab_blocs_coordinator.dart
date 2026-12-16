@@ -1,0 +1,266 @@
+import '../../../../core/di/injection_container.dart';
+import '../../domain/entities/course_detail.dart';
+import '../../domain/entities/course_workspace_tab.dart';
+import '../bloc/announcements_bloc.dart';
+import '../bloc/announcements_event.dart';
+import '../bloc/announcements_state.dart';
+import '../bloc/course_attendance_bloc.dart';
+import '../bloc/course_attendance_event.dart';
+import '../bloc/course_attendance_state.dart';
+import '../bloc/course_calendar_bloc.dart';
+import '../bloc/course_calendar_event.dart';
+import '../bloc/course_calendar_state.dart';
+import '../bloc/course_content_bloc.dart';
+import '../bloc/course_content_event.dart';
+import '../bloc/course_content_state.dart';
+import '../bloc/course_offline_vault_cubit.dart';
+import '../bloc/course_people_bloc.dart';
+import '../bloc/course_people_event.dart';
+import '../bloc/course_people_state.dart';
+import '../bloc/course_workspace_bloc.dart';
+import '../bloc/course_workspace_event.dart';
+import '../bloc/course_workspace_state.dart';
+import 'attendance_ui_helper.dart';
+
+/// Owns workspace tab BLoC/Cubit resolution, lazy tab loading, pull-to-refresh
+/// fan-out, and disposal on behalf of [CourseWorkspaceScreen].
+class WorkspaceTabBlocsCoordinator {
+  final AnnouncementsBloc? announcementsBloc;
+  final bool _ownsAnnouncementsBloc;
+  final CourseContentBloc? contentBloc;
+  final bool _ownsContentBloc;
+  final CourseOfflineVaultCubit? offlineVaultCubit;
+  final bool _ownsOfflineVaultCubit;
+  final CoursePeopleBloc? peopleBloc;
+  final bool _ownsPeopleBloc;
+  final CourseAttendanceBloc? attendanceBloc;
+  final bool _ownsAttendanceBloc;
+  final CourseCalendarBloc? calendarBloc;
+  final bool _ownsCalendarBloc;
+
+  bool _didTriggerPeopleLoad = false;
+  bool _didTriggerAttendanceLoad = false;
+  bool _didTriggerCalendarLoad = false;
+
+  WorkspaceTabBlocsCoordinator._(
+    this._ownsAnnouncementsBloc,
+    this._ownsContentBloc,
+    this._ownsOfflineVaultCubit,
+    this._ownsPeopleBloc,
+    this._ownsAttendanceBloc,
+    this._ownsCalendarBloc, {
+    required this.announcementsBloc,
+    required this.contentBloc,
+    required this.offlineVaultCubit,
+    required this.peopleBloc,
+    required this.attendanceBloc,
+    required this.calendarBloc,
+  });
+
+  /// Resolves tab BLoCs once in `initState` using injected test overrides or `sl`.
+  factory WorkspaceTabBlocsCoordinator.resolve({
+    required String courseId,
+    required CourseDetail? seededCourse,
+    AnnouncementsBloc? announcementsBlocOverride,
+    CourseContentBloc? contentBlocOverride,
+    CourseOfflineVaultCubit? offlineVaultCubitOverride,
+    CoursePeopleBloc? peopleBlocOverride,
+    CourseAttendanceBloc? attendanceBlocOverride,
+    CourseCalendarBloc? calendarBlocOverride,
+  }) {
+    T? resolveBloc<T extends Object>(T? override, T Function() create) {
+      if (override != null) return override;
+      if (sl.isRegistered<T>()) return create();
+      return null;
+    }
+
+    final ann = resolveBloc<AnnouncementsBloc>(
+      announcementsBlocOverride,
+      () => sl<AnnouncementsBloc>(
+        param1: AnnouncementsBlocParams(courseId: courseId),
+      ),
+    );
+    final content = resolveBloc<CourseContentBloc>(
+      contentBlocOverride,
+      () => sl<CourseContentBloc>(
+        param1: CourseContentBlocParams(courseId: courseId),
+      ),
+    );
+    final vault = resolveBloc<CourseOfflineVaultCubit>(
+      offlineVaultCubitOverride,
+      () => sl<CourseOfflineVaultCubit>(
+        param1: CourseOfflineVaultCubitParams(courseId: courseId),
+      ),
+    );
+    final people = resolveBloc<CoursePeopleBloc>(
+      peopleBlocOverride,
+      () => sl<CoursePeopleBloc>(
+        param1: CoursePeopleBlocParams(courseId: courseId),
+      ),
+    );
+    final attendance = resolveBloc<CourseAttendanceBloc>(
+      attendanceBlocOverride,
+      () => sl<CourseAttendanceBloc>(
+        param1: CourseAttendanceBlocParams(
+          courseId: courseId,
+          isStudentView: seededCourse != null
+              ? AttendanceUiHelper.isStudentView(seededCourse)
+              : null,
+        ),
+      ),
+    );
+    final calendar = resolveBloc<CourseCalendarBloc>(
+      calendarBlocOverride,
+      () => sl<CourseCalendarBloc>(
+        param1: CourseCalendarBlocParams(courseId: courseId),
+      ),
+    );
+
+    return WorkspaceTabBlocsCoordinator._(
+      announcementsBlocOverride == null && ann != null,
+      contentBlocOverride == null && content != null,
+      offlineVaultCubitOverride == null && vault != null,
+      peopleBlocOverride == null && people != null,
+      attendanceBlocOverride == null && attendance != null,
+      calendarBlocOverride == null && calendar != null,
+      announcementsBloc: ann,
+      contentBloc: content,
+      offlineVaultCubit: vault,
+      peopleBloc: people,
+      attendanceBloc: attendance,
+      calendarBloc: calendar,
+    );
+  }
+
+  void syncCourseMetadata(CourseDetail? course) {
+    if (course != null && peopleBloc != null) {
+      peopleBloc!.add(CoursePeopleAllowWaitlistSynced(course.allowWaitlist));
+    }
+  }
+
+  void ensureLoadedForTab(
+    CourseWorkspaceTab tab, {
+    required CourseDetail? course,
+  }) {
+    if (tab == CourseWorkspaceTab.announcements &&
+        announcementsBloc != null &&
+        announcementsBloc!.state.status == AnnouncementsStatus.initial) {
+      announcementsBloc!.add(const AnnouncementsLoadRequested());
+    } else if (tab == CourseWorkspaceTab.content &&
+        contentBloc != null &&
+        contentBloc!.state.status == CourseContentStatus.initial) {
+      contentBloc!.add(const CourseContentLoadRequested());
+    } else if (tab == CourseWorkspaceTab.people &&
+        peopleBloc != null &&
+        !_didTriggerPeopleLoad) {
+      _didTriggerPeopleLoad = true;
+      peopleBloc!.add(
+        CoursePeopleLoadRequested(
+          allowWaitlist: course?.allowWaitlist ?? false,
+        ),
+      );
+    } else if (tab == CourseWorkspaceTab.attendance &&
+        attendanceBloc != null &&
+        course != null &&
+        !_didTriggerAttendanceLoad) {
+      _didTriggerAttendanceLoad = true;
+      attendanceBloc!.add(
+        CourseAttendanceLoadRequested(
+          isStudentView: AttendanceUiHelper.isStudentView(course),
+        ),
+      );
+    } else if (tab == CourseWorkspaceTab.calendar &&
+        calendarBloc != null &&
+        !_didTriggerCalendarLoad) {
+      _didTriggerCalendarLoad = true;
+      calendarBloc!.add(const CourseCalendarLoadRequested());
+    }
+  }
+
+  Future<void> refreshActiveTab({
+    required CourseWorkspaceBloc workspaceBloc,
+    required CourseWorkspaceTab activeTab,
+    required CourseDetail? course,
+  }) async {
+    final ann = announcementsBloc;
+    final content = contentBloc;
+    final people = peopleBloc;
+    final attendance = attendanceBloc;
+    final calendar = calendarBloc;
+
+    final refreshAnnouncements =
+        ann != null && activeTab == CourseWorkspaceTab.announcements;
+    final refreshContent =
+        content != null && activeTab == CourseWorkspaceTab.content;
+    final refreshPeople =
+        people != null && activeTab == CourseWorkspaceTab.people;
+    final refreshAttendance =
+        attendance != null &&
+        activeTab == CourseWorkspaceTab.attendance &&
+        course != null;
+    final refreshCalendar =
+        calendar != null && activeTab == CourseWorkspaceTab.calendar;
+
+    workspaceBloc.add(const CourseWorkspaceLoadRequested(forceRefresh: true));
+    if (refreshAnnouncements) {
+      ann.add(const AnnouncementsLoadRequested(forceRefresh: true));
+    }
+    if (refreshContent) {
+      content.add(const CourseContentLoadRequested(forceRefresh: true));
+    }
+    if (refreshPeople) {
+      people.add(
+        CoursePeopleLoadRequested(
+          allowWaitlist: course?.allowWaitlist ?? false,
+          forceRefresh: true,
+        ),
+      );
+    }
+    if (refreshAttendance) {
+      attendance.add(
+        CourseAttendanceLoadRequested(
+          isStudentView: AttendanceUiHelper.isStudentView(course),
+          forceRefresh: true,
+        ),
+      );
+    }
+    if (refreshCalendar) {
+      calendar.add(const CourseCalendarLoadRequested(forceRefresh: true));
+    }
+
+    await Future.wait([
+      workspaceBloc.stream.firstWhere(
+        (s) => !s.isRefreshing && s.status != CourseWorkspaceStatus.loading,
+      ),
+      if (refreshAnnouncements)
+        ann.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != AnnouncementsStatus.loading,
+        ),
+      if (refreshContent)
+        content.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != CourseContentStatus.loading,
+        ),
+      if (refreshPeople)
+        people.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != CoursePeopleStatus.loading,
+        ),
+      if (refreshAttendance)
+        attendance.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != CourseAttendanceStatus.loading,
+        ),
+      if (refreshCalendar)
+        calendar.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != CourseCalendarStatus.loading,
+        ),
+    ]);
+  }
+
+  void dispose() {
+    if (_ownsAnnouncementsBloc) announcementsBloc?.close();
+    if (_ownsContentBloc) contentBloc?.close();
+    if (_ownsOfflineVaultCubit) offlineVaultCubit?.close();
+    if (_ownsPeopleBloc) peopleBloc?.close();
+    if (_ownsAttendanceBloc) attendanceBloc?.close();
+    if (_ownsCalendarBloc) calendarBloc?.close();
+  }
+}

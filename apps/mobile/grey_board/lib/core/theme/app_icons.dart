@@ -127,6 +127,11 @@ class AppIcons {
   static const IconData personAdd = Icons.person_add_alt_1_rounded;
   static const IconData publish = Icons.publish_rounded;
   static const IconData timer = Icons.timer_rounded;
+  static const IconData clock = Icons.schedule_rounded;
+  static const IconData repeat = Icons.repeat_rounded;
+  static const IconData eventNote = Icons.event_note_rounded;
+  static const IconData today = Icons.today_rounded;
+  static const IconData filterList = Icons.filter_list_rounded;
   static const IconData leaveCourse = Icons.exit_to_app_rounded;
   static const IconData capacity = Icons.groups_rounded;
 

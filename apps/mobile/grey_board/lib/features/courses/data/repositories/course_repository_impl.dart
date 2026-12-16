@@ -609,6 +609,9 @@ class CourseRepositoryImpl implements ICourseRepository {
         if (options.deleteAttendance) {
           await localDataSource.purgeCourseAttendance(trimmedId);
         }
+        if (options.deleteCalendar) {
+          await localDataSource.purgeCourseCalendar(trimmedId);
+        }
         unawaited(getCourseDetail(trimmedId, forceRefresh: true));
       }
       return Right(result);

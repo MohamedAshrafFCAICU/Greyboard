@@ -2671,4 +2671,217 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get attendanceErrorAlreadyPublished =>
       'تم نشر درجات موضوع الحضور هذا بالفعل.';
+
+  @override
+  String get calendarTodayAction => 'اليوم';
+
+  @override
+  String get calendarTomorrowLabel => 'غداً';
+
+  @override
+  String get calendarYesterdayLabel => 'أمس';
+
+  @override
+  String get calendarPrevMonthTooltip => 'الشهر السابق';
+
+  @override
+  String get calendarNextMonthTooltip => 'الشهر التالي';
+
+  @override
+  String get calendarToggleWeekStartTooltip =>
+      'تبديل بداية الأسبوع (السبت / الأحد)';
+
+  @override
+  String get calendarSelectMonthYearTitle => 'اختر الشهر والسنة';
+
+  @override
+  String calendarEventsCount(int count) {
+    return '⁦$count⁩ حدث';
+  }
+
+  @override
+  String get calendarNoEventsDayTitle => 'لا توجد أحداث في هذا اليوم';
+
+  @override
+  String get calendarNoEventsDaySubtitle =>
+      'اختر يوماً آخر من التقويم أو تحقق لاحقاً.';
+
+  @override
+  String get calendarEmptyCourseTitle => 'لا توجد أحداث في المقرر بعد';
+
+  @override
+  String get calendarEmptyInstructorSubtitle =>
+      'أضف المحاضرات أو المعامل أو الامتحانات أو الاجتماعات لطلابك.';
+
+  @override
+  String get calendarEmptyStudentSubtitle =>
+      'ستظهر هنا مواعيد المحاضرات والمعامل والامتحانات والاختبارات والواجبات.';
+
+  @override
+  String get calendarLoadErrorTitle => 'تعذر تحميل التقويم';
+
+  @override
+  String get calendarAddEventAction => 'إضافة حدث';
+
+  @override
+  String get calendarCreateEventTitle => 'إضافة حدث تقويم';
+
+  @override
+  String get calendarEditEventTitle => 'تعديل حدث التقويم';
+
+  @override
+  String get calendarSavingLabel => 'جارٍ الحفظ...';
+
+  @override
+  String get calendarEventTitleLabel => 'العنوان';
+
+  @override
+  String get calendarEventTitleHint => 'مثال: محاضرة إضافية، جلسة معمل';
+
+  @override
+  String get calendarEventDescriptionLabel => 'الوصف (اختياري)';
+
+  @override
+  String get calendarEventDescriptionHint => 'تفاصيل مختصرة عن الحدث';
+
+  @override
+  String get calendarEventTypeLabel => 'نوع الحدث';
+
+  @override
+  String get calendarStartDateTimeLabel => 'تاريخ ووقت البداية';
+
+  @override
+  String get calendarEndDateTimeLabel => 'تاريخ ووقت النهاية';
+
+  @override
+  String get calendarRecurringToggleLabel => 'تكرار أسبوعي';
+
+  @override
+  String get calendarRecurringToggleSubtitle =>
+      'ينشئ تكرارات أسبوعية حتى تاريخ الانتهاء.';
+
+  @override
+  String get calendarRecurrenceEndLabel => 'التكرار حتى';
+
+  @override
+  String get calendarSelectDateHint => 'اختر التاريخ';
+
+  @override
+  String get calendarRecurringUpdateScopeLabel => 'نطاق تحديث الحدث المتكرر';
+
+  @override
+  String get calendarEditSingleTitle => 'هذا الحدث فقط';
+
+  @override
+  String get calendarEditSingleSubtitle =>
+      'تحديث العنوان والنوع والأوقات لهذا الموعد فقط.';
+
+  @override
+  String get calendarEditSeriesTitle => 'هذا الحدث والأحداث القادمة';
+
+  @override
+  String get calendarEditSeriesSubtitle =>
+      'تحديث العنوان والوصف والنوع للمواعيد القادمة في السلسلة.';
+
+  @override
+  String get calendarEditSeriesTimePreservedNote =>
+      'تحافظ تعديلات السلسلة على تاريخ ووقت كل موعد كما هو.';
+
+  @override
+  String get calendarDeleteConfirmTitle => 'حذف الحدث؟';
+
+  @override
+  String calendarDeleteConfirmMessage(String eventTitle) {
+    return 'حذف \"⁦$eventTitle⁩\"؟ لا يمكن التراجع عن هذا الإجراء.';
+  }
+
+  @override
+  String get calendarDeleteSingleTitle => 'هذا الحدث فقط';
+
+  @override
+  String get calendarDeleteSingleSubtitle => 'إزالة هذا الموعد فقط من التقويم.';
+
+  @override
+  String get calendarDeleteSeriesTitle => 'السلسلة المتكررة بالكامل';
+
+  @override
+  String get calendarDeleteSeriesSubtitle =>
+      'إزالة جميع المواعيد السابقة والقادمة في هذه السلسلة.';
+
+  @override
+  String get calendarEventCreatedToast => 'تمت إضافة حدث التقويم.';
+
+  @override
+  String get calendarEventUpdatedToast => 'تم تحديث حدث التقويم.';
+
+  @override
+  String get calendarEventDeletedToast => 'تم حذف حدث التقويم.';
+
+  @override
+  String get calendarTypeLecture => 'محاضرة';
+
+  @override
+  String get calendarTypeLab => 'معمل';
+
+  @override
+  String get calendarTypeExam => 'امتحان';
+
+  @override
+  String get calendarTypeMeeting => 'اجتماع';
+
+  @override
+  String get calendarTypeAssignment => 'واجب';
+
+  @override
+  String get calendarTypeQuiz => 'اختبار';
+
+  @override
+  String get calendarTypeOther => 'أخرى';
+
+  @override
+  String get calendarAutoSyncedBadge => 'مزامنة تلقائية';
+
+  @override
+  String get calendarRecurringBadge => 'متكرر';
+
+  @override
+  String calendarCreatedByLabel(String name) {
+    return 'أضافه ⁦$name⁩';
+  }
+
+  @override
+  String get calendarCreatedByYou => 'أضيف بواسطتك';
+
+  @override
+  String get calendarValidationTitleRequired => 'العنوان مطلوب.';
+
+  @override
+  String get calendarValidationTitleMax =>
+      'يجب ألا يتجاوز العنوان ⁦256⁩ حرفاً.';
+
+  @override
+  String get calendarValidationEndAfterStart =>
+      'يجب أن يكون وقت النهاية بعد وقت البداية.';
+
+  @override
+  String get calendarValidationRecurrenceRequired =>
+      'تاريخ انتهاء التكرار مطلوب للأحداث المتكررة.';
+
+  @override
+  String get calendarValidationRecurrenceAfterEnd =>
+      'يجب أن يكون تاريخ انتهاء التكرار بعد تاريخ ووقت نهاية الحدث.';
+
+  @override
+  String get calendarErrorCannotEditAutoEvent =>
+      'لا يمكن تعديل أحداث الاختبارات والواجبات المزامنة تلقائياً يدوياً.';
+
+  @override
+  String get calendarErrorCannotDeleteAutoEvent =>
+      'لا يمكن حذف أحداث الاختبارات والواجبات المزامنة تلقائياً يدوياً.';
+
+  @override
+  String get calendarErrorEventDeleted => 'تم حذف حدث التقويم هذا بالفعل.';
+
+  @override
+  String get calendarErrorEventNotFound => 'تعذر العثور على حدث التقويم.';
 }

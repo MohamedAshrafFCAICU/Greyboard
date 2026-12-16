@@ -2676,4 +2676,218 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get attendanceErrorAlreadyPublished =>
       'Grades for this attendance topic have already been published.';
+
+  @override
+  String get calendarTodayAction => 'Today';
+
+  @override
+  String get calendarTomorrowLabel => 'Tomorrow';
+
+  @override
+  String get calendarYesterdayLabel => 'Yesterday';
+
+  @override
+  String get calendarPrevMonthTooltip => 'Previous month';
+
+  @override
+  String get calendarNextMonthTooltip => 'Next month';
+
+  @override
+  String get calendarToggleWeekStartTooltip => 'Switch week start (Sat / Sun)';
+
+  @override
+  String get calendarSelectMonthYearTitle => 'Select Month & Year';
+
+  @override
+  String calendarEventsCount(int count) {
+    return '⁦$count⁩ event(s)';
+  }
+
+  @override
+  String get calendarNoEventsDayTitle => 'No events on this day';
+
+  @override
+  String get calendarNoEventsDaySubtitle =>
+      'Select another day on the calendar or check back later.';
+
+  @override
+  String get calendarEmptyCourseTitle => 'No course events yet';
+
+  @override
+  String get calendarEmptyInstructorSubtitle =>
+      'Schedule lectures, labs, exams, or meetings for your students.';
+
+  @override
+  String get calendarEmptyStudentSubtitle =>
+      'Scheduled lectures, labs, exams, and quiz/assignment dates will appear here.';
+
+  @override
+  String get calendarLoadErrorTitle => 'Could not load calendar';
+
+  @override
+  String get calendarAddEventAction => 'Add Event';
+
+  @override
+  String get calendarCreateEventTitle => 'Add Calendar Event';
+
+  @override
+  String get calendarEditEventTitle => 'Edit Calendar Event';
+
+  @override
+  String get calendarSavingLabel => 'Saving...';
+
+  @override
+  String get calendarEventTitleLabel => 'Title';
+
+  @override
+  String get calendarEventTitleHint => 'e.g., Guest Lecture, Lab Session';
+
+  @override
+  String get calendarEventDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get calendarEventDescriptionHint => 'Brief details about this event';
+
+  @override
+  String get calendarEventTypeLabel => 'Event Type';
+
+  @override
+  String get calendarStartDateTimeLabel => 'Start Date & Time';
+
+  @override
+  String get calendarEndDateTimeLabel => 'End Date & Time';
+
+  @override
+  String get calendarRecurringToggleLabel => 'Repeat weekly';
+
+  @override
+  String get calendarRecurringToggleSubtitle =>
+      'Creates weekly occurrences up to the end date.';
+
+  @override
+  String get calendarRecurrenceEndLabel => 'Repeat Until';
+
+  @override
+  String get calendarSelectDateHint => 'Select date';
+
+  @override
+  String get calendarRecurringUpdateScopeLabel => 'Recurring Event Scope';
+
+  @override
+  String get calendarEditSingleTitle => 'This event only';
+
+  @override
+  String get calendarEditSingleSubtitle =>
+      'Update title, type, and times for this occurrence only.';
+
+  @override
+  String get calendarEditSeriesTitle => 'This and future events';
+
+  @override
+  String get calendarEditSeriesSubtitle =>
+      'Update title, description, and type for upcoming occurrences in this series.';
+
+  @override
+  String get calendarEditSeriesTimePreservedNote =>
+      'Series updates preserve each occurrence\'s existing date and time.';
+
+  @override
+  String get calendarDeleteConfirmTitle => 'Delete Event?';
+
+  @override
+  String calendarDeleteConfirmMessage(String eventTitle) {
+    return 'Delete \"⁦$eventTitle⁩\"? This action cannot be undone.';
+  }
+
+  @override
+  String get calendarDeleteSingleTitle => 'This event only';
+
+  @override
+  String get calendarDeleteSingleSubtitle =>
+      'Remove only this occurrence from the calendar.';
+
+  @override
+  String get calendarDeleteSeriesTitle => 'Entire recurring series';
+
+  @override
+  String get calendarDeleteSeriesSubtitle =>
+      'Remove all past and upcoming occurrences in this series.';
+
+  @override
+  String get calendarEventCreatedToast => 'Calendar event added.';
+
+  @override
+  String get calendarEventUpdatedToast => 'Calendar event updated.';
+
+  @override
+  String get calendarEventDeletedToast => 'Calendar event deleted.';
+
+  @override
+  String get calendarTypeLecture => 'Lecture';
+
+  @override
+  String get calendarTypeLab => 'Lab';
+
+  @override
+  String get calendarTypeExam => 'Exam';
+
+  @override
+  String get calendarTypeMeeting => 'Meeting';
+
+  @override
+  String get calendarTypeAssignment => 'Assignment';
+
+  @override
+  String get calendarTypeQuiz => 'Quiz';
+
+  @override
+  String get calendarTypeOther => 'Other';
+
+  @override
+  String get calendarAutoSyncedBadge => 'Auto-synced';
+
+  @override
+  String get calendarRecurringBadge => 'Recurring';
+
+  @override
+  String calendarCreatedByLabel(String name) {
+    return 'Added by ⁦$name⁩';
+  }
+
+  @override
+  String get calendarCreatedByYou => 'Added by you';
+
+  @override
+  String get calendarValidationTitleRequired => 'Title is required.';
+
+  @override
+  String get calendarValidationTitleMax =>
+      'Title must not exceed ⁦256⁩ characters.';
+
+  @override
+  String get calendarValidationEndAfterStart =>
+      'End date and time must be after start date and time.';
+
+  @override
+  String get calendarValidationRecurrenceRequired =>
+      'Recurrence end date is required for recurring events.';
+
+  @override
+  String get calendarValidationRecurrenceAfterEnd =>
+      'Recurrence end date must be after the event end date and time.';
+
+  @override
+  String get calendarErrorCannotEditAutoEvent =>
+      'Auto-synced quiz and assignment events cannot be edited manually.';
+
+  @override
+  String get calendarErrorCannotDeleteAutoEvent =>
+      'Auto-synced quiz and assignment events cannot be deleted manually.';
+
+  @override
+  String get calendarErrorEventDeleted =>
+      'This calendar event has already been deleted.';
+
+  @override
+  String get calendarErrorEventNotFound => 'Calendar event could not be found.';
 }

@@ -6,6 +6,8 @@ import '../bloc/announcements_bloc.dart';
 import '../bloc/announcements_state.dart';
 import '../bloc/course_attendance_bloc.dart';
 import '../bloc/course_attendance_state.dart';
+import '../bloc/course_calendar_bloc.dart';
+import '../bloc/course_calendar_state.dart';
 import '../bloc/course_content_bloc.dart';
 import '../bloc/course_content_state.dart';
 import '../bloc/course_people_bloc.dart';
@@ -18,6 +20,7 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
   final CourseContentBloc? contentBloc;
   final CoursePeopleBloc? peopleBloc;
   final CourseAttendanceBloc? attendanceBloc;
+  final CourseCalendarBloc? calendarBloc;
   final Widget Function(
     BuildContext context,
     Map<CourseWorkspaceTab, int> tabCounts,
@@ -30,17 +33,42 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
     this.contentBloc,
     this.peopleBloc,
     this.attendanceBloc,
+    this.calendarBloc,
     required this.builder,
   });
 
   @override
   Widget build(BuildContext context) {
+    Widget buildWithCalendar(
+      BuildContext ctx,
+      Map<CourseWorkspaceTab, int> counts,
+    ) {
+      final calBloc = calendarBloc;
+      if (calBloc == null) return builder(ctx, counts);
+      return BlocBuilder<CourseCalendarBloc, CourseCalendarState>(
+        bloc: calBloc,
+        buildWhen: (prev, curr) =>
+            prev.hasVisibleContent != curr.hasVisibleContent ||
+            prev.events.length != curr.events.length,
+        builder: (context, calState) {
+          final next = Map<CourseWorkspaceTab, int>.of(counts);
+          if (calState.hasVisibleContent) {
+            next[CourseWorkspaceTab.calendar] = calState.events.length;
+          }
+          return builder(
+            context,
+            Map<CourseWorkspaceTab, int>.unmodifiable(next),
+          );
+        },
+      );
+    }
+
     Widget buildWithAttendance(
       BuildContext ctx,
       Map<CourseWorkspaceTab, int> counts,
     ) {
       final attBloc = attendanceBloc;
-      if (attBloc == null) return builder(ctx, counts);
+      if (attBloc == null) return buildWithCalendar(ctx, counts);
       return BlocBuilder<CourseAttendanceBloc, CourseAttendanceState>(
         bloc: attBloc,
         buildWhen: (prev, curr) =>
@@ -51,10 +79,7 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
           if (attState.hasVisibleContent) {
             next[CourseWorkspaceTab.attendance] = attState.badgeCount;
           }
-          return builder(
-            context,
-            Map<CourseWorkspaceTab, int>.unmodifiable(next),
-          );
+          return buildWithCalendar(context, next);
         },
       );
     }

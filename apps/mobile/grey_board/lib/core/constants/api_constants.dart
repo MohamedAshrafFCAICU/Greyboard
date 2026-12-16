@@ -338,6 +338,18 @@ class ApiConstants {
   static String courseGradebook(String courseId) =>
       '${courseById(courseId)}/gradebook';
 
+  static String courseCalendar(String courseId) =>
+      '${courseById(courseId)}/calendar';
+
+  static String courseCalendarEventById(String courseId, String eventId) =>
+      '${courseCalendar(courseId)}/${Uri.encodeComponent(eventId)}';
+
+  static const String personalCalendar = '$prefix/calendar';
+  static const String personalCalendarEvents = '$personalCalendar/events';
+
+  static String personalCalendarEventById(String eventId) =>
+      '$personalCalendarEvents/${Uri.encodeComponent(eventId)}';
+
   /// Resolves a potentially relative media/asset path against [baseUrl].
   static String? resolveImageUrl(String? url) {
     if (url == null || url.trim().isEmpty) return null;

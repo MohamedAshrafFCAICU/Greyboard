@@ -1,0 +1,335 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/l10n/l10n_extension.dart';
+import '../../../../core/layout_manager/adaptive_layout_manager.dart';
+import '../../../../core/services/app_lifecycle_notifier.dart';
+import '../../../../core/theme/theme.dart';
+import '../../../../core/utils/media_url_resolver.dart';
+import '../../../../core/widgets/app_floating_action_button.dart';
+import '../../../../core/widgets/app_popup_menu.dart';
+import '../../../../core/widgets/media_player_screen.dart';
+import '../../../../core/widgets/secure_attachment_viewer_screen.dart';
+import '../../domain/entities/course_announcement.dart';
+import '../../domain/entities/course_detail.dart';
+import '../../domain/entities/course_workspace_tab.dart';
+import '../bloc/announcement_comments_cubit.dart';
+import '../bloc/course_workspace_state.dart';
+import '../widgets/announcement_editor_sheet.dart';
+import '../widgets/announcements_tab_sliver.dart';
+import '../widgets/attendance_check_in_sheet.dart';
+import '../widgets/attendance_generate_qr_sheet.dart';
+import '../widgets/attendance_tab_sliver.dart';
+import '../widgets/components/course_workspace_desktop_layout.dart';
+import '../widgets/components/course_workspace_mobile_layout.dart';
+import '../widgets/components/course_workspace_tablet_layout.dart';
+import '../widgets/content_fab_menu.dart';
+import '../widgets/content_tab_sliver.dart';
+import '../widgets/course_calendar_editor_sheet.dart';
+import '../widgets/course_calendar_tab_sliver.dart';
+import '../widgets/course_workspace_tab_counts_builder.dart';
+import '../widgets/material_upload_sheet.dart';
+import '../widgets/people_tab_sliver.dart';
+import 'announcement_ui_helper.dart';
+import 'attendance_ui_helper.dart';
+import 'content_ui_helper.dart';
+import 'course_calendar_ui_helper.dart';
+import 'workspace_scroll_coordinator.dart';
+import 'workspace_tab_blocs_coordinator.dart';
+
+enum WorkspaceHeaderAction { info, settings, leave, remove }
+
+/// Pure switchboard building the active workspace tab sliver, contextual FAB,
+/// and header overflow menu for [CourseWorkspaceScreen].
+class CourseWorkspaceTabRouter {
+  const CourseWorkspaceTabRouter._();
+
+  static List<Widget> buildAppBarActions(
+    BuildContext context, {
+    required CourseWorkspaceState state,
+    required ValueChanged<WorkspaceHeaderAction> onActionSelected,
+  }) {
+    final course = state.course;
+    if (course == null) return const [];
+    final l10n = context.l10n;
+
+    final menuItems = <AppPopupMenuItem<WorkspaceHeaderAction>>[
+      AppPopupMenuItem<WorkspaceHeaderAction>(
+        itemKey: const Key('workspace_menu_info'),
+        value: WorkspaceHeaderAction.info,
+        label: l10n.courseInfoAction,
+        icon: AppIcons.statusInfo,
+      ),
+      if (course.isCreator && !course.isArchived)
+        AppPopupMenuItem<WorkspaceHeaderAction>(
+          itemKey: const Key('workspace_menu_settings'),
+          value: WorkspaceHeaderAction.settings,
+          label: l10n.courseSettingsAction,
+          icon: AppIcons.settingsFill,
+        ),
+      if (course.isCreator)
+        AppPopupMenuItem<WorkspaceHeaderAction>(
+          itemKey: const Key('workspace_menu_remove'),
+          value: WorkspaceHeaderAction.remove,
+          label: l10n.removeCourseAction,
+          icon: AppIcons.trash,
+          isDestructive: true,
+        )
+      else
+        AppPopupMenuItem<WorkspaceHeaderAction>(
+          itemKey: const Key('workspace_menu_leave'),
+          value: WorkspaceHeaderAction.leave,
+          label: l10n.leaveCourseAction,
+          icon: AppIcons.leaveCourse,
+          isDestructive: true,
+        ),
+    ];
+
+    return [
+      AppPopupMenu<WorkspaceHeaderAction>(
+        key: const Key('workspace_actions_menu'),
+        tooltip: l10n.courseWorkspaceTitle,
+        showTriggerBackground: false,
+        items: menuItems,
+        onSelected: (action) {
+          if (state.isLeaving) return;
+          onActionSelected(action);
+        },
+      ),
+    ];
+  }
+
+  static Widget? buildActiveTabSliver(
+    BuildContext context, {
+    required CourseDetail course,
+    required CourseWorkspaceTab activeTab,
+    required AppLocalizations l10n,
+    required WorkspaceTabBlocsCoordinator coordinator,
+    required String? currentUserId,
+    String? currentUserFullName,
+    required MediaUrlResolver mediaUrlResolver,
+    required AppLifecycleNotifier? lifecycleNotifier,
+    required AnnouncementAttachmentPickerCallback? pickAnnouncementAttachments,
+    required AnnouncementCommentsCubit Function(CourseAnnouncement)?
+    commentsCubitBuilder,
+    required ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride,
+    required ValueChanged<MediaPlayerArgs>? onOpenMediaOverride,
+    required ContentFilePickerCallback? pickMaterialFile,
+    required AttendanceCameraScannerBuilder? attendanceCameraScannerBuilder,
+    required VoidCallback onAccessRevoked,
+  }) {
+    if (activeTab == CourseWorkspaceTab.announcements &&
+        coordinator.announcementsBloc != null) {
+      return AnnouncementsTabSliver(
+        course: course,
+        bloc: coordinator.announcementsBloc!,
+        pickAttachments: pickAnnouncementAttachments,
+        commentsCubitBuilder: commentsCubitBuilder,
+        onOpenAttachmentOverride: onOpenAttachmentOverride,
+        onOpenMediaOverride: onOpenMediaOverride,
+        onAccessRevoked: onAccessRevoked,
+      );
+    }
+    if (activeTab == CourseWorkspaceTab.content &&
+        coordinator.contentBloc != null) {
+      return ContentTabSliver(
+        course: course,
+        bloc: coordinator.contentBloc!,
+        pickMaterialFile: pickMaterialFile,
+        onOpenAttachmentOverride: onOpenAttachmentOverride,
+        onOpenMediaOverride: onOpenMediaOverride,
+        onAccessRevoked: onAccessRevoked,
+      );
+    }
+    if (activeTab == CourseWorkspaceTab.people &&
+        coordinator.peopleBloc != null) {
+      return PeopleTabSliver(
+        course: course,
+        bloc: coordinator.peopleBloc!,
+        currentUserId: currentUserId,
+        mediaUrlResolver: mediaUrlResolver,
+        onAccessRevoked: onAccessRevoked,
+      );
+    }
+    if (activeTab == CourseWorkspaceTab.calendar &&
+        coordinator.calendarBloc != null) {
+      return CourseCalendarTabSliver(
+        course: course,
+        bloc: coordinator.calendarBloc!,
+        currentUserId: currentUserId,
+        currentUserFullName: currentUserFullName,
+        onAccessRevoked: onAccessRevoked,
+      );
+    }
+    if (activeTab == CourseWorkspaceTab.attendance &&
+        coordinator.attendanceBloc != null) {
+      return AttendanceTabSliver(
+        course: course,
+        bloc: coordinator.attendanceBloc!,
+        lifecycleNotifier: lifecycleNotifier,
+        cameraScannerBuilder: attendanceCameraScannerBuilder,
+        onAccessRevoked: onAccessRevoked,
+      );
+    }
+    return null;
+  }
+
+  static Widget? buildFloatingActionButton({
+    required CourseWorkspaceState state,
+    required WorkspaceTabBlocsCoordinator coordinator,
+    required AnnouncementAttachmentPickerCallback? pickAnnouncementAttachments,
+    required ContentFilePickerCallback? pickMaterialFile,
+    required AppLifecycleNotifier? lifecycleNotifier,
+    required AttendanceCameraScannerBuilder? attendanceCameraScannerBuilder,
+  }) {
+    final course = state.course;
+    if (course == null) return null;
+
+    if (state.activeTab == CourseWorkspaceTab.announcements &&
+        coordinator.announcementsBloc != null &&
+        AnnouncementUiHelper.canManageAnnouncements(course)) {
+      return Builder(
+        builder: (btnCtx) => AppFloatingActionButton.single(
+          key: const Key('announcements_workspace_fab'),
+          heroTag: 'course_announcements_fab',
+          tooltip: btnCtx.l10n.announcementNewTitle,
+          icon: AppIcons.add,
+          onPressed: () => AnnouncementEditorSheet.show(
+            btnCtx,
+            courseId: course.courseId,
+            bloc: coordinator.announcementsBloc!,
+            pickAttachments: pickAnnouncementAttachments,
+          ),
+        ),
+      );
+    }
+
+    if (state.activeTab == CourseWorkspaceTab.content &&
+        coordinator.contentBloc != null &&
+        ContentUiHelper.canManageContent(course)) {
+      return ContentFabMenu(
+        contentBloc: coordinator.contentBloc!,
+        pickMaterialFile: pickMaterialFile,
+      );
+    }
+
+    if (state.activeTab == CourseWorkspaceTab.calendar &&
+        coordinator.calendarBloc != null &&
+        CourseCalendarUiHelper.canManageCalendar(course)) {
+      final calBloc = coordinator.calendarBloc!;
+      return Builder(
+        builder: (btnCtx) => AppFloatingActionButton.single(
+          key: const Key('course_calendar_workspace_fab'),
+          heroTag: 'course_calendar_fab',
+          tooltip: btnCtx.l10n.calendarAddEventAction,
+          icon: AppIcons.add,
+          onPressed: () => CourseCalendarEditorSheet.showAndCreate(
+            btnCtx,
+            courseId: course.courseId,
+            bloc: calBloc,
+            initialDate: calBloc.state.selectedDate,
+          ),
+        ),
+      );
+    }
+
+    if (state.activeTab == CourseWorkspaceTab.attendance &&
+        coordinator.attendanceBloc != null) {
+      final attBloc = coordinator.attendanceBloc!;
+      if (AttendanceUiHelper.canManageAttendance(course)) {
+        return Builder(
+          builder: (btnCtx) => AppFloatingActionButton.single(
+            key: const Key('attendance_generate_qr_fab'),
+            heroTag: 'course_attendance_generate_fab',
+            tooltip: btnCtx.l10n.attendanceGenerateQrAction,
+            icon: AppIcons.qrCode,
+            onPressed: () => AttendanceGenerateQrSheet.showAndDisplayQr(
+              btnCtx,
+              bloc: attBloc,
+              courseId: course.courseId,
+              existingTopicNames: attBloc.state.topics
+                  .map((t) => t.topicName)
+                  .toList(growable: false),
+            ),
+          ),
+        );
+      }
+      if (AttendanceUiHelper.canCheckIn(course)) {
+        return Builder(
+          builder: (btnCtx) => AppFloatingActionButton.single(
+            key: const Key('attendance_checkin_fab'),
+            heroTag: 'course_attendance_checkin_fab',
+            tooltip: btnCtx.l10n.attendanceCheckInAction,
+            icon: AppIcons.qrScanner,
+            onPressed: () => AttendanceCheckInSheet.showAndCheckIn(
+              btnCtx,
+              bloc: attBloc,
+              courseId: course.courseId,
+              lifecycleNotifier: lifecycleNotifier,
+              cameraScannerBuilder: attendanceCameraScannerBuilder,
+            ),
+          ),
+        );
+      }
+    }
+
+    return null;
+  }
+
+  static Widget buildAdaptiveLayouts({
+    required CourseDetail course,
+    required CourseWorkspaceTab activeTab,
+    required ValueChanged<CourseWorkspaceTab> onTabSelected,
+    required Future<void> Function() onRefresh,
+    required MediaUrlResolver mediaUrlResolver,
+    required Widget? tabSliver,
+    required Widget? offlineAction,
+    required WorkspaceScrollCoordinator scrollCoordinator,
+    required WorkspaceTabBlocsCoordinator coordinator,
+  }) {
+    return CourseWorkspaceTabCountsBuilder(
+      announcementsBloc: coordinator.announcementsBloc,
+      contentBloc: coordinator.contentBloc,
+      peopleBloc: coordinator.peopleBloc,
+      attendanceBloc: coordinator.attendanceBloc,
+      calendarBloc: coordinator.calendarBloc,
+      builder: (context, tabCounts) => AdaptiveLayoutManager(
+        mobileLayout: (_) => CourseWorkspaceMobileLayout(
+          course: course,
+          activeTab: activeTab,
+          onTabSelected: onTabSelected,
+          onRefresh: onRefresh,
+          mediaUrlResolver: mediaUrlResolver,
+          tabSliverOverride: tabSliver,
+          offlineAction: offlineAction,
+          scrollController: scrollCoordinator.verticalController,
+          tabBarScrollController: scrollCoordinator.tabBarController,
+          tabCounts: tabCounts,
+        ),
+        tabletLayout: (_) => CourseWorkspaceTabletLayout(
+          course: course,
+          activeTab: activeTab,
+          onTabSelected: onTabSelected,
+          onRefresh: onRefresh,
+          mediaUrlResolver: mediaUrlResolver,
+          tabSliverOverride: tabSliver,
+          offlineAction: offlineAction,
+          scrollController: scrollCoordinator.verticalController,
+          tabBarScrollController: scrollCoordinator.tabBarController,
+          tabCounts: tabCounts,
+        ),
+        desktopLayout: (_) => CourseWorkspaceDesktopLayout(
+          course: course,
+          activeTab: activeTab,
+          onTabSelected: onTabSelected,
+          onRefresh: onRefresh,
+          mediaUrlResolver: mediaUrlResolver,
+          tabSliverOverride: tabSliver,
+          offlineAction: offlineAction,
+          scrollController: scrollCoordinator.verticalController,
+          tabBarScrollController: scrollCoordinator.tabBarController,
+          tabCounts: tabCounts,
+        ),
+      ),
+    );
+  }
+}

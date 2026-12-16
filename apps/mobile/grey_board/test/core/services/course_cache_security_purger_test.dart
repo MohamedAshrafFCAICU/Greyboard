@@ -470,4 +470,36 @@ void main() {
     await purger.purgeCourse('c2');
     expect(attBox.containsKey('c2'), isFalse);
   });
+
+  test('purgeCourseCalendar clears course_calendar_box and emits event without touching attendance or content', () async {
+    storage.registerUserBox(StorageKeys.courseCalendarBox);
+    storage.registerUserBox(StorageKeys.courseAttendanceBox);
+    storage.registerUserBox(StorageKeys.courseContentBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_99');
+
+    final calBox = storage.getUserBox(StorageKeys.courseCalendarBox)!;
+    final attBox = storage.getUserBox(StorageKeys.courseAttendanceBox)!;
+    final contentBox = storage.getUserBox(StorageKeys.courseContentBox)!;
+    await calBox.put('c1', '{"_schemaVersion":1,"items":[]}');
+    await calBox.put('c2', '{"_schemaVersion":1,"items":[]}');
+    await attBox.put('c1', '{"courseId":"c1"}');
+    await contentBox.put('c1', '{"items":[]}');
+
+    final purgedIds = <String>[];
+    final sub = purger.calendarPurgedEvents.listen(purgedIds.add);
+    addTearDown(sub.cancel);
+
+    await purger.purgeCourseCalendar('c1');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(calBox.containsKey('c1'), isFalse);
+    expect(calBox.containsKey('c2'), isTrue);
+    expect(attBox.containsKey('c1'), isTrue);
+    expect(contentBox.containsKey('c1'), isTrue);
+    expect(purgedIds, equals(['c1']));
+
+    await purger.purgeCourse('c2');
+    expect(calBox.containsKey('c2'), isFalse);
+  });
 }
