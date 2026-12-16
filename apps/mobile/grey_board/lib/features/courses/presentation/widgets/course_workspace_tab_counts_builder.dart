@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/course_workspace_tab.dart';
 import '../bloc/announcements_bloc.dart';
 import '../bloc/announcements_state.dart';
+import '../bloc/classwork_bloc.dart';
+import '../bloc/classwork_state.dart';
 import '../bloc/course_attendance_bloc.dart';
 import '../bloc/course_attendance_state.dart';
 import '../bloc/course_calendar_bloc.dart';
@@ -17,6 +19,7 @@ import '../bloc/course_people_state.dart';
 /// with zero extra network `GET` requests.
 class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
   final AnnouncementsBloc? announcementsBloc;
+  final ClassworkBloc? classworkBloc;
   final CourseContentBloc? contentBloc;
   final CoursePeopleBloc? peopleBloc;
   final CourseAttendanceBloc? attendanceBloc;
@@ -30,6 +33,7 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
   const CourseWorkspaceTabCountsBuilder({
     super.key,
     this.announcementsBloc,
+    this.classworkBloc,
     this.contentBloc,
     this.peopleBloc,
     this.attendanceBloc,
@@ -128,9 +132,30 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
       );
     }
 
+    Widget buildWithClasswork(
+      BuildContext ctx,
+      Map<CourseWorkspaceTab, int> counts,
+    ) {
+      final cwBloc = classworkBloc;
+      if (cwBloc == null) return buildWithContent(ctx, counts);
+      return BlocBuilder<ClassworkBloc, ClassworkState>(
+        bloc: cwBloc,
+        buildWhen: (prev, curr) =>
+            prev.hasVisibleContent != curr.hasVisibleContent ||
+            prev.assignments.length != curr.assignments.length,
+        builder: (context, cwState) {
+          final next = Map<CourseWorkspaceTab, int>.of(counts);
+          if (cwState.hasVisibleContent) {
+            next[CourseWorkspaceTab.classwork] = cwState.assignments.length;
+          }
+          return buildWithContent(context, next);
+        },
+      );
+    }
+
     final aBloc = announcementsBloc;
     if (aBloc == null) {
-      return buildWithContent(context, const <CourseWorkspaceTab, int>{});
+      return buildWithClasswork(context, const <CourseWorkspaceTab, int>{});
     }
     return BlocBuilder<AnnouncementsBloc, AnnouncementsState>(
       bloc: aBloc,
@@ -142,7 +167,7 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
         if (aState.hasVisibleContent) {
           next[CourseWorkspaceTab.announcements] = aState.announcements.length;
         }
-        return buildWithContent(context, next);
+        return buildWithClasswork(context, next);
       },
     );
   }

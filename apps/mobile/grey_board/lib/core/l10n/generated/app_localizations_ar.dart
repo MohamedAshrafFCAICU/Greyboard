@@ -2918,4 +2918,282 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get calendarClearFilters => 'مسح';
+
+  @override
+  String get classworkAssignmentsSegment => 'الواجبات';
+
+  @override
+  String get classworkQuizzesSegment => 'الاختبارات';
+
+  @override
+  String get classworkQuizzesComingSoonTitle => 'الاختبارات قريباً';
+
+  @override
+  String get classworkQuizzesComingSoonBody =>
+      'ستظهر الاختبارات الموقوتة والمراقبة هنا في التحديث القادم.';
+
+  @override
+  String get classworkEmptyTitle => 'لا توجد واجبات بعد';
+
+  @override
+  String get classworkEmptyInstructorSubtitle =>
+      'أنشئ واجباً مع مواعيد التسليم والدرجات والمرفقات لطلابك.';
+
+  @override
+  String get classworkEmptyStudentSubtitle =>
+      'ستظهر واجبات المقرر ومواعيد التسليم هنا.';
+
+  @override
+  String get classworkLoadErrorTitle => 'تعذر تحميل الأعمال الدراسية';
+
+  @override
+  String get classworkNewAssignmentAction => 'واجب جديد';
+
+  @override
+  String get classworkEditAssignmentTitle => 'تعديل الواجب';
+
+  @override
+  String get classworkAssignmentCreatedToast => 'تم إنشاء الواجب.';
+
+  @override
+  String get classworkAssignmentUpdatedToast => 'تم تحديث الواجب.';
+
+  @override
+  String get classworkAssignmentDeletedToast => 'تم حذف الواجب.';
+
+  @override
+  String get classworkSubmittedToast => 'تم تسليم الواجب.';
+
+  @override
+  String get classworkSubmissionDeletedToast =>
+      'تم حذف التسليم. يمكنك إعادة التسليم الآن.';
+
+  @override
+  String classworkDueLabel(String date) {
+    return 'الموعد النهائي ⁦$date⁩';
+  }
+
+  @override
+  String get classworkPastDueBadge => 'منتهي';
+
+  @override
+  String classworkPointsBadge(String points) {
+    return '⁦$points⁩ درجة';
+  }
+
+  @override
+  String get classworkLateAllowedBadge => 'يسمح بالتأخير';
+
+  @override
+  String get classworkPlagiarismBadge => 'فحص الانتحال';
+
+  @override
+  String classworkSubmissionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ تسليم',
+      many: '⁦$count⁩ تسليماً',
+      few: '⁦$count⁩ تسليمات',
+      two: 'تسليمان',
+      one: 'تسليم واحد',
+      zero: 'لا توجد تسليمات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String classworkAttachmentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ ملف',
+      many: '⁦$count⁩ ملفاً',
+      few: '⁦$count⁩ ملفات',
+      two: 'ملفان',
+      one: 'ملف واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classworkLoadingDetails => 'جارٍ تحميل التفاصيل...';
+
+  @override
+  String get classworkDeleteAssignmentTitle => 'حذف الواجب؟';
+
+  @override
+  String classworkDeleteAssignmentMessage(String title) {
+    return 'هل تريد حذف ⁦$title⁩؟ سيتم إزالة جميع التسليمات والدرجات المرتبطة بهذا الواجب.';
+  }
+
+  @override
+  String get classworkTitleLabel => 'العنوان';
+
+  @override
+  String get classworkTitleHint => 'مثال: الواجب الأول: اجتياز الرسوم البيانية';
+
+  @override
+  String get classworkTitleRequiredError => 'عنوان الواجب مطلوب.';
+
+  @override
+  String classworkTitleMaxLengthError(int max) {
+    return 'يجب ألا يتجاوز العنوان ⁦$max⁩ حرفاً.';
+  }
+
+  @override
+  String get classworkInstructionsLabel => 'التعليمات (اختياري)';
+
+  @override
+  String get classworkInstructionsHint =>
+      'اشرح المتطلبات أو المخرجات أو معايير التقييم...';
+
+  @override
+  String classworkInstructionsMaxLengthError(int max) {
+    return 'يجب ألا تتجاوز التعليمات ⁦$max⁩ حرفاً.';
+  }
+
+  @override
+  String get classworkDueDateLabel => 'تاريخ التسليم';
+
+  @override
+  String get classworkDueTimeLabel => 'وقت التسليم';
+
+  @override
+  String get classworkSelectDateHint => 'اختر التاريخ';
+
+  @override
+  String get classworkDueDateFutureError =>
+      'يجب أن يكون تاريخ ووقت التسليم في المستقبل.';
+
+  @override
+  String get classworkPastDueEditHint =>
+      'تجاوز هذا الواجب موعده النهائي. اختر تاريخاً ووقتاً مستقبليين لحفظ التعديلات.';
+
+  @override
+  String get classworkMaxPointsLabel => 'الدرجة القصوى';
+
+  @override
+  String get classworkMaxPointsHint => '100';
+
+  @override
+  String get classworkAllowLateLabel => 'السماح بالتسليم المتأخر';
+
+  @override
+  String get classworkLatePenaltyDaysLabel => 'مهلة التأخير (أيام)';
+
+  @override
+  String get classworkLatePenaltyPercentLabel => 'نسبة الخصم / يوم';
+
+  @override
+  String get classworkCheckPlagiarismLabel => 'تفعيل فحص الانتحال';
+
+  @override
+  String get classworkPlagiarismThresholdLabel => 'حد الخطورة (%)';
+
+  @override
+  String get classworkCreateAction => 'إنشاء الواجب';
+
+  @override
+  String get classworkCreatingAction => 'جارٍ الإنشاء...';
+
+  @override
+  String get classworkSubmittedBadge => 'تم التسليم';
+
+  @override
+  String get classworkLateBadge => 'متأخر';
+
+  @override
+  String classworkLateMinutesBadge(int minutes) {
+    return 'متأخر (⁦$minutes⁩ د)';
+  }
+
+  @override
+  String get classworkMissingBadge => 'مفقود';
+
+  @override
+  String get classworkPendingGradeBadge => 'بانتظار التقييم';
+
+  @override
+  String classworkPublishedGrade(String score, String maxPoints) {
+    return 'الدرجة: ⁦$score/$maxPoints⁩';
+  }
+
+  @override
+  String get classworkSubmitAction => 'تسليم الواجب';
+
+  @override
+  String get classworkViewSubmissionAction => 'عرض تسليمي';
+
+  @override
+  String get classworkSubmissionsClosedHint =>
+      'أُغلق التسليم — انتهى الموعد النهائي';
+
+  @override
+  String get classworkSubmitSheetTitle => 'تسليم الواجب';
+
+  @override
+  String get classworkSubmitFilesLabel => 'ملفات التسليم';
+
+  @override
+  String get classworkSubmitFilesRequiredError =>
+      'أرفق ملفاً واحداً على الأقل للتسليم.';
+
+  @override
+  String get classworkSubmitConfirmAction => 'إرسال التسليم';
+
+  @override
+  String get classworkSubmittingAction => 'جارٍ الإرسال...';
+
+  @override
+  String get classworkLateSubmitWarning =>
+      'انتهى الموعد النهائي. سيتم تسجيل هذا التسليم كمتأخر.';
+
+  @override
+  String get classworkMySubmissionTitle => 'تسليمي';
+
+  @override
+  String get classworkSubmittedOnLabel => 'تاريخ التسليم';
+
+  @override
+  String get classworkGradedAtLabel => 'تاريخ التقييم';
+
+  @override
+  String get classworkSubmittedFilesLabel => 'الملفات المسلمة';
+
+  @override
+  String get classworkDeleteSubmissionAction => 'حذف وإعادة التسليم';
+
+  @override
+  String get classworkDeletingSubmissionAction => 'جارٍ الحذف...';
+
+  @override
+  String get classworkDeleteSubmissionConfirmTitle => 'حذف التسليم؟';
+
+  @override
+  String get classworkDeleteSubmissionConfirmMessage =>
+      'سيتم حذف تسليمك الحالي لتتمكن من رفع تسليم جديد قبل انتهاء المهلة.';
+
+  @override
+  String get classworkErrorAssignmentDeleted => 'تم حذف هذا الواجب.';
+
+  @override
+  String get classworkErrorDuplicateSubmission =>
+      'لقد قمت بتسليم هذا الواجب بالفعل. احذف تسليمك الحالي لإعادة التسليم.';
+
+  @override
+  String get classworkErrorSubmissionClosed =>
+      'انتهى الموعد النهائي ولا يُسمح بالتسليم المتأخر.';
+
+  @override
+  String get classworkErrorLatePeriodExpired =>
+      'انتهت مهلة التسليم المتأخر لهذا الواجب.';
+
+  @override
+  String get classworkErrorSubmissionGraded =>
+      'لا يمكن حذف تسليم تم تقييمه بالفعل.';
+
+  @override
+  String get classworkErrorDeletionNotAllowed =>
+      'لا يمكن حذف التسليم بعد انتهاء الموعد النهائي.';
 }

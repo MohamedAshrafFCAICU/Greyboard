@@ -21,6 +21,7 @@ import '../../domain/entities/course_detail.dart';
 import '../../domain/entities/course_workspace_tab.dart';
 import '../bloc/announcement_comments_cubit.dart';
 import '../bloc/announcements_bloc.dart';
+import '../bloc/classwork_bloc.dart';
 import '../bloc/course_attendance_bloc.dart';
 import '../bloc/course_calendar_bloc.dart';
 import '../bloc/course_content_bloc.dart';
@@ -58,6 +59,8 @@ class CourseWorkspaceScreen extends StatefulWidget {
   final MediaUrlResolver? mediaUrlResolver;
   final AnnouncementsBloc? announcementsBloc;
   final AnnouncementAttachmentPickerCallback? pickAnnouncementAttachments;
+  final ClassworkBloc? classworkBloc;
+  final AnnouncementAttachmentPickerCallback? pickClassworkAttachments;
   final AnnouncementCommentsCubit Function(CourseAnnouncement announcement)?
   announcementCommentsCubitBuilder;
   final ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride;
@@ -85,6 +88,8 @@ class CourseWorkspaceScreen extends StatefulWidget {
     this.mediaUrlResolver,
     this.announcementsBloc,
     this.pickAnnouncementAttachments,
+    this.classworkBloc,
+    this.pickClassworkAttachments,
     this.announcementCommentsCubitBuilder,
     this.onOpenAttachmentOverride,
     this.onOpenMediaOverride,
@@ -151,6 +156,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       courseId: widget.courseId,
       seededCourse: _bloc.state.course,
       announcementsBlocOverride: widget.announcementsBloc,
+      classworkBlocOverride: widget.classworkBloc,
       contentBlocOverride: widget.contentBloc,
       offlineVaultCubitOverride: widget.offlineVaultCubit,
       peopleBlocOverride: widget.peopleBloc,
@@ -346,6 +352,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
                   coordinator: _coordinator,
                   pickAnnouncementAttachments:
                       widget.pickAnnouncementAttachments,
+                  pickClassworkAttachments: widget.pickClassworkAttachments,
                   pickMaterialFile: widget.pickMaterialFile,
                   lifecycleNotifier: _lifecycleNotifier,
                   attendanceCameraScannerBuilder:
@@ -419,6 +426,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       mediaUrlResolver: _mediaUrlResolver,
       lifecycleNotifier: _lifecycleNotifier,
       pickAnnouncementAttachments: widget.pickAnnouncementAttachments,
+      pickClassworkAttachments: widget.pickClassworkAttachments,
       commentsCubitBuilder: widget.announcementCommentsCubitBuilder,
       onOpenAttachmentOverride: widget.onOpenAttachmentOverride,
       onOpenMediaOverride: widget.onOpenMediaOverride,

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/features/courses/domain/entities/course_announcement.dart';
+import 'package:grey_board/features/courses/domain/entities/course_assignment.dart';
 import 'package:grey_board/features/courses/domain/entities/course_calendar_event.dart';
 import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
@@ -15,37 +16,47 @@ import 'package:grey_board/features/courses/domain/entities/material_module.dart
 import 'package:grey_board/features/courses/domain/entities/offline_vault_entities.dart';
 import 'package:grey_board/features/courses/domain/entities/update_course_input.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_announcement_repository.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_course_assignments_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_calendar_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_content_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_offline_vault_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_people_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_repository.dart';
 import 'package:grey_board/features/courses/domain/usecases/create_announcement_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/create_assignment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/create_course_calendar_event_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/create_material_module_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_announcement_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/delete_assignment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_course_calendar_event_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_course_material_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/delete_material_module_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/delete_my_submission_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_announcement_detail_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_announcements_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_assignment_detail_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_course_assignments_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_calendar_events_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_content_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_detail_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_people_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_my_assignment_submission_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/leave_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/manage_enrollment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/reorder_course_materials_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/reorder_material_modules_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/respond_to_enrollment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/respond_to_enrollments_bulk_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/submit_assignment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_announcement_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/update_assignment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_course_calendar_event_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_material_module_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/upload_course_material_usecase.dart';
 import 'package:grey_board/features/courses/presentation/bloc/announcements_bloc.dart';
+import 'package:grey_board/features/courses/presentation/bloc/classwork_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_calendar_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_content_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_offline_vault_cubit.dart';
@@ -72,6 +83,9 @@ class _MockContentRepo extends Mock implements ICourseContentRepository {}
 class _MockPeopleRepo extends Mock implements ICoursePeopleRepository {}
 
 class _MockCalendarRepo extends Mock implements ICourseCalendarRepository {}
+
+class _MockAssignmentsRepo extends Mock
+    implements ICourseAssignmentsRepository {}
 
 void main() {
   late _MockCourseRepository repository;
@@ -627,6 +641,7 @@ void main() {
       final contentRepo = _MockContentRepo();
       final peopleRepo = _MockPeopleRepo();
       final calRepo = _MockCalendarRepo();
+      final classworkRepo = _MockAssignmentsRepo();
       final annStream = StreamController<AnnouncementsCacheUpdate>.broadcast();
       final annRemoved = StreamController<String>.broadcast();
       final contentStream =
@@ -639,6 +654,9 @@ void main() {
             ({String courseId, List<CourseCalendarEvent> events})
           >.broadcast();
       final calRemoved = StreamController<String>.broadcast();
+      final classworkStream =
+          StreamController<CourseAssignmentsCacheUpdate>.broadcast();
+      final classworkRemoved = StreamController<String>.broadcast();
       addTearDown(() async {
         await annStream.close();
         await annRemoved.close();
@@ -648,6 +666,8 @@ void main() {
         await peopleRemoved.close();
         await calStream.close();
         await calRemoved.close();
+        await classworkStream.close();
+        await classworkRemoved.close();
       });
 
       when(() => annRepo.announcementsUpdates)
@@ -665,6 +685,10 @@ void main() {
       when(() => calRepo.calendarUpdates).thenAnswer((_) => calStream.stream);
       when(() => calRepo.courseRemovedEvents)
           .thenAnswer((_) => calRemoved.stream);
+      when(() => classworkRepo.assignmentsUpdates)
+          .thenAnswer((_) => classworkStream.stream);
+      when(() => classworkRepo.courseRemovedEvents)
+          .thenAnswer((_) => classworkRemoved.stream);
 
       when(
         () => repository.getCachedCourseDetailSync(
@@ -775,6 +799,27 @@ void main() {
           isHydrated: true,
         ),
       );
+      when(() => classworkRepo.getCachedAssignmentsSync('c1')).thenReturn(
+        CourseAssignmentsCacheSnapshot(
+          assignments: [
+            CourseAssignment(
+              id: 'asgn1',
+              courseId: 'c1',
+              title: 'Raft Lab',
+              maxPoints: 100,
+              dueDate: DateTime.utc(2026, 12, 29, 23, 59),
+              status: AssignmentStatus.launched,
+              allowLateSubmission: false,
+              checkPlagiarism: false,
+              isAutoGraded: false,
+              attachmentCount: 0,
+              submissionCount: 0,
+              createdOn: DateTime.utc(2026, 12, 1),
+            ),
+          ],
+          isHydrated: true,
+        ),
+      );
 
       final workspaceBloc = CourseWorkspaceBloc(
         courseId: 'c1',
@@ -828,12 +873,25 @@ void main() {
           calRepo,
         ),
       );
+      final classworkBloc = ClassworkBloc(
+        courseId: 'c1',
+        repository: classworkRepo,
+        getAssignmentsUseCase: GetCourseAssignmentsUseCase(classworkRepo),
+        getAssignmentDetailUseCase: GetAssignmentDetailUseCase(classworkRepo),
+        createAssignmentUseCase: CreateAssignmentUseCase(classworkRepo),
+        updateAssignmentUseCase: UpdateAssignmentUseCase(classworkRepo),
+        deleteAssignmentUseCase: DeleteAssignmentUseCase(classworkRepo),
+        getMySubmissionUseCase: GetMyAssignmentSubmissionUseCase(classworkRepo),
+        submitAssignmentUseCase: SubmitAssignmentUseCase(classworkRepo),
+        deleteMySubmissionUseCase: DeleteMySubmissionUseCase(classworkRepo),
+      );
       addTearDown(() async {
         await workspaceBloc.close();
         await annBloc.close();
         await contentBloc.close();
         await peopleBloc.close();
         await calendarBloc.close();
+        await classworkBloc.close();
       });
 
       await tester.pumpWidget(
@@ -849,6 +907,7 @@ void main() {
             contentBloc: contentBloc,
             peopleBloc: peopleBloc,
             calendarBloc: calendarBloc,
+            classworkBloc: classworkBloc,
           ),
         ),
       );
@@ -877,8 +936,11 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const Key('workspace_tab_count_classwork')),
-        findsNothing,
+        find.descendant(
+          of: find.byKey(const Key('workspace_tab_count_classwork')),
+          matching: find.text('\u20661\u2069'),
+        ),
+        findsOneWidget,
       );
 
       await tester.scrollUntilVisible(
@@ -933,6 +995,159 @@ void main() {
           forceRefresh: any(named: 'forceRefresh'),
         ),
       );
+      verifyNever(
+        () => classworkRepo.getAssignments(
+          any(),
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      );
+    },
+  );
+
+  testWidgets(
+    'Classwork tab renders ClassworkTabSliver and restricts + FAB to instructor on Assignments segment',
+    (tester) async {
+      final classworkRepo = _MockAssignmentsRepo();
+      when(() => classworkRepo.assignmentsUpdates)
+          .thenAnswer((_) => const Stream.empty());
+      when(() => classworkRepo.courseRemovedEvents)
+          .thenAnswer((_) => const Stream.empty());
+      when(() => classworkRepo.getCachedAssignmentsSync('c1')).thenReturn(
+        CourseAssignmentsCacheSnapshot(
+          assignments: [
+            CourseAssignment(
+              id: 'asgn1',
+              courseId: 'c1',
+              title: 'Raft Lab',
+              maxPoints: 100,
+              dueDate: DateTime.utc(2027, 1, 10, 23, 59),
+              status: AssignmentStatus.launched,
+              allowLateSubmission: false,
+              checkPlagiarism: false,
+              isAutoGraded: false,
+              attachmentCount: 0,
+              submissionCount: 0,
+              createdOn: DateTime.utc(2026, 12, 1),
+            ),
+          ],
+          isHydrated: true,
+        ),
+      );
+      when(
+        () => classworkRepo.getAssignments(
+          'c1',
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      ).thenAnswer((_) async => const Right(<CourseAssignment>[]));
+
+      ClassworkBloc buildClassworkBloc() => ClassworkBloc(
+        courseId: 'c1',
+        repository: classworkRepo,
+        getAssignmentsUseCase: GetCourseAssignmentsUseCase(classworkRepo),
+        getAssignmentDetailUseCase: GetAssignmentDetailUseCase(classworkRepo),
+        createAssignmentUseCase: CreateAssignmentUseCase(classworkRepo),
+        updateAssignmentUseCase: UpdateAssignmentUseCase(classworkRepo),
+        deleteAssignmentUseCase: DeleteAssignmentUseCase(classworkRepo),
+        getMySubmissionUseCase: GetMyAssignmentSubmissionUseCase(classworkRepo),
+        submitAssignmentUseCase: SubmitAssignmentUseCase(classworkRepo),
+        deleteMySubmissionUseCase: DeleteMySubmissionUseCase(classworkRepo),
+      );
+
+      // Creator on Assignments segment -> FAB visible; Quizzes segment -> FAB hidden
+      when(
+        () => repository.getCachedCourseDetailSync(
+          'c1',
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenReturn(creatorCourse);
+      when(
+        () => repository.getCourseDetail(
+          'c1',
+          forceRefresh: any(named: 'forceRefresh'),
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenAnswer((_) async => const Right(creatorCourse));
+
+      final creatorWorkspaceBloc = CourseWorkspaceBloc(
+        courseId: 'c1',
+        initialTab: CourseWorkspaceTab.classwork,
+        repository: repository,
+        getCourseDetailUseCase: GetCourseDetailUseCase(repository),
+        leaveCourseUseCase: LeaveCourseUseCase(repository),
+      );
+      final creatorClassworkBloc = buildClassworkBloc();
+      addTearDown(() async {
+        await creatorWorkspaceBloc.close();
+        await creatorClassworkBloc.close();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeData(AppThemeMode.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CourseWorkspaceScreen(
+            courseId: 'c1',
+            initialTab: CourseWorkspaceTab.classwork,
+            bloc: creatorWorkspaceBloc,
+            classworkBloc: creatorClassworkBloc,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('classwork_workspace_fab')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('classwork_segment_quizzes')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('classwork_workspace_fab')), findsNothing);
+      expect(
+        find.byKey(const Key('classwork_quizzes_stub_card')),
+        findsOneWidget,
+      );
+
+      // Student -> FAB hidden
+      when(
+        () => repository.getCachedCourseDetailSync(
+          'c1',
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenReturn(studentCourse);
+      when(
+        () => repository.getCourseDetail(
+          'c1',
+          forceRefresh: any(named: 'forceRefresh'),
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenAnswer((_) async => const Right(studentCourse));
+
+      final studentWorkspaceBloc = CourseWorkspaceBloc(
+        courseId: 'c1',
+        initialTab: CourseWorkspaceTab.classwork,
+        repository: repository,
+        getCourseDetailUseCase: GetCourseDetailUseCase(repository),
+        leaveCourseUseCase: LeaveCourseUseCase(repository),
+      );
+      final studentClassworkBloc = buildClassworkBloc();
+      addTearDown(() async {
+        await studentWorkspaceBloc.close();
+        await studentClassworkBloc.close();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeData(AppThemeMode.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CourseWorkspaceScreen(
+            courseId: 'c1',
+            initialTab: CourseWorkspaceTab.classwork,
+            bloc: studentWorkspaceBloc,
+            classworkBloc: studentClassworkBloc,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('classwork_workspace_fab')), findsNothing);
     },
   );
 }

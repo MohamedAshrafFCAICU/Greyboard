@@ -2924,4 +2924,277 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarClearFilters => 'Clear';
+
+  @override
+  String get classworkAssignmentsSegment => 'Assignments';
+
+  @override
+  String get classworkQuizzesSegment => 'Quizzes';
+
+  @override
+  String get classworkQuizzesComingSoonTitle => 'Quizzes Coming Soon';
+
+  @override
+  String get classworkQuizzesComingSoonBody =>
+      'Timed quizzes and proctoring will appear here in the next update.';
+
+  @override
+  String get classworkEmptyTitle => 'No assignments yet';
+
+  @override
+  String get classworkEmptyInstructorSubtitle =>
+      'Create an assignment with due dates, points, and attachments for your students.';
+
+  @override
+  String get classworkEmptyStudentSubtitle =>
+      'Posted course assignments and deadlines will appear here.';
+
+  @override
+  String get classworkLoadErrorTitle => 'Could not load classwork';
+
+  @override
+  String get classworkNewAssignmentAction => 'New Assignment';
+
+  @override
+  String get classworkEditAssignmentTitle => 'Edit Assignment';
+
+  @override
+  String get classworkAssignmentCreatedToast => 'Assignment created.';
+
+  @override
+  String get classworkAssignmentUpdatedToast => 'Assignment updated.';
+
+  @override
+  String get classworkAssignmentDeletedToast => 'Assignment deleted.';
+
+  @override
+  String get classworkSubmittedToast => 'Assignment submitted.';
+
+  @override
+  String get classworkSubmissionDeletedToast =>
+      'Submission deleted. You can now submit again.';
+
+  @override
+  String classworkDueLabel(String date) {
+    return 'Due ⁦$date⁩';
+  }
+
+  @override
+  String get classworkPastDueBadge => 'Past due';
+
+  @override
+  String classworkPointsBadge(String points) {
+    return '⁦$points⁩ pts';
+  }
+
+  @override
+  String get classworkLateAllowedBadge => 'Late allowed';
+
+  @override
+  String get classworkPlagiarismBadge => 'Plagiarism check';
+
+  @override
+  String classworkSubmissionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ submissions',
+      one: '⁦1⁩ submission',
+      zero: 'No submissions',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String classworkAttachmentsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '⁦$count⁩ files',
+      one: '⁦1⁩ file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classworkLoadingDetails => 'Loading details...';
+
+  @override
+  String get classworkDeleteAssignmentTitle => 'Delete Assignment?';
+
+  @override
+  String classworkDeleteAssignmentMessage(String title) {
+    return 'Delete ⁦$title⁩? All linked submissions and grades for this assignment will be removed.';
+  }
+
+  @override
+  String get classworkTitleLabel => 'Title';
+
+  @override
+  String get classworkTitleHint => 'e.g., Homework 1: Graph Traversal';
+
+  @override
+  String get classworkTitleRequiredError => 'Assignment title is required.';
+
+  @override
+  String classworkTitleMaxLengthError(int max) {
+    return 'Title must not exceed ⁦$max⁩ characters.';
+  }
+
+  @override
+  String get classworkInstructionsLabel => 'Instructions (Optional)';
+
+  @override
+  String get classworkInstructionsHint =>
+      'Describe the requirements, deliverables, or rubric...';
+
+  @override
+  String classworkInstructionsMaxLengthError(int max) {
+    return 'Instructions must not exceed ⁦$max⁩ characters.';
+  }
+
+  @override
+  String get classworkDueDateLabel => 'Due Date';
+
+  @override
+  String get classworkDueTimeLabel => 'Due Time';
+
+  @override
+  String get classworkSelectDateHint => 'Select date';
+
+  @override
+  String get classworkDueDateFutureError =>
+      'Due date and time must be in the future.';
+
+  @override
+  String get classworkPastDueEditHint =>
+      'This assignment is past due. Choose a future due date and time to save changes.';
+
+  @override
+  String get classworkMaxPointsLabel => 'Max Points';
+
+  @override
+  String get classworkMaxPointsHint => '100';
+
+  @override
+  String get classworkAllowLateLabel => 'Allow Late Submission';
+
+  @override
+  String get classworkLatePenaltyDaysLabel => 'Late Window (Days)';
+
+  @override
+  String get classworkLatePenaltyPercentLabel => 'Penalty % / Day';
+
+  @override
+  String get classworkCheckPlagiarismLabel => 'Enable Plagiarism Detection';
+
+  @override
+  String get classworkPlagiarismThresholdLabel => 'Risk Threshold (%)';
+
+  @override
+  String get classworkCreateAction => 'Create Assignment';
+
+  @override
+  String get classworkCreatingAction => 'Creating...';
+
+  @override
+  String get classworkSubmittedBadge => 'Submitted';
+
+  @override
+  String get classworkLateBadge => 'Late';
+
+  @override
+  String classworkLateMinutesBadge(int minutes) {
+    return 'Late (⁦$minutes⁩m)';
+  }
+
+  @override
+  String get classworkMissingBadge => 'Missing';
+
+  @override
+  String get classworkPendingGradeBadge => 'Pending review';
+
+  @override
+  String classworkPublishedGrade(String score, String maxPoints) {
+    return 'Grade: ⁦$score/$maxPoints⁩';
+  }
+
+  @override
+  String get classworkSubmitAction => 'Submit Assignment';
+
+  @override
+  String get classworkViewSubmissionAction => 'View My Submission';
+
+  @override
+  String get classworkSubmissionsClosedHint =>
+      'Submissions closed — deadline passed';
+
+  @override
+  String get classworkSubmitSheetTitle => 'Submit Assignment';
+
+  @override
+  String get classworkSubmitFilesLabel => 'Submission Files';
+
+  @override
+  String get classworkSubmitFilesRequiredError =>
+      'Attach at least one file to submit.';
+
+  @override
+  String get classworkSubmitConfirmAction => 'Submit';
+
+  @override
+  String get classworkSubmittingAction => 'Submitting...';
+
+  @override
+  String get classworkLateSubmitWarning =>
+      'Due date has passed. This submission will be marked as late.';
+
+  @override
+  String get classworkMySubmissionTitle => 'My Submission';
+
+  @override
+  String get classworkSubmittedOnLabel => 'Submitted on';
+
+  @override
+  String get classworkGradedAtLabel => 'Graded at';
+
+  @override
+  String get classworkSubmittedFilesLabel => 'Submitted Files';
+
+  @override
+  String get classworkDeleteSubmissionAction => 'Delete & Resubmit';
+
+  @override
+  String get classworkDeletingSubmissionAction => 'Deleting...';
+
+  @override
+  String get classworkDeleteSubmissionConfirmTitle => 'Delete Submission?';
+
+  @override
+  String get classworkDeleteSubmissionConfirmMessage =>
+      'Your current submission will be removed so you can upload a new one before the deadline.';
+
+  @override
+  String get classworkErrorAssignmentDeleted =>
+      'This assignment has been deleted.';
+
+  @override
+  String get classworkErrorDuplicateSubmission =>
+      'You have already submitted this assignment. Delete your existing submission to resubmit.';
+
+  @override
+  String get classworkErrorSubmissionClosed =>
+      'The due date has passed and late submissions are not allowed.';
+
+  @override
+  String get classworkErrorLatePeriodExpired =>
+      'The late submission window for this assignment has expired.';
+
+  @override
+  String get classworkErrorSubmissionGraded =>
+      'Cannot delete a submission that has already been graded.';
+
+  @override
+  String get classworkErrorDeletionNotAllowed =>
+      'Submissions cannot be deleted after the deadline.';
 }

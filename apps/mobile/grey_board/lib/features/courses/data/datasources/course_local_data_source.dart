@@ -55,6 +55,10 @@ abstract class ICourseLocalDataSource {
   Future<void> purgeCourseAttendance(String courseId);
 
   Future<void> purgeCourseCalendar(String courseId);
+
+  Future<void> purgeCourseClasswork(String courseId);
+
+  void notifyCourseCalendarInvalidated(String courseId);
 }
 
 class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
@@ -475,5 +479,19 @@ class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
   Future<void> purgeCourseCalendar(String courseId) async {
     await securityPurger.purgeCourseCalendar(courseId);
     await storageService.setBoxHydrated('calendar_${courseId.trim()}', false);
+  }
+
+  @override
+  Future<void> purgeCourseClasswork(String courseId) async {
+    await securityPurger.purgeCourseClasswork(courseId);
+    await storageService.setBoxHydrated(
+      'assignments_${courseId.trim()}',
+      false,
+    );
+  }
+
+  @override
+  void notifyCourseCalendarInvalidated(String courseId) {
+    securityPurger.notifyCourseCalendarInvalidated(courseId);
   }
 }

@@ -1,0 +1,376 @@
+import 'dart:async';
+
+import 'package:dartz/dartz.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:grey_board/core/errors/failures.dart';
+import 'package:grey_board/core/l10n/l10n_extension.dart';
+import 'package:grey_board/core/theme/theme.dart';
+import 'package:grey_board/core/widgets/secure_attachment_viewer_screen.dart';
+import 'package:grey_board/features/courses/domain/entities/assignment_submission.dart';
+import 'package:grey_board/features/courses/domain/entities/course_assignment.dart';
+import 'package:grey_board/features/courses/domain/entities/course_assignment_inputs.dart';
+import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
+import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_course_assignments_repository.dart';
+import 'package:grey_board/features/courses/domain/usecases/create_assignment_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/delete_assignment_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/delete_my_submission_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_assignment_detail_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_course_assignments_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_my_assignment_submission_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/submit_assignment_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/update_assignment_usecase.dart';
+import 'package:grey_board/features/courses/presentation/bloc/classwork_bloc.dart';
+import 'package:grey_board/features/courses/presentation/bloc/classwork_event.dart';
+import 'package:grey_board/features/courses/presentation/widgets/classwork_tab_sliver.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockAssignmentsRepository extends Mock
+    implements ICourseAssignmentsRepository {}
+
+void main() {
+  late _MockAssignmentsRepository repository;
+  late StreamController<CourseAssignmentsCacheUpdate> updatesController;
+  late StreamController<String> removedController;
+
+  final dueFuture = DateTime.utc(2027, 1, 20, 23, 59);
+  final createdOn = DateTime.utc(2026, 12, 1, 10, 0);
+
+  const instructorCourse = CourseDetail(
+    courseId: 'c1',
+    courseName: 'Distributed Systems',
+    generatedCode: 'DIST2026',
+    numberOfStudentsEnrolled: 12,
+    allowWaitlist: false,
+    visibility: CourseVisibility.public,
+    userRole: CourseUserRole.instructor,
+  );
+
+  const studentCourse = CourseDetail(
+    courseId: 'c1',
+    courseName: 'Distributed Systems',
+    generatedCode: 'DIST2026',
+    numberOfStudentsEnrolled: 12,
+    allowWaitlist: false,
+    visibility: CourseVisibility.public,
+    userRole: CourseUserRole.student,
+  );
+
+  const archivedInstructorCourse = CourseDetail(
+    courseId: 'c1',
+    courseName: 'Distributed Systems',
+    generatedCode: 'DIST2026',
+    numberOfStudentsEnrolled: 12,
+    allowWaitlist: false,
+    visibility: CourseVisibility.public,
+    userRole: CourseUserRole.creator,
+    isArchived: true,
+  );
+
+  CourseAssignment makeAssignment({
+    String id = 'a1',
+    String title = 'Consensus Lab',
+    String? instructions = 'Implement leader election.',
+    List<AssignmentAttachment>? attachments,
+    int attachmentCount = 1,
+    int submissionCount = 4,
+  }) => CourseAssignment(
+    id: id,
+    courseId: 'c1',
+    title: title,
+    instructions: instructions,
+    maxPoints: 100,
+    dueDate: dueFuture,
+    status: AssignmentStatus.launched,
+    allowLateSubmission: true,
+    latePenaltyPercentagePerDay: 10,
+    latePenaltyDurationDays: 2,
+    checkPlagiarism: true,
+    plagiarismRiskThreshold: 30,
+    isAutoGraded: false,
+    attachmentCount: attachmentCount,
+    submissionCount: submissionCount,
+    attachments:
+        attachments ??
+        [
+          AssignmentAttachment(
+            id: 'att1',
+            fileName: 'spec.pdf',
+            fileExtension: 'pdf',
+            fileSize: 2048,
+            createdOn: createdOn,
+          ),
+        ],
+    createdOn: createdOn,
+  );
+
+  setUpAll(() {
+    registerFallbackValue(
+      CreateAssignmentInput(
+        courseId: 'c1',
+        title: 'Fallback',
+        dueDateUtc: DateTime.utc(2027, 1, 1),
+        maxPoints: 10,
+      ),
+    );
+    registerFallbackValue(
+      UpdateAssignmentInput(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        title: 'Fallback',
+        dueDateUtc: DateTime.utc(2027, 1, 1),
+        maxPoints: 10,
+      ),
+    );
+    registerFallbackValue(
+      const SubmitAssignmentInput(
+        courseId: 'c1',
+        assignmentId: 'a1',
+        files: [],
+      ),
+    );
+  });
+
+  setUp(() {
+    repository = _MockAssignmentsRepository();
+    updatesController =
+        StreamController<CourseAssignmentsCacheUpdate>.broadcast();
+    removedController = StreamController<String>.broadcast();
+    when(() => repository.assignmentsUpdates)
+        .thenAnswer((_) => updatesController.stream);
+    when(() => repository.courseRemovedEvents)
+        .thenAnswer((_) => removedController.stream);
+  });
+
+  tearDown(() async {
+    await updatesController.close();
+    await removedController.close();
+  });
+
+  ClassworkBloc buildBloc() => ClassworkBloc(
+    courseId: 'c1',
+    repository: repository,
+    getAssignmentsUseCase: GetCourseAssignmentsUseCase(repository),
+    getAssignmentDetailUseCase: GetAssignmentDetailUseCase(repository),
+    createAssignmentUseCase: CreateAssignmentUseCase(repository),
+    updateAssignmentUseCase: UpdateAssignmentUseCase(repository),
+    deleteAssignmentUseCase: DeleteAssignmentUseCase(repository),
+    getMySubmissionUseCase: GetMyAssignmentSubmissionUseCase(repository),
+    submitAssignmentUseCase: SubmitAssignmentUseCase(repository),
+    deleteMySubmissionUseCase: DeleteMySubmissionUseCase(repository),
+  );
+
+  Widget wrapSliver(Widget sliver) => MaterialApp(
+    theme: AppTheme.getThemeData(AppThemeMode.light),
+    localizationsDelegates: appLocalizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(padding: const EdgeInsets.all(16), sliver: sliver),
+        ],
+      ),
+    ),
+  );
+
+  testWidgets(
+    'Rule 15 toggle switches to Quizzes stub card, Instructor expand opens attachment & confirms delete',
+    (tester) async {
+      final item = makeAssignment();
+      when(() => repository.getCachedAssignmentsSync('c1')).thenReturn(
+        CourseAssignmentsCacheSnapshot(assignments: [item], isHydrated: true),
+      );
+      when(() => repository.deleteAssignment('c1', 'a1'))
+          .thenAnswer((_) async => const Right(unit));
+
+      AttachmentViewerArgs? openedArgs;
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+
+      await tester.pumpWidget(
+        wrapSliver(
+          ClassworkTabSliver(
+            course: instructorCourse,
+            bloc: bloc,
+            onOpenAttachmentOverride: (args) => openedArgs = args,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Rule 15 compact segmented toggle present without redundant Classwork (1) header
+      expect(
+        find.byKey(const Key('classwork_segment_assignments')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('classwork_segment_quizzes')),
+        findsOneWidget,
+      );
+      expect(find.text('Consensus Lab'), findsOneWidget);
+
+      // Expand assignment card & open prompt attachment
+      await tester.tap(find.byKey(const Key('assignment_header_a1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Implement leader election.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('assignment_attachment_att1')));
+      await tester.pump();
+      expect(openedArgs?.fileName, 'spec.pdf');
+
+      // Switch to Quizzes segment -> clean placeholder card, then back to Assignments
+      await tester.tap(find.byKey(const Key('classwork_segment_quizzes')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('classwork_quizzes_stub_card')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('classwork_segment_assignments')));
+      await tester.pumpAndSettle();
+
+      // Instructor popup menu -> Delete confirmation dialog
+      await tester.tap(find.byKey(const Key('assignment_menu_a1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('assignment_delete_a1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete').last);
+      await tester.pumpAndSettle();
+      verify(() => repository.deleteAssignment('c1', 'a1')).called(1);
+    },
+  );
+
+  testWidgets(
+    'Student sees submit CTA before submitting and view/delete submission sheet when ungraded; archived hides actions',
+    (tester) async {
+      final unsubmitted = makeAssignment(
+        id: 'a1',
+        title: 'Unsubmitted Lab',
+        attachments: const [],
+        attachmentCount: 0,
+      );
+      final submitted = makeAssignment(
+        id: 'a2',
+        title: 'Submitted Lab',
+        attachments: const [],
+        attachmentCount: 0,
+      );
+      final mySub = StudentAssignmentSubmission(
+        id: 'sub-2',
+        assignmentId: 'a2',
+        studentUserId: 'stu-1',
+        status: AssignmentSubmissionStatus.submitted,
+        isLate: false,
+        attachments: [
+          SubmissionAttachment(
+            id: 'sa1',
+            fileName: 'my_work.pdf',
+            fileExtension: 'pdf',
+            fileSize: 4096,
+            createdOn: createdOn,
+          ),
+        ],
+        createdOn: createdOn,
+      );
+
+      when(() => repository.getCachedAssignmentsSync('c1')).thenReturn(
+        CourseAssignmentsCacheSnapshot(
+          assignments: [unsubmitted, submitted],
+          mySubmissionsByAssignmentId: <String, StudentAssignmentSubmission?>{
+            'a1': null,
+            'a2': mySub,
+          },
+          isHydrated: true,
+        ),
+      );
+      when(() => repository.getMySubmission('c1', 'a1'))
+          .thenAnswer((_) async => const Right(null));
+      when(() => repository.getMySubmission('c1', 'a2'))
+          .thenAnswer((_) async => Right(mySub));
+      when(() => repository.deleteMySubmission('c1', 'a2'))
+          .thenAnswer((_) async => const Right(unit));
+
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+
+      await tester.pumpWidget(
+        wrapSliver(ClassworkTabSliver(course: studentCourse, bloc: bloc)),
+      );
+      await tester.pumpAndSettle();
+
+      // Expand a1 -> shows Submit button
+      await tester.tap(find.byKey(const Key('assignment_header_a1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('assignment_submit_button_a1')),
+        findsOneWidget,
+      );
+
+      // Expand a2 -> shows View My Submission -> open sheet -> delete submission
+      await tester.tap(find.byKey(const Key('assignment_header_a2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('assignment_view_submission_a2')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('\u2066my_work.pdf\u2069'), findsOneWidget);
+      final deleteConfirmLabel = tester
+          .element(find.byType(ClassworkTabSliver))
+          .l10n
+          .classworkDeleteSubmissionAction;
+      await tester.tap(find.byKey(const Key('my_submission_delete_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(deleteConfirmLabel).last);
+      await tester.pumpAndSettle();
+      verify(() => repository.deleteMySubmission('c1', 'a2')).called(1);
+
+      // Archived instructor course hides popup menu & empty CTA
+      when(() => repository.getCachedAssignmentsSync('c1')).thenReturn(
+        CourseAssignmentsCacheSnapshot(
+          assignments: [unsubmitted],
+          isHydrated: true,
+        ),
+      );
+      final archivedBloc = buildBloc();
+      addTearDown(archivedBloc.close);
+
+      await tester.pumpWidget(
+        wrapSliver(
+          ClassworkTabSliver(
+            course: archivedInstructorCourse,
+            bloc: archivedBloc,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('assignment_menu_a1')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Calm Airplane Mode preserves cached assignment list and shows offline error toast',
+    (tester) async {
+      final item = makeAssignment(id: 'a1', title: 'Offline Cached Lab');
+      when(() => repository.getCachedAssignmentsSync('c1')).thenReturn(
+        CourseAssignmentsCacheSnapshot(assignments: [item], isHydrated: true),
+      );
+      when(() => repository.getAssignments('c1', forceRefresh: true))
+          .thenAnswer(
+            (_) async => const Left(NetworkFailure('No internet connection')),
+          );
+
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+
+      await tester.pumpWidget(
+        wrapSliver(ClassworkTabSliver(course: instructorCourse, bloc: bloc)),
+      );
+      await tester.pumpAndSettle();
+
+      bloc.add(const ClassworkLoadRequested(forceRefresh: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('Offline Cached Lab'), findsOneWidget);
+      expect(find.text('No internet connection'), findsOneWidget);
+    },
+  );
+}

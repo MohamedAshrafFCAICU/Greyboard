@@ -32,6 +32,7 @@ class CourseCalendarRepositoryImpl implements ICourseCalendarRepository {
       StreamController<String>.broadcast();
 
   StreamSubscription<String>? _calendarPurgedSub;
+  StreamSubscription<String>? _calendarInvalidatedSub;
   StreamSubscription<String>? _coursePurgedSub;
 
   CourseCalendarRepositoryImpl({
@@ -43,9 +44,18 @@ class CourseCalendarRepositoryImpl implements ICourseCalendarRepository {
     _calendarPurgedSub = securityPurger.calendarPurgedEvents.listen(
       _onCalendarPurged,
     );
+    _calendarInvalidatedSub = securityPurger.calendarInvalidatedEvents.listen(
+      _onCalendarInvalidated,
+    );
     _coursePurgedSub = securityPurger.coursePurgedEvents.listen(
       _onCoursePurged,
     );
+  }
+
+  void _onCalendarInvalidated(String courseId) {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    _clearScopesForCourse(trimmed);
   }
 
   void _onCalendarPurged(String courseId) {
@@ -281,6 +291,7 @@ class CourseCalendarRepositoryImpl implements ICourseCalendarRepository {
 
   Future<void> dispose() async {
     await _calendarPurgedSub?.cancel();
+    await _calendarInvalidatedSub?.cancel();
     await _coursePurgedSub?.cancel();
     await _updatesController.close();
     await _courseRemovedController.close();

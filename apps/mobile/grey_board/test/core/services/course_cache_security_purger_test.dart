@@ -502,4 +502,61 @@ void main() {
     await purger.purgeCourse('c2');
     expect(calBox.containsKey('c2'), isFalse);
   });
+
+  test('purgeCourseClasswork clears assignments_box and classwork previews without touching announcements or calendar', () async {
+    storage.registerUserBox(StorageKeys.assignmentsBox);
+    storage.registerUserBox(StorageKeys.courseCalendarBox);
+    storage.registerUserBox(StorageKeys.mediaPlayerStateBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_99');
+
+    final assignmentsBox = storage.getUserBox(StorageKeys.assignmentsBox)!;
+    final annBox = storage.getUserBox(StorageKeys.announcementsBox)!;
+    final calBox = storage.getUserBox(StorageKeys.courseCalendarBox)!;
+    final mediaBox = storage.getUserBox(StorageKeys.mediaPlayerStateBox)!;
+
+    await assignmentsBox.put('c1', '{"_schemaVersion":1,"assignments":[]}');
+    await assignmentsBox.put('c2', '{"_schemaVersion":1,"assignments":[]}');
+    await annBox.put('c1', '{"items":[]}');
+    await calBox.put('c1', '{"_schemaVersion":1,"items":[]}');
+    await mediaBox.put('c1::classwork::att1', 'position=12');
+    await mediaBox.put('c1::content::mat1', 'position=34');
+
+    final sep = Platform.pathSeparator;
+    final classworkPreviewDir = Directory(
+      '${tempDir.path}${sep}greyboard_previews${sep}user_99${sep}c1${sep}classwork',
+    )..createSync(recursive: true);
+    File('${classworkPreviewDir.path}${sep}video.mp4').writeAsStringSync('vid');
+
+    final purgedIds = <String>[];
+    final sub = purger.classworkPurgedEvents.listen(purgedIds.add);
+    addTearDown(sub.cancel);
+
+    await purger.purgeCourseClasswork('c1');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(assignmentsBox.containsKey('c1'), isFalse);
+    expect(assignmentsBox.containsKey('c2'), isTrue);
+    expect(annBox.containsKey('c1'), isTrue);
+    expect(calBox.containsKey('c1'), isTrue);
+    expect(mediaBox.containsKey('c1::classwork::att1'), isFalse);
+    expect(mediaBox.containsKey('c1::content::mat1'), isTrue);
+    expect(await classworkPreviewDir.exists(), isFalse);
+    expect(purgedIds, equals(['c1']));
+
+    // Full purgeCourse also removes remaining assignments_box entries.
+    await purger.purgeCourse('c2');
+    expect(assignmentsBox.containsKey('c2'), isFalse);
+  });
+
+  test('notifyCourseCalendarInvalidated emits courseId on calendarInvalidatedEvents', () async {
+    final invalidatedIds = <String>[];
+    final sub = purger.calendarInvalidatedEvents.listen(invalidatedIds.add);
+    addTearDown(sub.cancel);
+
+    purger.notifyCourseCalendarInvalidated('c_cal');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(invalidatedIds, equals(['c_cal']));
+  });
 }

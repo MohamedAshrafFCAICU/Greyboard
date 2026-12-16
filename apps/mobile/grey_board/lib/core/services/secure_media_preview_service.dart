@@ -16,8 +16,8 @@ import 'course_cache_security_purger.dart';
 import 'offline_vault_reader.dart';
 import 'storage_service.dart';
 
-/// Feature source scope separating Course Content vs. Announcement disk previews.
-enum MediaPreviewScope { content, announcements }
+/// Feature source scope separating Course Content, Announcement, and Classwork disk previews.
+enum MediaPreviewScope { content, announcements, classwork }
 
 /// Verified on-disk media file inside app-private ephemeral preview storage.
 class LoadedMediaFile {
@@ -60,6 +60,7 @@ class SecureMediaPreviewService {
   StreamSubscription<String>? _coursePurgedSub;
   StreamSubscription<String>? _contentPurgedSub;
   StreamSubscription<String>? _announcementsPurgedSub;
+  StreamSubscription<String>? _classworkPurgedSub;
   StreamSubscription<({String courseId, List<String> materialIds})>?
   _materialsEvictedSub;
 
@@ -84,6 +85,10 @@ class SecureMediaPreviewService {
         courseId: cId,
         scope: MediaPreviewScope.announcements,
       ),
+    );
+    _classworkPurgedSub = securityPurger.classworkPurgedEvents.listen(
+      (cId) =>
+          _cancelTransfers(courseId: cId, scope: MediaPreviewScope.classwork),
     );
     _materialsEvictedSub = securityPurger.materialsEvictedEvents.listen((evt) {
       for (final id in evt.materialIds) {
@@ -509,6 +514,7 @@ class SecureMediaPreviewService {
     await _coursePurgedSub?.cancel();
     await _contentPurgedSub?.cancel();
     await _announcementsPurgedSub?.cancel();
+    await _classworkPurgedSub?.cancel();
     await _materialsEvictedSub?.cancel();
     clearSession();
   }

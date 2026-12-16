@@ -117,6 +117,9 @@ class AppIcons {
   static const IconData courseCode = Icons.tag_rounded;
   static const IconData announcements = Icons.campaign_rounded;
   static const IconData classwork = Icons.assignment_rounded;
+  static const IconData assignmentTurnedIn = Icons.assignment_turned_in_rounded;
+  static const IconData quiz = Icons.quiz_rounded;
+  static const IconData plagiarism = Icons.plagiarism_rounded;
   static const IconData content = Icons.folder_copy_rounded;
   static const IconData grades = Icons.grade_rounded;
   static const IconData attendance = Icons.fact_check_rounded;

@@ -1,0 +1,391 @@
+import 'dart:async';
+
+import 'package:dartz/dartz.dart';
+
+import '../../../../core/errors/exceptions.dart';
+import '../../../../core/errors/failures.dart';
+import '../../../../core/network/optional/multipart_upload_helper.dart';
+import '../../../../core/services/course_cache_security_purger.dart';
+import '../../../../core/services/storage_service.dart';
+import '../../../../core/utils/media_file_validator.dart';
+import '../../domain/entities/assignment_submission.dart';
+import '../../domain/entities/course_assignment.dart';
+import '../../domain/entities/course_assignment_inputs.dart';
+import '../../domain/repositories/i_course_assignments_repository.dart';
+import '../datasources/course_assignments_local_data_source.dart';
+import '../datasources/course_assignments_remote_data_source.dart';
+import '../models/course_assignment_model.dart';
+
+/// Tier-2 Encrypted SWR + Tier-3 Security-Locked repository for Course
+/// Assignments & Student Submissions.
+class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
+  final ICourseAssignmentsLocalDataSource localDataSource;
+  final ICourseAssignmentsRemoteDataSource remoteDataSource;
+  final StorageService storageService;
+  final CourseCacheSecurityPurger securityPurger;
+
+  final Set<String> _hydratedScopes = <String>{};
+  final Map<String, Future<Either<Failure, List<CourseAssignment>>>>
+  _inFlightLoads = <String, Future<Either<Failure, List<CourseAssignment>>>>{};
+  final StreamController<CourseAssignmentsCacheUpdate> _updatesController =
+      StreamController<CourseAssignmentsCacheUpdate>.broadcast();
+  final StreamController<String> _courseRemovedController =
+      StreamController<String>.broadcast();
+
+  StreamSubscription<String>? _classworkPurgedSub;
+  StreamSubscription<String>? _coursePurgedSub;
+
+  CourseAssignmentsRepositoryImpl({
+    required this.localDataSource,
+    required this.remoteDataSource,
+    required this.storageService,
+    required this.securityPurger,
+  }) {
+    _classworkPurgedSub = securityPurger.classworkPurgedEvents.listen(
+      _onClassworkPurged,
+    );
+    _coursePurgedSub = securityPurger.coursePurgedEvents.listen(
+      _onCoursePurged,
+    );
+  }
+
+  void _onClassworkPurged(String courseId) {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    _clearScopesForCourse(trimmed);
+    _emitUpdate(
+      trimmed,
+      const <CourseAssignment>[],
+      const <String, StudentAssignmentSubmission?>{},
+    );
+  }
+
+  void _onCoursePurged(String courseId) {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    _clearScopesForCourse(trimmed);
+    if (!_courseRemovedController.isClosed) {
+      _courseRemovedController.add(trimmed);
+    }
+  }
+
+  void _clearScopesForCourse(String courseId) {
+    _hydratedScopes.removeWhere(
+      (s) => s.contains('::assignments::') && s.endsWith('::$courseId'),
+    );
+    _inFlightLoads.remove(courseId);
+  }
+
+  @override
+  CourseAssignmentsCacheSnapshot? getCachedAssignmentsSync(String courseId) =>
+      localDataSource.getCachedAssignmentsSync(courseId);
+
+  @override
+  Stream<CourseAssignmentsCacheUpdate> get assignmentsUpdates =>
+      _updatesController.stream;
+
+  @override
+  Stream<String> get courseRemovedEvents => _courseRemovedController.stream;
+
+  @override
+  void resetHydration() {
+    _hydratedScopes.clear();
+    _inFlightLoads.clear();
+  }
+
+  String _scopeKey(String userId, String courseId) =>
+      '$userId::assignments::${courseId.trim()}';
+
+  bool _sessionChanged(String capturedUserId) =>
+      capturedUserId.isEmpty || storageService.activeUserId != capturedUserId;
+
+  bool get _isArabic {
+    try {
+      return storageService.getLanguage().toLowerCase() == 'ar';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  List<CourseAssignment> _toEntities(List<CourseAssignmentModel> models) =>
+      List<CourseAssignment>.unmodifiable(models.map((m) => m.toEntity()));
+
+  Future<Either<Failure, T>> _runGuarded<T>(
+    String courseId,
+    Future<T> Function(String capturedUserId) action,
+  ) async {
+    final cId = courseId.trim();
+    final capturedUserId = storageService.activeUserId;
+    try {
+      final result = await action(capturedUserId);
+      return Right(result);
+    } on _SessionChangedException {
+      return const Left(CacheFailure('Session changed mid-flight.'));
+    } on MediaValidationFailure catch (e) {
+      return Left(_mapMediaFailure(e));
+    } on CourseAccessRevokedException catch (e) {
+      await _handleCourseRevoked(cId);
+      return Left(CourseAccessRevokedFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(_mapServerException(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  void _assertSession(String capturedUserId) {
+    if (_sessionChanged(capturedUserId)) {
+      throw const _SessionChangedException();
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<CourseAssignment>>> getAssignments(
+    String courseId, {
+    bool forceRefresh = false,
+  }) {
+    final trimmedId = courseId.trim();
+    final capturedUserId = storageService.activeUserId;
+    final scope = _scopeKey(capturedUserId, trimmedId);
+
+    if (!forceRefresh &&
+        capturedUserId.isNotEmpty &&
+        _hydratedScopes.contains(scope)) {
+      return Future.value(
+        Right(_toEntities(localDataSource.getCachedAssignments(trimmedId))),
+      );
+    }
+
+    if (!forceRefresh && _inFlightLoads.containsKey(trimmedId)) {
+      return _inFlightLoads[trimmedId]!;
+    }
+
+    final future = _fetchAndCacheList(trimmedId);
+    if (!forceRefresh) {
+      _inFlightLoads[trimmedId] = future;
+    }
+    return future;
+  }
+
+  Future<Either<Failure, List<CourseAssignment>>> _fetchAndCacheList(
+    String courseId,
+  ) async {
+    try {
+      return await _runGuarded(courseId, (capturedUserId) async {
+        final models = await remoteDataSource.getAssignments(
+          courseId,
+          isArabic: _isArabic,
+        );
+        _assertSession(capturedUserId);
+        final saved = await localDataSource.replaceAssignments(
+          courseId,
+          models,
+        );
+        _hydratedScopes.add(_scopeKey(capturedUserId, courseId));
+        final entities = _toEntities(saved);
+        _emitUpdate(
+          courseId,
+          entities,
+          localDataSource.getCachedMySubmissions(courseId),
+        );
+        return entities;
+      });
+    } finally {
+      _inFlightLoads.remove(courseId);
+    }
+  }
+
+  @override
+  Future<Either<Failure, CourseAssignment>> getAssignmentDetail(
+    String courseId,
+    String assignmentId,
+  ) => _runGuarded(courseId, (capturedUserId) async {
+    final cId = courseId.trim();
+    final model = await remoteDataSource.getAssignmentDetail(
+      cId,
+      assignmentId.trim(),
+      isArabic: _isArabic,
+    );
+    _assertSession(capturedUserId);
+    final updated = await localDataSource.upsertAssignment(cId, model);
+    _emitUpdate(
+      cId,
+      _toEntities(updated),
+      localDataSource.getCachedMySubmissions(cId),
+    );
+    return model.toEntity();
+  });
+
+  @override
+  Future<Either<Failure, CourseAssignment>> createAssignment(
+    CreateAssignmentInput input,
+  ) => _runGuarded(input.courseId, (capturedUserId) async {
+    final cId = input.courseId.trim();
+    final model = await remoteDataSource.createAssignment(
+      input,
+      isArabic: _isArabic,
+    );
+    _assertSession(capturedUserId);
+    final updated = await localDataSource.upsertAssignment(cId, model);
+    _hydratedScopes.add(_scopeKey(capturedUserId, cId));
+    _emitUpdate(
+      cId,
+      _toEntities(updated),
+      localDataSource.getCachedMySubmissions(cId),
+    );
+    securityPurger.notifyCourseCalendarInvalidated(cId);
+    return model.toEntity();
+  });
+
+  @override
+  Future<Either<Failure, CourseAssignment>> updateAssignment(
+    UpdateAssignmentInput input,
+  ) => _runGuarded(input.courseId, (capturedUserId) async {
+    final cId = input.courseId.trim();
+    final model = await remoteDataSource.updateAssignment(
+      input,
+      isArabic: _isArabic,
+    );
+    _assertSession(capturedUserId);
+    final updated = await localDataSource.upsertAssignment(cId, model);
+    _emitUpdate(
+      cId,
+      _toEntities(updated),
+      localDataSource.getCachedMySubmissions(cId),
+    );
+    securityPurger.notifyCourseCalendarInvalidated(cId);
+    return model.toEntity();
+  });
+
+  @override
+  Future<Either<Failure, Unit>> deleteAssignment(
+    String courseId,
+    String assignmentId,
+  ) => _runGuarded(courseId, (capturedUserId) async {
+    final cId = courseId.trim();
+    await remoteDataSource.deleteAssignment(cId, assignmentId.trim());
+    _assertSession(capturedUserId);
+    final updated = await localDataSource.removeAssignment(
+      cId,
+      assignmentId.trim(),
+    );
+    _emitUpdate(
+      cId,
+      _toEntities(updated),
+      localDataSource.getCachedMySubmissions(cId),
+    );
+    securityPurger.notifyCourseCalendarInvalidated(cId);
+    return unit;
+  });
+
+  @override
+  Future<Either<Failure, StudentAssignmentSubmission?>> getMySubmission(
+    String courseId,
+    String assignmentId,
+  ) => _runGuarded(courseId, (capturedUserId) async {
+    final cId = courseId.trim();
+    final aId = assignmentId.trim();
+    final model = await remoteDataSource.getMySubmission(cId, aId);
+    _assertSession(capturedUserId);
+    final subs = await localDataSource.saveMySubmission(cId, aId, model);
+    _emitUpdate(
+      cId,
+      _toEntities(localDataSource.getCachedAssignments(cId)),
+      subs,
+    );
+    return model?.toEntity();
+  });
+
+  @override
+  Future<Either<Failure, StudentAssignmentSubmission>> submitAssignment(
+    SubmitAssignmentInput input,
+  ) => _runGuarded(input.courseId, (capturedUserId) async {
+    final cId = input.courseId.trim();
+    final aId = input.assignmentId.trim();
+    final model = await remoteDataSource.submitAssignment(input);
+    _assertSession(capturedUserId);
+    final prevSub = localDataSource.getCachedMySubmissions(cId)[aId];
+    final subs = await localDataSource.saveMySubmission(cId, aId, model);
+    final updatedList = prevSub == null || !prevSub.isSubmitted
+        ? await localDataSource.adjustSubmissionCount(cId, aId, 1)
+        : localDataSource.getCachedAssignments(cId);
+    _emitUpdate(cId, _toEntities(updatedList), subs);
+    return model.toEntity();
+  });
+
+  @override
+  Future<Either<Failure, Unit>> deleteMySubmission(
+    String courseId,
+    String assignmentId,
+  ) => _runGuarded(courseId, (capturedUserId) async {
+    final cId = courseId.trim();
+    final aId = assignmentId.trim();
+    await remoteDataSource.deleteMySubmission(cId, aId);
+    _assertSession(capturedUserId);
+    final prevSub = localDataSource.getCachedMySubmissions(cId)[aId];
+    final subs = await localDataSource.saveMySubmission(cId, aId, null);
+    final updatedList = prevSub != null && prevSub.isSubmitted
+        ? await localDataSource.adjustSubmissionCount(cId, aId, -1)
+        : localDataSource.getCachedAssignments(cId);
+    _emitUpdate(cId, _toEntities(updatedList), subs);
+    return unit;
+  });
+
+  void _emitUpdate(
+    String courseId,
+    List<CourseAssignment> assignments,
+    Map<String, StudentAssignmentSubmission?> mySubmissions,
+  ) {
+    if (!_updatesController.isClosed) {
+      _updatesController.add(
+        CourseAssignmentsCacheUpdate(
+          courseId: courseId,
+          assignments: assignments,
+          mySubmissionsByAssignmentId: mySubmissions,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleCourseRevoked(String courseId) async {
+    _clearScopesForCourse(courseId);
+    await securityPurger.purgeCourse(courseId);
+  }
+
+  MediaInputFailure _mapMediaFailure(MediaValidationFailure failure) {
+    final mapped = switch (failure.code) {
+      MediaValidationErrorCode.unreadable => MediaInputErrorCode.unreadable,
+      MediaValidationErrorCode.emptyFile => MediaInputErrorCode.emptyFile,
+      MediaValidationErrorCode.disallowedExtension =>
+        MediaInputErrorCode.disallowedExtension,
+      MediaValidationErrorCode.suspiciousFileName =>
+        MediaInputErrorCode.suspiciousFileName,
+      MediaValidationErrorCode.fileTooLarge => MediaInputErrorCode.fileTooLarge,
+      MediaValidationErrorCode.invalidSignature =>
+        MediaInputErrorCode.invalidSignature,
+    };
+    return MediaInputFailure(mapped, failure.message);
+  }
+
+  Failure _mapServerException(ServerException e) {
+    if (e.validationErrors != null && e.validationErrors!.isNotEmpty) {
+      return ValidationFailure(e.message, fieldErrors: e.validationErrors);
+    }
+    if (e.statusCode == 401) return AuthFailure(e.message);
+    if (e.statusCode == 404 && e.errorCode == null) {
+      return NotFoundFailure(e.message);
+    }
+    return ServerFailure(e.message, e.errorCode, e.statusCode);
+  }
+
+  Future<void> dispose() async {
+    await _classworkPurgedSub?.cancel();
+    await _coursePurgedSub?.cancel();
+    await _updatesController.close();
+    await _courseRemovedController.close();
+  }
+}
+
+class _SessionChangedException implements Exception {
+  const _SessionChangedException();
+}

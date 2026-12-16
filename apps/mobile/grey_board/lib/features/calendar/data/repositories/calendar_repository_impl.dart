@@ -27,6 +27,7 @@ class CalendarRepositoryImpl implements ICalendarRepository {
 
   StreamSubscription<String>? _coursePurgedSub;
   StreamSubscription<String>? _calendarPurgedSub;
+  StreamSubscription<String>? _calendarInvalidatedSub;
 
   CalendarRepositoryImpl({
     required this.localDataSource,
@@ -39,6 +40,9 @@ class CalendarRepositoryImpl implements ICalendarRepository {
     );
     _calendarPurgedSub = securityPurger.calendarPurgedEvents.listen(
       _onCourseEventsPurged,
+    );
+    _calendarInvalidatedSub = securityPurger.calendarInvalidatedEvents.listen(
+      (_) => _hydratedUsers.clear(),
     );
   }
 
@@ -222,6 +226,7 @@ class CalendarRepositoryImpl implements ICalendarRepository {
   Future<void> dispose() async {
     await _coursePurgedSub?.cancel();
     await _calendarPurgedSub?.cancel();
+    await _calendarInvalidatedSub?.cancel();
     await _updatesController.close();
   }
 }

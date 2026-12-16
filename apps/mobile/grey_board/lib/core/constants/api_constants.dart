@@ -344,6 +344,67 @@ class ApiConstants {
   static String courseCalendarEventById(String courseId, String eventId) =>
       '${courseCalendar(courseId)}/${Uri.encodeComponent(eventId)}';
 
+  static String courseAssignments(String courseId) =>
+      '${courseById(courseId)}/assignments';
+
+  static String courseAssignmentById(String courseId, String assignmentId) =>
+      '${courseAssignments(courseId)}/${Uri.encodeComponent(assignmentId)}';
+
+  static String assignmentAttachmentDownload(
+    String courseId,
+    String assignmentId,
+    String attachmentId,
+  ) =>
+      '${courseAssignmentById(courseId, assignmentId)}/attachments/${Uri.encodeComponent(attachmentId)}/download';
+
+  static String assignmentSubmissions(String courseId, String assignmentId) =>
+      '${courseAssignmentById(courseId, assignmentId)}/submissions';
+
+  static String assignmentMySubmission(String courseId, String assignmentId) =>
+      '${assignmentSubmissions(courseId, assignmentId)}/me';
+
+  static String assignmentSubmissionById(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  ) =>
+      '${assignmentSubmissions(courseId, assignmentId)}/${Uri.encodeComponent(submissionId)}';
+
+  static String assignmentSubmissionAttachmentDownload(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+    String attachmentId,
+  ) =>
+      '${assignmentSubmissionById(courseId, assignmentId, submissionId)}/attachments/${Uri.encodeComponent(attachmentId)}/download';
+
+  static String assignmentPlagiarismReport(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  ) =>
+      '${assignmentSubmissionById(courseId, assignmentId, submissionId)}/plagiarism-report';
+
+  static String assignmentPlagiarismStatus(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  ) =>
+      '${assignmentSubmissionById(courseId, assignmentId, submissionId)}/plagiarism-status';
+
+  static String gradeAssignmentSubmission(
+    String courseId,
+    String assignmentId,
+    String submissionId,
+  ) =>
+      '${courseById(courseId)}/grades/assignment/${Uri.encodeComponent(assignmentId)}/submissions/${Uri.encodeComponent(submissionId)}/grade';
+
+  static String publishAssignmentGrades(String courseId, String assignmentId) =>
+      '${courseById(courseId)}/grades/assignment/${Uri.encodeComponent(assignmentId)}/publish';
+
+  static String courseQuizzes(String courseId) =>
+      '$prefix/courses/${Uri.encodeComponent(courseId)}/quizzes';
+
   static const String personalCalendar = '$prefix/calendar';
   static const String personalCalendarEvents = '$personalCalendar/events';
 

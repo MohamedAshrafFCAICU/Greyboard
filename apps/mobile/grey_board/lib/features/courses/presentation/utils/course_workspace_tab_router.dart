@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/l10n_extension.dart';
@@ -13,12 +14,17 @@ import '../../domain/entities/course_announcement.dart';
 import '../../domain/entities/course_detail.dart';
 import '../../domain/entities/course_workspace_tab.dart';
 import '../bloc/announcement_comments_cubit.dart';
+import '../bloc/classwork_bloc.dart';
+import '../bloc/classwork_event.dart';
+import '../bloc/classwork_state.dart';
 import '../bloc/course_workspace_state.dart';
 import '../widgets/announcement_editor_sheet.dart';
 import '../widgets/announcements_tab_sliver.dart';
+import '../widgets/assignment_editor_sheet.dart';
 import '../widgets/attendance_check_in_sheet.dart';
 import '../widgets/attendance_generate_qr_sheet.dart';
 import '../widgets/attendance_tab_sliver.dart';
+import '../widgets/classwork_tab_sliver.dart';
 import '../widgets/components/course_workspace_desktop_layout.dart';
 import '../widgets/components/course_workspace_mobile_layout.dart';
 import '../widgets/components/course_workspace_tablet_layout.dart';
@@ -31,6 +37,7 @@ import '../widgets/material_upload_sheet.dart';
 import '../widgets/people_tab_sliver.dart';
 import 'announcement_ui_helper.dart';
 import 'attendance_ui_helper.dart';
+import 'classwork_ui_helper.dart';
 import 'content_ui_helper.dart';
 import 'course_calendar_ui_helper.dart';
 import 'workspace_scroll_coordinator.dart';
@@ -109,6 +116,7 @@ class CourseWorkspaceTabRouter {
     required MediaUrlResolver mediaUrlResolver,
     required AppLifecycleNotifier? lifecycleNotifier,
     required AnnouncementAttachmentPickerCallback? pickAnnouncementAttachments,
+    AnnouncementAttachmentPickerCallback? pickClassworkAttachments,
     required AnnouncementCommentsCubit Function(CourseAnnouncement)?
     commentsCubitBuilder,
     required ValueChanged<AttachmentViewerArgs>? onOpenAttachmentOverride,
@@ -124,6 +132,18 @@ class CourseWorkspaceTabRouter {
         bloc: coordinator.announcementsBloc!,
         pickAttachments: pickAnnouncementAttachments,
         commentsCubitBuilder: commentsCubitBuilder,
+        onOpenAttachmentOverride: onOpenAttachmentOverride,
+        onOpenMediaOverride: onOpenMediaOverride,
+        onAccessRevoked: onAccessRevoked,
+      );
+    }
+    if (activeTab == CourseWorkspaceTab.classwork &&
+        coordinator.classworkBloc != null) {
+      return ClassworkTabSliver(
+        course: course,
+        bloc: coordinator.classworkBloc!,
+        pickAttachments:
+            pickClassworkAttachments ?? pickAnnouncementAttachments,
         onOpenAttachmentOverride: onOpenAttachmentOverride,
         onOpenMediaOverride: onOpenMediaOverride,
         onAccessRevoked: onAccessRevoked,
@@ -177,6 +197,7 @@ class CourseWorkspaceTabRouter {
     required CourseWorkspaceState state,
     required WorkspaceTabBlocsCoordinator coordinator,
     required AnnouncementAttachmentPickerCallback? pickAnnouncementAttachments,
+    AnnouncementAttachmentPickerCallback? pickClassworkAttachments,
     required ContentFilePickerCallback? pickMaterialFile,
     required AppLifecycleNotifier? lifecycleNotifier,
     required AttendanceCameraScannerBuilder? attendanceCameraScannerBuilder,
@@ -200,6 +221,34 @@ class CourseWorkspaceTabRouter {
             pickAttachments: pickAnnouncementAttachments,
           ),
         ),
+      );
+    }
+
+    if (state.activeTab == CourseWorkspaceTab.classwork &&
+        coordinator.classworkBloc != null &&
+        ClassworkUiHelper.canManageAssignments(course)) {
+      final cwBloc = coordinator.classworkBloc!;
+      return BlocBuilder<ClassworkBloc, ClassworkState>(
+        bloc: cwBloc,
+        buildWhen: (prev, curr) => prev.activeSegment != curr.activeSegment,
+        builder: (btnCtx, cwState) {
+          if (cwState.activeSegment != ClassworkSegment.assignments) {
+            return const SizedBox.shrink();
+          }
+          return AppFloatingActionButton.single(
+            key: const Key('classwork_workspace_fab'),
+            heroTag: 'course_classwork_fab',
+            tooltip: btnCtx.l10n.classworkNewAssignmentAction,
+            icon: AppIcons.add,
+            onPressed: () => AssignmentEditorSheet.showAndCreate(
+              btnCtx,
+              courseId: course.courseId,
+              bloc: cwBloc,
+              pickAttachments:
+                  pickClassworkAttachments ?? pickAnnouncementAttachments,
+            ),
+          );
+        },
       );
     }
 
@@ -288,6 +337,7 @@ class CourseWorkspaceTabRouter {
   }) {
     return CourseWorkspaceTabCountsBuilder(
       announcementsBloc: coordinator.announcementsBloc,
+      classworkBloc: coordinator.classworkBloc,
       contentBloc: coordinator.contentBloc,
       peopleBloc: coordinator.peopleBloc,
       attendanceBloc: coordinator.attendanceBloc,

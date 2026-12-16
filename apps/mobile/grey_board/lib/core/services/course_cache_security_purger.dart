@@ -31,6 +31,10 @@ class CourseCacheSecurityPurger {
       StreamController<String>.broadcast();
   final StreamController<String> _calendarPurgedController =
       StreamController<String>.broadcast();
+  final StreamController<String> _classworkPurgedController =
+      StreamController<String>.broadcast();
+  final StreamController<String> _calendarInvalidatedController =
+      StreamController<String>.broadcast();
   final StreamController<({String courseId, List<String> materialIds})>
   _materialsEvictedController =
       StreamController<
@@ -68,6 +72,15 @@ class CourseCacheSecurityPurger {
   /// Emits `courseId` whenever cached course calendar events are evicted
   /// (e.g. `DELETE /api/course/{id}?deleteCalendar=true` or full purge).
   Stream<String> get calendarPurgedEvents => _calendarPurgedController.stream;
+
+  /// Emits `courseId` whenever cached course classwork (assignments) are evicted
+  /// (e.g. `DELETE /api/course/{id}?deleteClasswork=true` or full purge).
+  Stream<String> get classworkPurgedEvents => _classworkPurgedController.stream;
+
+  /// Emits `courseId` whenever assignment mutations or selective classwork
+  /// deletions invalidate linked `AutoAssignment` calendar events on the server.
+  Stream<String> get calendarInvalidatedEvents =>
+      _calendarInvalidatedController.stream;
 
   /// Emits evicted `(courseId, materialIds)` whenever specific materials or
   /// modules are deleted or course content is purged so in-memory caches evict.
@@ -140,6 +153,7 @@ class CourseCacheSecurityPurger {
         await purgeCoursePeople(courseId);
         await purgeCourseAttendance(courseId);
         await purgeCourseCalendar(courseId);
+        await purgeCourseClasswork(courseId);
         await _deleteKeysWithPrefixFromBox(
           StorageKeys.mediaPlayerStateBox,
           '$courseId::',
@@ -171,6 +185,7 @@ class CourseCacheSecurityPurger {
     await purgeCoursePeople(trimmed);
     await purgeCourseAttendance(trimmed);
     await purgeCourseCalendar(trimmed);
+    await purgeCourseClasswork(trimmed);
     await _deleteKeysWithPrefixFromBox(
       StorageKeys.mediaPlayerStateBox,
       '$trimmed::',
@@ -237,6 +252,83 @@ class CourseCacheSecurityPurger {
     await _deleteKeyFromBox(StorageKeys.courseCalendarBox, trimmed);
     if (!_calendarPurgedController.isClosed) {
       _calendarPurgedController.add(trimmed);
+    }
+  }
+
+  /// Signals that server-side `AutoAssignment` calendar events for [courseId]
+  /// changed so Course & Global Calendar caches clear Rule 10 hydration lazily.
+  void notifyCourseCalendarInvalidated(String courseId) {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    if (!_calendarInvalidatedController.isClosed) {
+      _calendarInvalidatedController.add(trimmed);
+    }
+  }
+
+  /// Evicts cached course classwork (`assignments_box`), classwork media
+  /// previews (`greyboard_previews/<user>/<course>/classwork/`), saved
+  /// classwork media playback positions, and assignment attachment PDF states.
+  Future<void> purgeCourseClasswork(String courseId) async {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    final attachmentIds = _extractClassworkAttachmentIds(trimmed);
+    await _deleteKeyFromBox(StorageKeys.assignmentsBox, trimmed);
+    if (attachmentIds.isNotEmpty) {
+      final pdfBox = storageService.getUserBox(StorageKeys.pdfReaderStateBox);
+      if (pdfBox != null && pdfBox.isOpen) {
+        final keys = <dynamic>[
+          for (final id in attachmentIds)
+            if (pdfBox.containsKey('$trimmed::$id')) '$trimmed::$id',
+        ];
+        if (keys.isNotEmpty) {
+          await pdfBox.deleteAll(keys);
+        }
+      }
+      if (!_materialsEvictedController.isClosed) {
+        _materialsEvictedController.add((
+          courseId: trimmed,
+          materialIds: attachmentIds,
+        ));
+      }
+    }
+    await _deleteKeysWithPrefixFromBox(
+      StorageKeys.mediaPlayerStateBox,
+      '$trimmed::classwork::',
+    );
+    await _deletePreviewScopeDir(
+      userId: storageService.activeUserId,
+      courseId: trimmed,
+      scopeSegment: 'classwork',
+    );
+    if (!_classworkPurgedController.isClosed) {
+      _classworkPurgedController.add(trimmed);
+    }
+  }
+
+  List<String> _extractClassworkAttachmentIds(String courseId) {
+    final box = storageService.getUserBox(StorageKeys.assignmentsBox);
+    if (box == null || !box.isOpen) return const <String>[];
+    final raw = box.get(courseId);
+    if (raw == null || raw.trim().isEmpty) return const <String>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return const <String>[];
+      final assignments = decoded['items'];
+      if (assignments is! List) return const <String>[];
+      final ids = <String>[];
+      for (final item in assignments) {
+        if (item is! Map) continue;
+        final attachments = item['attachments'];
+        if (attachments is! List) continue;
+        for (final att in attachments) {
+          if (att is! Map) continue;
+          final id = att['id']?.toString().trim() ?? '';
+          if (id.isNotEmpty) ids.add(id);
+        }
+      }
+      return ids;
+    } catch (_) {
+      return const <String>[];
     }
   }
 

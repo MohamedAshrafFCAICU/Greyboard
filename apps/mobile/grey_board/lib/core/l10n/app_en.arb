@@ -1269,5 +1269,126 @@
   "calendarEmptyGlobalSubtitle": "Tap Add Event to schedule a personal reminder or browse another day.",
   "calendarAddPersonalTooltip": "Add personal event",
   "calendarFilterLabel": "Filter",
-  "calendarClearFilters": "Clear"
+  "calendarClearFilters": "Clear",
+  "classworkAssignmentsSegment": "Assignments",
+  "classworkQuizzesSegment": "Quizzes",
+  "classworkQuizzesComingSoonTitle": "Quizzes Coming Soon",
+  "classworkQuizzesComingSoonBody": "Timed quizzes and proctoring will appear here in the next update.",
+  "classworkEmptyTitle": "No assignments yet",
+  "classworkEmptyInstructorSubtitle": "Create an assignment with due dates, points, and attachments for your students.",
+  "classworkEmptyStudentSubtitle": "Posted course assignments and deadlines will appear here.",
+  "classworkLoadErrorTitle": "Could not load classwork",
+  "classworkNewAssignmentAction": "New Assignment",
+  "classworkEditAssignmentTitle": "Edit Assignment",
+  "classworkAssignmentCreatedToast": "Assignment created.",
+  "classworkAssignmentUpdatedToast": "Assignment updated.",
+  "classworkAssignmentDeletedToast": "Assignment deleted.",
+  "classworkSubmittedToast": "Assignment submitted.",
+  "classworkSubmissionDeletedToast": "Submission deleted. You can now submit again.",
+  "classworkDueLabel": "Due \u2066{date}\u2069",
+  "@classworkDueLabel": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "classworkPastDueBadge": "Past due",
+  "classworkPointsBadge": "\u2066{points}\u2069 pts",
+  "@classworkPointsBadge": {
+    "placeholders": {
+      "points": { "type": "String" }
+    }
+  },
+  "classworkLateAllowedBadge": "Late allowed",
+  "classworkPlagiarismBadge": "Plagiarism check",
+  "classworkSubmissionsCount": "{count, plural, =0{No submissions} =1{\u20661\u2069 submission} other{\u2066{count}\u2069 submissions}}",
+  "@classworkSubmissionsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "classworkAttachmentsCount": "{count, plural, =1{\u20661\u2069 file} other{\u2066{count}\u2069 files}}",
+  "@classworkAttachmentsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "classworkLoadingDetails": "Loading details...",
+  "classworkDeleteAssignmentTitle": "Delete Assignment?",
+  "classworkDeleteAssignmentMessage": "Delete \u2066{title}\u2069? All linked submissions and grades for this assignment will be removed.",
+  "@classworkDeleteAssignmentMessage": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "classworkTitleLabel": "Title",
+  "classworkTitleHint": "e.g., Homework 1: Graph Traversal",
+  "classworkTitleRequiredError": "Assignment title is required.",
+  "classworkTitleMaxLengthError": "Title must not exceed \u2066{max}\u2069 characters.",
+  "@classworkTitleMaxLengthError": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "classworkInstructionsLabel": "Instructions (Optional)",
+  "classworkInstructionsHint": "Describe the requirements, deliverables, or rubric...",
+  "classworkInstructionsMaxLengthError": "Instructions must not exceed \u2066{max}\u2069 characters.",
+  "@classworkInstructionsMaxLengthError": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "classworkDueDateLabel": "Due Date",
+  "classworkDueTimeLabel": "Due Time",
+  "classworkSelectDateHint": "Select date",
+  "classworkDueDateFutureError": "Due date and time must be in the future.",
+  "classworkPastDueEditHint": "This assignment is past due. Choose a future due date and time to save changes.",
+  "classworkMaxPointsLabel": "Max Points",
+  "classworkMaxPointsHint": "100",
+  "classworkAllowLateLabel": "Allow Late Submission",
+  "classworkLatePenaltyDaysLabel": "Late Window (Days)",
+  "classworkLatePenaltyPercentLabel": "Penalty % / Day",
+  "classworkCheckPlagiarismLabel": "Enable Plagiarism Detection",
+  "classworkPlagiarismThresholdLabel": "Risk Threshold (%)",
+  "classworkCreateAction": "Create Assignment",
+  "classworkCreatingAction": "Creating...",
+  "classworkSubmittedBadge": "Submitted",
+  "classworkLateBadge": "Late",
+  "classworkLateMinutesBadge": "Late (\u2066{minutes}\u2069m)",
+  "@classworkLateMinutesBadge": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "classworkMissingBadge": "Missing",
+  "classworkPendingGradeBadge": "Pending review",
+  "classworkPublishedGrade": "Grade: \u2066{score}/{maxPoints}\u2069",
+  "@classworkPublishedGrade": {
+    "placeholders": {
+      "score": { "type": "String" },
+      "maxPoints": { "type": "String" }
+    }
+  },
+  "classworkSubmitAction": "Submit Assignment",
+  "classworkViewSubmissionAction": "View My Submission",
+  "classworkSubmissionsClosedHint": "Submissions closed — deadline passed",
+  "classworkSubmitSheetTitle": "Submit Assignment",
+  "classworkSubmitFilesLabel": "Submission Files",
+  "classworkSubmitFilesRequiredError": "Attach at least one file to submit.",
+  "classworkSubmitConfirmAction": "Submit",
+  "classworkSubmittingAction": "Submitting...",
+  "classworkLateSubmitWarning": "Due date has passed. This submission will be marked as late.",
+  "classworkMySubmissionTitle": "My Submission",
+  "classworkSubmittedOnLabel": "Submitted on",
+  "classworkGradedAtLabel": "Graded at",
+  "classworkSubmittedFilesLabel": "Submitted Files",
+  "classworkDeleteSubmissionAction": "Delete & Resubmit",
+  "classworkDeletingSubmissionAction": "Deleting...",
+  "classworkDeleteSubmissionConfirmTitle": "Delete Submission?",
+  "classworkDeleteSubmissionConfirmMessage": "Your current submission will be removed so you can upload a new one before the deadline.",
+  "classworkErrorAssignmentDeleted": "This assignment has been deleted.",
+  "classworkErrorDuplicateSubmission": "You have already submitted this assignment. Delete your existing submission to resubmit.",
+  "classworkErrorSubmissionClosed": "The due date has passed and late submissions are not allowed.",
+  "classworkErrorLatePeriodExpired": "The late submission window for this assignment has expired.",
+  "classworkErrorSubmissionGraded": "Cannot delete a submission that has already been graded.",
+  "classworkErrorDeletionNotAllowed": "Submissions cannot be deleted after the deadline."
 }

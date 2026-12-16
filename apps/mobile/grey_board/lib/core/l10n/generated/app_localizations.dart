@@ -5215,6 +5215,456 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear'**
   String get calendarClearFilters;
+
+  /// No description provided for @classworkAssignmentsSegment.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignments'**
+  String get classworkAssignmentsSegment;
+
+  /// No description provided for @classworkQuizzesSegment.
+  ///
+  /// In en, this message translates to:
+  /// **'Quizzes'**
+  String get classworkQuizzesSegment;
+
+  /// No description provided for @classworkQuizzesComingSoonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quizzes Coming Soon'**
+  String get classworkQuizzesComingSoonTitle;
+
+  /// No description provided for @classworkQuizzesComingSoonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Timed quizzes and proctoring will appear here in the next update.'**
+  String get classworkQuizzesComingSoonBody;
+
+  /// No description provided for @classworkEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No assignments yet'**
+  String get classworkEmptyTitle;
+
+  /// No description provided for @classworkEmptyInstructorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an assignment with due dates, points, and attachments for your students.'**
+  String get classworkEmptyInstructorSubtitle;
+
+  /// No description provided for @classworkEmptyStudentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted course assignments and deadlines will appear here.'**
+  String get classworkEmptyStudentSubtitle;
+
+  /// No description provided for @classworkLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load classwork'**
+  String get classworkLoadErrorTitle;
+
+  /// No description provided for @classworkNewAssignmentAction.
+  ///
+  /// In en, this message translates to:
+  /// **'New Assignment'**
+  String get classworkNewAssignmentAction;
+
+  /// No description provided for @classworkEditAssignmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Assignment'**
+  String get classworkEditAssignmentTitle;
+
+  /// No description provided for @classworkAssignmentCreatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment created.'**
+  String get classworkAssignmentCreatedToast;
+
+  /// No description provided for @classworkAssignmentUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment updated.'**
+  String get classworkAssignmentUpdatedToast;
+
+  /// No description provided for @classworkAssignmentDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment deleted.'**
+  String get classworkAssignmentDeletedToast;
+
+  /// No description provided for @classworkSubmittedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment submitted.'**
+  String get classworkSubmittedToast;
+
+  /// No description provided for @classworkSubmissionDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Submission deleted. You can now submit again.'**
+  String get classworkSubmissionDeletedToast;
+
+  /// No description provided for @classworkDueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due ⁦{date}⁩'**
+  String classworkDueLabel(String date);
+
+  /// No description provided for @classworkPastDueBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Past due'**
+  String get classworkPastDueBadge;
+
+  /// No description provided for @classworkPointsBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{points}⁩ pts'**
+  String classworkPointsBadge(String points);
+
+  /// No description provided for @classworkLateAllowedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Late allowed'**
+  String get classworkLateAllowedBadge;
+
+  /// No description provided for @classworkPlagiarismBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Plagiarism check'**
+  String get classworkPlagiarismBadge;
+
+  /// No description provided for @classworkSubmissionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No submissions} =1{⁦1⁩ submission} other{⁦{count}⁩ submissions}}'**
+  String classworkSubmissionsCount(int count);
+
+  /// No description provided for @classworkAttachmentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{⁦1⁩ file} other{⁦{count}⁩ files}}'**
+  String classworkAttachmentsCount(int count);
+
+  /// No description provided for @classworkLoadingDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading details...'**
+  String get classworkLoadingDetails;
+
+  /// No description provided for @classworkDeleteAssignmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Assignment?'**
+  String get classworkDeleteAssignmentTitle;
+
+  /// No description provided for @classworkDeleteAssignmentMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete ⁦{title}⁩? All linked submissions and grades for this assignment will be removed.'**
+  String classworkDeleteAssignmentMessage(String title);
+
+  /// No description provided for @classworkTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get classworkTitleLabel;
+
+  /// No description provided for @classworkTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Homework 1: Graph Traversal'**
+  String get classworkTitleHint;
+
+  /// No description provided for @classworkTitleRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment title is required.'**
+  String get classworkTitleRequiredError;
+
+  /// No description provided for @classworkTitleMaxLengthError.
+  ///
+  /// In en, this message translates to:
+  /// **'Title must not exceed ⁦{max}⁩ characters.'**
+  String classworkTitleMaxLengthError(int max);
+
+  /// No description provided for @classworkInstructionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions (Optional)'**
+  String get classworkInstructionsLabel;
+
+  /// No description provided for @classworkInstructionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the requirements, deliverables, or rubric...'**
+  String get classworkInstructionsHint;
+
+  /// No description provided for @classworkInstructionsMaxLengthError.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions must not exceed ⁦{max}⁩ characters.'**
+  String classworkInstructionsMaxLengthError(int max);
+
+  /// No description provided for @classworkDueDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due Date'**
+  String get classworkDueDateLabel;
+
+  /// No description provided for @classworkDueTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due Time'**
+  String get classworkDueTimeLabel;
+
+  /// No description provided for @classworkSelectDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date'**
+  String get classworkSelectDateHint;
+
+  /// No description provided for @classworkDueDateFutureError.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date and time must be in the future.'**
+  String get classworkDueDateFutureError;
+
+  /// No description provided for @classworkPastDueEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This assignment is past due. Choose a future due date and time to save changes.'**
+  String get classworkPastDueEditHint;
+
+  /// No description provided for @classworkMaxPointsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max Points'**
+  String get classworkMaxPointsLabel;
+
+  /// No description provided for @classworkMaxPointsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'100'**
+  String get classworkMaxPointsHint;
+
+  /// No description provided for @classworkAllowLateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Late Submission'**
+  String get classworkAllowLateLabel;
+
+  /// No description provided for @classworkLatePenaltyDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Late Window (Days)'**
+  String get classworkLatePenaltyDaysLabel;
+
+  /// No description provided for @classworkLatePenaltyPercentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Penalty % / Day'**
+  String get classworkLatePenaltyPercentLabel;
+
+  /// No description provided for @classworkCheckPlagiarismLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Plagiarism Detection'**
+  String get classworkCheckPlagiarismLabel;
+
+  /// No description provided for @classworkPlagiarismThresholdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk Threshold (%)'**
+  String get classworkPlagiarismThresholdLabel;
+
+  /// No description provided for @classworkCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Assignment'**
+  String get classworkCreateAction;
+
+  /// No description provided for @classworkCreatingAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating...'**
+  String get classworkCreatingAction;
+
+  /// No description provided for @classworkSubmittedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get classworkSubmittedBadge;
+
+  /// No description provided for @classworkLateBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get classworkLateBadge;
+
+  /// No description provided for @classworkLateMinutesBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Late (⁦{minutes}⁩m)'**
+  String classworkLateMinutesBadge(int minutes);
+
+  /// No description provided for @classworkMissingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing'**
+  String get classworkMissingBadge;
+
+  /// No description provided for @classworkPendingGradeBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending review'**
+  String get classworkPendingGradeBadge;
+
+  /// No description provided for @classworkPublishedGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade: ⁦{score}/{maxPoints}⁩'**
+  String classworkPublishedGrade(String score, String maxPoints);
+
+  /// No description provided for @classworkSubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Assignment'**
+  String get classworkSubmitAction;
+
+  /// No description provided for @classworkViewSubmissionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View My Submission'**
+  String get classworkViewSubmissionAction;
+
+  /// No description provided for @classworkSubmissionsClosedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Submissions closed — deadline passed'**
+  String get classworkSubmissionsClosedHint;
+
+  /// No description provided for @classworkSubmitSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Assignment'**
+  String get classworkSubmitSheetTitle;
+
+  /// No description provided for @classworkSubmitFilesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Submission Files'**
+  String get classworkSubmitFilesLabel;
+
+  /// No description provided for @classworkSubmitFilesRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach at least one file to submit.'**
+  String get classworkSubmitFilesRequiredError;
+
+  /// No description provided for @classworkSubmitConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get classworkSubmitConfirmAction;
+
+  /// No description provided for @classworkSubmittingAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting...'**
+  String get classworkSubmittingAction;
+
+  /// No description provided for @classworkLateSubmitWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date has passed. This submission will be marked as late.'**
+  String get classworkLateSubmitWarning;
+
+  /// No description provided for @classworkMySubmissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Submission'**
+  String get classworkMySubmissionTitle;
+
+  /// No description provided for @classworkSubmittedOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted on'**
+  String get classworkSubmittedOnLabel;
+
+  /// No description provided for @classworkGradedAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Graded at'**
+  String get classworkGradedAtLabel;
+
+  /// No description provided for @classworkSubmittedFilesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted Files'**
+  String get classworkSubmittedFilesLabel;
+
+  /// No description provided for @classworkDeleteSubmissionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete & Resubmit'**
+  String get classworkDeleteSubmissionAction;
+
+  /// No description provided for @classworkDeletingSubmissionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting...'**
+  String get classworkDeletingSubmissionAction;
+
+  /// No description provided for @classworkDeleteSubmissionConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Submission?'**
+  String get classworkDeleteSubmissionConfirmTitle;
+
+  /// No description provided for @classworkDeleteSubmissionConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current submission will be removed so you can upload a new one before the deadline.'**
+  String get classworkDeleteSubmissionConfirmMessage;
+
+  /// No description provided for @classworkErrorAssignmentDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This assignment has been deleted.'**
+  String get classworkErrorAssignmentDeleted;
+
+  /// No description provided for @classworkErrorDuplicateSubmission.
+  ///
+  /// In en, this message translates to:
+  /// **'You have already submitted this assignment. Delete your existing submission to resubmit.'**
+  String get classworkErrorDuplicateSubmission;
+
+  /// No description provided for @classworkErrorSubmissionClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The due date has passed and late submissions are not allowed.'**
+  String get classworkErrorSubmissionClosed;
+
+  /// No description provided for @classworkErrorLatePeriodExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The late submission window for this assignment has expired.'**
+  String get classworkErrorLatePeriodExpired;
+
+  /// No description provided for @classworkErrorSubmissionGraded.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot delete a submission that has already been graded.'**
+  String get classworkErrorSubmissionGraded;
+
+  /// No description provided for @classworkErrorDeletionNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Submissions cannot be deleted after the deadline.'**
+  String get classworkErrorDeletionNotAllowed;
 }
 
 class _AppLocalizationsDelegate
