@@ -33,6 +33,8 @@ import '../widgets/content_tab_sliver.dart';
 import '../widgets/course_calendar_editor_sheet.dart';
 import '../widgets/course_calendar_tab_sliver.dart';
 import '../widgets/course_workspace_tab_counts_builder.dart';
+import '../widgets/grade_import_sheet.dart';
+import '../widgets/grades_tab_sliver.dart';
 import '../widgets/material_upload_sheet.dart';
 import '../widgets/people_tab_sliver.dart';
 import '../widgets/quiz_editor_draft.dart';
@@ -42,6 +44,7 @@ import 'attendance_ui_helper.dart';
 import 'classwork_ui_helper.dart';
 import 'content_ui_helper.dart';
 import 'course_calendar_ui_helper.dart';
+import 'grades_ui_helper.dart';
 import 'quiz_ui_helper.dart';
 import 'workspace_scroll_coordinator.dart';
 import 'workspace_tab_blocs_coordinator.dart';
@@ -127,6 +130,8 @@ class CourseWorkspaceTabRouter {
     required ValueChanged<MediaPlayerArgs>? onOpenMediaOverride,
     required ContentFilePickerCallback? pickMaterialFile,
     required AttendanceCameraScannerBuilder? attendanceCameraScannerBuilder,
+    GradebookPickExcelCallback? pickGradebookExcelFile,
+    GradebookSaveFileCallback? saveGradebookFileOverride,
     required VoidCallback onAccessRevoked,
   }) {
     if (activeTab == CourseWorkspaceTab.announcements &&
@@ -186,6 +191,16 @@ class CourseWorkspaceTabRouter {
         onAccessRevoked: onAccessRevoked,
       );
     }
+    if (activeTab == CourseWorkspaceTab.grades &&
+        coordinator.gradesBloc != null) {
+      return GradesTabSliver(
+        course: course,
+        bloc: coordinator.gradesBloc!,
+        pickExcelFile: pickGradebookExcelFile,
+        saveFileOverride: saveGradebookFileOverride,
+        onAccessRevoked: onAccessRevoked,
+      );
+    }
     if (activeTab == CourseWorkspaceTab.attendance &&
         coordinator.attendanceBloc != null) {
       return AttendanceTabSliver(
@@ -208,6 +223,7 @@ class CourseWorkspaceTabRouter {
     required ContentFilePickerCallback? pickMaterialFile,
     required AppLifecycleNotifier? lifecycleNotifier,
     required AttendanceCameraScannerBuilder? attendanceCameraScannerBuilder,
+    GradebookPickExcelCallback? pickGradebookExcelFile,
   }) {
     final course = state.course;
     if (course == null) return null;
@@ -305,6 +321,26 @@ class CourseWorkspaceTabRouter {
       );
     }
 
+    if (state.activeTab == CourseWorkspaceTab.grades &&
+        coordinator.gradesBloc != null &&
+        GradesUiHelper.canManageGrades(course)) {
+      final gBloc = coordinator.gradesBloc!;
+      return Builder(
+        builder: (btnCtx) => AppFloatingActionButton.single(
+          key: const Key('grades_import_fab'),
+          heroTag: 'course_grades_fab',
+          tooltip: btnCtx.l10n.gradesImportExternalAction,
+          icon: AppIcons.importExcel,
+          onPressed: () => GradeImportSheet.showAndImport(
+            btnCtx,
+            bloc: gBloc,
+            courseId: course.courseId,
+            pickExcelFile: pickGradebookExcelFile,
+          ),
+        ),
+      );
+    }
+
     if (state.activeTab == CourseWorkspaceTab.attendance &&
         coordinator.attendanceBloc != null) {
       final attBloc = coordinator.attendanceBloc!;
@@ -367,6 +403,7 @@ class CourseWorkspaceTabRouter {
       peopleBloc: coordinator.peopleBloc,
       attendanceBloc: coordinator.attendanceBloc,
       calendarBloc: coordinator.calendarBloc,
+      gradesBloc: coordinator.gradesBloc,
       builder: (context, tabCounts) => AdaptiveLayoutManager(
         mobileLayout: (_) => CourseWorkspaceMobileLayout(
           course: course,

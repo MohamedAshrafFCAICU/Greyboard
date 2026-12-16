@@ -1,5 +1,6 @@
 using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Application.Abstractions.CourseManagement.Enums;
+using Greyboard.Domain.Entities.CourseManagement.Enums;
 
 namespace Greyboard.Application.Abstractions.CourseManagement.DTOs;
 
@@ -14,6 +15,8 @@ public class CourseListItemResponse
     public string CreatorName { get; set; } = string.Empty;
     public string? UserRole { get; set; }
     public DateTime? EnrollmentDate { get; set; }
+    public StudentIdGenerationType IdGenType { get; set; }
+    public bool AllowDownloads { get; set; }
 
     public static CourseListItemResponse FromProjection(CourseListProjection projection, CourseUserRole? userRole)
     {
@@ -27,7 +30,9 @@ public class CourseListItemResponse
             NumberOfStudentsEnrolled = projection.NumberOfStudentsEnrolled,
             CreatorName = projection.CreatorName,
             UserRole = userRole?.ToString(),
-            EnrollmentDate = projection.EnrollmentDate
+            EnrollmentDate = projection.EnrollmentDate,
+            IdGenType = projection.IdGenType,
+            AllowDownloads = projection.AllowDownloads
         };
     }
 }

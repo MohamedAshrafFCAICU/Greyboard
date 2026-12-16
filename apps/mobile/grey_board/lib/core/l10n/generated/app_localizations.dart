@@ -7003,6 +7003,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Graded'**
   String get classworkQuizGradedStatusBadge;
+
+  /// No description provided for @gradesLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load grades'**
+  String get gradesLoadErrorTitle;
+
+  /// No description provided for @gradesEmptyStudentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No published grades yet'**
+  String get gradesEmptyStudentTitle;
+
+  /// No description provided for @gradesEmptyStudentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your grades will appear here once your instructor publishes assignments, quizzes, or attendance.'**
+  String get gradesEmptyStudentSubtitle;
+
+  /// No description provided for @gradesEmptyInstructorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No grade items yet'**
+  String get gradesEmptyInstructorTitle;
+
+  /// No description provided for @gradesEmptyInstructorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Published assignments, quizzes, and attendance appear here automatically, or you can import external grades from Excel.'**
+  String get gradesEmptyInstructorSubtitle;
+
+  /// No description provided for @gradesEmptyStudentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No enrolled students yet'**
+  String get gradesEmptyStudentsTitle;
+
+  /// No description provided for @gradesEmptyStudentsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled students will appear here once they join this course.'**
+  String get gradesEmptyStudentsSubtitle;
+
+  /// No description provided for @gradesNoSearchResultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching students'**
+  String get gradesNoSearchResultsTitle;
+
+  /// No description provided for @gradesNoSearchResultsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try searching by student name or course ID.'**
+  String get gradesNoSearchResultsSubtitle;
+
+  /// No description provided for @gradesSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search students by name or ID...'**
+  String get gradesSearchHint;
+
+  /// No description provided for @gradesViewByStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'By Student'**
+  String get gradesViewByStudent;
+
+  /// No description provided for @gradesViewByItem.
+  ///
+  /// In en, this message translates to:
+  /// **'By Item'**
+  String get gradesViewByItem;
+
+  /// No description provided for @gradesTypeAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment'**
+  String get gradesTypeAssignment;
+
+  /// No description provided for @gradesTypeQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz'**
+  String get gradesTypeQuiz;
+
+  /// No description provided for @gradesTypeAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get gradesTypeAttendance;
+
+  /// No description provided for @gradesTypeExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'External'**
+  String get gradesTypeExternal;
+
+  /// No description provided for @gradesOverallSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall Grade'**
+  String get gradesOverallSummaryTitle;
+
+  /// No description provided for @gradesGradedProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{graded}⁩ of ⁦{total}⁩ graded'**
+  String gradesGradedProgressLabel(int graded, int total);
+
+  /// No description provided for @gradesScoreRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{score}⁩ / ⁦{total}⁩'**
+  String gradesScoreRatio(String score, String total);
+
+  /// No description provided for @gradesPercentageValue.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{percent}⁩%'**
+  String gradesPercentageValue(String percent);
+
+  /// No description provided for @gradesPointsSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{points}⁩ pts'**
+  String gradesPointsSuffix(String points);
+
+  /// No description provided for @gradesNotGradedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not graded'**
+  String get gradesNotGradedLabel;
+
+  /// No description provided for @gradesClassAverageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg ⁦{score}⁩ / ⁦{total}⁩'**
+  String gradesClassAverageLabel(String score, String total);
+
+  /// No description provided for @gradesExportExcelAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Export (.xlsx)'**
+  String get gradesExportExcelAction;
+
+  /// No description provided for @gradesExportSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradebook exported successfully.'**
+  String get gradesExportSuccessToast;
+
+  /// No description provided for @gradesExportEmptyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to export gradebook file.'**
+  String get gradesExportEmptyError;
+
+  /// No description provided for @gradesImportExternalAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import External Grades'**
+  String get gradesImportExternalAction;
+
+  /// No description provided for @gradesImportSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import External Grades (.xlsx)'**
+  String get gradesImportSheetTitle;
+
+  /// No description provided for @gradesImportGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel format requirements'**
+  String get gradesImportGuideTitle;
+
+  /// No description provided for @gradesImportGuideCol1.
+  ///
+  /// In en, this message translates to:
+  /// **'Column 1: Student ID in Course (must match enrolled students).'**
+  String get gradesImportGuideCol1;
+
+  /// No description provided for @gradesImportGuideCol2.
+  ///
+  /// In en, this message translates to:
+  /// **'Columns 2+: Grade columns (row 1 header = item name, cells = numeric scores).'**
+  String get gradesImportGuideCol2;
+
+  /// No description provided for @gradesImportGuideMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Total points are automatically set from the highest score in each column.'**
+  String get gradesImportGuideMax;
+
+  /// No description provided for @gradesImportPickFileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose .xlsx File'**
+  String get gradesImportPickFileAction;
+
+  /// No description provided for @gradesImportChangeFileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Change File'**
+  String get gradesImportChangeFileAction;
+
+  /// No description provided for @gradesImportSubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Grades'**
+  String get gradesImportSubmitAction;
+
+  /// No description provided for @gradesImportSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'External grades imported.'**
+  String get gradesImportSuccessToast;
+
+  /// No description provided for @gradesEditScoreSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Grade'**
+  String get gradesEditScoreSheetTitle;
+
+  /// No description provided for @gradesScoreFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Score (0 – ⁦{maxPoints}⁩)'**
+  String gradesScoreFieldLabel(String maxPoints);
+
+  /// No description provided for @gradesSaveScoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Grade'**
+  String get gradesSaveScoreAction;
+
+  /// No description provided for @gradesScoreSavedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade updated.'**
+  String get gradesScoreSavedToast;
+
+  /// No description provided for @gradesEditTotalPointsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Total Points'**
+  String get gradesEditTotalPointsAction;
+
+  /// No description provided for @gradesTotalPointsFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Points'**
+  String get gradesTotalPointsFieldLabel;
+
+  /// No description provided for @gradesTotalPointsRescaleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing student scores for this item will be scaled proportionally to match the new total points.'**
+  String get gradesTotalPointsRescaleNote;
+
+  /// No description provided for @gradesSaveTotalPointsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Total Points'**
+  String get gradesSaveTotalPointsAction;
+
+  /// No description provided for @gradesTotalPointsUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Total points updated.'**
+  String get gradesTotalPointsUpdatedToast;
+
+  /// No description provided for @gradesReorderAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder Columns'**
+  String get gradesReorderAction;
+
+  /// No description provided for @gradesReorderSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder Grade Items'**
+  String get gradesReorderSheetTitle;
+
+  /// No description provided for @gradesReorderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag items or use the arrows to arrange the order shown in the gradebook.'**
+  String get gradesReorderHint;
+
+  /// No description provided for @gradesSaveOrderAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Order'**
+  String get gradesSaveOrderAction;
+
+  /// No description provided for @gradesReorderedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade items reordered.'**
+  String get gradesReorderedToast;
+
+  /// No description provided for @gradesErrorInstructorOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only course instructors can manage grades.'**
+  String get gradesErrorInstructorOnly;
+
+  /// No description provided for @gradesErrorItemNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This grade item is no longer available.'**
+  String get gradesErrorItemNotFound;
+
+  /// No description provided for @gradesErrorScoreExceedsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Score cannot exceed the item\'s total points.'**
+  String get gradesErrorScoreExceedsTotal;
+
+  /// No description provided for @gradesErrorStudentNotEnrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'This student is no longer enrolled in the course.'**
+  String get gradesErrorStudentNotEnrolled;
+
+  /// No description provided for @gradesErrorDuplicateOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate grade items were found in the reorder list.'**
+  String get gradesErrorDuplicateOrder;
+
+  /// No description provided for @gradesErrorItemNotInCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'One or more grade items do not belong to this course.'**
+  String get gradesErrorItemNotInCourse;
+
+  /// No description provided for @gradesErrorInvalidExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'The Excel file must include a header row, at least one data row, and at least two columns.'**
+  String get gradesErrorInvalidExcel;
+
+  /// No description provided for @gradesErrorStudentNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'A student ID in the Excel file was not found in this course.'**
+  String get gradesErrorStudentNotFound;
+
+  /// No description provided for @gradesErrorInvalidScore.
+  ///
+  /// In en, this message translates to:
+  /// **'One or more score cells in the Excel file contain invalid numbers.'**
+  String get gradesErrorInvalidScore;
+
+  /// No description provided for @gradesErrorNegativeScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Scores in the Excel file cannot be negative.'**
+  String get gradesErrorNegativeScore;
 }
 
 class _AppLocalizationsDelegate

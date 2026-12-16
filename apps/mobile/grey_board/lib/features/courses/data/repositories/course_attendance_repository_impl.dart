@@ -297,6 +297,7 @@ class CourseAttendanceRepositoryImpl implements ICourseAttendanceRepository {
         ),
       );
       _emitUpdate(saved);
+      securityPurger.notifyCourseGradesInvalidated(courseId);
       return Right(saved);
     });
   }
@@ -338,6 +339,7 @@ class CourseAttendanceRepositoryImpl implements ICourseAttendanceRepository {
         ),
       );
       _emitUpdate(saved);
+      securityPurger.notifyCourseGradesInvalidated(courseId);
       return Right(saved);
     });
   }
@@ -368,6 +370,7 @@ class CourseAttendanceRepositoryImpl implements ICourseAttendanceRepository {
         ),
       );
       _emitUpdate(saved);
+      securityPurger.notifyCourseGradesInvalidated(courseId);
       return Right(saved);
     });
   }
@@ -394,6 +397,7 @@ class CourseAttendanceRepositoryImpl implements ICourseAttendanceRepository {
         return const Left(CacheFailure('Session changed mid-flight.'));
       }
       await _markTopicPublishedInCache(courseId, attendanceId);
+      securityPurger.notifyCourseGradesInvalidated(courseId);
       return const Right(unit);
     });
   }

@@ -230,6 +230,7 @@ extension _CourseQuizzesRepositoryGradingExt on CourseQuizzesRepositoryImpl {
     if (promotedToGraded) {
       _patchSubmissionStatusInRam(capturedUserId, cId, qId, sId);
     }
+    securityPurger.notifyCourseGradesInvalidated(cId);
     return unit;
   });
 
@@ -252,6 +253,7 @@ extension _CourseQuizzesRepositoryGradingExt on CourseQuizzesRepositoryImpl {
         gradingStatus: GradingStatus.graded,
       );
     }
+    securityPurger.notifyCourseGradesInvalidated(cId);
     return unit;
   });
 
@@ -292,6 +294,7 @@ extension _CourseQuizzesRepositoryGradingExt on CourseQuizzesRepositoryImpl {
     }
     _assertSession(capturedUserId);
     await _syncPublishedState(cId, qId);
+    securityPurger.notifyCourseGradesInvalidated(cId);
     return unit;
   });
 

@@ -20,7 +20,8 @@ public class Course : Entity<Guid>, IAggregateRoot
         CourseVisibility visibility = CourseVisibility.Private,
         string? coverImageUrl = null,
         string? coursePolicy = null,
-        string? gradingPolicy = null)
+        string? gradingPolicy = null,
+        bool allowDownloads = false)
     {
         return new Course
         {
@@ -36,6 +37,7 @@ public class Course : Entity<Guid>, IAggregateRoot
             NumberOfStudentsEnrolled = 0,
             MaxStudents = maxStudents,
             AllowWaitlist = allowWaitlist,
+            AllowDownloads = allowDownloads,
             SpecifiedDomain = specifiedDomain,
             CoverImageUrl = coverImageUrl,
             CoursePolicy = coursePolicy,
@@ -66,6 +68,7 @@ public class Course : Entity<Guid>, IAggregateRoot
     public int NumberOfStudentsEnrolled { get; private set; }
     public int? MaxStudents { get; private set; }
     public bool AllowWaitlist { get; private set; }
+    public bool AllowDownloads { get; private set; }
     public string? SpecifiedDomain { get; private set; }
     public StudentIdGenerationType IdGenType { get; private set; }
 
@@ -100,7 +103,8 @@ public class Course : Entity<Guid>, IAggregateRoot
         string? specifiedDomain,
         StudentIdGenerationType idGenType,
         string? coursePolicy,
-        string? gradingPolicy)
+        string? gradingPolicy,
+        bool? allowDownloads = null)
     {
         CourseName = courseName;
         CourseCode = courseCode;
@@ -109,6 +113,8 @@ public class Course : Entity<Guid>, IAggregateRoot
         Visibility = visibility;
         MaxStudents = maxStudents;
         AllowWaitlist = allowWaitlist;
+        if (allowDownloads.HasValue)
+            AllowDownloads = allowDownloads.Value;
         SpecifiedDomain = specifiedDomain;
         IdGenType = idGenType;
         CoursePolicy = coursePolicy;

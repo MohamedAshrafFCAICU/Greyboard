@@ -21,6 +21,10 @@ services/api/FCAI.Greyboard.API/appsettings.Production.json
 # Deployment packages (may contain production secrets)
 deploy/
 
+# Firebase Admin SDK service account private keys
+*firebase*adminsdk*.json
+firebase-service-account.json
+
 # Greyboard CLI (root bin must be tracked)
 !/bin/
 !/bin/**

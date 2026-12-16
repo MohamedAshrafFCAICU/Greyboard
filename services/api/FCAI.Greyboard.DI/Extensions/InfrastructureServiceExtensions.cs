@@ -5,8 +5,11 @@ using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
 using Greyboard.Application.Abstractions.LiveSessions.DTOs;
 using Greyboard.Application.Abstractions.LiveSessions.Services;
+using Greyboard.Application.Abstractions.Notifications.DTOs;
+using Greyboard.Application.Abstractions.Notifications.Services;
 using Greyboard.Infrastructure.ExternalAuth;
 using Greyboard.Infrastructure.LiveSessions;
+using Greyboard.Infrastructure.Notifications;
 using Greyboard.Infrastructure.SharedIntegration.Abstractions;
 using Greyboard.Infrastructure.SharedIntegration.Consumers;
 using Greyboard.Infrastructure.SharedIntegration.Messages;
@@ -34,6 +37,13 @@ public static class InfrastructureServiceExtensions
         services.Configure<FileStorageSettings>(configuration.GetSection("FileStorageSettings"));
         services.Configure<ViolationCaptureSettings>(configuration.GetSection("ViolationCaptureSettings"));
         services.Configure<MeetingSettings>(configuration.GetSection("MeetingSettings"));
+        services.Configure<FirebaseSettings>(configuration.GetSection("FirebaseSettings"));
+
+        services.AddHttpClient("FcmHttpClient", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
+        services.AddSingleton<IPushNotificationService, FcmPushNotificationService>();
 
         var messageBrokerSettings = configuration.GetSection("MessageBrokerSettings").Get<MessageBrokerSettings>() ?? new MessageBrokerSettings();
         services.AddSingleton(messageBrokerSettings);

@@ -417,6 +417,75 @@ namespace FCAI.Greyboard.Application.UnitTests.CourseManagement
             _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        [Fact]
+        public async Task GetAllModulesAsync_ExcludesSoftDeletedModules()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var activeModule = MaterialModule.Create(courseId, "Week 1", 1, null);
+            var deletedModule = MaterialModule.Create(courseId, "Week 2 (deleted)", 2, null);
+            deletedModule.MarkAsDeleted(userId.ToString());
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+
+            var moduleRepoMock = new Mock<IGenericRepository<MaterialModule, Guid>>();
+            moduleRepoMock.Setup(r => r.GetAsync(It.IsAny<Expression<Func<MaterialModule, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<MaterialModule> { activeModule, deletedModule });
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<MaterialModule, Guid>()).Returns(moduleRepoMock.Object);
+
+            var result = await _moduleService.GetAllModulesAsync(courseId, userId);
+
+            result.Should().HaveCount(1);
+            result[0].Name.Should().Be("Week 1");
+        }
+
+        [Fact]
+        public async Task StreamContentAsync_WhenValid_ReturnsSeekableStreamWithMaterialFileName()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var moduleId = Guid.NewGuid();
+            var materialId = Guid.NewGuid();
+            var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var material = CourseMaterial.Create(moduleId, "lecture1.mp4", "/files/lecture1.mp4", ".mp4", 1024, 1);
+            typeof(CourseMaterial).GetProperty("Id")!.SetValue(material, materialId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+
+            var materialRepoMock = new Mock<IGenericRepository<CourseMaterial, Guid>>();
+            materialRepoMock.Setup(r => r.GetByIdAsync(materialId, It.IsAny<CancellationToken>())).ReturnsAsync(material);
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<CourseMaterial, Guid>()).Returns(materialRepoMock.Object);
+
+            using var ms = new MemoryStream(new byte[] { 1, 2, 3, 4 });
+            _fileStorageServiceMock
+                .Setup(f => f.OpenReadStreamAsync("/files/lecture1.mp4", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new FileStreamDownloadResult
+                {
+                    Content = ms,
+                    FileName = "stored_uuid.mp4",
+                    ContentType = "video/mp4",
+                    Size = 4
+                });
+
+            var result = await _materialService.StreamContentAsync(courseId, moduleId, materialId, userId);
+
+            result.Should().NotBeNull();
+            result.FileName.Should().Be("lecture1.mp4");
+            result.ContentType.Should().Be("video/mp4");
+            result.Content.CanSeek.Should().BeTrue();
+        }
+
         #endregion
     }
 }

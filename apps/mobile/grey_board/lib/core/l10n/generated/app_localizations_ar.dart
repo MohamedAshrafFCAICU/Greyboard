@@ -3977,4 +3977,214 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get classworkQuizGradedStatusBadge => 'مُصحّح';
+
+  @override
+  String get gradesLoadErrorTitle => 'تعذّر تحميل الدرجات';
+
+  @override
+  String get gradesEmptyStudentTitle => 'لا توجد درجات منشورة بعد';
+
+  @override
+  String get gradesEmptyStudentSubtitle =>
+      'ستظهر درجاتك هنا بمجرد أن ينشر المحاضر درجات الواجبات أو الاختبارات أو الحضور.';
+
+  @override
+  String get gradesEmptyInstructorTitle => 'لا توجد عناصر درجات بعد';
+
+  @override
+  String get gradesEmptyInstructorSubtitle =>
+      'تظهر الواجبات والاختبارات والحضور المنشورة هنا تلقائيًا، أو يمكنك استيراد درجات خارجية من ملف Excel.';
+
+  @override
+  String get gradesEmptyStudentsTitle => 'لا يوجد طلاب مسجلون بعد';
+
+  @override
+  String get gradesEmptyStudentsSubtitle =>
+      'سيظهر الطلاب المسجلون هنا فور انضمامهم إلى المقرر.';
+
+  @override
+  String get gradesNoSearchResultsTitle => 'لا يوجد طلاب مطابقون';
+
+  @override
+  String get gradesNoSearchResultsSubtitle =>
+      'جرّب البحث باسم الطالب أو رقمه الجامعي.';
+
+  @override
+  String get gradesSearchHint => 'ابحث عن الطلاب بالاسم أو الرقم...';
+
+  @override
+  String get gradesViewByStudent => 'حسب الطالب';
+
+  @override
+  String get gradesViewByItem => 'حسب العنصر';
+
+  @override
+  String get gradesTypeAssignment => 'واجب';
+
+  @override
+  String get gradesTypeQuiz => 'اختبار';
+
+  @override
+  String get gradesTypeAttendance => 'حضور';
+
+  @override
+  String get gradesTypeExternal => 'خارجي';
+
+  @override
+  String get gradesOverallSummaryTitle => 'التقدير العام';
+
+  @override
+  String gradesGradedProgressLabel(int graded, int total) {
+    return 'تم تقييم ⁦$graded⁩ من ⁦$total⁩';
+  }
+
+  @override
+  String gradesScoreRatio(String score, String total) {
+    return '⁦$score⁩ / ⁦$total⁩';
+  }
+
+  @override
+  String gradesPercentageValue(String percent) {
+    return '⁦$percent⁩%';
+  }
+
+  @override
+  String gradesPointsSuffix(String points) {
+    return '⁦$points⁩ نقطة';
+  }
+
+  @override
+  String get gradesNotGradedLabel => 'غير مُقيّم';
+
+  @override
+  String gradesClassAverageLabel(String score, String total) {
+    return 'المتوسط ⁦$score⁩ / ⁦$total⁩';
+  }
+
+  @override
+  String get gradesExportExcelAction => 'تصدير (⁦.xlsx⁩)';
+
+  @override
+  String get gradesExportSuccessToast => 'تم تصدير سجل الدرجات بنجاح.';
+
+  @override
+  String get gradesExportEmptyError => 'تعذّر تصدير ملف سجل الدرجات.';
+
+  @override
+  String get gradesImportExternalAction => 'استيراد درجات خارجية';
+
+  @override
+  String get gradesImportSheetTitle => 'استيراد درجات خارجية (⁦.xlsx⁩)';
+
+  @override
+  String get gradesImportGuideTitle => 'متطلبات تنسيق ملف Excel';
+
+  @override
+  String get gradesImportGuideCol1 =>
+      'العمود 1: الرقم الجامعي للطالب في المقرر (يجب أن يطابق الطلاب المسجلين).';
+
+  @override
+  String get gradesImportGuideCol2 =>
+      'الأعمدة 2+: أعمدة الدرجات (الصف الأول = اسم العنصر، الخلايا = الدرجات).';
+
+  @override
+  String get gradesImportGuideMax =>
+      'يُحدَّد إجمالي النقاط تلقائيًا من أعلى درجة في كل عمود.';
+
+  @override
+  String get gradesImportPickFileAction => 'اختر ملف ⁦.xlsx⁩';
+
+  @override
+  String get gradesImportChangeFileAction => 'تغيير الملف';
+
+  @override
+  String get gradesImportSubmitAction => 'استيراد الدرجات';
+
+  @override
+  String get gradesImportSuccessToast => 'تم استيراد الدرجات الخارجية.';
+
+  @override
+  String get gradesEditScoreSheetTitle => 'تعديل الدرجة';
+
+  @override
+  String gradesScoreFieldLabel(String maxPoints) {
+    return 'الدرجة (0 – ⁦$maxPoints⁩)';
+  }
+
+  @override
+  String get gradesSaveScoreAction => 'حفظ الدرجة';
+
+  @override
+  String get gradesScoreSavedToast => 'تم تحديث الدرجة.';
+
+  @override
+  String get gradesEditTotalPointsAction => 'تعديل إجمالي النقاط';
+
+  @override
+  String get gradesTotalPointsFieldLabel => 'إجمالي النقاط';
+
+  @override
+  String get gradesTotalPointsRescaleNote =>
+      'سيتم تعديل درجات الطلاب الحالية لهذا العنصر تناسبيًا لتتوافق مع إجمالي النقاط الجديد.';
+
+  @override
+  String get gradesSaveTotalPointsAction => 'تحديث إجمالي النقاط';
+
+  @override
+  String get gradesTotalPointsUpdatedToast => 'تم تحديث إجمالي النقاط.';
+
+  @override
+  String get gradesReorderAction => 'إعادة ترتيب الأعمدة';
+
+  @override
+  String get gradesReorderSheetTitle => 'إعادة ترتيب عناصر الدرجات';
+
+  @override
+  String get gradesReorderHint =>
+      'اسحب العناصر أو استخدم الأسهم لترتيب ظهورها في سجل الدرجات.';
+
+  @override
+  String get gradesSaveOrderAction => 'حفظ الترتيب';
+
+  @override
+  String get gradesReorderedToast => 'تمت إعادة ترتيب عناصر الدرجات.';
+
+  @override
+  String get gradesErrorInstructorOnly =>
+      'يمكن لمحاضري المقرر فقط إدارة الدرجات.';
+
+  @override
+  String get gradesErrorItemNotFound => 'عنصر الدرجات هذا لم يعد متوفرًا.';
+
+  @override
+  String get gradesErrorScoreExceedsTotal =>
+      'لا يمكن أن تتجاوز الدرجة إجمالي نقاط العنصر.';
+
+  @override
+  String get gradesErrorStudentNotEnrolled =>
+      'هذا الطالب لم يعد مسجلًا في المقرر.';
+
+  @override
+  String get gradesErrorDuplicateOrder =>
+      'تم العثور على عناصر درجات مكررة في قائمة الترتيب.';
+
+  @override
+  String get gradesErrorItemNotInCourse =>
+      'عنصر أو أكثر من عناصر الدرجات لا ينتمي إلى هذا المقرر.';
+
+  @override
+  String get gradesErrorInvalidExcel =>
+      'يجب أن يحتوي ملف Excel على صف عناوين وصف بيانات واحد على الأقل وعمودين على الأقل.';
+
+  @override
+  String get gradesErrorStudentNotFound =>
+      'لم يتم العثور على أحد أرقام الطلاب في ملف Excel ضمن هذا المقرر.';
+
+  @override
+  String get gradesErrorInvalidScore =>
+      'تحتوي خلية واحدة أو أكثر في ملف Excel على قيم درجات غير صالحة.';
+
+  @override
+  String get gradesErrorNegativeScore =>
+      'لا يمكن أن تكون الدرجات في ملف Excel سالبة.';
 }
