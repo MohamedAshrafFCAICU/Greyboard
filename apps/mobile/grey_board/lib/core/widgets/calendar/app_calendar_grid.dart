@@ -51,7 +51,7 @@ class _AppCalendarGridState extends State<AppCalendarGrid> {
   static const int _maxYear = CalendarGridHelper.maxCalendarYear;
   static const int _totalPages = (_maxYear - _baseYear + 1) * 12; // 2020..2035
   static const double _weekdayHeaderHeight = 28.0;
-  static const double _boundedRowHeight = 62.0;
+  static const double _boundedRowHeight = 64.0;
 
   late final PageController _pageController;
   int _lastReportedPage = -1;

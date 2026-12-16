@@ -63,10 +63,6 @@ class AppCalendarDayCell extends StatelessWidget {
       dayNumberColor = theme.colorScheme.onSurface;
     }
 
-    const maxVisible = 2;
-    final visibleMarkers = markers.take(maxVisible).toList(growable: false);
-    final overflowCount = markers.length - visibleMarkers.length;
-
     return Padding(
       padding: const EdgeInsets.all(1.5),
       child: Material(
@@ -82,39 +78,112 @@ class AppCalendarDayCell extends StatelessWidget {
           ),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(2.0, 3.0, 2.0, 2.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '\u2066${day.day}\u2069',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 11.5,
-                    fontWeight: (isSelected || isToday || hasEvents)
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: dayNumberColor,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                const SizedBox(height: 2),
-                ...visibleMarkers.map((m) => _EventPillBar(marker: m)),
-                if (overflowCount > 0)
-                  Text(
-                    '\u2066+$overflowCount\u2069',
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 8.5,
-                      height: 1.05,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-              ],
+            padding: const EdgeInsets.fromLTRB(2.0, 2.0, 2.0, 2.0),
+            child: ClipRect(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final textScale = MediaQuery.textScalerOf(context)
+                      .scale(1.0)
+                      .clamp(1.0, 1.2);
+                  final availableHeight = constraints.maxHeight.isFinite
+                      ? constraints.maxHeight
+                      : 56.0;
+                  final dayHeaderHeight = 14.5 * textScale;
+                  final markerBudget = availableHeight - dayHeaderHeight - 2.0;
+
+                  // Adapt pill count cleanly to tight / IME-shrunk heights so
+                  // sub-pixel font rounding never overflows.
+                  final int maxPillsToShow;
+                  if (markerBudget >= 38.0 ||
+                      (markerBudget >= 28.0 && markers.length <= 2)) {
+                    maxPillsToShow = 2;
+                  } else if (markerBudget >= 24.0 ||
+                      (markerBudget >= 14.0 && markers.length <= 1)) {
+                    maxPillsToShow = 1;
+                  } else {
+                    maxPillsToShow = 0;
+                  }
+
+                  final visibleMarkers = markers
+                      .take(maxPillsToShow)
+                      .toList(growable: false);
+                  final remainingCount = markers.length - visibleMarkers.length;
+                  final showOverflowBadge =
+                      remainingCount > 0 &&
+                      (maxPillsToShow == 2 ||
+                          (maxPillsToShow == 1 && markerBudget >= 25.0) ||
+                          (maxPillsToShow == 0 && markerBudget >= 11.0));
+                  final showCompactDots =
+                      markers.isNotEmpty &&
+                      maxPillsToShow == 0 &&
+                      !showOverflowBadge &&
+                      markerBudget >= 6.0;
+
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        '\u2066${day.day}\u2069',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 11.5,
+                          height: 1.15,
+                          fontWeight: (isSelected || isToday || hasEvents)
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: dayNumberColor,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      if (visibleMarkers.isNotEmpty ||
+                          showOverflowBadge ||
+                          showCompactDots)
+                        const SizedBox(height: 2),
+                      ...visibleMarkers.map((m) => _EventPillBar(marker: m)),
+                      if (showOverflowBadge)
+                        Text(
+                          maxPillsToShow == 0
+                              ? '\u2066$remainingCount\u2069'
+                              : '\u2066+$remainingCount\u2069',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontSize: 8.5,
+                            height: 1.0,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      if (showCompactDots)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: markers
+                              .take(3)
+                              .map(
+                                (m) => Container(
+                                  width: 4,
+                                  height: 4,
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: CalendarGridHelper.parseHexColor(
+                                      m.colorHex,
+                                      theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(growable: false),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),

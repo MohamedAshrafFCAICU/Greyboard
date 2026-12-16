@@ -132,6 +132,7 @@ class AppIcons {
   static const IconData eventNote = Icons.event_note_rounded;
   static const IconData today = Icons.today_rounded;
   static const IconData filterList = Icons.filter_list_rounded;
+  static const IconData openInNew = Icons.open_in_new_rounded;
   static const IconData leaveCourse = Icons.exit_to_app_rounded;
   static const IconData capacity = Icons.groups_rounded;
 

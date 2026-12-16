@@ -2890,4 +2890,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarErrorEventNotFound => 'Calendar event could not be found.';
+
+  @override
+  String get calendarFilterAll => 'All';
+
+  @override
+  String get calendarFilterPersonal => 'Personal';
+
+  @override
+  String get calendarFilterCourses => 'Courses';
+
+  @override
+  String get calendarFilterAllCourses => 'All courses';
+
+  @override
+  String get calendarPersonalBadge => 'Personal';
+
+  @override
+  String get calendarOpenCourseAction => 'Open course calendar';
+
+  @override
+  String get calendarEventColorLabel => 'Color';
+
+  @override
+  String get calendarEmptyGlobalSubtitle =>
+      'Tap Add Event to schedule a personal reminder or browse another day.';
+
+  @override
+  String get calendarAddPersonalTooltip => 'Add personal event';
+
+  @override
+  String get calendarFilterLabel => 'Filter';
+
+  @override
+  String get calendarClearFilters => 'Clear';
 }

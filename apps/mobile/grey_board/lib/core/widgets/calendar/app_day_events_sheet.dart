@@ -7,6 +7,11 @@ import '../app_action_button.dart';
 import '../app_modal_bottom_sheet.dart';
 import '../empty_state_indicator.dart';
 
+typedef DayEventsLiveBuilder =
+    ({int itemCount, List<Widget> itemCards}) Function(
+      BuildContext sheetContext,
+    );
+
 /// GraphSphere-styled day agenda bottom sheet wrapped in Greyboard's
 /// [AppBottomSheetSurface] (`showAppModalBottomSheet`, zero `Dismissible`
 /// state-fighting).
@@ -14,13 +19,15 @@ class AppDayEventsSheet extends StatelessWidget {
   final DateTime selectedDate;
   final int itemCount;
   final List<Widget> itemCards;
+  final DayEventsLiveBuilder? liveBuilder;
   final VoidCallback? onAddEvent;
 
   const AppDayEventsSheet({
     super.key,
     required this.selectedDate,
-    required this.itemCount,
-    required this.itemCards,
+    this.itemCount = 0,
+    this.itemCards = const <Widget>[],
+    this.liveBuilder,
     this.onAddEvent,
   });
 
@@ -42,6 +49,26 @@ class AppDayEventsSheet extends StatelessWidget {
     );
   }
 
+  static Future<void> showLive(
+    BuildContext context, {
+    required DateTime selectedDate,
+    required DayEventsLiveBuilder liveBuilder,
+    Widget Function(BuildContext context, Widget child)? sheetWrapper,
+    VoidCallback? onAddEvent,
+  }) {
+    return showAppModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) {
+        final sheet = AppDayEventsSheet(
+          selectedDate: selectedDate,
+          liveBuilder: liveBuilder,
+          onAddEvent: onAddEvent,
+        );
+        return sheetWrapper != null ? sheetWrapper(ctx, sheet) : sheet;
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -54,6 +81,9 @@ class AppDayEventsSheet extends StatelessWidget {
       yesterdayLabel: l10n.calendarYesterdayLabel,
       locale: locale,
     );
+    final resolved = liveBuilder?.call(context);
+    final effectiveCount = resolved?.itemCount ?? itemCount;
+    final effectiveCards = resolved?.itemCards ?? itemCards;
 
     return AppBottomSheetSurface(
       contentPadding: const EdgeInsetsDirectional.fromSTEB(
@@ -82,7 +112,7 @@ class AppDayEventsSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      l10n.calendarEventsCount(itemCount),
+                      l10n.calendarEventsCount(effectiveCount),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -98,7 +128,7 @@ class AppDayEventsSheet extends StatelessWidget {
           ),
           const Divider(height: AppSpacing.md),
           Flexible(
-            child: itemCards.isEmpty
+            child: effectiveCards.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: AppSpacing.lg,
@@ -111,10 +141,10 @@ class AppDayEventsSheet extends StatelessWidget {
                   )
                 : ListView.separated(
                     shrinkWrap: true,
-                    itemCount: itemCards.length,
+                    itemCount: effectiveCards.length,
                     separatorBuilder: (_, _) =>
                         const SizedBox(height: AppSpacing.sm),
-                    itemBuilder: (_, idx) => itemCards[idx],
+                    itemBuilder: (_, idx) => effectiveCards[idx],
                   ),
           ),
           const SizedBox(height: AppSpacing.md),

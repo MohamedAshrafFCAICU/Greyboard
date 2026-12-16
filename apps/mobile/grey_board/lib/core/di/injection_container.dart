@@ -25,6 +25,15 @@ import '../../features/auth/domain/usecases/reset_password_usecase.dart';
 import '../../features/auth/domain/usecases/restore_local_session_usecase.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_session_controller.dart';
+import '../../features/calendar/data/datasources/calendar_local_data_source.dart';
+import '../../features/calendar/data/datasources/calendar_remote_data_source.dart';
+import '../../features/calendar/data/repositories/calendar_repository_impl.dart';
+import '../../features/calendar/domain/repositories/i_calendar_repository.dart';
+import '../../features/calendar/domain/usecases/create_personal_event_usecase.dart';
+import '../../features/calendar/domain/usecases/delete_personal_event_usecase.dart';
+import '../../features/calendar/domain/usecases/get_aggregated_calendar_usecase.dart';
+import '../../features/calendar/domain/usecases/update_personal_event_usecase.dart';
+import '../../features/calendar/presentation/bloc/calendar_bloc.dart';
 import '../../features/courses/data/datasources/announcement_local_data_source.dart';
 import '../../features/courses/data/datasources/announcement_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_attendance_local_data_source.dart';
@@ -220,6 +229,7 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.coursePeopleBox);
   storageService.registerUserBox(StorageKeys.courseAttendanceBox);
   storageService.registerUserBox(StorageKeys.courseCalendarBox);
+  storageService.registerUserBox(StorageKeys.personalCalendarBox);
   storageService.registerUserBox(StorageKeys.pdfReaderStateBox);
   storageService.registerUserBox(StorageKeys.mediaPlayerStateBox);
   storageService.registerUserBox(StorageKeys.offlineVaultIndexBox);
@@ -1208,6 +1218,64 @@ Future<void> initDependencies({
             sl<UpdateCourseCalendarEventUseCase>(),
         deleteCourseCalendarEventUseCase:
             sl<DeleteCourseCalendarEventUseCase>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 12. Feature: Global Aggregated & Personal Calendar (Step B)
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<ICalendarLocalDataSource>()) {
+    sl.registerLazySingleton<ICalendarLocalDataSource>(
+      () => CalendarLocalDataSourceImpl(storageService: sl<StorageService>()),
+    );
+  }
+  if (!sl.isRegistered<ICalendarRemoteDataSource>()) {
+    sl.registerLazySingleton<ICalendarRemoteDataSource>(
+      () => CalendarRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<ICalendarRepository>()) {
+    sl.registerLazySingleton<ICalendarRepository>(
+      () => CalendarRepositoryImpl(
+        localDataSource: sl<ICalendarLocalDataSource>(),
+        remoteDataSource: sl<ICalendarRemoteDataSource>(),
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<ICalendarRepository>().resetHydration(),
+    );
+  }
+  if (!sl.isRegistered<GetAggregatedCalendarUseCase>()) {
+    sl.registerLazySingleton<GetAggregatedCalendarUseCase>(
+      () => GetAggregatedCalendarUseCase(sl<ICalendarRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CreatePersonalEventUseCase>()) {
+    sl.registerLazySingleton<CreatePersonalEventUseCase>(
+      () => CreatePersonalEventUseCase(sl<ICalendarRepository>()),
+    );
+  }
+  if (!sl.isRegistered<UpdatePersonalEventUseCase>()) {
+    sl.registerLazySingleton<UpdatePersonalEventUseCase>(
+      () => UpdatePersonalEventUseCase(sl<ICalendarRepository>()),
+    );
+  }
+  if (!sl.isRegistered<DeletePersonalEventUseCase>()) {
+    sl.registerLazySingleton<DeletePersonalEventUseCase>(
+      () => DeletePersonalEventUseCase(sl<ICalendarRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CalendarBloc>()) {
+    sl.registerFactory<CalendarBloc>(
+      () => CalendarBloc(
+        repository: sl<ICalendarRepository>(),
+        getAggregatedCalendarUseCase: sl<GetAggregatedCalendarUseCase>(),
+        createPersonalEventUseCase: sl<CreatePersonalEventUseCase>(),
+        updatePersonalEventUseCase: sl<UpdatePersonalEventUseCase>(),
+        deletePersonalEventUseCase: sl<DeletePersonalEventUseCase>(),
       ),
     );
   }

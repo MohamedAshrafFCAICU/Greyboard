@@ -5149,6 +5149,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Calendar event could not be found.'**
   String get calendarErrorEventNotFound;
+
+  /// No description provided for @calendarFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get calendarFilterAll;
+
+  /// No description provided for @calendarFilterPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get calendarFilterPersonal;
+
+  /// No description provided for @calendarFilterCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses'**
+  String get calendarFilterCourses;
+
+  /// No description provided for @calendarFilterAllCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'All courses'**
+  String get calendarFilterAllCourses;
+
+  /// No description provided for @calendarPersonalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get calendarPersonalBadge;
+
+  /// No description provided for @calendarOpenCourseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open course calendar'**
+  String get calendarOpenCourseAction;
+
+  /// No description provided for @calendarEventColorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get calendarEventColorLabel;
+
+  /// No description provided for @calendarEmptyGlobalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Add Event to schedule a personal reminder or browse another day.'**
+  String get calendarEmptyGlobalSubtitle;
+
+  /// No description provided for @calendarAddPersonalTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add personal event'**
+  String get calendarAddPersonalTooltip;
+
+  /// No description provided for @calendarFilterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get calendarFilterLabel;
+
+  /// No description provided for @calendarClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get calendarClearFilters;
 }
 
 class _AppLocalizationsDelegate

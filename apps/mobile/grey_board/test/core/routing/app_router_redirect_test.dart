@@ -226,5 +226,35 @@ void main() {
         isNull,
       );
     });
+
+    test('protects /calendar and formats courseCalendarLocation cleanly', () {
+      expect(
+        AppRouter.courseCalendarLocation('c1'),
+        equals('/courses/c1/calendar'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/calendar',
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/calendar',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: '/calendar',
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        isNull,
+      );
+    });
   });
 }

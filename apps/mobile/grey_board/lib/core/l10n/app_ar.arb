@@ -842,5 +842,16 @@
   "calendarErrorCannotEditAutoEvent": "لا يمكن تعديل أحداث الاختبارات والواجبات المزامنة تلقائياً يدوياً.",
   "calendarErrorCannotDeleteAutoEvent": "لا يمكن حذف أحداث الاختبارات والواجبات المزامنة تلقائياً يدوياً.",
   "calendarErrorEventDeleted": "تم حذف حدث التقويم هذا بالفعل.",
-  "calendarErrorEventNotFound": "تعذر العثور على حدث التقويم."
+  "calendarErrorEventNotFound": "تعذر العثور على حدث التقويم.",
+  "calendarFilterAll": "الكل",
+  "calendarFilterPersonal": "شخصي",
+  "calendarFilterCourses": "المقررات",
+  "calendarFilterAllCourses": "كل المقررات",
+  "calendarPersonalBadge": "شخصي",
+  "calendarOpenCourseAction": "فتح تقويم المقرر",
+  "calendarEventColorLabel": "اللون",
+  "calendarEmptyGlobalSubtitle": "اضغط على إضافة حدث لتسجيل تذكير شخصي أو تصفح يوماً آخر.",
+  "calendarAddPersonalTooltip": "إضافة حدث شخصي",
+  "calendarFilterLabel": "تصفية",
+  "calendarClearFilters": "مسح"
 }

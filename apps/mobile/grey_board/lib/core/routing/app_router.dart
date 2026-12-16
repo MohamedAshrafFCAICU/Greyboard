@@ -19,8 +19,8 @@ import '../../features/courses/domain/entities/course_workspace_tab.dart';
 import '../../features/courses/presentation/screens/archived_courses_screen.dart';
 import '../../features/courses/presentation/screens/course_workspace_screen.dart';
 import '../../features/courses/presentation/screens/courses_screen.dart';
+import '../../features/calendar/presentation/screens/calendar_screen.dart';
 import '../../features/home/presentation/screens/settings_placeholder_screen.dart';
-import '../../features/home/presentation/screens/user_tab_placeholders.dart';
 import '../../features/profile/domain/usecases/get_user_profile_usecase.dart';
 import '../../features/profile/presentation/screens/change_email_screen.dart';
 import '../../features/profile/presentation/screens/change_password_screen.dart';
@@ -76,6 +76,9 @@ class AppRouter {
     }
     return '/courses/$encodedId/${tab.routeSegment}';
   }
+
+  static String courseCalendarLocation(String courseId) =>
+      courseDetailLocation(courseId, tab: CourseWorkspaceTab.calendar);
 
   static const String profilePath = '/profile';
   static const String changeEmailPath = '/change-email';
@@ -335,8 +338,7 @@ class AppRouter {
                   path: calendarPath,
                   name: 'calendar',
                   builder: (context, state) =>
-                      calendarBuilder?.call(context) ??
-                      const CalendarPlaceholderScreen(),
+                      calendarBuilder?.call(context) ?? const CalendarScreen(),
                 ),
               ],
             ),

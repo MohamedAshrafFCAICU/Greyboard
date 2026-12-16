@@ -1258,5 +1258,16 @@
   "calendarErrorCannotEditAutoEvent": "Auto-synced quiz and assignment events cannot be edited manually.",
   "calendarErrorCannotDeleteAutoEvent": "Auto-synced quiz and assignment events cannot be deleted manually.",
   "calendarErrorEventDeleted": "This calendar event has already been deleted.",
-  "calendarErrorEventNotFound": "Calendar event could not be found."
+  "calendarErrorEventNotFound": "Calendar event could not be found.",
+  "calendarFilterAll": "All",
+  "calendarFilterPersonal": "Personal",
+  "calendarFilterCourses": "Courses",
+  "calendarFilterAllCourses": "All courses",
+  "calendarPersonalBadge": "Personal",
+  "calendarOpenCourseAction": "Open course calendar",
+  "calendarEventColorLabel": "Color",
+  "calendarEmptyGlobalSubtitle": "Tap Add Event to schedule a personal reminder or browse another day.",
+  "calendarAddPersonalTooltip": "Add personal event",
+  "calendarFilterLabel": "Filter",
+  "calendarClearFilters": "Clear"
 }

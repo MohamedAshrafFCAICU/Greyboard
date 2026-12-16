@@ -14,6 +14,8 @@ class AppCalendarEventCard extends StatelessWidget {
   final String? dateLabel;
   final String? description;
   final String? footerMeta;
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryAction;
   final List<Widget> badges;
   final bool isExpanded;
   final bool isBusy;
@@ -29,6 +31,8 @@ class AppCalendarEventCard extends StatelessWidget {
     this.dateLabel,
     this.description,
     this.footerMeta,
+    this.secondaryActionLabel,
+    this.onSecondaryAction,
     this.badges = const <Widget>[],
     this.isExpanded = false,
     this.isBusy = false,
@@ -37,9 +41,15 @@ class AppCalendarEventCard extends StatelessWidget {
     this.onDelete,
   });
 
+  bool get _hasSecondaryAction =>
+      secondaryActionLabel != null &&
+      secondaryActionLabel!.trim().isNotEmpty &&
+      onSecondaryAction != null;
+
   bool get _hasExpandableContent =>
       (description != null && description!.trim().isNotEmpty) ||
-      (footerMeta != null && footerMeta!.trim().isNotEmpty);
+      (footerMeta != null && footerMeta!.trim().isNotEmpty) ||
+      _hasSecondaryAction;
 
   @override
   Widget build(BuildContext context) {
@@ -210,6 +220,49 @@ class AppCalendarEventCard extends StatelessWidget {
                                   footerMeta!.trim(),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                              if (_hasSecondaryAction) ...[
+                                if ((description != null &&
+                                        description!.trim().isNotEmpty) ||
+                                    (footerMeta != null &&
+                                        footerMeta!.trim().isNotEmpty))
+                                  const SizedBox(height: AppSpacing.xs + 2),
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: InkWell(
+                                    onTap: onSecondaryAction,
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.radiusSm,
+                                    ),
+                                    child: Padding(
+                                      padding:
+                                          const EdgeInsetsDirectional.symmetric(
+                                            horizontal: AppSpacing.xs,
+                                            vertical: 4.0,
+                                          ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            secondaryActionLabel!.trim(),
+                                            style: theme.textTheme.labelMedium
+                                                ?.copyWith(
+                                                  color:
+                                                      theme.colorScheme.primary,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Icon(
+                                            AppIcons.chevronForward,
+                                            size: 16,
+                                            color: theme.colorScheme.primary,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],

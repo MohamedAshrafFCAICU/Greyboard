@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../layout_manager/app_layout.dart';
@@ -79,22 +81,154 @@ class AppCalendarSkeleton extends StatelessWidget {
       );
     }
 
-    final horizontal = _mode == _CalendarSkeletonMode.tablet
-        ? AppSpacing.lg
-        : AppSpacing.md;
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsetsDirectional.fromSTEB(
-        horizontal,
-        AppSpacing.md,
-        horizontal,
-        AppLayout.bottomShellClearance(context),
+    final isTablet = _mode == _CalendarSkeletonMode.tablet;
+    final horizontal = isTablet ? AppSpacing.lg : AppSpacing.md;
+    final bottomClearance = AppLayout.bottomShellClearance(context);
+    final minHeight = isTablet ? 620.0 : 600.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final targetHeight = constraints.maxHeight.isFinite
+            ? math.max(constraints.maxHeight, minHeight)
+            : minHeight;
+        final content = SizedBox(
+          height: targetHeight,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isTablet ? 880 : double.infinity,
+              ),
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  horizontal,
+                  AppSpacing.xs,
+                  horizontal,
+                  bottomClearance,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SkeletonLoader(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          SkeletonBone(
+                            width: 104,
+                            height: 36,
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusPill,
+                            ),
+                          ),
+                          SkeletonBone(
+                            width: 44,
+                            height: 44,
+                            borderRadius: BorderRadius.circular(14.0),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: isTablet ? AppSpacing.md : AppSpacing.sm),
+                    Expanded(
+                      child: _FullScreenGridSkeletonCard(isTablet: isTablet),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        return SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          child: content,
+        );
+      },
+    );
+  }
+}
+
+class _FullScreenGridSkeletonCard extends StatelessWidget {
+  final bool isTablet;
+
+  const _FullScreenGridSkeletonCard({required this.isTablet});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppContentCard(
+      padding: EdgeInsets.all(isTablet ? AppSpacing.md : AppSpacing.sm + 2),
+      child: SkeletonLoader(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                SkeletonBone(width: 112, height: 22),
+                Row(
+                  children: [
+                    SkeletonBone(width: 28, height: 28),
+                    SizedBox(width: 6),
+                    SkeletonBone(
+                      width: 54,
+                      height: 28,
+                      borderRadius: BorderRadius.all(Radius.circular(999)),
+                    ),
+                    SizedBox(width: 6),
+                    SkeletonBone(width: 28, height: 28),
+                    SizedBox(width: 6),
+                    SkeletonBone(width: 28, height: 28),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: List.generate(
+                7,
+                (_) => const SkeletonBone(width: 24, height: 12),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                children: List.generate(
+                  6,
+                  (weekIdx) => Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: List.generate(7, (dayIdx) {
+                        final hasPill = (weekIdx + dayIdx) % 4 == 1;
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(2.0),
+                            child: Column(
+                              children: [
+                                const SizedBox(height: 4),
+                                const SkeletonBone(width: 18, height: 11),
+                                if (hasPill) ...[
+                                  const SizedBox(height: 6),
+                                  const SkeletonBone(
+                                    width: double.infinity,
+                                    height: 9,
+                                    borderRadius: BorderRadius.all(
+                                      Radius.circular(3),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-      children: [
-        gridCard,
-        const SizedBox(height: AppSpacing.md),
-        agendaCards,
-      ],
     );
   }
 }

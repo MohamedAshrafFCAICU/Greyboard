@@ -2884,4 +2884,38 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get calendarErrorEventNotFound => 'تعذر العثور على حدث التقويم.';
+
+  @override
+  String get calendarFilterAll => 'الكل';
+
+  @override
+  String get calendarFilterPersonal => 'شخصي';
+
+  @override
+  String get calendarFilterCourses => 'المقررات';
+
+  @override
+  String get calendarFilterAllCourses => 'كل المقررات';
+
+  @override
+  String get calendarPersonalBadge => 'شخصي';
+
+  @override
+  String get calendarOpenCourseAction => 'فتح تقويم المقرر';
+
+  @override
+  String get calendarEventColorLabel => 'اللون';
+
+  @override
+  String get calendarEmptyGlobalSubtitle =>
+      'اضغط على إضافة حدث لتسجيل تذكير شخصي أو تصفح يوماً آخر.';
+
+  @override
+  String get calendarAddPersonalTooltip => 'إضافة حدث شخصي';
+
+  @override
+  String get calendarFilterLabel => 'تصفية';
+
+  @override
+  String get calendarClearFilters => 'مسح';
 }
