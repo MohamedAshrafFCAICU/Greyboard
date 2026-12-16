@@ -10,6 +10,10 @@ public class CourseEnrollmentItemResponse
     public string? StudentIdInCourse { get; set; }
     public string Role { get; set; } = string.Empty;
     public DateTime EnrollmentRequestedAt { get; set; }
+    public string? BoundDeviceName { get; set; }
+    public string? BoundDevicePlatform { get; set; }
+    public DateTime? DeviceBoundAt { get; set; }
+    public bool HasBoundDevice => DeviceBoundAt.HasValue || !string.IsNullOrEmpty(BoundDeviceName);
 }
 
 public class GetCourseEnrollmentsResponse

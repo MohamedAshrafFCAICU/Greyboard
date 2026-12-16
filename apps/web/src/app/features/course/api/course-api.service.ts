@@ -17,6 +17,7 @@ import {
   RespondToEnrollmentsBulkRequest, RespondToEnrollmentsBulkResponse,
   ManageEnrollmentRequest,
   UploadModuleMaterialRequest, UploadModuleMaterialResponse,
+  UpdateMaterialRestrictionsRequest,
   GetModuleMaterialResponse, DeleteModuleMaterialResponse,
   ReorderMaterialResponse, ReorderMaterialRequest,
   ModuleMaterialData,
@@ -102,6 +103,9 @@ export class CourseApiService {
 
     if (courseData.AllowDownloads != null)
       formData.append('AllowDownloads', String(courseData.AllowDownloads));
+
+    if (courseData.RestrictToSingleDevice != null)
+      formData.append('RestrictToSingleDevice', String(courseData.RestrictToSingleDevice));
 
     if (courseData.Visibility != null)
       formData.append('Visibility', String(courseData.Visibility));
@@ -193,18 +197,45 @@ export class CourseApiService {
     return this.http.post<ApiResponse>(`${this.baseUrl}/${courseId}/enrollments/manage`, body);
   }
 
+  resetStudentDevice(courseId: string, studentUserId: string): Observable<ApiResponse> {
+    return this.http.post<ApiResponse>(`${this.baseUrl}/${courseId}/enrollments/${studentUserId}/reset-device`, {});
+  }
+
   uploadMaterialFile(courseId: string, moduleId: string, request: UploadModuleMaterialRequest): Observable<UploadModuleMaterialResponse> {
     const formData = new FormData();
     formData.append('file', request.file);
+    formData.append('isDownloadable', String(Boolean(request.isDownloadable)));
+    formData.append('isScreenProtected', String(Boolean(request.isScreenProtected)));
     return this.http.post<UploadModuleMaterialResponse>(`${this.baseUrl}/${courseId}/modules/${moduleId}/content`, formData);
+  }
+
+  updateMaterialRestrictions(
+    courseId: string,
+    moduleId: string,
+    materialId: string,
+    body: UpdateMaterialRestrictionsRequest
+  ): Observable<UploadModuleMaterialResponse> {
+    return this.http.patch<UploadModuleMaterialResponse>(
+      `${this.baseUrl}/${courseId}/modules/${moduleId}/content/${materialId}/restrictions`,
+      body
+    );
   }
 
   getModuleMaterial(courseId: string, moduleId: string): Observable<GetModuleMaterialResponse> {
     return this.http.get<GetModuleMaterialResponse>(`${this.baseUrl}/${courseId}/modules/${moduleId}/content`);
   }
 
-  downloadModuleMaterial(courseId: string, moduleId: string, materialId: string): Observable<Blob> {
-    return this.http.get(`${this.baseUrl}/${courseId}/modules/${moduleId}/content/${materialId}/download`, { responseType: 'blob' });
+  downloadModuleMaterial(
+    courseId: string,
+    moduleId: string,
+    materialId: string,
+    mode: 'download' | 'view' = 'download'
+  ): Observable<Blob> {
+    const params = new HttpParams().set('mode', mode);
+    return this.http.get(`${this.baseUrl}/${courseId}/modules/${moduleId}/content/${materialId}/download`, {
+      params,
+      responseType: 'blob'
+    });
   }
 
   deleteModuleMaterial(courseId: string, moduleId: string, materialId: string): Observable<DeleteModuleMaterialResponse> {

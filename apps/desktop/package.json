@@ -1,0 +1,52 @@
+{
+  "name": "greyboard-desktop-safe-client",
+  "version": "1.0.0",
+  "description": "Lightweight Electron desktop wrapper for Greyboard Live Sessions with OS anti-capture protection and OBS/screen-recorder detection.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "eg.edu.fcai.greyboard.desktop",
+    "productName": "Greyboard Desktop",
+    "directories": {
+      "output": "dist"
+    },
+    "afterPack": "./afterPack.js",
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "assets/**/*"
+    ],
+    "protocols": [
+      {
+        "name": "Greyboard Live Session",
+        "schemes": [
+          "greyboard"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "artifactName": "Greyboard-Desktop-Setup.exe",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8",
+    "rcedit": "^4.0.1"
+  }
+}

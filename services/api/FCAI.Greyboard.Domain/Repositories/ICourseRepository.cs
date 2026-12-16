@@ -14,7 +14,8 @@ public record CourseListProjection(
     CourseRole? EnrollmentRole,
     DateTime? EnrollmentDate,
     StudentIdGenerationType IdGenType = StudentIdGenerationType.Manual,
-    bool AllowDownloads = false);
+    bool AllowDownloads = false,
+    bool RestrictToSingleDevice = false);
 
 public interface ICourseRepository
 {

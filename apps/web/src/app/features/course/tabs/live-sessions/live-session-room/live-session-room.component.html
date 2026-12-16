@@ -1,0 +1,102 @@
+<div class="room-wrapper" #roomWrapper>
+  <!-- Top Bar -->
+  <div class="room-topbar">
+    <div class="room-topbar-left">
+      <button type="button" class="btn-leave-room" (click)="leaveRoom()">
+        <i class="fa-solid fa-arrow-left me-1"></i>Back to Course
+      </button>
+      @if (joinInfo(); as info) {
+        <span class="room-title">{{ info.title }}</span>
+        @if (info.isModerator) {
+          <span class="room-pill room-pill-mod">Instructor</span>
+        }
+        @if (info.isStrictProtected) {
+          <span class="room-pill room-pill-strict">
+            <i class="fa-solid fa-shield-halved me-1"></i>Strict Anti-Recording
+          </span>
+        }
+      }
+    </div>
+
+    <div class="room-topbar-right">
+      @if (joinInfo(); as info) {
+        @if (info.isModerator && !loading() && !error()) {
+          @if (isRecording()) {
+            <span class="rec-indicator">
+              <span class="rec-dot"></span>REC {{ recordingElapsed() }}
+            </span>
+            <button type="button" class="btn-stop-record" (click)="stopRecording()">
+              <i class="fa-solid fa-stop me-1"></i>Stop &amp; Save
+            </button>
+          } @else {
+            <button type="button" class="btn-start-record" (click)="startRecording()">
+              <i class="fa-solid fa-circle-dot me-1"></i>Record Lecture
+            </button>
+          }
+          @if (recordingNotice()) {
+            <span class="rec-notice">{{ recordingNotice() }}</span>
+          }
+        }
+      }
+      @if (isDesktopApp()) {
+        <span class="room-pill room-pill-safe">
+          <i class="fa-solid fa-lock me-1"></i>OS Capture Blocked
+        </span>
+      }
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="room-stage">
+    @if (loading()) {
+      <div class="room-center-card">
+        <i class="fa-solid fa-spinner fa-spin me-2"></i>Connecting to live classroom...
+      </div>
+    } @else if (blockedReason()) {
+      <div class="room-center-card room-center-danger">
+        <i class="fa-solid fa-shield-exclamation room-big-icon"></i>
+        <h3>Session Disconnected — Security Violation</h3>
+        <p>{{ blockedReason() }}</p>
+        <div class="room-err-actions">
+          <button type="button" class="btn-return" (click)="leaveRoom()">Return to Live Sessions</button>
+          <button type="button" class="btn-desktop-launch" (click)="rejoinAfterViolation()" [disabled]="rejoining()">
+            @if (rejoining()) {
+              <i class="fa-solid fa-spinner fa-spin me-1"></i>Checking...
+            } @else {
+              <i class="fa-solid fa-rotate-right me-1"></i>Rejoin Session
+            }
+          </button>
+        </div>
+      </div>
+    } @else if (error()) {
+      <div class="room-center-card room-center-danger">
+        <i class="fa-solid fa-circle-exclamation room-big-icon"></i>
+        <h3>Cannot Join Session</h3>
+        <p>{{ error() }}</p>
+        <div class="room-err-actions">
+          <button type="button" class="btn-return" (click)="leaveRoom()">Back to Course</button>
+          <a class="btn-return" href="/downloads/Greyboard-Desktop-Setup.exe" download="Greyboard-Desktop-Setup.exe" style="text-decoration:none;">
+            <i class="fa-solid fa-download me-1"></i>Download Desktop App (.exe)
+          </a>
+          <a class="btn-desktop-launch" [href]="getDesktopDeepLink()">
+            <i class="fa-solid fa-desktop me-1"></i>Open in Desktop App
+          </a>
+        </div>
+      </div>
+    } @else {
+      <div class="jitsi-host" #jitsiHost></div>
+
+      <!-- Tamper-proof moving watermark overlay (students only) -->
+      @if (joinInfo(); as info) {
+        @if (info.enableWatermark && !info.isModerator) {
+          <div class="student-watermark"
+               #watermarkEl
+               [style.top.%]="watermarkTop()"
+               [style.left.%]="watermarkLeft()">
+            {{ info.watermarkText }} • {{ watermarkClock() }}
+          </div>
+        }
+      }
+    }
+  </div>
+</div>

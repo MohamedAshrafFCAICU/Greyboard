@@ -3,9 +3,12 @@ using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using FCAI.Greyboard.Application.Abstraction.UserManagement.Services;
 using Greyboard.Application.Abstractions.CourseManagement.DTOs;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.LiveSessions.DTOs;
+using Greyboard.Application.Abstractions.LiveSessions.Services;
 using Greyboard.Application.Abstractions.Notifications.DTOs;
 using Greyboard.Application.Abstractions.Notifications.Services;
 using Greyboard.Infrastructure.ExternalAuth;
+using Greyboard.Infrastructure.LiveSessions;
 using Greyboard.Infrastructure.Notifications;
 using Greyboard.Infrastructure.SharedIntegration.Abstractions;
 using Greyboard.Infrastructure.SharedIntegration.Consumers;
@@ -17,6 +20,7 @@ using Greyboard.Infrastructure.SharedIntegration.Settings;
 using Greyboard.Infrastructure.SharedKernel.Attachments;
 using Greyboard.Infrastructure.SharedKernel.Email;
 using Greyboard.Infrastructure.SharedKernel.FileStorage;
+using Greyboard.Infrastructure.SharedKernel.Http;
 using Greyboard.Infrastructure.SharedKernel.Logging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +37,7 @@ public static class InfrastructureServiceExtensions
         services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
         services.Configure<FileStorageSettings>(configuration.GetSection("FileStorageSettings"));
         services.Configure<ViolationCaptureSettings>(configuration.GetSection("ViolationCaptureSettings"));
+        services.Configure<MeetingSettings>(configuration.GetSection("MeetingSettings"));
         services.Configure<FirebaseSettings>(configuration.GetSection("FirebaseSettings"));
 
         services.AddHttpClient("FcmHttpClient", client =>
@@ -58,6 +63,8 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IExternalAuthValidator, MicrosoftAuthValidator>();
         services.AddScoped<IExternalAuthValidator, GoogleAuthValidator>();
         services.AddScoped<ICheatingDetectionPublisher, CheatingDetectionPublisher>();
+        services.AddScoped<IJitsiTokenProvider, JitsiTokenProvider>();
+        services.AddScoped<IClientDeviceContext, HttpClientDeviceContext>();
 
         services.AddSingleton<IMessageBroker, RabbitMQMessageBroker>();
         services.AddSingleton<IPlagiarismResultProcessor, PlagiarismResultProcessor>();

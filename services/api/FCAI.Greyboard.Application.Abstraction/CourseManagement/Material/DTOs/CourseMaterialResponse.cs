@@ -11,6 +11,8 @@ public class CourseMaterialResponse
     public string FileExtension { get; set; } = string.Empty;
     public long FileSize { get; set; }
     public int OrderIndex { get; set; }
+    public bool IsDownloadable { get; set; }
+    public bool IsScreenProtected { get; set; }
     public DateTime CreatedOn { get; set; }
 
     public static CourseMaterialResponse FromEntity(CourseMaterial material)
@@ -24,7 +26,15 @@ public class CourseMaterialResponse
             FileExtension = material.FileExtension,
             FileSize = material.FileSize,
             OrderIndex = material.OrderIndex,
+            IsDownloadable = material.IsDownloadable,
+            IsScreenProtected = material.IsScreenProtected,
             CreatedOn = material.CreatedOn
         };
     }
+}
+
+public class UpdateCourseMaterialRestrictionsRequest
+{
+    public bool IsDownloadable { get; set; }
+    public bool IsScreenProtected { get; set; }
 }

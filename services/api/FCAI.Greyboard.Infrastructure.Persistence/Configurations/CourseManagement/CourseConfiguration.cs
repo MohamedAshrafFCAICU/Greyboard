@@ -45,6 +45,10 @@ public class CourseConfiguration : BaseGuidEntityConfiguration<Course>
             .IsRequired()
             .HasDefaultValue(false);
 
+        builder.Property(c => c.RestrictToSingleDevice)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         #endregion
 
         #region Enum Conversions

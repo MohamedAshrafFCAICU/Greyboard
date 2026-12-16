@@ -60,6 +60,15 @@ public class CourseEnrollment
 
     #endregion
 
+    #region Device Binding
+
+    public string? BoundDeviceId { get; private set; }
+    public string? BoundDeviceName { get; private set; }
+    public string? BoundDevicePlatform { get; private set; }
+    public DateTime? DeviceBoundAt { get; private set; }
+
+    #endregion
+
     #region Audit Properties
 
     public string CreatedBy { get; set; } = string.Empty;
@@ -112,6 +121,25 @@ public class CourseEnrollment
         StudentIdInCourse = studentId;
     }
 
+    public void BindDevice(string deviceId, string? deviceName, string? platform)
+    {
+        if (string.IsNullOrWhiteSpace(deviceId))
+            return;
+
+        BoundDeviceId = deviceId.Trim();
+        BoundDeviceName = string.IsNullOrWhiteSpace(deviceName) ? null : deviceName.Trim();
+        BoundDevicePlatform = string.IsNullOrWhiteSpace(platform) ? null : platform.Trim();
+        DeviceBoundAt = DateTime.UtcNow;
+    }
+
+    public void ResetBoundDevice()
+    {
+        BoundDeviceId = null;
+        BoundDeviceName = null;
+        BoundDevicePlatform = null;
+        DeviceBoundAt = null;
+    }
+
     public void Restore(string? newStudentId = null)
     {
         IsDeleted = false;
@@ -122,6 +150,7 @@ public class CourseEnrollment
         RespondedAt = null;
         RespondedById = null;
         RejectionReason = null;
+        ResetBoundDevice();
         
         if (newStudentId is not null)
         {

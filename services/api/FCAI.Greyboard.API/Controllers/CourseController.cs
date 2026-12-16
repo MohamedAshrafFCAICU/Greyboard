@@ -253,6 +253,19 @@ public class CourseController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(new { }, "Enrollment action completed successfully."));
     }
 
+    [HttpPost("{id:guid}/enrollments/{studentUserId:guid}/reset-device")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ResetStudentDevice(Guid id, Guid studentUserId, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        await _enrollmentService.ResetStudentDeviceAsync(id, userId, studentUserId, cancellationToken);
+        return Ok(ApiResponse<object>.SuccessResponse(new { }, "Student bound device reset successfully. Their next device will be bound automatically."));
+    }
+
     private Guid GetAuthenticatedUserId()
     {
         var userIdClaim = User.FindFirst(SystemConstants.ClaimTypes.UserId)?.Value

@@ -15,6 +15,14 @@
     }
   </div>
 
+  @if (recorderBlockedAlert()) {
+    <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+      <i class="fa-solid fa-shield-halved fa-lg"></i>
+      <span>{{ recorderBlockedAlert() }}</span>
+      <button type="button" class="btn-close ms-auto" (click)="recorderBlockedAlert.set('')"></button>
+    </div>
+  }
+
   <!-- Loading -->
   @if (loadingModules()) {
     <div class="content-loading-state">
@@ -113,11 +121,32 @@
                         <i class="{{ fileIconClass(mat.fileExtension) }} fa-lg flex-shrink-0"></i>
 
                         <div class="flex-grow-1 min-w-0">
-                          <div class="fw-semibold text-truncate">{{ mat.fileName }}</div>
+                          <div class="fw-semibold text-truncate d-flex align-items-center gap-2 flex-wrap">
+                            <span class="text-truncate">{{ mat.fileName }}</span>
+                            @if (mat.isDownloadable) {
+                              <span class="restriction-badge badge-downloadable" title="Students can download this file">
+                                <i class="fa-solid fa-download me-1"></i>Downloadable
+                              </span>
+                            } @else {
+                              <span class="restriction-badge badge-view-only" title="Students can only view in-app">
+                                <i class="fa-regular fa-eye me-1"></i>View Only
+                              </span>
+                            }
+                            @if (mat.isScreenProtected) {
+                              <span class="restriction-badge badge-screen-protected" title="Blocked from Snipping Tool, OBS & screen capture">
+                                <i class="fa-solid fa-shield-halved me-1"></i>Screen Protected
+                              </span>
+                            }
+                          </div>
                           <div class="text-muted small">{{ formatFileSize(mat.fileSize) }}</div>
                         </div>
 
                         <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                           <button class="btn btn-sm btn-link p-2 text-dark module-action-btn"
+                                   title="Content Restrictions"
+                                   (click)="openRestrictionsModal(module.moduleId, mat)">
+                             <i class="fa-solid fa-shield-halved fa-lg"></i>
+                           </button>
                            <button class="btn btn-sm btn-link p-2 text-dark module-action-btn"
                                    title="View File"
                                    [disabled]="isDownloading(mat.id) || isViewing(mat.id)"
@@ -188,7 +217,19 @@
                       <div class="material-row d-flex align-items-center gap-3 px-3 py-2 border-bottom">
                         <i class="{{ fileIconClass(mat.fileExtension) }} fa-lg flex-shrink-0"></i>
                         <div class="flex-grow-1 min-w-0">
-                          <div class="fw-semibold text-truncate">{{ mat.fileName }}</div>
+                          <div class="fw-semibold text-truncate d-flex align-items-center gap-2 flex-wrap">
+                            <span class="text-truncate">{{ mat.fileName }}</span>
+                            @if (!mat.isDownloadable) {
+                              <span class="restriction-badge badge-view-only" title="View in-app only">
+                                <i class="fa-regular fa-eye me-1"></i>View Only
+                              </span>
+                            }
+                            @if (mat.isScreenProtected) {
+                              <span class="restriction-badge badge-screen-protected" title="Requires Greyboard Desktop or Mobile App">
+                                <i class="fa-solid fa-shield-halved me-1"></i>Protected
+                              </span>
+                            }
+                          </div>
                           <div class="text-muted small">{{ formatFileSize(mat.fileSize) }}</div>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-shrink-0">
@@ -202,7 +243,7 @@
                               <i class="fa-regular fa-eye fa-lg"></i>
                             }
                           </button>
-                          @if (allowDownloads()) {
+                          @if (mat.isDownloadable) {
                             <button class="btn btn-sm btn-link p-2 text-dark module-action-btn"
                                     title="Download"
                                     [disabled]="isDownloading(mat.id)"
@@ -403,6 +444,28 @@
             </div>
           }
         </div>
+
+        <div class="restrictions-box mt-3">
+          <div class="fw-semibold small mb-2 text-dark">
+            <i class="fa-solid fa-shield-halved me-1"></i>Student Access Restrictions
+          </div>
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="uploadIsDownloadable"
+                   [(ngModel)]="uploadIsDownloadable">
+            <label class="form-check-label" for="uploadIsDownloadable">
+              <span class="fw-medium">Allow students to download this file</span>
+              <div class="text-muted small">If unchecked, students can only view the file inside Greyboard.</div>
+            </label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="uploadIsScreenProtected"
+                   [(ngModel)]="uploadIsScreenProtected">
+            <label class="form-check-label" for="uploadIsScreenProtected">
+              <span class="fw-medium">Restrict screen capture tools (Snipping Tool, OBS, etc.)</span>
+              <div class="text-muted small">Requires students to open this file in the Greyboard Desktop App or Mobile App with OS capture blackout &amp; live recorder detection.</div>
+            </label>
+          </div>
+        </div>
       </div>
       <div class="modal-footer px-4 py-3 border-top d-flex gap-2">
         <button class="btn btn-dark px-4" (click)="submitUpload()"
@@ -439,6 +502,239 @@
           Delete
         </button>
         <button class="btn btn-outline-secondary px-4" (click)="closeDeleteMaterialModal()" [disabled]="deleteMaterialSubmitting()">Cancel</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showRestrictionsModal()) {
+  <div class="modal-backdrop-custom" (click)="closeRestrictionsModal()">
+    <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+      <div class="modal-header border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+        <h5 class="modal-title mb-0 fw-bold">
+          <i class="fa-solid fa-shield-halved me-2"></i>Content Restrictions
+        </h5>
+        <button class="btn-close" (click)="closeRestrictionsModal()"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        @if (restrictionsError()) {
+          <div class="alert alert-danger py-2">{{ restrictionsError() }}</div>
+        }
+        <p class="small text-muted mb-3">
+          Configure student access permissions for <strong>{{ editingRestrictionTarget()?.material?.fileName }}</strong>.
+        </p>
+        <div class="restrictions-box">
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="editIsDownloadable"
+                   [(ngModel)]="editIsDownloadable" [disabled]="restrictionsSubmitting()">
+            <label class="form-check-label" for="editIsDownloadable">
+              <span class="fw-medium">Allow students to download this file</span>
+              <div class="text-muted small">Uncheck to keep this file view-only for students.</div>
+            </label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="editIsScreenProtected"
+                   [(ngModel)]="editIsScreenProtected" [disabled]="restrictionsSubmitting()">
+            <label class="form-check-label" for="editIsScreenProtected">
+              <span class="fw-medium">Restrict screen capture tools (Snipping Tool, OBS, etc.)</span>
+              <div class="text-muted small">Blocks viewing in standard web browsers and requires the protected Greyboard Desktop or Mobile App.</div>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer px-4 py-3 border-top d-flex gap-2">
+        <button class="btn btn-dark px-4" (click)="saveRestrictions()" [disabled]="restrictionsSubmitting()">
+          @if (restrictionsSubmitting()) { <span class="spinner-border spinner-border-sm me-1" role="status"></span> }
+          Save Restrictions
+        </button>
+        <button class="btn btn-outline-secondary px-4" (click)="closeRestrictionsModal()" [disabled]="restrictionsSubmitting()">Cancel</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showProtectedClientModal()) {
+  <div class="modal-backdrop-custom" (click)="closeProtectedClientModal()">
+    <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+      <div class="modal-header border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+        <h5 class="modal-title mb-0 fw-bold text-danger">
+          <i class="fa-solid fa-shield-halved me-2"></i>Protected App Required
+        </h5>
+        <button class="btn-close" (click)="closeProtectedClientModal()"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        <p class="mb-2">
+          <strong>{{ protectedClientMaterial()?.fileName }}</strong> is protected against screen capture tools (Snipping Tool, OBS, Game Bar, etc.) by your instructor.
+        </p>
+        <p class="small text-muted mb-3">
+          Standard web browsers cannot block external screenshot or recording tools. To view this file, open it in:
+        </p>
+        <ul class="small mb-3">
+          <li><strong>Greyboard Desktop App</strong> — OS-level blackout protection + live Snipping Tool / OBS detection</li>
+          <li><strong>Greyboard Mobile App (Flutter)</strong> — Android <code>FLAG_SECURE</code> &amp; iOS Screen Capture Guard</li>
+        </ul>
+        @if (protectedClientNotice()) {
+          <div class="alert alert-warning small py-2 mb-3">{{ protectedClientNotice() }}</div>
+        }
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-success btn-sm px-3" (click)="launchInDesktopApp()">
+            <i class="fa-solid fa-desktop me-1"></i>Open in Greyboard Desktop App
+          </button>
+          <a class="btn btn-outline-dark btn-sm px-3" [href]="desktopInstallerUrl" download>
+            <i class="fa-solid fa-download me-1"></i>Download Desktop App (.exe)
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer px-4 py-3 border-top">
+        <button class="btn btn-outline-secondary btn-sm px-4" (click)="closeProtectedClientModal()">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showViewerModal()) {
+  <div class="viewer-backdrop" (contextmenu)="$event.preventDefault()">
+    <div class="viewer-shell" [class.viewer-blurred]="viewerBlurred()">
+      <div class="viewer-header">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <i class="fa-solid fa-shield-halved text-warning" *ngIf="viewerMaterial()?.isScreenProtected"></i>
+          <span class="fw-semibold text-truncate">{{ viewerMaterial()?.fileName }}</span>
+          @if (viewerMaterial()?.isScreenProtected) {
+            <span class="badge bg-danger ms-1">Screen Protected</span>
+          }
+          @if (!viewerMaterial()?.isDownloadable && !isCreatorOrInstructor) {
+            <span class="badge bg-secondary">View Only</span>
+          }
+        </div>
+        <button class="btn btn-sm btn-outline-light" (click)="closeViewerModal()">
+          <i class="fa-solid fa-xmark me-1"></i>Close
+        </button>
+      </div>
+
+      <div class="viewer-body-wrap position-relative" (contextmenu)="$event.preventDefault()">
+        @if (viewerMaterial()?.isScreenProtected) {
+          <div class="viewer-watermark"
+               [style.top.%]="viewerWatermarkTop()"
+               [style.left.%]="viewerWatermarkLeft()">
+            {{ viewerWatermarkText() }}
+          </div>
+        }
+
+        <div class="viewer-body" [class.viewer-body-doc]="viewerType() === 'docx' || viewerType() === 'sheet' || viewerType() === 'pptx'">
+          @if (viewerLoading()) {
+            <div class="viewer-loading-overlay">
+              <span class="spinner-border text-light mb-2" role="status"></span>
+              <span class="small text-light">Rendering document preview...</span>
+            </div>
+          }
+
+          @if (viewerRenderError()) {
+            <div class="text-center text-light p-5">
+              <i class="fa-solid fa-triangle-exclamation fa-2x text-warning mb-3 d-block"></i>
+              <p class="mb-0">{{ viewerRenderError() }}</p>
+            </div>
+          } @else {
+            @switch (viewerType()) {
+              @case ('pdf') {
+                @if (viewerSafeUrl()) {
+                  <iframe class="viewer-iframe" [src]="viewerSafeUrl()"></iframe>
+                }
+              }
+              @case ('image') {
+                @if (viewerRawUrl()) {
+                  <img class="viewer-image" [src]="viewerRawUrl()" [alt]="viewerMaterial()?.fileName || 'Protected image'" draggable="false" />
+                }
+              }
+              @case ('video') {
+                @if (viewerRawUrl()) {
+                  <video class="viewer-video" [src]="viewerRawUrl()" controls controlsList="nodownload noplaybackrate" disablePictureInPicture></video>
+                }
+              }
+              @case ('audio') {
+                @if (viewerRawUrl()) {
+                  <div class="p-5 text-center w-100">
+                    <i class="fa-solid fa-music fa-3x text-light mb-3 d-block"></i>
+                    <audio class="w-75" [src]="viewerRawUrl()" controls controlsList="nodownload"></audio>
+                  </div>
+                }
+              }
+              @case ('text') {
+                <pre class="viewer-text">{{ viewerTextContent() }}</pre>
+              }
+              @case ('docx') {
+                <div #docxHost class="viewer-docx-host"></div>
+              }
+              @case ('sheet') {
+                <div class="viewer-sheet-wrap">
+                  @if (viewerSheets().length > 1) {
+                    <div class="viewer-sheet-tabs">
+                      @for (sheet of viewerSheets(); track sheet.name; let i = $index) {
+                        <button type="button"
+                                class="viewer-sheet-tab"
+                                [class.active]="activeSheetIndex() === i"
+                                (click)="activeSheetIndex.set(i)">
+                          {{ sheet.name }}
+                        </button>
+                      }
+                    </div>
+                  }
+                  @if (viewerSheets()[activeSheetIndex()]; as currentSheet) {
+                    <div class="viewer-sheet-table-wrap">
+                      <table class="viewer-sheet-table">
+                        <tbody>
+                          @for (row of currentSheet.rows; track $index; let rIdx = $index) {
+                            <tr [class.viewer-sheet-header-row]="rIdx === 0">
+                              @for (cell of row; track $index) {
+                                <td>{{ cell }}</td>
+                              }
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </div>
+              }
+              @case ('pptx') {
+                <div class="viewer-pptx-wrap">
+                  @for (slide of viewerSlides(); track slide.number) {
+                    <div class="viewer-slide-card">
+                      <div class="viewer-slide-badge">Slide {{ slide.number }}</div>
+                      <h4 class="viewer-slide-title">{{ slide.title }}</h4>
+                      @if (slide.lines.length > 0) {
+                        <ul class="viewer-slide-lines">
+                          @for (line of slide.lines; track $index) {
+                            <li>{{ line }}</li>
+                          }
+                        </ul>
+                      }
+                      @if (slide.images.length > 0) {
+                        <div class="viewer-slide-images">
+                          @for (img of slide.images; track $index) {
+                            <img [src]="img" alt="Slide media" draggable="false" />
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+              @default {
+                <div class="text-center text-light p-5">
+                  <i class="fa-regular fa-file fa-3x mb-3 d-block"></i>
+                  <p class="mb-1 fw-semibold">In-app preview is not available for {{ viewerMaterial()?.fileExtension }} files.</p>
+                  <p class="small text-secondary mb-0">
+                    @if (viewerMaterial()?.isDownloadable || isCreatorOrInstructor) {
+                      Use the Download button to open this file locally.
+                    } @else {
+                      Downloading is disabled by the instructor for this file. (Convert legacy .doc/.ppt files to .docx/.pptx/.pdf for in-app preview.)
+                    }
+                  </p>
+                </div>
+              }
+            }
+          }
+        </div>
       </div>
     </div>
   </div>
