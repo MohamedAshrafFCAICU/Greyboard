@@ -49,6 +49,10 @@ export const courseRoutes: Routes = [
       {
         path: 'attendance',
         loadComponent: () => import('./tabs/attendance/attendance.component').then(m => m.AttendanceComponent)
+      },
+      {
+        path: 'live-sessions',
+        loadComponent: () => import('./tabs/live-sessions/live-sessions.component').then(m => m.LiveSessionsComponent)
       }
     ]
   }

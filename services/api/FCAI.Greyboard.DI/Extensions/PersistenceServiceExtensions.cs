@@ -2,7 +2,9 @@ using Greyboard.Application.Abstractions.Announcement.Services;
 using Greyboard.Application.Abstractions.Calendar.Services;
 using Greyboard.Application.Abstractions.Classwork.Services;
 using Greyboard.Application.Abstractions.CourseManagement.Services;
+using Greyboard.Application.Abstractions.LiveSessions.Services;
 using Greyboard.Application.Announcement.Services;
+using Greyboard.Application.LiveSessions.Services;
 using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Application.Abstractions.UserManagement.Services;
 using Greyboard.Application.Calendar.Services;
@@ -94,6 +96,7 @@ public static class PersistenceServiceExtensions
         services.AddScoped<IAttendanceService, AttendanceService>();
         services.AddScoped<IGradeService, GradeService>();
         services.AddScoped<IAnnouncementService, AnnouncementService>();
+        services.AddScoped<ILiveSessionService, LiveSessionService>();
         services.AddScoped<ICourseCalendarService, CourseCalendarService>();
         services.AddScoped<IUserCalendarService, UserCalendarService>();
         services.AddScoped<IUserEnrolledCourseRepository, UserEnrolledCourseRepository>();

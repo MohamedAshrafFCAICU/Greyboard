@@ -14,6 +14,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
     },
     {
+        path: 'desktop-sso',
+        loadComponent: () => import('./features/auth/desktop-sso/desktop-sso.component').then(m => m.DesktopSsoComponent)
+    },
+    {
         path: 'signup',
         canActivate: [noAuthGuard],
         loadComponent: () => import('./features/auth/signup/signup.component').then(m => m.SignupComponent)
@@ -46,6 +50,11 @@ export const routes: Routes = [
         path: 'courses/:courseId/quizzes/:quizId/take',
         canActivate: [authGuard, nonAdminGuard, quizLaunchGuard],
         loadComponent: () => import('./features/course/tabs/classwork/quizzes/student-quiz/student-quiz.component').then(m => m.StudentQuizComponent)
+    },
+    {
+        path: 'courses/:courseId/live-sessions/:sessionId/room',
+        canActivate: [authGuard, nonAdminGuard],
+        loadComponent: () => import('./features/course/tabs/live-sessions/live-session-room/live-session-room.component').then(m => m.LiveSessionRoomComponent)
     },
     {
         path: '',
