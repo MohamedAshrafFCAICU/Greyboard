@@ -59,6 +59,12 @@ export class PeopleComponent implements OnInit, OnDestroy {
   showAssignDialog = false;
   studentToPromote: CourseEnrollmentItemResponse | null = null;
 
+  // Reset student device dialog
+  showResetDeviceDialog = false;
+  studentToResetDevice: CourseEnrollmentItemResponse | null = null;
+  resetDeviceSubmitting = false;
+  resetDeviceNotice: string | null = null;
+
   // Bulk action dialog
   showBulkActionDialog = false;
   bulkActionTitle = '';
@@ -344,6 +350,48 @@ export class PeopleComponent implements OnInit, OnDestroy {
   closeAssignDialog(): void {
     this.showAssignDialog = false;
     this.studentToPromote = null;
+  }
+
+  confirmResetDevice(student: CourseEnrollmentItemResponse): void {
+    this.studentToResetDevice = student;
+    this.showResetDeviceDialog = true;
+    this.cdr.markForCheck();
+  }
+
+  closeResetDeviceDialog(): void {
+    if (this.resetDeviceSubmitting) return;
+    this.showResetDeviceDialog = false;
+    this.studentToResetDevice = null;
+    this.cdr.markForCheck();
+  }
+
+  executeResetDevice(): void {
+    if (!this.studentToResetDevice || this.resetDeviceSubmitting) return;
+
+    this.resetDeviceSubmitting = true;
+    const studentName = `${this.studentToResetDevice.firstName} ${this.studentToResetDevice.lastName}`.trim();
+    this.cdr.markForCheck();
+
+    this.courseApi.resetStudentDevice(this.courseId, this.studentToResetDevice.userId).subscribe({
+      next: () => {
+        this.resetDeviceSubmitting = false;
+        this.showResetDeviceDialog = false;
+        this.studentToResetDevice = null;
+        this.resetDeviceNotice = `Bound device reset for ${studentName}. Their next sign-in device will be bound automatically.`;
+        this.loadEnrollmentsSilent();
+        setTimeout(() => {
+          this.resetDeviceNotice = null;
+          this.cdr.markForCheck();
+        }, 4500);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.resetDeviceSubmitting = false;
+        this.showResetDeviceDialog = false;
+        this.studentToResetDevice = null;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   confirmRemoveMember(member: CourseEnrollmentItemResponse): void {

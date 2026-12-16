@@ -70,8 +70,11 @@ export interface GreyboardDesktopBridge {
   isProtectedDesktop: boolean;
   platform: 'ElectronDesktop';
   version?: string;
+  deviceId?: string;
+  deviceName?: string;
   onRecorderDetected: (callback: (payload: { processName: string; detectedAt: string }) => void) => () => void;
   setMeetingActive?: (active: boolean) => void;
+  setProtectionActive?: (active: boolean) => void;
   openExternalUrl?: (url: string) => Promise<boolean>;
   checkRecorders?: () => Promise<{ processName: string | null }>;
 }

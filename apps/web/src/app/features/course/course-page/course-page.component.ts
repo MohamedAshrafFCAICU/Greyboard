@@ -20,6 +20,7 @@ export class CoursePageComponent implements OnInit {
 
   readonly userRole$: Observable<UserRole | null> = this.courseState.userRole$;
   readonly course$: Observable<CourseInfo | null> = this.courseState.course$;
+  readonly courseLoadError$ = this.courseState.courseLoadError$;
 
   ngOnInit(): void {
     const courseId = this.route.snapshot.paramMap.get('id');

@@ -1,5 +1,7 @@
 const { app, BrowserWindow, ipcMain, session, shell } = require('electron');
-const { execFile } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
+const crypto = require('crypto');
+const os = require('os');
 const path = require('path');
 
 const DEFAULT_URL = (process.env.GREYBOARD_URL || 'https://greyboard.runasp.net').replace(/\/+$/, '');
@@ -16,6 +18,10 @@ const BLOCKED_RECORDERS = [
   'xboxgamebar',
   'snippingtool',
   'screenclippinghost',
+  'lightshot',
+  'greenshot',
+  'picpick',
+  'fscapture',
   'bdcam',
   'bandicam',
   'camtasia',
@@ -39,6 +45,83 @@ const BLOCKED_RECORDERS = [
 let mainWindow = null;
 let meetingActive = false;
 let scannerTimer = null;
+let cachedDeviceInfo = null;
+
+function readWindowsMachineGuid() {
+  if (process.platform !== 'win32') return '';
+  try {
+    const out = execFileSync(
+      'reg',
+      ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'],
+      { windowsHide: true, timeout: 3000, encoding: 'utf8' }
+    );
+    const match = out.match(/MachineGuid\s+REG_SZ\s+([0-9a-fA-F-]+)/i);
+    return match ? match[1].trim().toLowerCase() : '';
+  } catch {
+    return '';
+  }
+}
+
+function getPrimaryMacAddress() {
+  try {
+    const ifaces = os.networkInterfaces();
+    const virtualNamePattern = /(vethernet|hyper-v|vmware|virtualbox|vbox|docker|wsl|loopback|tailscale|zerotier|tap|tun|bluetooth)/i;
+    const physicalMacs = [];
+    const fallbackMacs = [];
+
+    for (const [name, entries] of Object.entries(ifaces)) {
+      if (!Array.isArray(entries)) continue;
+      for (const entry of entries) {
+        if (!entry || entry.internal) continue;
+        const mac = (entry.mac || '').toLowerCase();
+        if (!mac || mac === '00:00:00:00:00:00') continue;
+        if (virtualNamePattern.test(name)) {
+          fallbackMacs.push(mac);
+        } else {
+          physicalMacs.push(mac);
+        }
+      }
+    }
+
+    const candidates = physicalMacs.length > 0 ? physicalMacs : fallbackMacs;
+    if (candidates.length === 0) return '';
+    candidates.sort();
+    return candidates[0];
+  } catch {
+    return '';
+  }
+}
+
+function getDesktopDeviceInfo() {
+  if (cachedDeviceInfo) return cachedDeviceInfo;
+
+  const machineGuid = readWindowsMachineGuid();
+  const primaryMac = getPrimaryMacAddress();
+  const host = os.hostname() || 'UnknownPC';
+  const osLabel = process.platform === 'win32'
+    ? 'Windows'
+    : process.platform === 'darwin'
+      ? 'macOS'
+      : 'Linux';
+
+  const rawIdentity = [
+    'greyboard-desktop-v1',
+    machineGuid || host.toLowerCase(),
+    primaryMac,
+    process.platform,
+    os.arch()
+  ].join('|');
+
+  const hash = crypto.createHash('sha256').update(rawIdentity).digest('hex');
+
+  cachedDeviceInfo = {
+    deviceId: `desktop-${hash.slice(0, 48)}`,
+    deviceName: `Greyboard Desktop (${host} · ${osLabel})`,
+    platform: 'ElectronDesktop'
+  };
+
+  return cachedDeviceInfo;
+}
 
 function extractTargetUrlFromArgv(argv) {
   const deepLink = (argv || []).find((arg) => typeof arg === 'string' && arg.startsWith(`${PROTOCOL}://`));
@@ -120,7 +203,7 @@ function startProcessScanner() {
         detectedAt: new Date().toISOString()
       });
     }
-  }, 2000);
+  }, 1500);
 }
 
 function stopProcessScanner() {
@@ -165,6 +248,10 @@ function createWindow(initialUrl) {
     meetingActive = false;
   });
 }
+
+ipcMain.on('greyboard:get-device-info', (event) => {
+  event.returnValue = getDesktopDeviceInfo();
+});
 
 ipcMain.handle('greyboard:open-external', async (_event, rawUrl) => {
   if (typeof rawUrl === 'string' && (rawUrl.startsWith('https://') || rawUrl.startsWith('http://localhost'))) {

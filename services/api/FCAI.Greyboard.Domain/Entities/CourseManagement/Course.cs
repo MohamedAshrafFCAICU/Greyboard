@@ -21,7 +21,8 @@ public class Course : Entity<Guid>, IAggregateRoot
         string? coverImageUrl = null,
         string? coursePolicy = null,
         string? gradingPolicy = null,
-        bool allowDownloads = false)
+        bool allowDownloads = false,
+        bool restrictToSingleDevice = false)
     {
         return new Course
         {
@@ -38,6 +39,7 @@ public class Course : Entity<Guid>, IAggregateRoot
             MaxStudents = maxStudents,
             AllowWaitlist = allowWaitlist,
             AllowDownloads = allowDownloads,
+            RestrictToSingleDevice = restrictToSingleDevice,
             SpecifiedDomain = specifiedDomain,
             CoverImageUrl = coverImageUrl,
             CoursePolicy = coursePolicy,
@@ -69,6 +71,7 @@ public class Course : Entity<Guid>, IAggregateRoot
     public int? MaxStudents { get; private set; }
     public bool AllowWaitlist { get; private set; }
     public bool AllowDownloads { get; private set; }
+    public bool RestrictToSingleDevice { get; private set; }
     public string? SpecifiedDomain { get; private set; }
     public StudentIdGenerationType IdGenType { get; private set; }
 
@@ -104,7 +107,8 @@ public class Course : Entity<Guid>, IAggregateRoot
         StudentIdGenerationType idGenType,
         string? coursePolicy,
         string? gradingPolicy,
-        bool? allowDownloads = null)
+        bool? allowDownloads = null,
+        bool? restrictToSingleDevice = null)
     {
         CourseName = courseName;
         CourseCode = courseCode;
@@ -115,6 +119,8 @@ public class Course : Entity<Guid>, IAggregateRoot
         AllowWaitlist = allowWaitlist;
         if (allowDownloads.HasValue)
             AllowDownloads = allowDownloads.Value;
+        if (restrictToSingleDevice.HasValue)
+            RestrictToSingleDevice = restrictToSingleDevice.Value;
         SpecifiedDomain = specifiedDomain;
         IdGenType = idGenType;
         CoursePolicy = coursePolicy;

@@ -37,6 +37,7 @@ public class CourseService : ICourseService
     private readonly IAuditLogger _auditLogger;
     private readonly INotificationService _notificationService;
     private readonly ILogger<CourseService> _logger;
+    private readonly IClientDeviceContext? _clientDeviceContext;
 
     public CourseService(
         IUnitOfWork unitOfWork,
@@ -46,7 +47,8 @@ public class CourseService : ICourseService
         IIdentityService identityService,
         INotificationService notificationService,
         IAuditLogger auditLogger,
-        ILogger<CourseService> logger)
+        ILogger<CourseService> logger,
+        IClientDeviceContext? clientDeviceContext = null)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
@@ -56,6 +58,7 @@ public class CourseService : ICourseService
         _auditLogger = auditLogger;
         _notificationService = notificationService;
         _logger = logger;
+        _clientDeviceContext = clientDeviceContext;
     }
 
     private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
@@ -108,7 +111,8 @@ public class CourseService : ICourseService
                 finalCoverImageUrl,
                 request.CoursePolicy,
                 request.GradingPolicy,
-                request.AllowDownloads ?? false);
+                request.AllowDownloads ?? false,
+                request.RestrictToSingleDevice ?? false);
 
             await _unitOfWork.Repository<Course, Guid>().AddAsync(course, ct);
 
@@ -195,7 +199,8 @@ public class CourseService : ICourseService
             request.IdGenType,
             request.CoursePolicy,
             request.GradingPolicy,
-            request.AllowDownloads);
+            request.AllowDownloads,
+            request.RestrictToSingleDevice);
 
         if (wasWaitlistEnabled && !request.AllowWaitlist)
         {
@@ -534,6 +539,23 @@ public class CourseService : ICourseService
 
             await ValidateJoinEligibilityAsync(course, userId, existingEnrollment, ct);
 
+            var resolvedDeviceId = !string.IsNullOrWhiteSpace(request.DeviceId)
+                ? request.DeviceId.Trim()
+                : _clientDeviceContext?.DeviceId;
+            var resolvedDeviceName = !string.IsNullOrWhiteSpace(request.DeviceName)
+                ? request.DeviceName.Trim()
+                : _clientDeviceContext?.DeviceName;
+            var resolvedDevicePlatform = !string.IsNullOrWhiteSpace(request.DevicePlatform)
+                ? request.DevicePlatform.Trim()
+                : _clientDeviceContext?.ClientPlatform;
+
+            if (course.RestrictToSingleDevice && string.IsNullOrWhiteSpace(resolvedDeviceId))
+            {
+                throw new BusinessRuleException(
+                    "DeviceIdRequired",
+                    "This course is restricted to a single device. Please refresh or update your Greyboard app so your device can be registered.");
+            }
+
             CourseEnrollment enrollment;
 
             if (existingEnrollment is not null && (existingEnrollment.IsDeleted || existingEnrollment.EnrollmentStatus == EnrollmentStatus.Rejected || existingEnrollment.EnrollmentStatus == EnrollmentStatus.Left))
@@ -549,6 +571,11 @@ public class CourseService : ICourseService
                 var studentId = await ResolveStudentIdAsync(course, request.StudentIdInCourse, null, ct);
                 enrollment = CourseEnrollment.Create(course.Id, userId, studentId);
                 await _enrollmentRepository.AddAsync(enrollment, ct);
+            }
+
+            if (course.RestrictToSingleDevice && !string.IsNullOrWhiteSpace(resolvedDeviceId))
+            {
+                enrollment.BindDevice(resolvedDeviceId, resolvedDeviceName, resolvedDevicePlatform);
             }
 
             if (course.AllowWaitlist)

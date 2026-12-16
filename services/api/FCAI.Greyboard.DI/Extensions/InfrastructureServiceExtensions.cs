@@ -20,6 +20,7 @@ using Greyboard.Infrastructure.SharedIntegration.Settings;
 using Greyboard.Infrastructure.SharedKernel.Attachments;
 using Greyboard.Infrastructure.SharedKernel.Email;
 using Greyboard.Infrastructure.SharedKernel.FileStorage;
+using Greyboard.Infrastructure.SharedKernel.Http;
 using Greyboard.Infrastructure.SharedKernel.Logging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,6 +64,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IExternalAuthValidator, GoogleAuthValidator>();
         services.AddScoped<ICheatingDetectionPublisher, CheatingDetectionPublisher>();
         services.AddScoped<IJitsiTokenProvider, JitsiTokenProvider>();
+        services.AddScoped<IClientDeviceContext, HttpClientDeviceContext>();
 
         services.AddSingleton<IMessageBroker, RabbitMQMessageBroker>();
         services.AddSingleton<IPlagiarismResultProcessor, PlagiarismResultProcessor>();

@@ -197,3 +197,140 @@
   font-size: 2rem;
   margin-bottom: 1rem;
 }
+
+/* Restriction badges */
+.restriction-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.badge-downloadable {
+  background: #e8f5e9;
+  color: #1b5e20;
+  border: 1px solid #c8e6c9;
+}
+
+.badge-view-only {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.badge-screen-protected {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.restrictions-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0.85rem 1rem;
+}
+
+/* Secure In-App Protected Viewer */
+.viewer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.92);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.viewer-shell {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 0.75rem;
+  width: 96vw;
+  height: 92vh;
+  max-width: 1280px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: filter 0.15s ease;
+}
+
+.viewer-shell.viewer-blurred {
+  filter: blur(22px);
+}
+
+.viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: #1e293b;
+  color: #f8fafc;
+  border-bottom: 1px solid #334155;
+}
+
+.viewer-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  background: #0b1120;
+}
+
+.viewer-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #fff;
+}
+
+.viewer-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.viewer-video {
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.viewer-text {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 1.5rem;
+  color: #e2e8f0;
+  background: #0f172a;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: auto;
+  font-size: 0.9rem;
+}
+
+.viewer-watermark {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  color: rgba(255, 255, 255, 0.24);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transform: rotate(-18deg);
+  transition: top 0.8s ease, left 0.8s ease;
+  white-space: nowrap;
+}

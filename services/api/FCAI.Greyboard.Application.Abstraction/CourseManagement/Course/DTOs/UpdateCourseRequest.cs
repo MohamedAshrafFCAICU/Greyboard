@@ -12,6 +12,7 @@ public class UpdateCourseRequest
     public int? MaxStudents { get; set; }
     public bool AllowWaitlist { get; set; }
     public bool? AllowDownloads { get; set; }
+    public bool? RestrictToSingleDevice { get; set; }
     public string? SpecifiedDomain { get; set; }
     public StudentIdGenerationType IdGenType { get; set; }
     public string? CoursePolicy { get; set; }

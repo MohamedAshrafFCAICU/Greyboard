@@ -38,29 +38,49 @@
       }
     </div>
 
-    <!-- Course Header -->
+    <!-- Course Header (renders only when course is loaded) -->
     <app-course-header #courseHeader></app-course-header>
 
-    <!-- Tab Navigation -->
-    <div class="course-tabs">
-      <a routerLink="announcements" routerLinkActive="active" class="tab-link">Announcements</a>
-      <a routerLink="classwork" routerLinkActive="active" class="tab-link">Classwork</a>
-      <a routerLink="content" routerLinkActive="active" class="tab-link">Content</a>
-      @if (userRole$ | async; as role) {
-        @if (role === 'Creator' || role === 'Instructor') {
-          <a routerLink="people" routerLinkActive="active" class="tab-link">People</a>
+    <!-- Course Access Denied / Device Restricted Banner -->
+    @if (courseLoadError$ | async; as loadError) {
+      <div class="card border-danger shadow-sm my-4">
+        <div class="card-body text-center py-5 px-4">
+          <div class="mb-3 text-danger" style="font-size: 2.5rem;">
+            <i class="fa-solid fa-lock"></i>
+          </div>
+          <h4 class="fw-bold mb-2">
+            {{ loadError.status === 403 ? 'Access Restricted' : 'Unable to Open Course' }}
+          </h4>
+          <p class="text-muted mx-auto mb-4" style="max-width: 560px;">
+            {{ loadError.message }}
+          </p>
+          <button class="btn btn-dark px-4" routerLink="/courses">
+            <i class="fa-solid fa-arrow-left me-2"></i>Return to Courses
+          </button>
+        </div>
+      </div>
+    } @else {
+      <!-- Tab Navigation -->
+      <div class="course-tabs">
+        <a routerLink="announcements" routerLinkActive="active" class="tab-link">Announcements</a>
+        <a routerLink="classwork" routerLinkActive="active" class="tab-link">Classwork</a>
+        <a routerLink="content" routerLinkActive="active" class="tab-link">Content</a>
+        @if (userRole$ | async; as role) {
+          @if (role === 'Creator' || role === 'Instructor') {
+            <a routerLink="people" routerLinkActive="active" class="tab-link">People</a>
+          }
         }
-      }
-      <a routerLink="calendar" routerLinkActive="active" class="tab-link">Calendar</a>
-      <a routerLink="grades" routerLinkActive="active" class="tab-link">Grades</a>
-      <a routerLink="attendance" routerLinkActive="active" class="tab-link">Attendance</a>
-      <a routerLink="live-sessions" routerLinkActive="active" class="tab-link">Live Sessions</a>
-    </div>
+        <a routerLink="calendar" routerLinkActive="active" class="tab-link">Calendar</a>
+        <a routerLink="grades" routerLinkActive="active" class="tab-link">Grades</a>
+        <a routerLink="attendance" routerLinkActive="active" class="tab-link">Attendance</a>
+        <a routerLink="live-sessions" routerLinkActive="active" class="tab-link">Live Sessions</a>
+      </div>
 
-    <!-- Tab Content -->
-    <div class="tab-content-wrapper">
-      <router-outlet></router-outlet>
-    </div>
+      <!-- Tab Content -->
+      <div class="tab-content-wrapper">
+        <router-outlet></router-outlet>
+      </div>
+    }
 
   </div>
 </div>

@@ -245,6 +245,32 @@ public class EnrollmentService : IEnrollmentService
         }, cancellationToken);
     }
 
+    public async Task ResetStudentDeviceAsync(Guid courseId, Guid userId, Guid studentUserId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var requesterEnrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureCreatorOrInstructorAccess(course, userId, requesterEnrollment);
+
+        var targetEnrollment = await _enrollmentRepository.GetEnrollmentForUpdateAsync(courseId, studentUserId, cancellationToken);
+        ValidateAcceptedEnrollment(targetEnrollment, studentUserId);
+
+        if (targetEnrollment!.Role != CourseRole.Student)
+            throw new BusinessRuleException("NotAStudent", "Single-device binding only applies to students.");
+
+        targetEnrollment.ResetBoundDevice();
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(
+            userId,
+            userName,
+            AuditAction.Update,
+            AuditEntityType.Enrollment,
+            $"CourseId: {courseId}, UserId: {studentUserId}",
+            $"Reset bound device for student '{studentUserId}' in course '{course.CourseName}'",
+            cancellationToken: cancellationToken);
+    }
+
     private static void ValidateCourseAllowsWaitlist(Course course)
     {
         if (!course.AllowWaitlist)
@@ -387,7 +413,10 @@ public class EnrollmentService : IEnrollmentService
             ProfilePicUrl = e.ProfilePicUrl,
             StudentIdInCourse = e.StudentIdInCourse,
             Role = e.Role == CourseRole.Instructor ? "Instructor" : "Student",
-            EnrollmentRequestedAt = e.EnrollmentRequestedAt
+            EnrollmentRequestedAt = e.EnrollmentRequestedAt,
+            BoundDeviceName = e.BoundDeviceName,
+            BoundDevicePlatform = e.BoundDevicePlatform,
+            DeviceBoundAt = e.DeviceBoundAt
         }).ToList();
 
         return new GetCourseEnrollmentsResponse

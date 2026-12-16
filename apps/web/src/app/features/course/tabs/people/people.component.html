@@ -5,6 +5,13 @@
     <h2 class="people-title">Course Participants</h2>
   </div>
 
+  @if (resetDeviceNotice) {
+    <div class="alert alert-success py-2 px-3 mb-3 d-flex align-items-center justify-content-between">
+      <span><i class="fa-solid fa-circle-check me-2"></i>{{ resetDeviceNotice }}</span>
+      <button type="button" class="btn-close btn-sm" (click)="resetDeviceNotice = null"></button>
+    </div>
+  }
+
   <!-- Loading State -->
   @if (isLoading) {
     <div class="loading-state">
@@ -169,10 +176,32 @@
                   @if (student.studentIdInCourse) {
                     <div class="member-meta">ID: {{ student.studentIdInCourse }}</div>
                   }
+                  @if (course?.restrictToSingleDevice) {
+                    <div class="member-meta mt-1">
+                      @if (student.hasBoundDevice || student.boundDeviceName || student.boundDevicePlatform) {
+                        <span class="badge bg-light text-dark border" title="Locked to this device">
+                          <i class="fa-solid fa-laptop me-1 text-primary"></i>
+                          {{ student.boundDeviceName || student.boundDevicePlatform || 'Device Bound' }}
+                          @if (student.boundDevicePlatform && student.boundDeviceName) {
+                            <span class="text-muted">({{ student.boundDevicePlatform }})</span>
+                          }
+                        </span>
+                      } @else {
+                        <span class="text-muted small">
+                          <i class="fa-regular fa-circle me-1"></i>No device bound yet
+                        </span>
+                      }
+                    </div>
+                  }
                 </div>
               </div>
               @if (isCreatorOrInstructor()) {
                 <div class="student-actions">
+                  @if (course?.restrictToSingleDevice && (student.hasBoundDevice || student.boundDeviceName || student.boundDevicePlatform)) {
+                    <button class="btn btn-sm btn-outline-warning" (click)="confirmResetDevice(student)" title="Reset bound device so student can register a new device">
+                      <i class="fa-solid fa-rotate-left me-1"></i>Reset Device
+                    </button>
+                  }
                   @if (isCreator()) {
                     <button class="btn-assign-instructor" (click)="confirmAssignInstructor(student)">
                       Assign Instructor
@@ -262,6 +291,46 @@
       <div class="modal-footer">
         <button class="btn btn-outline-secondary" (click)="closeAssignDialog()">Cancel</button>
         <button class="btn btn-primary" (click)="executeAssignInstructor()">Assign Instructor</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Reset Student Device Dialog -->
+@if (showResetDeviceDialog) {
+  <div class="modal-overlay" (click)="closeResetDeviceDialog()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h5 class="modal-title">Reset Bound Device</h5>
+        <button class="btn-close-modal" (click)="closeResetDeviceDialog()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-message">
+          Are you sure you want to unlock this student's bound device? They will be able to open the course from a new device, which will automatically become their single allowed device.
+        </p>
+        @if (studentToResetDevice) {
+          <div class="member-info-box">
+            <div class="member-avatar-small">
+              @if (studentToResetDevice.profilePicUrl) {
+                <img [src]="getProfileImageUrl(studentToResetDevice.profilePicUrl)" [alt]="studentToResetDevice.firstName" />
+              } @else {
+                <div class="avatar-initials-small">{{ getInitials(studentToResetDevice.firstName, studentToResetDevice.lastName) }}</div>
+              }
+            </div>
+            <div class="member-info-text">
+              <div class="member-name-bold">{{ studentToResetDevice.firstName }} {{ studentToResetDevice.lastName }}</div>
+              <div class="member-email-small">{{ studentToResetDevice.boundDeviceName || studentToResetDevice.boundDevicePlatform || 'Registered Device' }}</div>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" (click)="closeResetDeviceDialog()" [disabled]="resetDeviceSubmitting">Cancel</button>
+        <button class="btn btn-warning" (click)="executeResetDevice()" [disabled]="resetDeviceSubmitting">
+          {{ resetDeviceSubmitting ? 'Resetting...' : 'Reset Device' }}
+        </button>
       </div>
     </div>
   </div>

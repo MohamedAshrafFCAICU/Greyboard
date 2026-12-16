@@ -1,6 +1,7 @@
 using FCAI.Greyboard.Application.Abstraction.SharedKernel.Services;
 using FluentValidation.AspNetCore;
 using Greyboard.API.Extensions;
+using Greyboard.API.Filters;
 using Greyboard.DI;
 using Greyboard.DI.Extensions;
 using Greyboard.Infrastructure.SharedKernel.Email;
@@ -39,7 +40,11 @@ try
     }
     builder.Services.AddGreyboardCors(builder.Configuration);
 
-    builder.Services.AddControllers();
+    builder.Services.AddScoped<CourseDeviceRestrictionFilter>();
+    builder.Services.AddControllers(options =>
+    {
+        options.Filters.AddService<CourseDeviceRestrictionFilter>();
+    });
     
     builder.Services.AddFluentValidationAutoValidation();
     
