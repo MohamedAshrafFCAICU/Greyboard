@@ -18,7 +18,12 @@ public class GetCourseResponse
     public string? GradingPolicy { get; set; }
     public int NumberOfStudentsEnrolled { get; set; }
     public bool AllowWaitlist { get; set; }
+    public bool AllowDownloads { get; set; }
+    public bool RestrictToSingleDevice { get; set; }
     public CourseVisibility Visibility { get; set; }
+    public CourseStatus Status { get; set; }
+    public bool IsArchived { get; set; }
+    public StudentIdGenerationType IdGenType { get; set; }
     public string UserRole { get; set; } = string.Empty;
     public string? StudentIdInCourse { get; set; }
 
@@ -38,7 +43,12 @@ public class GetCourseResponse
             GradingPolicy = course.GradingPolicy,
             NumberOfStudentsEnrolled = course.NumberOfStudentsEnrolled,
             AllowWaitlist = course.AllowWaitlist,
+            AllowDownloads = course.AllowDownloads,
+            RestrictToSingleDevice = course.RestrictToSingleDevice,
             Visibility = course.Visibility,
+            Status = course.Status,
+            IsArchived = course.Status == CourseStatus.Archived,
+            IdGenType = course.IdGenType,
             UserRole = userRole.ToString(),
             StudentIdInCourse = studentIdInCourse
         };

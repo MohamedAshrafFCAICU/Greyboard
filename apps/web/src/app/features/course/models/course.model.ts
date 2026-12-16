@@ -16,7 +16,12 @@ export interface CourseInfo {
   gradingPolicy: string | null;
   numberOfStudentsEnrolled: number;
   allowWaitlist: boolean;
+  allowDownloads?: boolean;
+  restrictToSingleDevice?: boolean;
   visibility: 0 | 1;
+  status?: number | string;
+  isArchived?: boolean;
+  idGenType?: 0 | 1;
   userRole: UserRole;
   studentIdInCourse: string | null;
 }
@@ -29,6 +34,8 @@ export interface UpdateCourseRequest {
   visibility: 0 | 1;
   maxStudents: number;
   allowWaitlist: boolean;
+  allowDownloads?: boolean;
+  restrictToSingleDevice?: boolean;
   specifiedDomain: string | null;
   idGenType: 0 | 1;
   coursePolicy: string | null;
@@ -45,6 +52,8 @@ export interface CreateCourseRequest {
   GradingPolicy?: string;
   IdGenType?: 0 | 1;
   AllowWaitlist?: boolean;
+  AllowDownloads?: boolean;
+  RestrictToSingleDevice?: boolean;
   Visibility?: 0 | 1;
   CoverImageUrl?: string;       
   coverImage?: File;
@@ -79,7 +88,9 @@ export interface CourseListItemResponse {
   creatorName: string;
   userRole: UserRole | null;
   enrollmentDate: string;
-  idGenType?: 0 | 1; 
+  idGenType?: 0 | 1;
+  allowDownloads?: boolean;
+  restrictToSingleDevice?: boolean;
 }
 
 
@@ -100,7 +111,10 @@ export interface GetArchivedCoursesParams {
 export interface JoinCourseRequest {
   generatedCode?: string;     
   studentIdInCourse?: string; 
-  courseId?: string;          
+  courseId?: string;
+  deviceId?: string;
+  deviceName?: string;
+  devicePlatform?: string;
 }
 
 export interface CourseEnrollmentItemResponse {
@@ -112,6 +126,10 @@ export interface CourseEnrollmentItemResponse {
   studentIdInCourse: string | null;
   role: 'Student' | 'Instructor';
   enrollmentRequestedAt: string;
+  boundDeviceName?: string | null;
+  boundDevicePlatform?: string | null;
+  deviceBoundAt?: string | null;
+  hasBoundDevice?: boolean;
 }
 
 export interface WaitingListItemResponse {
@@ -179,6 +197,13 @@ export interface ModuleData {
 
 export interface UploadModuleMaterialRequest {
   file: File;
+  isDownloadable?: boolean;
+  isScreenProtected?: boolean;
+}
+
+export interface UpdateMaterialRestrictionsRequest {
+  isDownloadable: boolean;
+  isScreenProtected: boolean;
 }
 
 export interface ModuleMaterialData {
@@ -189,6 +214,8 @@ export interface ModuleMaterialData {
   fileExtension: string;
   fileSize: number;
   orderIndex: number;
+  isDownloadable: boolean;
+  isScreenProtected: boolean;
   createdOn: string;
 }
 

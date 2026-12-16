@@ -37,6 +37,7 @@ public class CourseService : ICourseService
     private readonly IAuditLogger _auditLogger;
     private readonly INotificationService _notificationService;
     private readonly ILogger<CourseService> _logger;
+    private readonly IClientDeviceContext? _clientDeviceContext;
 
     public CourseService(
         IUnitOfWork unitOfWork,
@@ -46,7 +47,8 @@ public class CourseService : ICourseService
         IIdentityService identityService,
         INotificationService notificationService,
         IAuditLogger auditLogger,
-        ILogger<CourseService> logger)
+        ILogger<CourseService> logger,
+        IClientDeviceContext? clientDeviceContext = null)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
@@ -56,6 +58,7 @@ public class CourseService : ICourseService
         _auditLogger = auditLogger;
         _notificationService = notificationService;
         _logger = logger;
+        _clientDeviceContext = clientDeviceContext;
     }
 
     private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
@@ -107,7 +110,9 @@ public class CourseService : ICourseService
                 request.Visibility,
                 finalCoverImageUrl,
                 request.CoursePolicy,
-                request.GradingPolicy);
+                request.GradingPolicy,
+                request.AllowDownloads ?? false,
+                request.RestrictToSingleDevice ?? false);
 
             await _unitOfWork.Repository<Course, Guid>().AddAsync(course, ct);
 
@@ -193,7 +198,9 @@ public class CourseService : ICourseService
             request.SpecifiedDomain,
             request.IdGenType,
             request.CoursePolicy,
-            request.GradingPolicy);
+            request.GradingPolicy,
+            request.AllowDownloads,
+            request.RestrictToSingleDevice);
 
         if (wasWaitlistEnabled && !request.AllowWaitlist)
         {
@@ -205,6 +212,46 @@ public class CourseService : ICourseService
         var userName = await GetUserNameAsync(userId, cancellationToken);
         await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Course,
             course.Id.ToString(), $"Updated course '{course.CourseName}' ({course.CourseCode})", cancellationToken: cancellationToken);
+
+        return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
+    }
+
+    public async Task<GetCourseResponse> ArchiveCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseForUpdateOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+
+        if (course.CreatorId != userId)
+            throw new ForbiddenException("Only the course creator can archive this course.");
+
+        if (course.Status == CourseStatus.Archived)
+            throw new BusinessRuleException("CourseAlreadyArchived", "This course is already archived.");
+
+        course.Archive();
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.CourseArchive, AuditEntityType.Course,
+            course.Id.ToString(), $"Archived course '{course.CourseName}' ({course.CourseCode})", cancellationToken: cancellationToken);
+
+        return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
+    }
+
+    public async Task<GetCourseResponse> UnarchiveCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseForUpdateOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+
+        if (course.CreatorId != userId)
+            throw new ForbiddenException("Only the course creator can unarchive this course.");
+
+        if (course.Status == CourseStatus.Active)
+            throw new BusinessRuleException("CourseAlreadyActive", "This course is already active.");
+
+        course.Activate();
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.CourseActivate, AuditEntityType.Course,
+            course.Id.ToString(), $"Unarchived course '{course.CourseName}' ({course.CourseCode})", cancellationToken: cancellationToken);
 
         return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
     }
@@ -492,6 +539,23 @@ public class CourseService : ICourseService
 
             await ValidateJoinEligibilityAsync(course, userId, existingEnrollment, ct);
 
+            var resolvedDeviceId = !string.IsNullOrWhiteSpace(request.DeviceId)
+                ? request.DeviceId.Trim()
+                : _clientDeviceContext?.DeviceId;
+            var resolvedDeviceName = !string.IsNullOrWhiteSpace(request.DeviceName)
+                ? request.DeviceName.Trim()
+                : _clientDeviceContext?.DeviceName;
+            var resolvedDevicePlatform = !string.IsNullOrWhiteSpace(request.DevicePlatform)
+                ? request.DevicePlatform.Trim()
+                : _clientDeviceContext?.ClientPlatform;
+
+            if (course.RestrictToSingleDevice && string.IsNullOrWhiteSpace(resolvedDeviceId))
+            {
+                throw new BusinessRuleException(
+                    "DeviceIdRequired",
+                    "This course is restricted to a single device. Please refresh or update your Greyboard app so your device can be registered.");
+            }
+
             CourseEnrollment enrollment;
 
             if (existingEnrollment is not null && (existingEnrollment.IsDeleted || existingEnrollment.EnrollmentStatus == EnrollmentStatus.Rejected || existingEnrollment.EnrollmentStatus == EnrollmentStatus.Left))
@@ -507,6 +571,11 @@ public class CourseService : ICourseService
                 var studentId = await ResolveStudentIdAsync(course, request.StudentIdInCourse, null, ct);
                 enrollment = CourseEnrollment.Create(course.Id, userId, studentId);
                 await _enrollmentRepository.AddAsync(enrollment, ct);
+            }
+
+            if (course.RestrictToSingleDevice && !string.IsNullOrWhiteSpace(resolvedDeviceId))
+            {
+                enrollment.BindDevice(resolvedDeviceId, resolvedDeviceName, resolvedDevicePlatform);
             }
 
             if (course.AllowWaitlist)

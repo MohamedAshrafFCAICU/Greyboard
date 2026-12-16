@@ -13,7 +13,9 @@ public class CourseMaterial : Entity<Guid>
         string fileExtension,
         long fileSize,
         int orderIndex,
-        string? externalUrlContent = null)
+        string? externalUrlContent = null,
+        bool isDownloadable = false,
+        bool isScreenProtected = false)
     {
         return new CourseMaterial
         {
@@ -24,7 +26,9 @@ public class CourseMaterial : Entity<Guid>
             FileExtension = fileExtension,
             FileSize = fileSize,
             OrderIndex = orderIndex,
-            ExternalUrlContent = externalUrlContent
+            ExternalUrlContent = externalUrlContent,
+            IsDownloadable = isDownloadable,
+            IsScreenProtected = isScreenProtected
         };
     }
 
@@ -47,6 +51,8 @@ public class CourseMaterial : Entity<Guid>
 
     public string? ExternalUrlContent { get; private set; }
     public int OrderIndex { get; private set; }
+    public bool IsDownloadable { get; private set; }
+    public bool IsScreenProtected { get; private set; }
 
     #endregion
 
@@ -55,6 +61,12 @@ public class CourseMaterial : Entity<Guid>
     public void SetOrderIndex(int orderIndex)
     {
         OrderIndex = orderIndex;
+    }
+
+    public void UpdateRestrictions(bool isDownloadable, bool isScreenProtected)
+    {
+        IsDownloadable = isDownloadable;
+        IsScreenProtected = isScreenProtected;
     }
 
     #endregion

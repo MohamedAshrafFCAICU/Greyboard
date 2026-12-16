@@ -9,4 +9,5 @@ public interface IEnrollmentService
     Task RespondToEnrollmentAsync(Guid courseId, Guid userId, RespondToEnrollmentRequest request, CancellationToken cancellationToken = default);
     Task<RespondToEnrollmentsBulkResponse> RespondToEnrollmentsBulkAsync(Guid courseId, Guid userId, RespondToEnrollmentsBulkRequest request, CancellationToken cancellationToken = default);
     Task ManageEnrollmentAsync(Guid courseId, Guid userId, ManageEnrollmentRequest request, CancellationToken cancellationToken = default);
+    Task ResetStudentDeviceAsync(Guid courseId, Guid userId, Guid studentUserId, CancellationToken cancellationToken = default);
 }

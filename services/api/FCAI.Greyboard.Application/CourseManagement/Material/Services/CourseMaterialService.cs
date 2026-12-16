@@ -9,6 +9,7 @@ using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.Notificat
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
+using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.Entities.Admin.Enums;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.Notifications.Enums;
@@ -19,6 +20,13 @@ namespace Greyboard.Application.CourseManagement.Services;
 
 public class CourseMaterialService : ICourseMaterialService
 {
+    private static readonly HashSet<string> ProtectedClientPlatforms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ElectronDesktop",
+        "FlutterAndroid",
+        "FlutteriOS"
+    };
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
     private readonly IFileStorageService _fileStorageService;
@@ -26,6 +34,7 @@ public class CourseMaterialService : ICourseMaterialService
     private readonly IAuditLogger _auditLogger;
     private readonly INotificationService _notificationService;
     private readonly ILogger<CourseMaterialService> _logger;
+    private readonly IClientDeviceContext? _clientDeviceContext;
 
     public CourseMaterialService(
         IUnitOfWork unitOfWork,
@@ -34,7 +43,8 @@ public class CourseMaterialService : ICourseMaterialService
         IIdentityService identityService,
         IAuditLogger auditLogger,
         INotificationService notificationService,
-        ILogger<CourseMaterialService> logger)
+        ILogger<CourseMaterialService> logger,
+        IClientDeviceContext? clientDeviceContext = null)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
@@ -43,6 +53,7 @@ public class CourseMaterialService : ICourseMaterialService
         _auditLogger = auditLogger;
         _notificationService = notificationService;
         _logger = logger;
+        _clientDeviceContext = clientDeviceContext;
     }
 
     private async Task<string> GetUserNameAsync(Guid userId, CancellationToken cancellationToken)
@@ -58,7 +69,7 @@ public class CourseMaterialService : ICourseMaterialService
         }
     }
 
-    public async Task<CourseMaterialResponse> AddContentAsync(Guid courseId, Guid moduleId, Guid userId, Stream fileStream, string fileName, string? contentType, CancellationToken cancellationToken = default)
+    public async Task<CourseMaterialResponse> AddContentAsync(Guid courseId, Guid moduleId, Guid userId, Stream fileStream, string fileName, string? contentType, bool isDownloadable = false, bool isScreenProtected = false, CancellationToken cancellationToken = default)
     {
         var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
         var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
@@ -91,7 +102,10 @@ public class CourseMaterialService : ICourseMaterialService
             storageResult.FilePath ?? storageResult.Url ?? string.Empty,
             fileExtension,
             fileSize,
-            orderIndex);
+            orderIndex,
+            externalUrlContent: null,
+            isDownloadable: isDownloadable,
+            isScreenProtected: isScreenProtected);
 
         await _unitOfWork.Repository<CourseMaterial, Guid>().AddAsync(material, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -138,6 +152,7 @@ public class CourseMaterialService : ICourseMaterialService
         CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
 
         var material = await GetMaterialOrThrowAsync(materialId, moduleId, cancellationToken);
+        EnforceMaterialAccessRestrictions(course, userId, enrollment, material, isInlineView: false);
 
         var downloadResult = await _fileStorageService.DownloadFileAsync(material.FilePath, cancellationToken);
 
@@ -150,6 +165,52 @@ public class CourseMaterialService : ICourseMaterialService
         downloadResult.FileName = material.FileName;
 
         return downloadResult;
+    }
+
+    public async Task<FileStreamDownloadResult> StreamContentAsync(Guid courseId, Guid moduleId, Guid materialId, Guid userId, bool isInlineView = false, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+
+        var material = await GetMaterialOrThrowAsync(materialId, moduleId, cancellationToken);
+        EnforceMaterialAccessRestrictions(course, userId, enrollment, material, isInlineView);
+
+        var streamResult = await _fileStorageService.OpenReadStreamAsync(material.FilePath, cancellationToken);
+
+        if (streamResult is null)
+        {
+            _logger.LogError("File not found on storage for material {MaterialId}, path: {FilePath}", materialId, material.FilePath);
+            throw new NotFoundException("The requested file could not be found on the server.");
+        }
+
+        streamResult.FileName = material.FileName;
+
+        return streamResult;
+    }
+
+    public async Task<CourseMaterialResponse> UpdateContentRestrictionsAsync(Guid courseId, Guid moduleId, Guid materialId, Guid userId, UpdateCourseMaterialRestrictionsRequest request, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureInstructorAccess(course, userId, enrollment);
+
+        var material = await GetMaterialForUpdateOrThrowAsync(materialId, moduleId, cancellationToken);
+        material.UpdateRestrictions(request.IsDownloadable, request.IsScreenProtected);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(
+            userId,
+            userName,
+            AuditAction.Update,
+            AuditEntityType.Material,
+            material.Id.ToString(),
+            $"Updated restrictions for course material '{material.FileName}' in course '{course.CourseName}' (Downloadable={material.IsDownloadable}, ScreenProtected={material.IsScreenProtected})",
+            cancellationToken: cancellationToken);
+
+        return CourseMaterialResponse.FromEntity(material);
     }
 
     public async Task RemoveContentAsync(Guid courseId, Guid moduleId, Guid materialId, Guid userId, CancellationToken cancellationToken = default)
@@ -207,6 +268,38 @@ public class CourseMaterialService : ICourseMaterialService
             .OrderBy(m => m.OrderIndex)
             .Select(CourseMaterialResponse.FromEntity)
             .ToList();
+    }
+
+    private void EnforceMaterialAccessRestrictions(
+        Course course,
+        Guid userId,
+        CourseEnrollment? enrollment,
+        CourseMaterial material,
+        bool isInlineView)
+    {
+        var isCreatorOrInstructor = course.CreatorId == userId ||
+            (enrollment is not null &&
+             enrollment.EnrollmentStatus == EnrollmentStatus.Accepted &&
+             enrollment.Role == CourseRole.Instructor);
+
+        if (isCreatorOrInstructor)
+            return;
+
+        if (!isInlineView && !material.IsDownloadable)
+        {
+            throw new ForbiddenException(
+                "Downloading this file has been disabled by the instructor. You can only view it inside Greyboard.");
+        }
+
+        if (material.IsScreenProtected)
+        {
+            var platform = _clientDeviceContext?.ClientPlatform;
+            if (string.IsNullOrWhiteSpace(platform) || !ProtectedClientPlatforms.Contains(platform))
+            {
+                throw new ForbiddenException(
+                    "This content is protected against screen capture tools (Snipping Tool, OBS, etc.). Please open it using the Greyboard Desktop App or Greyboard Mobile App.");
+            }
+        }
     }
 
     private async Task EnsureModuleBelongsToCourseAsync(Guid moduleId, Guid courseId, CancellationToken cancellationToken)

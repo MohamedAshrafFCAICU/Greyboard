@@ -27,7 +27,13 @@ public class CourseMaterialController : ControllerBase
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> AddContent(Guid courseId, Guid moduleId, IFormFile file, CancellationToken cancellationToken)
+    public async Task<IActionResult> AddContent(
+        Guid courseId,
+        Guid moduleId,
+        IFormFile file,
+        [FromForm] bool isDownloadable = false,
+        [FromForm] bool isScreenProtected = false,
+        CancellationToken cancellationToken = default)
     {
         var userId = GetAuthenticatedUserId();
 
@@ -41,6 +47,8 @@ public class CourseMaterialController : ControllerBase
             file.OpenReadStream(),
             file.FileName,
             file.ContentType,
+            isDownloadable,
+            isScreenProtected,
             cancellationToken);
 
         return StatusCode(StatusCodes.Status201Created, ApiResponse<CourseMaterialResponse>.CreatedResponse(result, "Content added successfully."));
@@ -59,15 +67,48 @@ public class CourseMaterialController : ControllerBase
     }
 
     [HttpGet("{materialId:guid}/download")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status206PartialContent)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DownloadContent(Guid courseId, Guid moduleId, Guid materialId, CancellationToken cancellationToken)
+    public async Task<IActionResult> DownloadContent(
+        Guid courseId,
+        Guid moduleId,
+        Guid materialId,
+        [FromQuery] string? mode = "download",
+        CancellationToken cancellationToken = default)
     {
         var userId = GetAuthenticatedUserId();
-        var downloadResult = await _materialService.DownloadContentAsync(courseId, moduleId, materialId, userId, cancellationToken);
-        return File(downloadResult.Content, downloadResult.ContentType, downloadResult.FileName);
+        var isInlineView = string.Equals(mode, "view", StringComparison.OrdinalIgnoreCase);
+        var streamResult = await _materialService.StreamContentAsync(courseId, moduleId, materialId, userId, isInlineView, cancellationToken);
+
+        if (isInlineView)
+        {
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+            return File(streamResult.Content, streamResult.ContentType, enableRangeProcessing: true);
+        }
+
+        return File(streamResult.Content, streamResult.ContentType, streamResult.FileName, enableRangeProcessing: true);
+    }
+
+    [HttpPatch("{materialId:guid}/restrictions")]
+    [ProducesResponseType(typeof(ApiResponse<CourseMaterialResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiValidationErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateContentRestrictions(
+        Guid courseId,
+        Guid moduleId,
+        Guid materialId,
+        [FromBody] UpdateCourseMaterialRestrictionsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _materialService.UpdateContentRestrictionsAsync(courseId, moduleId, materialId, userId, request, cancellationToken);
+        return Ok(ApiResponse<CourseMaterialResponse>.SuccessResponse(result, "Content restrictions updated successfully."));
     }
 
     [HttpDelete("{materialId:guid}")]

@@ -41,6 +41,14 @@ public class CourseConfiguration : BaseGuidEntityConfiguration<Course>
         builder.Property(c => c.GradingPolicy)
             .HasColumnType("nvarchar(max)");
 
+        builder.Property(c => c.AllowDownloads)
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(c => c.RestrictToSingleDevice)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         #endregion
 
         #region Enum Conversions

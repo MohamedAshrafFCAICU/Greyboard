@@ -1807,5 +1807,98 @@
   "classworkQuizErrorHasSubmissions": "Cannot change questions, total points, or proctoring settings after students have submitted.",
   "classworkQuizErrorAlreadyPublished": "Cannot modify a quiz whose grades have already been published.",
   "classworkQuizPendingStatusBadge": "Pending",
-  "classworkQuizGradedStatusBadge": "Graded"
+  "classworkQuizGradedStatusBadge": "Graded",
+  "gradesLoadErrorTitle": "Couldn't load grades",
+  "gradesEmptyStudentTitle": "No published grades yet",
+  "gradesEmptyStudentSubtitle": "Your grades will appear here once your instructor publishes assignments, quizzes, or attendance.",
+  "gradesEmptyInstructorTitle": "No grade items yet",
+  "gradesEmptyInstructorSubtitle": "Published assignments, quizzes, and attendance appear here automatically, or you can import external grades from Excel.",
+  "gradesEmptyStudentsTitle": "No enrolled students yet",
+  "gradesEmptyStudentsSubtitle": "Enrolled students will appear here once they join this course.",
+  "gradesNoSearchResultsTitle": "No matching students",
+  "gradesNoSearchResultsSubtitle": "Try searching by student name or course ID.",
+  "gradesSearchHint": "Search students by name or ID...",
+  "gradesViewByStudent": "By Student",
+  "gradesViewByItem": "By Item",
+  "gradesTypeAssignment": "Assignment",
+  "gradesTypeQuiz": "Quiz",
+  "gradesTypeAttendance": "Attendance",
+  "gradesTypeExternal": "External",
+  "gradesOverallSummaryTitle": "Overall Grade",
+  "gradesGradedProgressLabel": "\u2066{graded}\u2069 of \u2066{total}\u2069 graded",
+  "@gradesGradedProgressLabel": {
+    "placeholders": {
+      "graded": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "gradesScoreRatio": "\u2066{score}\u2069 / \u2066{total}\u2069",
+  "@gradesScoreRatio": {
+    "placeholders": {
+      "score": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "gradesPercentageValue": "\u2066{percent}\u2069%",
+  "@gradesPercentageValue": {
+    "placeholders": {
+      "percent": { "type": "String" }
+    }
+  },
+  "gradesPointsSuffix": "\u2066{points}\u2069 pts",
+  "@gradesPointsSuffix": {
+    "placeholders": {
+      "points": { "type": "String" }
+    }
+  },
+  "gradesNotGradedLabel": "Not graded",
+  "gradesClassAverageLabel": "Avg \u2066{score}\u2069 / \u2066{total}\u2069",
+  "@gradesClassAverageLabel": {
+    "placeholders": {
+      "score": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "gradesExportExcelAction": "Export (.xlsx)",
+  "gradesExportSuccessToast": "Gradebook exported successfully.",
+  "gradesExportEmptyError": "Unable to export gradebook file.",
+  "gradesImportExternalAction": "Import External Grades",
+  "gradesImportSheetTitle": "Import External Grades (.xlsx)",
+  "gradesImportGuideTitle": "Excel format requirements",
+  "gradesImportGuideCol1": "Column 1: Student ID in Course (must match enrolled students).",
+  "gradesImportGuideCol2": "Columns 2+: Grade columns (row 1 header = item name, cells = numeric scores).",
+  "gradesImportGuideMax": "Total points are automatically set from the highest score in each column.",
+  "gradesImportPickFileAction": "Choose .xlsx File",
+  "gradesImportChangeFileAction": "Change File",
+  "gradesImportSubmitAction": "Import Grades",
+  "gradesImportSuccessToast": "External grades imported.",
+  "gradesEditScoreSheetTitle": "Edit Grade",
+  "gradesScoreFieldLabel": "Score (0 – \u2066{maxPoints}\u2069)",
+  "@gradesScoreFieldLabel": {
+    "placeholders": {
+      "maxPoints": { "type": "String" }
+    }
+  },
+  "gradesSaveScoreAction": "Save Grade",
+  "gradesScoreSavedToast": "Grade updated.",
+  "gradesEditTotalPointsAction": "Edit Total Points",
+  "gradesTotalPointsFieldLabel": "Total Points",
+  "gradesTotalPointsRescaleNote": "Existing student scores for this item will be scaled proportionally to match the new total points.",
+  "gradesSaveTotalPointsAction": "Update Total Points",
+  "gradesTotalPointsUpdatedToast": "Total points updated.",
+  "gradesReorderAction": "Reorder Columns",
+  "gradesReorderSheetTitle": "Reorder Grade Items",
+  "gradesReorderHint": "Drag items or use the arrows to arrange the order shown in the gradebook.",
+  "gradesSaveOrderAction": "Save Order",
+  "gradesReorderedToast": "Grade items reordered.",
+  "gradesErrorInstructorOnly": "Only course instructors can manage grades.",
+  "gradesErrorItemNotFound": "This grade item is no longer available.",
+  "gradesErrorScoreExceedsTotal": "Score cannot exceed the item's total points.",
+  "gradesErrorStudentNotEnrolled": "This student is no longer enrolled in the course.",
+  "gradesErrorDuplicateOrder": "Duplicate grade items were found in the reorder list.",
+  "gradesErrorItemNotInCourse": "One or more grade items do not belong to this course.",
+  "gradesErrorInvalidExcel": "The Excel file must include a header row, at least one data row, and at least two columns.",
+  "gradesErrorStudentNotFound": "A student ID in the Excel file was not found in this course.",
+  "gradesErrorInvalidScore": "One or more score cells in the Excel file contain invalid numbers.",
+  "gradesErrorNegativeScore": "Scores in the Excel file cannot be negative."
 }

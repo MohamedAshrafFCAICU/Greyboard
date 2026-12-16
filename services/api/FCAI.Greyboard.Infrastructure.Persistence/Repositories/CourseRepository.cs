@@ -54,7 +54,10 @@ public class CourseRepository : ICourseRepository
                 x.c.CreatorId,
                 x.CreatorName,
                 x.EnrollmentRole,
-                x.EnrollmentDate))
+                x.EnrollmentDate,
+                x.c.IdGenType,
+                x.c.AllowDownloads,
+                x.c.RestrictToSingleDevice))
             .ToListAsync(cancellationToken);
 
         return results;
@@ -106,7 +109,10 @@ public class CourseRepository : ICourseRepository
                 x.c.CreatorId,
                 x.CreatorName,
                 null,
-                null))
+                null,
+                x.c.IdGenType,
+                x.c.AllowDownloads,
+                x.c.RestrictToSingleDevice))
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);
@@ -150,7 +156,10 @@ public class CourseRepository : ICourseRepository
                 x.c.CreatorId,
                 x.CreatorName,
                 x.EnrollmentRole,
-                x.EnrollmentDate))
+                x.EnrollmentDate,
+                x.c.IdGenType,
+                x.c.AllowDownloads,
+                x.c.RestrictToSingleDevice))
             .ToListAsync(cancellationToken);
 
         return results;

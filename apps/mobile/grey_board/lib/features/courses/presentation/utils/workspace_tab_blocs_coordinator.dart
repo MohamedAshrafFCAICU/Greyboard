@@ -16,6 +16,9 @@ import '../bloc/course_calendar_state.dart';
 import '../bloc/course_content_bloc.dart';
 import '../bloc/course_content_event.dart';
 import '../bloc/course_content_state.dart';
+import '../bloc/course_grades_bloc.dart';
+import '../bloc/course_grades_event.dart';
+import '../bloc/course_grades_state.dart';
 import '../bloc/course_offline_vault_cubit.dart';
 import '../bloc/course_people_bloc.dart';
 import '../bloc/course_people_event.dart';
@@ -26,7 +29,8 @@ import '../bloc/course_quizzes_state.dart';
 import '../bloc/course_workspace_bloc.dart';
 import '../bloc/course_workspace_event.dart';
 import '../bloc/course_workspace_state.dart';
-import 'attendance_ui_helper.dart';
+import '../utils/attendance_ui_helper.dart';
+import '../utils/grades_ui_helper.dart';
 
 /// Owns workspace tab BLoC/Cubit resolution, lazy tab loading, pull-to-refresh
 /// fan-out, and disposal on behalf of [CourseWorkspaceScreen].
@@ -47,6 +51,8 @@ class WorkspaceTabBlocsCoordinator {
   final bool _ownsAttendanceBloc;
   final CourseCalendarBloc? calendarBloc;
   final bool _ownsCalendarBloc;
+  final CourseGradesBloc? gradesBloc;
+  final bool _ownsGradesBloc;
 
   bool _didTriggerClassworkLoad = false;
   bool _didTriggerPeopleLoad = false;
@@ -61,7 +67,8 @@ class WorkspaceTabBlocsCoordinator {
     this._ownsOfflineVaultCubit,
     this._ownsPeopleBloc,
     this._ownsAttendanceBloc,
-    this._ownsCalendarBloc, {
+    this._ownsCalendarBloc,
+    this._ownsGradesBloc, {
     required this.announcementsBloc,
     required this.classworkBloc,
     required this.quizzesBloc,
@@ -70,6 +77,7 @@ class WorkspaceTabBlocsCoordinator {
     required this.peopleBloc,
     required this.attendanceBloc,
     required this.calendarBloc,
+    required this.gradesBloc,
   });
 
   /// Resolves tab BLoCs once in `initState` using injected test overrides or `sl`.
@@ -84,6 +92,7 @@ class WorkspaceTabBlocsCoordinator {
     CoursePeopleBloc? peopleBlocOverride,
     CourseAttendanceBloc? attendanceBlocOverride,
     CourseCalendarBloc? calendarBlocOverride,
+    CourseGradesBloc? gradesBlocOverride,
   }) {
     T? resolveBloc<T extends Object>(T? override, T Function() create) {
       if (override != null) return override;
@@ -142,6 +151,17 @@ class WorkspaceTabBlocsCoordinator {
         param1: CourseCalendarBlocParams(courseId: courseId),
       ),
     );
+    final grades = resolveBloc<CourseGradesBloc>(
+      gradesBlocOverride,
+      () => sl<CourseGradesBloc>(
+        param1: CourseGradesBlocParams(
+          courseId: courseId,
+          isStudentView: seededCourse != null
+              ? GradesUiHelper.isStudentView(seededCourse)
+              : null,
+        ),
+      ),
+    );
 
     return WorkspaceTabBlocsCoordinator._(
       announcementsBlocOverride == null && ann != null,
@@ -152,6 +172,7 @@ class WorkspaceTabBlocsCoordinator {
       peopleBlocOverride == null && people != null,
       attendanceBlocOverride == null && attendance != null,
       calendarBlocOverride == null && calendar != null,
+      gradesBlocOverride == null && grades != null,
       announcementsBloc: ann,
       classworkBloc: classwork,
       quizzesBloc: quizzes,
@@ -160,6 +181,7 @@ class WorkspaceTabBlocsCoordinator {
       peopleBloc: people,
       attendanceBloc: attendance,
       calendarBloc: calendar,
+      gradesBloc: grades,
     );
   }
 
@@ -210,6 +232,16 @@ class WorkspaceTabBlocsCoordinator {
         !_didTriggerCalendarLoad) {
       _didTriggerCalendarLoad = true;
       calendarBloc!.add(const CourseCalendarLoadRequested());
+    } else if (tab == CourseWorkspaceTab.grades &&
+        gradesBloc != null &&
+        course != null &&
+        gradesBloc!.state.status != CourseGradesStatus.loading &&
+        !gradesBloc!.state.isRefreshing) {
+      gradesBloc!.add(
+        CourseGradesLoadRequested(
+          isStudentView: GradesUiHelper.isStudentView(course),
+        ),
+      );
     }
   }
 
@@ -225,6 +257,7 @@ class WorkspaceTabBlocsCoordinator {
     final people = peopleBloc;
     final attendance = attendanceBloc;
     final calendar = calendarBloc;
+    final grades = gradesBloc;
 
     final activeClassworkSegment =
         classwork?.state.activeSegment ?? ClassworkSegment.assignments;
@@ -248,6 +281,10 @@ class WorkspaceTabBlocsCoordinator {
         course != null;
     final refreshCalendar =
         calendar != null && activeTab == CourseWorkspaceTab.calendar;
+    final refreshGrades =
+        grades != null &&
+        activeTab == CourseWorkspaceTab.grades &&
+        course != null;
 
     workspaceBloc.add(const CourseWorkspaceLoadRequested(forceRefresh: true));
     if (refreshAnnouncements) {
@@ -280,6 +317,14 @@ class WorkspaceTabBlocsCoordinator {
     }
     if (refreshCalendar) {
       calendar.add(const CourseCalendarLoadRequested(forceRefresh: true));
+    }
+    if (refreshGrades) {
+      grades.add(
+        CourseGradesLoadRequested(
+          isStudentView: GradesUiHelper.isStudentView(course),
+          forceRefresh: true,
+        ),
+      );
     }
 
     await Future.wait([
@@ -314,6 +359,10 @@ class WorkspaceTabBlocsCoordinator {
         calendar.stream.firstWhere(
           (s) => !s.isRefreshing && s.status != CourseCalendarStatus.loading,
         ),
+      if (refreshGrades)
+        grades.stream.firstWhere(
+          (s) => !s.isRefreshing && s.status != CourseGradesStatus.loading,
+        ),
     ]);
   }
 
@@ -326,5 +375,6 @@ class WorkspaceTabBlocsCoordinator {
     if (_ownsPeopleBloc) peopleBloc?.close();
     if (_ownsAttendanceBloc) attendanceBloc?.close();
     if (_ownsCalendarBloc) calendarBloc?.close();
+    if (_ownsGradesBloc) gradesBloc?.close();
   }
 }

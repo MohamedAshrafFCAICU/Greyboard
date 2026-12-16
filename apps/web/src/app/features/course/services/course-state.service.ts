@@ -24,6 +24,9 @@ export class CourseStateService {
 
   course$: Observable<CourseInfo | null> = this.courseSubject.asObservable();
 
+  private courseLoadErrorSubject = new BehaviorSubject<{ status: number; message: string } | null>(null);
+  courseLoadError$: Observable<{ status: number; message: string } | null> = this.courseLoadErrorSubject.asObservable();
+
   userRole$: Observable<UserRole | null> = this.course$.pipe(
     map(course => course?.userRole ?? null)
   );
@@ -62,6 +65,44 @@ export class CourseStateService {
       },
       error: (err) => {
         console.error('Failed to create course:', err);
+        onError?.(err);
+      }
+    });
+  }
+
+  archiveCourse(
+    courseId: string,
+    onSuccess?: (course: CourseInfo, message: string) => void,
+    onError?: (err: any) => void
+  ): void {
+    this.courseApi.archiveCourse(courseId).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.courseSubject.next(response.data);
+          onSuccess?.(response.data, response.message || 'Course archived successfully.');
+        }
+      },
+      error: (err) => {
+        console.error('Failed to archive course:', err);
+        onError?.(err);
+      }
+    });
+  }
+
+  unarchiveCourse(
+    courseId: string,
+    onSuccess?: (course: CourseInfo, message: string) => void,
+    onError?: (err: any) => void
+  ): void {
+    this.courseApi.unarchiveCourse(courseId).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.courseSubject.next(response.data);
+          onSuccess?.(response.data, response.message || 'Course unarchived successfully.');
+        }
+      },
+      error: (err) => {
+        console.error('Failed to unarchive course:', err);
         onError?.(err);
       }
     });
@@ -133,9 +174,13 @@ export class CourseStateService {
   }
 
   loadCourse(id: string, silent = false): void {
+    if (!silent) {
+      this.courseLoadErrorSubject.next(null);
+    }
     this.courseApi.getCourse(id).subscribe({
       next: (response) => {
         if (response.success && response.data) {
+          this.courseLoadErrorSubject.next(null);
           this.courseSubject.next(response.data);
         }
       },
@@ -143,6 +188,10 @@ export class CourseStateService {
         if (!silent) {
           console.error('Failed to load course:', err);
           this.courseSubject.next(null);
+          this.courseLoadErrorSubject.next({
+            status: err?.status || 0,
+            message: err?.error?.message || 'Unable to access this course.'
+          });
         }
       }
     });
@@ -193,6 +242,7 @@ export class CourseStateService {
 
   clearCourse(): void {
     this.courseSubject.next(null);
+    this.courseLoadErrorSubject.next(null);
   }
 
   createModule(

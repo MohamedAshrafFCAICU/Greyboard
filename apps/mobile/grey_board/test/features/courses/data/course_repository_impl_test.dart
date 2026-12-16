@@ -798,8 +798,9 @@ void main() {
     expect(localDataSource.getCachedEnrolled(), hasLength(1));
   });
 
-  test('deleteCourse with deleteClasswork purges assignments_box and invalidates calendar when deleteCalendar is false', () async {
+  test('deleteCourse with deleteClasswork purges assignments_box and invalidates calendar & grades when deleteCalendar/deleteGrades are false', () async {
     storage.registerUserBox(StorageKeys.assignmentsBox);
+    storage.registerUserBox(StorageKeys.courseGradesBox);
     await storage.closeUserBoxes();
     await storage.openUserBoxes('user_a');
 
@@ -807,12 +808,22 @@ void main() {
     await storage
         .getUserBox(StorageKeys.assignmentsBox)!
         .put('c1', '{"_schemaVersion":1,"assignments":[]}');
+    await storage
+        .getUserBox(StorageKeys.courseGradesBox)!
+        .put('c1', '{"_schemaVersion":1,"courseId":"c1"}');
 
     final invalidatedCalendarIds = <String>[];
+    final invalidatedGradesIds = <String>[];
     final sub = purger.calendarInvalidatedEvents.listen(
       invalidatedCalendarIds.add,
     );
-    addTearDown(sub.cancel);
+    final gradesSub = purger.gradesInvalidatedEvents.listen(
+      invalidatedGradesIds.add,
+    );
+    addTearDown(() async {
+      await sub.cancel();
+      await gradesSub.cancel();
+    });
 
     when(
       () => remoteDataSource.deleteCourse('c1', any()),
@@ -846,6 +857,16 @@ void main() {
       isFalse,
     );
     expect(invalidatedCalendarIds, equals(['c1']));
+    expect(invalidatedGradesIds, equals(['c1']));
     expect(localDataSource.getCachedEnrolled(), hasLength(1));
+
+    await repository.deleteCourse(
+      'c1',
+      const DeleteCourseOptions(deleteGrades: true),
+    );
+    expect(
+      storage.getUserBox(StorageKeys.courseGradesBox)!.containsKey('c1'),
+      isFalse,
+    );
   });
 }

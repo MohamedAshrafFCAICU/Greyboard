@@ -538,5 +538,163 @@ namespace FCAI.Greyboard.Application.UnitTests.CourseManagement
         }
 
         #endregion
+
+        #region Archive / Unarchive & DTO Fields Tests
+
+        [Fact]
+        public async Task ArchiveCourseAsync_WhenCreatorAndActive_ArchivesCourseAndReturnsArchivedResponse()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var course = Course.Create(creatorId, "Test", "CODE", StudentIdGenerationType.Auto, "TC", "Desc", 100, false, null, CourseVisibility.Public, null, null, null, allowDownloads: true);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdForUpdateAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            var result = await _sut.ArchiveCourseAsync(courseId, creatorId);
+
+            course.Status.Should().Be(CourseStatus.Archived);
+            result.IsArchived.Should().BeTrue();
+            result.Status.Should().Be(CourseStatus.Archived);
+            result.IdGenType.Should().Be(StudentIdGenerationType.Auto);
+            result.AllowDownloads.Should().BeTrue();
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+            _auditLoggerMock.Verify(a => a.RecordAuditLogAsync(creatorId, "John Doe", AuditAction.CourseArchive, AuditEntityType.Course, courseId.ToString(), It.IsAny<string>(), null, null, null, It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task ArchiveCourseAsync_WhenNotCreator_ThrowsForbiddenException()
+        {
+            var courseId = Guid.NewGuid();
+            var course = Course.Create(Guid.NewGuid(), "Test", "CODE", StudentIdGenerationType.Manual);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdForUpdateAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            Func<Task> act = () => _sut.ArchiveCourseAsync(courseId, Guid.NewGuid());
+
+            await act.Should().ThrowAsync<ForbiddenException>();
+        }
+
+        [Fact]
+        public async Task UnarchiveCourseAsync_WhenCreatorAndArchived_ActivatesCourse()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var course = Course.Create(creatorId, "Test", "CODE", StudentIdGenerationType.Manual);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+            course.Archive();
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdForUpdateAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            var result = await _sut.UnarchiveCourseAsync(courseId, creatorId);
+
+            course.Status.Should().Be(CourseStatus.Active);
+            result.IsArchived.Should().BeFalse();
+            result.Status.Should().Be(CourseStatus.Active);
+            result.AllowDownloads.Should().BeFalse();
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+            _auditLoggerMock.Verify(a => a.RecordAuditLogAsync(creatorId, "John Doe", AuditAction.CourseActivate, AuditEntityType.Course, courseId.ToString(), It.IsAny<string>(), null, null, null, It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task GetAllPublicCoursesAsync_ReturnsIdGenTypeAndAllowDownloads()
+        {
+            var userId = Guid.NewGuid();
+            var projection = new CourseListProjection(
+                Guid.NewGuid(), "Algorithms", "CS301", "Desc", null, 12,
+                Guid.NewGuid(), "Dr. Ali", null, null,
+                StudentIdGenerationType.Auto, true);
+
+            _courseRepositoryMock
+                .Setup(r => r.GetPublicCoursesNotEnrolledAsync(userId, null, 1, 10, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((new List<CourseListProjection> { projection }, 1));
+
+            var result = await _sut.GetAllPublicCoursesAsync(userId, null, 1, 10);
+
+            result.Items.Should().HaveCount(1);
+            result.Items[0].IdGenType.Should().Be(StudentIdGenerationType.Auto);
+            result.Items[0].AllowDownloads.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task JoinCourseAsync_WhenRestrictToSingleDevice_BindsJoiningDevice()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var studentId = Guid.NewGuid();
+            var course = Course.Create(
+                creatorId, "Protected Course", "CODE1234", StudentIdGenerationType.Auto,
+                visibility: CourseVisibility.Public, restrictToSingleDevice: true);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdForUpdateAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            _enrollmentRepositoryMock.Setup(r => r.GetEnrollmentIncludingDeletedForUpdateAsync(courseId, studentId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((CourseEnrollment?)null);
+            _enrollmentRepositoryMock.Setup(r => r.GetMaxAutoStudentIdAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(0);
+
+            CourseEnrollment? addedEnrollment = null;
+            _enrollmentRepositoryMock.Setup(r => r.AddAsync(It.IsAny<CourseEnrollment>(), It.IsAny<CancellationToken>()))
+                .Callback<CourseEnrollment, CancellationToken>((e, _) => addedEnrollment = e)
+                .Returns(Task.CompletedTask);
+
+            var request = new JoinCourseRequest
+            {
+                CourseId = courseId,
+                DeviceId = "desktop-abc123",
+                DeviceName = "Greyboard Desktop (PC-01)",
+                DevicePlatform = "ElectronDesktop"
+            };
+
+            await _sut.JoinCourseAsync(studentId, request);
+
+            addedEnrollment.Should().NotBeNull();
+            addedEnrollment!.BoundDeviceId.Should().Be("desktop-abc123");
+            addedEnrollment.BoundDeviceName.Should().Be("Greyboard Desktop (PC-01)");
+            addedEnrollment.BoundDevicePlatform.Should().Be("ElectronDesktop");
+            addedEnrollment.DeviceBoundAt.Should().NotBeNull();
+        }
+
+        [Fact]
+        public async Task JoinCourseAsync_WhenRestrictToSingleDeviceAndNoDeviceId_ThrowsBusinessRuleException()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var studentId = Guid.NewGuid();
+            var course = Course.Create(
+                creatorId, "Protected Course", "CODE1234", StudentIdGenerationType.Auto,
+                visibility: CourseVisibility.Public, restrictToSingleDevice: true);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdForUpdateAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            _enrollmentRepositoryMock.Setup(r => r.GetEnrollmentIncludingDeletedForUpdateAsync(courseId, studentId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((CourseEnrollment?)null);
+
+            var request = new JoinCourseRequest { CourseId = courseId };
+
+            Func<Task> act = () => _sut.JoinCourseAsync(studentId, request);
+
+            await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*single device*");
+        }
+
+        #endregion
     }
 }

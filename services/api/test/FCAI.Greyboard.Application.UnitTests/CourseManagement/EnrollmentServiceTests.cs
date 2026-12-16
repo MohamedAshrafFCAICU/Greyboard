@@ -373,6 +373,34 @@ namespace FCAI.Greyboard.Application.UnitTests.CourseManagement
             _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        [Fact]
+        public async Task ResetStudentDeviceAsync_WhenCreator_ClearsBoundDevice()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var studentUserId = Guid.NewGuid();
+            var course = Course.Create(creatorId, "Test", "CODE", StudentIdGenerationType.Auto, restrictToSingleDevice: true);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            var studentEnrollment = CourseEnrollment.Create(courseId, studentUserId);
+            studentEnrollment.Accept(creatorId);
+            studentEnrollment.BindDevice("web-device-1", "Chrome on Windows", "Web");
+
+            _enrollmentRepositoryMock.Setup(r => r.GetEnrollmentForUpdateAsync(courseId, studentUserId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(studentEnrollment);
+
+            await _sut.ResetStudentDeviceAsync(courseId, creatorId, studentUserId);
+
+            studentEnrollment.BoundDeviceId.Should().BeNull();
+            studentEnrollment.BoundDeviceName.Should().BeNull();
+            studentEnrollment.DeviceBoundAt.Should().BeNull();
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        }
+
         #endregion
     }
 }

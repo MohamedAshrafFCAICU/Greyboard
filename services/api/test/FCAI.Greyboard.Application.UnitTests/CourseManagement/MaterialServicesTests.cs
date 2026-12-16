@@ -417,6 +417,233 @@ namespace FCAI.Greyboard.Application.UnitTests.CourseManagement
             _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        [Fact]
+        public async Task GetAllModulesAsync_ExcludesSoftDeletedModules()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var activeModule = MaterialModule.Create(courseId, "Week 1", 1, null);
+            var deletedModule = MaterialModule.Create(courseId, "Week 2 (deleted)", 2, null);
+            deletedModule.MarkAsDeleted(userId.ToString());
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+
+            var moduleRepoMock = new Mock<IGenericRepository<MaterialModule, Guid>>();
+            moduleRepoMock.Setup(r => r.GetAsync(It.IsAny<Expression<Func<MaterialModule, bool>>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<MaterialModule> { activeModule, deletedModule });
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<MaterialModule, Guid>()).Returns(moduleRepoMock.Object);
+
+            var result = await _moduleService.GetAllModulesAsync(courseId, userId);
+
+            result.Should().HaveCount(1);
+            result[0].Name.Should().Be("Week 1");
+        }
+
+        [Fact]
+        public async Task StreamContentAsync_WhenValid_ReturnsSeekableStreamWithMaterialFileName()
+        {
+            var courseId = Guid.NewGuid();
+            var userId = Guid.NewGuid();
+            var moduleId = Guid.NewGuid();
+            var materialId = Guid.NewGuid();
+            var course = Course.Create(userId, "Test", "CODE", StudentIdGenerationType.Auto);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var material = CourseMaterial.Create(moduleId, "lecture1.mp4", "/files/lecture1.mp4", ".mp4", 1024, 1);
+            typeof(CourseMaterial).GetProperty("Id")!.SetValue(material, materialId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+
+            var materialRepoMock = new Mock<IGenericRepository<CourseMaterial, Guid>>();
+            materialRepoMock.Setup(r => r.GetByIdAsync(materialId, It.IsAny<CancellationToken>())).ReturnsAsync(material);
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<CourseMaterial, Guid>()).Returns(materialRepoMock.Object);
+
+            using var ms = new MemoryStream(new byte[] { 1, 2, 3, 4 });
+            _fileStorageServiceMock
+                .Setup(f => f.OpenReadStreamAsync("/files/lecture1.mp4", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new FileStreamDownloadResult
+                {
+                    Content = ms,
+                    FileName = "stored_uuid.mp4",
+                    ContentType = "video/mp4",
+                    Size = 4
+                });
+
+            var result = await _materialService.StreamContentAsync(courseId, moduleId, materialId, userId);
+
+            result.Should().NotBeNull();
+            result.FileName.Should().Be("lecture1.mp4");
+            result.ContentType.Should().Be("video/mp4");
+            result.Content.CanSeek.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task StreamContentAsync_WhenStudentDownloadsNonDownloadableMaterial_ThrowsForbiddenException()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var studentId = Guid.NewGuid();
+            var moduleId = Guid.NewGuid();
+            var materialId = Guid.NewGuid();
+
+            var course = Course.Create(creatorId, "Test", "CODE", StudentIdGenerationType.Auto);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var enrollment = CourseEnrollment.Create(courseId, studentId);
+            enrollment.Accept(creatorId);
+
+            var material = CourseMaterial.Create(moduleId, "slides.pdf", "/files/slides.pdf", ".pdf", 500, 1, isDownloadable: false, isScreenProtected: false);
+            typeof(CourseMaterial).GetProperty("Id")!.SetValue(material, materialId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            var materialRepoMock = new Mock<IGenericRepository<CourseMaterial, Guid>>();
+            materialRepoMock.Setup(r => r.GetByIdAsync(materialId, It.IsAny<CancellationToken>())).ReturnsAsync(material);
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<CourseMaterial, Guid>()).Returns(materialRepoMock.Object);
+            _enrollmentRepositoryMock.Setup(r => r.GetEnrollmentAsync(courseId, studentId, It.IsAny<CancellationToken>())).ReturnsAsync(enrollment);
+
+            Func<Task> act = () => _materialService.StreamContentAsync(courseId, moduleId, materialId, studentId, isInlineView: false);
+
+            await act.Should().ThrowAsync<ForbiddenException>().WithMessage("*Downloading*");
+        }
+
+        [Fact]
+        public async Task StreamContentAsync_WhenStudentViewsScreenProtectedMaterialFromWeb_ThrowsForbiddenException()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var studentId = Guid.NewGuid();
+            var moduleId = Guid.NewGuid();
+            var materialId = Guid.NewGuid();
+
+            var course = Course.Create(creatorId, "Test", "CODE", StudentIdGenerationType.Auto);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var enrollment = CourseEnrollment.Create(courseId, studentId);
+            enrollment.Accept(creatorId);
+
+            var material = CourseMaterial.Create(moduleId, "exam.pdf", "/files/exam.pdf", ".pdf", 500, 1, isDownloadable: false, isScreenProtected: true);
+            typeof(CourseMaterial).GetProperty("Id")!.SetValue(material, materialId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            var materialRepoMock = new Mock<IGenericRepository<CourseMaterial, Guid>>();
+            materialRepoMock.Setup(r => r.GetByIdAsync(materialId, It.IsAny<CancellationToken>())).ReturnsAsync(material);
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<CourseMaterial, Guid>()).Returns(materialRepoMock.Object);
+            _enrollmentRepositoryMock.Setup(r => r.GetEnrollmentAsync(courseId, studentId, It.IsAny<CancellationToken>())).ReturnsAsync(enrollment);
+
+            var webContext = new Mock<IClientDeviceContext>();
+            webContext.SetupGet(c => c.ClientPlatform).Returns("Web");
+
+            var sut = new CourseMaterialService(
+                _unitOfWorkMock.Object,
+                _enrollmentRepositoryMock.Object,
+                _fileStorageServiceMock.Object,
+                _identityServiceMock.Object,
+                _auditLoggerMock.Object,
+                _notificationServiceMock.Object,
+                new Mock<ILogger<CourseMaterialService>>().Object,
+                webContext.Object);
+
+            Func<Task> act = () => sut.StreamContentAsync(courseId, moduleId, materialId, studentId, isInlineView: true);
+
+            await act.Should().ThrowAsync<ForbiddenException>().WithMessage("*screen capture*");
+        }
+
+        [Fact]
+        public async Task StreamContentAsync_WhenStudentViewsScreenProtectedMaterialFromElectronDesktop_Succeeds()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var studentId = Guid.NewGuid();
+            var moduleId = Guid.NewGuid();
+            var materialId = Guid.NewGuid();
+
+            var course = Course.Create(creatorId, "Test", "CODE", StudentIdGenerationType.Auto);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var enrollment = CourseEnrollment.Create(courseId, studentId);
+            enrollment.Accept(creatorId);
+
+            var material = CourseMaterial.Create(moduleId, "exam.pdf", "/files/exam.pdf", ".pdf", 500, 1, isDownloadable: false, isScreenProtected: true);
+            typeof(CourseMaterial).GetProperty("Id")!.SetValue(material, materialId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            var materialRepoMock = new Mock<IGenericRepository<CourseMaterial, Guid>>();
+            materialRepoMock.Setup(r => r.GetByIdAsync(materialId, It.IsAny<CancellationToken>())).ReturnsAsync(material);
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<CourseMaterial, Guid>()).Returns(materialRepoMock.Object);
+            _enrollmentRepositoryMock.Setup(r => r.GetEnrollmentAsync(courseId, studentId, It.IsAny<CancellationToken>())).ReturnsAsync(enrollment);
+
+            using var ms = new MemoryStream(new byte[] { 1, 2, 3 });
+            _fileStorageServiceMock.Setup(f => f.OpenReadStreamAsync("/files/exam.pdf", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new FileStreamDownloadResult { Content = ms, FileName = "exam.pdf", ContentType = "application/pdf", Size = 3 });
+
+            var desktopContext = new Mock<IClientDeviceContext>();
+            desktopContext.SetupGet(c => c.ClientPlatform).Returns("ElectronDesktop");
+
+            var sut = new CourseMaterialService(
+                _unitOfWorkMock.Object,
+                _enrollmentRepositoryMock.Object,
+                _fileStorageServiceMock.Object,
+                _identityServiceMock.Object,
+                _auditLoggerMock.Object,
+                _notificationServiceMock.Object,
+                new Mock<ILogger<CourseMaterialService>>().Object,
+                desktopContext.Object);
+
+            var result = await sut.StreamContentAsync(courseId, moduleId, materialId, studentId, isInlineView: true);
+
+            result.Should().NotBeNull();
+            result.FileName.Should().Be("exam.pdf");
+        }
+
+        [Fact]
+        public async Task UpdateContentRestrictionsAsync_WhenCreator_UpdatesFlagsAndSaves()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var moduleId = Guid.NewGuid();
+            var materialId = Guid.NewGuid();
+
+            var course = Course.Create(creatorId, "Test", "CODE", StudentIdGenerationType.Auto);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var material = CourseMaterial.Create(moduleId, "doc.pdf", "/files/doc.pdf", ".pdf", 500, 1);
+            typeof(CourseMaterial).GetProperty("Id")!.SetValue(material, materialId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            var materialRepoMock = new Mock<IGenericRepository<CourseMaterial, Guid>>();
+            materialRepoMock.Setup(r => r.GetByIdForUpdateAsync(materialId, It.IsAny<CancellationToken>())).ReturnsAsync(material);
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<CourseMaterial, Guid>()).Returns(materialRepoMock.Object);
+
+            var result = await _materialService.UpdateContentRestrictionsAsync(
+                courseId, moduleId, materialId, creatorId,
+                new UpdateCourseMaterialRestrictionsRequest { IsDownloadable = true, IsScreenProtected = true });
+
+            result.IsDownloadable.Should().BeTrue();
+            result.IsScreenProtected.Should().BeTrue();
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        }
+
         #endregion
     }
 }

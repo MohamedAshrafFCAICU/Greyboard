@@ -13,6 +13,8 @@ public class CreateOrUpdateCourseRequest
     public string? GradingPolicy { get; set; }
     public StudentIdGenerationType IdGenType { get; set; } = StudentIdGenerationType.Manual;
     public bool AllowWaitlist { get; set; }
+    public bool? AllowDownloads { get; set; }
+    public bool? RestrictToSingleDevice { get; set; }
     public CourseVisibility Visibility { get; set; } = CourseVisibility.Private;
     public string? CoverImageUrl { get; set; }
 }

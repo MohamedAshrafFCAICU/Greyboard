@@ -11,7 +11,10 @@ public record EnrollmentMemberProjection(
     string? ProfilePicUrl,
     string? StudentIdInCourse,
     CourseRole Role,
-    DateTime EnrollmentRequestedAt);
+    DateTime EnrollmentRequestedAt,
+    string? BoundDeviceName = null,
+    string? BoundDevicePlatform = null,
+    DateTime? DeviceBoundAt = null);
 
 public record PendingEnrollmentProjection(
     Guid UserId,

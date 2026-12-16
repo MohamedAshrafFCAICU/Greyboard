@@ -82,6 +82,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<Greyboard.Domain.Entities.Admin.SystemAnnouncement> SystemAnnouncements => Set<Greyboard.Domain.Entities.Admin.SystemAnnouncement>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<UserDeviceToken> UserDeviceTokens => Set<UserDeviceToken>();
 
     public DbSet<LiveSession> LiveSessions => Set<LiveSession>();
     public DbSet<LiveSessionViolation> LiveSessionViolations => Set<LiveSessionViolation>();

@@ -12,7 +12,10 @@ public record CourseListProjection(
     Guid CreatorId,
     string CreatorName,
     CourseRole? EnrollmentRole,
-    DateTime? EnrollmentDate);
+    DateTime? EnrollmentDate,
+    StudentIdGenerationType IdGenType = StudentIdGenerationType.Manual,
+    bool AllowDownloads = false,
+    bool RestrictToSingleDevice = false);
 
 public interface ICourseRepository
 {
