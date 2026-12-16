@@ -869,4 +869,89 @@ void main() {
       isFalse,
     );
   });
+
+  test('archiveCourse and unarchiveCourse move caches atomically without purging details, broadcast streams, handle CREATOR_ONLY, and self-heal 422', () async {
+    await localDataSource.replaceEnrolledCourses([
+      makeModel('c1', 'Operating Systems'),
+    ]);
+    await localDataSource.saveCourseDetail(
+      const CourseDetailModel(
+        courseId: 'c1',
+        courseName: 'Operating Systems',
+        generatedCode: 'OS2026',
+        numberOfStudentsEnrolled: 40,
+        allowWaitlist: false,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.creator,
+        allowDeviceDownload: true,
+      ),
+    );
+
+    final enrolledEmissions = <List<CourseSummary>>[];
+    final archivedEmissions = <List<CourseSummary>>[];
+    final detailEmissions = <CourseDetail>[];
+    final s1 = repository.enrolledCoursesUpdates.listen(enrolledEmissions.add);
+    final s2 = repository.archivedCoursesUpdates.listen(archivedEmissions.add);
+    final s3 = repository.courseDetailUpdates.listen(detailEmissions.add);
+    addTearDown(() async {
+      await s1.cancel();
+      await s2.cancel();
+      await s3.cancel();
+    });
+
+    when(() => remoteDataSource.archiveCourse('c1')).thenAnswer(
+      (_) async => const CourseDetailModel(
+        courseId: 'c1',
+        courseName: 'Operating Systems',
+        generatedCode: 'OS2026',
+        numberOfStudentsEnrolled: 40,
+        allowWaitlist: false,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.creator,
+        allowDeviceDownload: true,
+        isArchived: true,
+      ),
+    );
+    final archRes = await repository.archiveCourse('c1');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(archRes.isRight(), isTrue);
+    expect(localDataSource.getCachedEnrolled(), isEmpty);
+    expect(localDataSource.getCachedArchived().single.courseId, 'c1');
+    expect(
+      localDataSource.getCachedArchived().single.allowDeviceDownload,
+      isTrue,
+    );
+    expect(repository.getCachedCourseDetailSync('c1')?.isArchived, isTrue);
+    expect(enrolledEmissions.last, isEmpty);
+    expect(archivedEmissions.last.single.courseId, 'c1');
+    expect(detailEmissions.last.isArchived, isTrue);
+
+    // CREATOR_ONLY must not purge caches
+    when(() => remoteDataSource.unarchiveCourse('c1')).thenThrow(
+      const ServerException(
+        'Creator only',
+        statusCode: 403,
+        errorCode: 'CREATOR_ONLY',
+      ),
+    );
+    final forbiddenRes = await repository.unarchiveCourse('c1');
+    expect(forbiddenRes.isLeft(), isTrue);
+    expect(localDataSource.getCachedArchived().single.courseId, 'c1');
+    expect(repository.getCachedCourseDetailSync('c1'), isNotNull);
+
+    // 422 CourseAlreadyActive self-heals local archive state cleanly
+    when(() => remoteDataSource.unarchiveCourse('c1')).thenThrow(
+      const ServerException(
+        'Already active',
+        statusCode: 422,
+        errorCode: 'COURSE_ALREADY_ACTIVE',
+      ),
+    );
+    final selfHealed = await repository.unarchiveCourse('c1');
+    expect(selfHealed.isLeft(), isTrue);
+    expect(localDataSource.getCachedArchived(), isEmpty);
+    expect(localDataSource.getCachedEnrolled().single.courseId, 'c1');
+    expect(repository.getCachedCourseDetailSync('c1')?.isArchived, isFalse);
+  });
 }

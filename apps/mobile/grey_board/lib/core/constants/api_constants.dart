@@ -220,6 +220,12 @@ class ApiConstants {
   static String courseById(String courseId) =>
       '$courses/${Uri.encodeComponent(courseId)}';
 
+  static String archiveCourse(String courseId) =>
+      '${courseById(courseId)}/archive';
+
+  static String unarchiveCourse(String courseId) =>
+      '${courseById(courseId)}/unarchive';
+
   static String leaveCourse(String courseId) =>
       '$courses/${Uri.encodeComponent(courseId)}/leave';
 

@@ -39,6 +39,16 @@ abstract class ICourseLocalDataSource {
 
   Future<void> patchCourseSummaryFromDetail(CourseDetailModel model);
 
+  Future<void> moveCourseArchiveState(
+    CourseDetailModel detail, {
+    required bool isArchived,
+  });
+
+  Future<CourseDetail?> syncLocalArchiveState(
+    String courseId, {
+    required bool isArchived,
+  });
+
   Future<CourseDetail?> patchCourseStudentCount(
     String courseId,
     int studentCount,
@@ -374,6 +384,7 @@ class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
         enrollmentDate: existing.enrollmentDate,
         idGenType: existing.idGenType,
         isArchived: archived,
+        allowDeviceDownload: existing.allowDeviceDownload,
       );
     }
 
@@ -415,8 +426,132 @@ class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
         enrollmentDate: existing.enrollmentDate,
         idGenType: detail.idGenType ?? existing.idGenType,
         isArchived: isArchived,
+        allowDeviceDownload: detail.allowDeviceDownload,
       ),
     );
+  }
+
+  @override
+  Future<void> moveCourseArchiveState(
+    CourseDetailModel detail, {
+    required bool isArchived,
+  }) async {
+    final id = detail.courseId.trim();
+    if (id.isEmpty) return;
+
+    final normalizedDetail = detail.copyWith(isArchived: isArchived);
+    await saveCourseDetail(normalizedDetail);
+
+    final existing =
+        _readSingleSummary(_enrolledBox, id, isArchivedFallback: false) ??
+        _readSingleSummary(_archivedBox, id, isArchivedFallback: true);
+
+    final movedSummary = CourseSummaryModel(
+      courseId: id,
+      courseName: normalizedDetail.courseName,
+      courseCode: normalizedDetail.courseCode,
+      description: normalizedDetail.description,
+      coverImageUrl: normalizedDetail.coverImageUrl,
+      numberOfStudentsEnrolled: normalizedDetail.numberOfStudentsEnrolled,
+      creatorName: existing?.creatorName ?? '',
+      userRole: normalizedDetail.userRole,
+      enrollmentDate: existing?.enrollmentDate,
+      idGenType: normalizedDetail.idGenType ?? existing?.idGenType,
+      isArchived: isArchived,
+      allowDeviceDownload: normalizedDetail.allowDeviceDownload,
+    );
+
+    final targetBox = isArchived ? _archivedBox : _enrolledBox;
+    final sourceBox = isArchived ? _enrolledBox : _archivedBox;
+    if (targetBox != null && targetBox.isOpen) {
+      await targetBox.put(id, jsonEncode(movedSummary.toLocalJson()));
+    }
+    if (sourceBox != null && sourceBox.isOpen && sourceBox.containsKey(id)) {
+      await sourceBox.delete(id);
+    }
+  }
+
+  @override
+  Future<CourseDetail?> syncLocalArchiveState(
+    String courseId, {
+    required bool isArchived,
+  }) async {
+    final id = courseId.trim();
+    if (id.isEmpty) return null;
+
+    CourseDetailModel? updatedDetailModel;
+    final detailsBox = _detailsBox;
+    if (detailsBox != null && detailsBox.isOpen) {
+      final raw = detailsBox.get(id);
+      if (raw != null && raw.trim().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            final parsed = CourseDetailModel.fromLocalJson(
+              Map<String, dynamic>.from(decoded),
+            );
+            if (parsed != null) {
+              updatedDetailModel = parsed.copyWith(isArchived: isArchived);
+              await saveCourseDetail(updatedDetailModel);
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    final existing =
+        _readSingleSummary(_enrolledBox, id, isArchivedFallback: false) ??
+        _readSingleSummary(_archivedBox, id, isArchivedFallback: true);
+    if (existing != null) {
+      final moved = CourseSummaryModel(
+        courseId: existing.courseId,
+        courseName: existing.courseName,
+        courseCode: existing.courseCode,
+        description: existing.description,
+        coverImageUrl: existing.coverImageUrl,
+        numberOfStudentsEnrolled: existing.numberOfStudentsEnrolled,
+        creatorName: existing.creatorName,
+        userRole: existing.userRole,
+        enrollmentDate: existing.enrollmentDate,
+        idGenType: existing.idGenType,
+        isArchived: isArchived,
+        allowDeviceDownload: existing.allowDeviceDownload,
+      );
+      final targetBox = isArchived ? _archivedBox : _enrolledBox;
+      final sourceBox = isArchived ? _enrolledBox : _archivedBox;
+      if (targetBox != null && targetBox.isOpen) {
+        await targetBox.put(id, jsonEncode(moved.toLocalJson()));
+      }
+      if (sourceBox != null && sourceBox.isOpen && sourceBox.containsKey(id)) {
+        await sourceBox.delete(id);
+      }
+    }
+
+    return updatedDetailModel?.toEntity(
+      isArchivedOverride: isArchived,
+      idGenTypeOverride:
+          updatedDetailModel.idGenType ?? getKnownIdGenTypeSync(id),
+    );
+  }
+
+  CourseSummaryModel? _readSingleSummary(
+    Box<String>? box,
+    String courseId, {
+    required bool isArchivedFallback,
+  }) {
+    if (box == null || !box.isOpen || !box.containsKey(courseId)) return null;
+    final raw = box.get(courseId);
+    if (raw == null || raw.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      return CourseSummaryModel.fromLocalJson(
+        Map<String, dynamic>.from(decoded),
+        isArchivedFallback: isArchivedFallback,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _updateBoxSummary(

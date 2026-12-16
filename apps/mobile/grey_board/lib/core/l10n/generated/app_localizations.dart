@@ -7423,6 +7423,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'⁦{courseName}⁩'**
   String notificationsCourseTag(String courseName);
+
+  /// No description provided for @courseArchiveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive Course'**
+  String get courseArchiveAction;
+
+  /// No description provided for @courseUnarchiveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive Course'**
+  String get courseUnarchiveAction;
+
+  /// No description provided for @courseArchiveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive Course?'**
+  String get courseArchiveConfirmTitle;
+
+  /// No description provided for @courseArchiveConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to archive \"⁦{courseName}⁩\"? It will move to Archived Courses in read-only mode and can be restored anytime.'**
+  String courseArchiveConfirmMessage(String courseName);
+
+  /// No description provided for @courseUnarchiveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive Course?'**
+  String get courseUnarchiveConfirmTitle;
+
+  /// No description provided for @courseUnarchiveConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore \"⁦{courseName}⁩\" back to Active Courses?'**
+  String courseUnarchiveConfirmMessage(String courseName);
+
+  /// No description provided for @courseArchivedSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Course archived successfully.'**
+  String get courseArchivedSuccessToast;
+
+  /// No description provided for @courseUnarchivedSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Course restored to active courses.'**
+  String get courseUnarchivedSuccessToast;
+
+  /// No description provided for @courseArchiveCreatorOnlyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the course creator can archive or unarchive this course.'**
+  String get courseArchiveCreatorOnlyError;
+
+  /// No description provided for @courseAlreadyArchivedError.
+  ///
+  /// In en, this message translates to:
+  /// **'This course is already archived.'**
+  String get courseAlreadyArchivedError;
+
+  /// No description provided for @courseAlreadyActiveError.
+  ///
+  /// In en, this message translates to:
+  /// **'This course is already active.'**
+  String get courseAlreadyActiveError;
+
+  /// No description provided for @allowDownloadsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow File Downloads'**
+  String get allowDownloadsLabel;
+
+  /// No description provided for @allowDownloadsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow enrolled students to save course files directly to their device'**
+  String get allowDownloadsSubtitle;
+
+  /// No description provided for @courseDownloadsStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'File Downloads'**
+  String get courseDownloadsStatusLabel;
+
+  /// No description provided for @courseDownloadsAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get courseDownloadsAllowed;
+
+  /// No description provided for @courseDownloadsRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted'**
+  String get courseDownloadsRestricted;
 }
 
 class _AppLocalizationsDelegate

@@ -23,6 +23,7 @@ class CourseDetailModel {
   final String? studentIdInCourse;
   final StudentIdGenerationType? idGenType;
   final bool isArchived;
+  final bool allowDeviceDownload;
   final bool preventRecording;
 
   const CourseDetailModel({
@@ -43,6 +44,7 @@ class CourseDetailModel {
     this.studentIdInCourse,
     this.idGenType,
     this.isArchived = false,
+    this.allowDeviceDownload = false,
     this.preventRecording = false,
   });
 
@@ -81,15 +83,24 @@ class CourseDetailModel {
     final parsedMax = _parseInt(rawMax);
 
     final rawArchived = json['isArchived'] ?? json['IsArchived'];
+    final rawStatus = json['status'] ?? json['Status'];
     final parsedArchived = rawArchived != null
         ? _parseBool(rawArchived, fallback: isArchivedOverride)
-        : isArchivedOverride;
+        : (rawStatus != null
+              ? isArchivedStatus(rawStatus)
+              : isArchivedOverride);
 
     final parsedIdGen =
         StudentIdGenerationType.fromWire(
           json['idGenType'] ?? json['IdGenType'],
         ) ??
         idGenTypeOverride;
+
+    final rawAllowDownloads =
+        json['allowDownloads'] ??
+        json['AllowDownloads'] ??
+        json['allowDeviceDownload'];
+    final parsedAllowDownloads = _parseBool(rawAllowDownloads, fallback: false);
 
     return CourseDetailModel(
       courseId: (json['courseId'] ?? json['CourseId'] ?? '').toString().trim(),
@@ -126,6 +137,7 @@ class CourseDetailModel {
       ),
       idGenType: parsedIdGen,
       isArchived: parsedArchived,
+      allowDeviceDownload: parsedAllowDownloads,
       preventRecording: _parseBool(
         json['preventRecording'] ?? json['PreventRecording'],
         fallback: false,
@@ -161,6 +173,7 @@ class CourseDetailModel {
       'studentIdInCourse': studentIdInCourse,
       'idGenType': idGenType?.wireValue,
       'isArchived': isArchived,
+      'allowDownloads': allowDeviceDownload,
       'preventRecording': preventRecording,
     };
   }
@@ -187,6 +200,7 @@ class CourseDetailModel {
       studentIdInCourse: studentIdInCourse,
       idGenType: idGenType ?? idGenTypeOverride,
       isArchived: isArchivedOverride ?? isArchived,
+      allowDeviceDownload: allowDeviceDownload,
       preventRecording: preventRecording,
     );
   }
@@ -195,6 +209,7 @@ class CourseDetailModel {
     int? numberOfStudentsEnrolled,
     StudentIdGenerationType? idGenType,
     bool? isArchived,
+    bool? allowDeviceDownload,
   }) {
     return CourseDetailModel(
       courseId: courseId,
@@ -215,8 +230,15 @@ class CourseDetailModel {
       studentIdInCourse: studentIdInCourse,
       idGenType: idGenType ?? this.idGenType,
       isArchived: isArchived ?? this.isArchived,
+      allowDeviceDownload: allowDeviceDownload ?? this.allowDeviceDownload,
       preventRecording: preventRecording,
     );
+  }
+
+  static bool isArchivedStatus(dynamic raw) {
+    if (raw is int) return raw == 1;
+    final normalized = raw.toString().trim().toLowerCase();
+    return normalized == '1' || normalized == 'archived';
   }
 
   static String? _nullableString(dynamic raw) {

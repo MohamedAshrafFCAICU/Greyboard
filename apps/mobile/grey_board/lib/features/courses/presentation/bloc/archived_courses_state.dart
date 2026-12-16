@@ -11,7 +11,10 @@ class ArchivedCoursesState extends Equatable {
   final String searchQuery;
   final bool isRefreshing;
   final bool isSearching;
+  final Set<String> unarchivingIds;
+  final String? actionMessage;
   final String? actionError;
+  final String? actionErrorCode;
   final DateTime? actionTimestamp;
 
   const ArchivedCoursesState({
@@ -20,7 +23,10 @@ class ArchivedCoursesState extends Equatable {
     this.searchQuery = '',
     this.isRefreshing = false,
     this.isSearching = false,
+    this.unarchivingIds = const {},
+    this.actionMessage,
     this.actionError,
+    this.actionErrorCode,
     this.actionTimestamp,
   });
 
@@ -30,7 +36,10 @@ class ArchivedCoursesState extends Equatable {
     String? searchQuery,
     bool? isRefreshing,
     bool? isSearching,
+    Set<String>? unarchivingIds,
+    FieldUpdate<String?>? actionMessage,
     FieldUpdate<String?>? actionError,
+    FieldUpdate<String?>? actionErrorCode,
     FieldUpdate<DateTime?>? actionTimestamp,
   }) {
     return ArchivedCoursesState(
@@ -39,7 +48,14 @@ class ArchivedCoursesState extends Equatable {
       searchQuery: searchQuery ?? this.searchQuery,
       isRefreshing: isRefreshing ?? this.isRefreshing,
       isSearching: isSearching ?? this.isSearching,
+      unarchivingIds: unarchivingIds ?? this.unarchivingIds,
+      actionMessage: actionMessage != null
+          ? actionMessage.value
+          : this.actionMessage,
       actionError: actionError != null ? actionError.value : this.actionError,
+      actionErrorCode: actionErrorCode != null
+          ? actionErrorCode.value
+          : this.actionErrorCode,
       actionTimestamp: actionTimestamp != null
           ? actionTimestamp.value
           : this.actionTimestamp,
@@ -48,7 +64,9 @@ class ArchivedCoursesState extends Equatable {
 
   ArchivedCoursesState clearedFeedback() {
     return copyWith(
+      actionMessage: const FieldUpdate<String?>(null),
       actionError: const FieldUpdate<String?>(null),
+      actionErrorCode: const FieldUpdate<String?>(null),
       actionTimestamp: const FieldUpdate<DateTime?>(null),
     );
   }
@@ -60,7 +78,10 @@ class ArchivedCoursesState extends Equatable {
     searchQuery,
     isRefreshing,
     isSearching,
+    unarchivingIds,
+    actionMessage,
     actionError,
+    actionErrorCode,
     actionTimestamp,
   ];
 }

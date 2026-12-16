@@ -12,10 +12,12 @@ class CourseWorkspaceState extends Equatable {
   final CourseWorkspaceTab activeTab;
   final bool isRefreshing;
   final bool isLeaving;
+  final bool isArchiving;
   final bool didLeave;
   final bool accessRevoked;
   final String? actionMessage;
   final String? actionError;
+  final String? actionErrorCode;
   final DateTime? actionTimestamp;
 
   const CourseWorkspaceState({
@@ -24,10 +26,12 @@ class CourseWorkspaceState extends Equatable {
     this.activeTab = CourseWorkspaceTab.announcements,
     this.isRefreshing = false,
     this.isLeaving = false,
+    this.isArchiving = false,
     this.didLeave = false,
     this.accessRevoked = false,
     this.actionMessage,
     this.actionError,
+    this.actionErrorCode,
     this.actionTimestamp,
   });
 
@@ -39,10 +43,12 @@ class CourseWorkspaceState extends Equatable {
     CourseWorkspaceTab? activeTab,
     bool? isRefreshing,
     bool? isLeaving,
+    bool? isArchiving,
     bool? didLeave,
     bool? accessRevoked,
     FieldUpdate<String?>? actionMessage,
     FieldUpdate<String?>? actionError,
+    FieldUpdate<String?>? actionErrorCode,
     FieldUpdate<DateTime?>? actionTimestamp,
   }) {
     return CourseWorkspaceState(
@@ -51,12 +57,16 @@ class CourseWorkspaceState extends Equatable {
       activeTab: activeTab ?? this.activeTab,
       isRefreshing: isRefreshing ?? this.isRefreshing,
       isLeaving: isLeaving ?? this.isLeaving,
+      isArchiving: isArchiving ?? this.isArchiving,
       didLeave: didLeave ?? this.didLeave,
       accessRevoked: accessRevoked ?? this.accessRevoked,
       actionMessage: actionMessage != null
           ? actionMessage.value
           : this.actionMessage,
       actionError: actionError != null ? actionError.value : this.actionError,
+      actionErrorCode: actionErrorCode != null
+          ? actionErrorCode.value
+          : this.actionErrorCode,
       actionTimestamp: actionTimestamp != null
           ? actionTimestamp.value
           : this.actionTimestamp,
@@ -66,6 +76,7 @@ class CourseWorkspaceState extends Equatable {
   CourseWorkspaceState clearedFeedback() => copyWith(
     actionMessage: const FieldUpdate<String?>(null),
     actionError: const FieldUpdate<String?>(null),
+    actionErrorCode: const FieldUpdate<String?>(null),
     actionTimestamp: const FieldUpdate<DateTime?>(null),
   );
 
@@ -76,10 +87,12 @@ class CourseWorkspaceState extends Equatable {
     activeTab,
     isRefreshing,
     isLeaving,
+    isArchiving,
     didLeave,
     accessRevoked,
     actionMessage,
     actionError,
+    actionErrorCode,
     actionTimestamp,
   ];
 }

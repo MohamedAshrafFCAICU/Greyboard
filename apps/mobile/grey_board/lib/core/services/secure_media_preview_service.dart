@@ -11,6 +11,7 @@ import '../constants/storage_keys.dart';
 import '../errors/exceptions.dart';
 import '../network/api_client.dart';
 import '../utils/dio_error_parser.dart';
+import '../utils/jwt_claims_decoder.dart';
 import '../utils/media_file_validator.dart';
 import 'course_cache_security_purger.dart';
 import 'offline_vault_reader.dart';
@@ -25,6 +26,14 @@ class LoadedMediaFile {
   final DownloadedMediaKind kind;
 
   const LoadedMediaFile({required this.file, required this.kind});
+}
+
+/// Authenticated HTTP `206` streaming descriptor for large uncached online videos.
+class MediaStreamTarget {
+  final Uri uri;
+  final Map<String, String> headers;
+
+  const MediaStreamTarget({required this.uri, required this.headers});
 }
 
 class _ActiveMediaTransfer {
@@ -234,6 +243,98 @@ class SecureMediaPreviewService {
     }
   }
 
+  /// Prepares an authenticated HTTP `206` streaming descriptor for uncached
+  /// online videos larger than [MediaLimits.onlineVideoRangeStreamThresholdBytes].
+  ///
+  /// Returns `null` when playback should use disk caching or `.gbenc` offline
+  /// decryption instead (cached preview exists, vaulted offline, size `<= 25 MB`
+  /// or unknown, or stream target resolution is unavailable).
+  Future<MediaStreamTarget?> prepareOnlineVideoStream({
+    required String courseId,
+    required MediaPreviewScope scope,
+    required String itemId,
+    required String endpointPath,
+    required String fileName,
+    required int fileSizeBytes,
+    CancelToken? cancelToken,
+  }) async {
+    if (fileSizeBytes <= MediaLimits.onlineVideoRangeStreamThresholdBytes) {
+      return null;
+    }
+
+    final capturedUserId = storageService.activeUserId;
+    if (capturedUserId.isEmpty) return null;
+
+    final cId = courseId.trim();
+    final iId = itemId.trim();
+    final existing = await _findValidatedCachedFile(
+      userId: capturedUserId,
+      courseId: cId,
+      scope: scope,
+      itemId: iId,
+      fileName: fileName,
+    );
+    if (existing != null) return null;
+
+    if (vaultReader != null &&
+        await vaultReader!.hasItem(courseId: cId, itemId: iId)) {
+      return null;
+    }
+
+    final tokenProbe = cancelToken ?? CancelToken();
+    try {
+      var token = (await apiClient.tokenStorage.getAccessToken())?.trim();
+      final expiresAt = JwtClaimsDecoder.decode(token)?.expiresAt;
+      final needsRefresh =
+          token == null ||
+          token.isEmpty ||
+          expiresAt == null ||
+          !expiresAt.isAfter(
+            DateTime.now().toUtc().add(const Duration(seconds: 60)),
+          );
+
+      if (needsRefresh) {
+        await apiClient.dio.get<List<int>>(
+          endpointPath,
+          cancelToken: tokenProbe,
+          options: Options(
+            responseType: ResponseType.bytes,
+            headers: const <String, dynamic>{'Range': 'bytes=0-0'},
+          ),
+        );
+        token = (await apiClient.tokenStorage.getAccessToken())?.trim();
+      }
+
+      if (token == null || token.isEmpty || tokenProbe.isCancelled) {
+        return null;
+      }
+
+      final resolvedUri = RequestOptions(
+        baseUrl: apiClient.dio.options.baseUrl,
+        path: endpointPath,
+      ).uri;
+      if (!resolvedUri.hasScheme ||
+          (!resolvedUri.isScheme('http') && !resolvedUri.isScheme('https'))) {
+        return null;
+      }
+
+      final deviceId = apiClient.deviceIdProvider?.call()?.trim();
+      return MediaStreamTarget(
+        uri: resolvedUri,
+        headers: <String, String>{
+          'Authorization': 'Bearer $token',
+          if (deviceId != null && deviceId.isNotEmpty) 'X-Device-Id': deviceId,
+        },
+      );
+    } on DioException catch (e) {
+      await _rethrowDioMediaError(e, courseId: cId, cancelToken: tokenProbe);
+    } on CourseAccessRevokedException {
+      rethrow;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<LoadedMediaFile?> _findValidatedCachedFile({
     required String userId,
     required String courseId,
@@ -343,41 +444,53 @@ class SecureMediaPreviewService {
       return LoadedMediaFile(file: moved, kind: kind);
     } on DioException catch (e) {
       await _safeDelete(partFile);
-      if (e.type == DioExceptionType.cancel || cancelToken.isCancelled) {
-        rethrow;
-      }
-
-      final status = e.response?.statusCode;
-      final isDeleted400 =
-          status == 400 && await _isCourseDeletedStreamError(e.response?.data);
-      final parsed = e.response?.data is ResponseBody
-          ? null
-          : DioErrorParser.parse(e);
-      final codeUpper = parsed?.code?.trim().toUpperCase() ?? '';
-      final msgLower = parsed?.message.toLowerCase() ?? '';
-      final isCourseDeleted =
-          isDeleted400 ||
-          codeUpper == 'COURSE_DELETED' ||
-          codeUpper == 'COURSEDELETED' ||
-          msgLower.contains('course has been deleted');
-
-      if (status == 403 || status == 404 || isCourseDeleted) {
-        await securityPurger.purgeCourse(courseId);
-        throw CourseAccessRevokedException(
-          parsed?.message ?? 'Course access revoked.',
-          status,
-        );
-      }
-
-      throw ServerException(
-        parsed?.message ?? 'Failed to load media.',
-        statusCode: status,
-        errorCode: parsed?.code,
+      await _rethrowDioMediaError(
+        e,
+        courseId: courseId,
+        cancelToken: cancelToken,
       );
     } catch (_) {
       await _safeDelete(partFile);
       rethrow;
     }
+  }
+
+  Future<Never> _rethrowDioMediaError(
+    DioException e, {
+    required String courseId,
+    required CancelToken cancelToken,
+  }) async {
+    if (e.type == DioExceptionType.cancel || cancelToken.isCancelled) {
+      throw e;
+    }
+
+    final status = e.response?.statusCode;
+    final isDeleted400 =
+        status == 400 && await _isCourseDeletedStreamError(e.response?.data);
+    final parsed = e.response?.data is ResponseBody
+        ? null
+        : DioErrorParser.parse(e);
+    final codeUpper = parsed?.code?.trim().toUpperCase() ?? '';
+    final msgLower = parsed?.message.toLowerCase() ?? '';
+    final isCourseDeleted =
+        isDeleted400 ||
+        codeUpper == 'COURSE_DELETED' ||
+        codeUpper == 'COURSEDELETED' ||
+        msgLower.contains('course has been deleted');
+
+    if (status == 403 || status == 404 || isCourseDeleted) {
+      await securityPurger.purgeCourse(courseId);
+      throw CourseAccessRevokedException(
+        parsed?.message ?? 'Course access revoked.',
+        status,
+      );
+    }
+
+    throw ServerException(
+      parsed?.message ?? 'Failed to load media.',
+      statusCode: status,
+      errorCode: parsed?.code,
+    );
   }
 
   Future<bool> _isCourseDeletedStreamError(dynamic data) async {

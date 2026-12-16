@@ -177,6 +177,82 @@ void main() {
             .having((s) => s.didLeave, 'didLeave', true),
       ],
     );
+
+    blocTest<CourseWorkspaceBloc, CourseWorkspaceState>(
+      'emits updated archived state and success message on CourseWorkspaceArchiveToggled',
+      build: () {
+        when(
+          () => repository.getCachedCourseDetailSync(
+            'c1',
+            isArchivedHint: any(named: 'isArchivedHint'),
+          ),
+        ).thenReturn(creatorCourse);
+        when(() => repository.archiveCourse('c1')).thenAnswer(
+          (_) async => Right(creatorCourse.copyWith(isArchived: true)),
+        );
+        return CourseWorkspaceBloc(
+          courseId: 'c1',
+          repository: repository,
+          getCourseDetailUseCase: GetCourseDetailUseCase(repository),
+          leaveCourseUseCase: LeaveCourseUseCase(repository),
+        );
+      },
+      act: (bloc) =>
+          bloc.add(const CourseWorkspaceArchiveToggled(archive: true)),
+      expect: () => [
+        isA<CourseWorkspaceState>().having(
+          (s) => s.isArchiving,
+          'isArchiving',
+          true,
+        ),
+        isA<CourseWorkspaceState>()
+            .having((s) => s.isArchiving, 'isArchiving', false)
+            .having((s) => s.course?.isArchived, 'isArchived', true)
+            .having(
+              (s) => s.actionMessage,
+              'actionMessage',
+              CourseWorkspaceBloc.archivedMessageKey,
+            ),
+      ],
+    );
+
+    blocTest<CourseWorkspaceBloc, CourseWorkspaceState>(
+      'maps CREATOR_ONLY error code cleanly on archive failure',
+      build: () {
+        when(
+          () => repository.getCachedCourseDetailSync(
+            'c1',
+            isArchivedHint: any(named: 'isArchivedHint'),
+          ),
+        ).thenReturn(creatorCourse);
+        when(() => repository.archiveCourse('c1')).thenAnswer(
+          (_) async =>
+              const Left(ServerFailure('Forbidden', 'CREATOR_ONLY', 403)),
+        );
+        return CourseWorkspaceBloc(
+          courseId: 'c1',
+          repository: repository,
+          getCourseDetailUseCase: GetCourseDetailUseCase(repository),
+          leaveCourseUseCase: LeaveCourseUseCase(repository),
+        );
+      },
+      act: (bloc) =>
+          bloc.add(const CourseWorkspaceArchiveToggled(archive: true)),
+      expect: () => [
+        isA<CourseWorkspaceState>().having(
+          (s) => s.isArchiving,
+          'isArchiving',
+          true,
+        ),
+        isA<CourseWorkspaceState>()
+            .having((s) => s.isArchiving, 'isArchiving', false)
+            .having(
+              (s) => s.actionErrorCode,
+              'actionErrorCode',
+              'CREATOR_ONLY',
+            ),
+      ],
+    );
   });
 
   group('CourseSettingsCubit', () {

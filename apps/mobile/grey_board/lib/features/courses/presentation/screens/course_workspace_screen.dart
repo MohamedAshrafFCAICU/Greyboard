@@ -35,6 +35,7 @@ import '../bloc/course_workspace_bloc.dart';
 import '../bloc/course_workspace_event.dart';
 import '../bloc/course_workspace_state.dart';
 import '../bloc/remove_course_cubit.dart';
+import '../utils/course_ui_helper.dart';
 import '../utils/course_workspace_tab_router.dart';
 import '../utils/workspace_scroll_coordinator.dart';
 import '../utils/workspace_tab_blocs_coordinator.dart';
@@ -248,6 +249,29 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
     }
   }
 
+  Future<void> _confirmArchiveToggle(
+    CourseDetail course, {
+    required bool archive,
+  }) async {
+    final l10n = context.l10n;
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: archive
+          ? l10n.courseArchiveConfirmTitle
+          : l10n.courseUnarchiveConfirmTitle,
+      message: archive
+          ? l10n.courseArchiveConfirmMessage(course.courseName)
+          : l10n.courseUnarchiveConfirmMessage(course.courseName),
+      confirmLabel: archive
+          ? l10n.courseArchiveAction
+          : l10n.courseUnarchiveAction,
+      cancelLabel: l10n.cancel,
+      icon: archive ? AppIcons.archivedFill : AppIcons.unarchive,
+    );
+    if (!confirmed || !mounted) return;
+    _bloc.add(CourseWorkspaceArchiveToggled(archive: archive));
+  }
+
   Future<void> _confirmLeaveCourse(CourseDetail course) async {
     final l10n = context.l10n;
     final confirmed = await AppDialog.confirm(
@@ -305,6 +329,10 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
           CourseInfoSheet.show(context, course: course);
         case WorkspaceHeaderAction.settings:
           _openSettingsSheet(course);
+        case WorkspaceHeaderAction.archive:
+          _confirmArchiveToggle(course, archive: true);
+        case WorkspaceHeaderAction.unarchive:
+          _confirmArchiveToggle(course, archive: false);
         case WorkspaceHeaderAction.leave:
           _confirmLeaveCourse(course);
         case WorkspaceHeaderAction.remove:
@@ -326,7 +354,8 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
             prev.accessRevoked != curr.accessRevoked ||
             prev.activeTab != curr.activeTab ||
             prev.course?.userRole != curr.course?.userRole ||
-            prev.course?.allowWaitlist != curr.course?.allowWaitlist,
+            prev.course?.allowWaitlist != curr.course?.allowWaitlist ||
+            prev.course?.isArchived != curr.course?.isArchived,
         listener: (context, state) {
           _coordinator.syncCourseMetadata(state.course);
           _coordinator.ensureLoadedForTab(
@@ -352,8 +381,30 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
             _exitWorkspace();
             return;
           }
-          if (state.actionError != null && state.actionError!.isNotEmpty) {
-            SnackBarUtils.showError(context, state.actionError!);
+          if (state.actionMessage == CourseWorkspaceBloc.archivedMessageKey) {
+            SnackBarUtils.showSuccess(context, l10n.courseArchivedSuccessToast);
+            _bloc.add(const CourseWorkspaceFeedbackCleared());
+            return;
+          }
+          if (state.actionMessage == CourseWorkspaceBloc.unarchivedMessageKey) {
+            SnackBarUtils.showSuccess(
+              context,
+              l10n.courseUnarchivedSuccessToast,
+            );
+            _bloc.add(const CourseWorkspaceFeedbackCleared());
+            return;
+          }
+          if ((state.actionError != null && state.actionError!.isNotEmpty) ||
+              (state.actionErrorCode != null &&
+                  state.actionErrorCode!.isNotEmpty)) {
+            SnackBarUtils.showError(
+              context,
+              CourseUiHelper.resolveArchiveErrorMessage(
+                state.actionErrorCode,
+                state.actionError,
+                l10n,
+              ),
+            );
             _bloc.add(const CourseWorkspaceFeedbackCleared());
           }
         },
@@ -472,11 +523,12 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
           )
         : null;
 
+    final isBusy = state.isLeaving || state.isArchiving;
     return AnimatedOpacity(
-      opacity: state.isLeaving ? 0.55 : 1.0,
+      opacity: isBusy ? 0.55 : 1.0,
       duration: const Duration(milliseconds: 180),
       child: IgnorePointer(
-        ignoring: state.isLeaving,
+        ignoring: isBusy,
         child: CourseWorkspaceTabRouter.buildAdaptiveLayouts(
           course: course,
           activeTab: state.activeTab,

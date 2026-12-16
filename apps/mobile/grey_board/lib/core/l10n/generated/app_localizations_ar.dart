@@ -4223,4 +4223,59 @@ class AppLocalizationsAr extends AppLocalizations {
   String notificationsCourseTag(String courseName) {
     return '⁦$courseName⁩';
   }
+
+  @override
+  String get courseArchiveAction => 'أرشفة المقرر';
+
+  @override
+  String get courseUnarchiveAction => 'إلغاء أرشفة المقرر';
+
+  @override
+  String get courseArchiveConfirmTitle => 'أرشفة المقرر؟';
+
+  @override
+  String courseArchiveConfirmMessage(String courseName) {
+    return 'هل أنت متأكد من أرشفة \"⁦$courseName⁩\"؟ سينتقل المقرر إلى المقررات المؤرشفة بوضع القراءة فقط ويمكن استعادته في أي وقت.';
+  }
+
+  @override
+  String get courseUnarchiveConfirmTitle => 'إلغاء أرشفة المقرر؟';
+
+  @override
+  String courseUnarchiveConfirmMessage(String courseName) {
+    return 'هل تريد استعادة \"⁦$courseName⁩\" إلى المقررات النشطة؟';
+  }
+
+  @override
+  String get courseArchivedSuccessToast => 'تمت أرشفة المقرر بنجاح.';
+
+  @override
+  String get courseUnarchivedSuccessToast =>
+      'تمت استعادة المقرر إلى المقررات النشطة.';
+
+  @override
+  String get courseArchiveCreatorOnlyError =>
+      'يمكن لمنشئ المقرر فقط أرشفة المقرر أو إلغاء أرشفته.';
+
+  @override
+  String get courseAlreadyArchivedError => 'هذا المقرر مؤرشف بالفعل.';
+
+  @override
+  String get courseAlreadyActiveError => 'هذا المقرر نشط بالفعل.';
+
+  @override
+  String get allowDownloadsLabel => 'السماح بتنزيل الملفات';
+
+  @override
+  String get allowDownloadsSubtitle =>
+      'السماح للطلاب المسجلين بحفظ ملفات المقرر مباشرةً على أجهزتهم';
+
+  @override
+  String get courseDownloadsStatusLabel => 'تنزيل الملفات';
+
+  @override
+  String get courseDownloadsAllowed => 'مسموح';
+
+  @override
+  String get courseDownloadsRestricted => 'مقيّد';
 }

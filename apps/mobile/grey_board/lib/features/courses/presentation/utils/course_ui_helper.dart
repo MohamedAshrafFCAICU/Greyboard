@@ -88,4 +88,24 @@ class CourseUiHelper {
     if (trimmed.isEmpty) return null;
     return ArabicNumberUtils.tryParseInt(trimmed);
   }
+
+  static String resolveArchiveErrorMessage(
+    String? errorCode,
+    String? fallbackMessage,
+    AppLocalizations l10n,
+  ) {
+    switch (errorCode?.trim().toUpperCase()) {
+      case 'CREATOR_ONLY':
+        return l10n.courseArchiveCreatorOnlyError;
+      case 'COURSE_ALREADY_ARCHIVED':
+        return l10n.courseAlreadyArchivedError;
+      case 'COURSE_ALREADY_ACTIVE':
+        return l10n.courseAlreadyActiveError;
+      default:
+        final trimmed = fallbackMessage?.trim();
+        return (trimmed != null && trimmed.isNotEmpty)
+            ? trimmed
+            : l10n.unexpectedError;
+    }
+  }
 }

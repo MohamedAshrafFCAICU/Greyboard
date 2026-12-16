@@ -11,12 +11,14 @@ import '../../../../core/shell/feature_sub_screen_shell.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/media_url_resolver.dart';
 import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/app_dialog.dart';
 import '../../../../core/widgets/app_refresh_indicator.dart';
 import '../../../../core/widgets/empty_state_indicator.dart';
 import '../../domain/entities/course_summary.dart';
 import '../bloc/archived_courses_bloc.dart';
 import '../bloc/archived_courses_event.dart';
 import '../bloc/archived_courses_state.dart';
+import '../utils/course_ui_helper.dart';
 import '../widgets/components/courses_desktop_layout.dart';
 import '../widgets/components/courses_mobile_layout.dart';
 import '../widgets/components/courses_tablet_layout.dart';
@@ -90,6 +92,19 @@ class _ArchivedCoursesScreenState extends State<ArchivedCoursesScreen> {
     context.push(AppRouter.courseDetailLocation(course.courseId), extra: true);
   }
 
+  Future<void> _confirmUnarchiveCourse(CourseSummary course) async {
+    final l10n = context.l10n;
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: l10n.courseUnarchiveConfirmTitle,
+      message: l10n.courseUnarchiveConfirmMessage(course.courseName),
+      confirmLabel: l10n.courseUnarchiveAction,
+      cancelLabel: l10n.cancel,
+    );
+    if (!confirmed || !mounted) return;
+    _bloc.add(ArchivedCoursesUnarchiveRequested(course.courseId));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -104,8 +119,27 @@ class _ArchivedCoursesScreenState extends State<ArchivedCoursesScreen> {
               curr.actionTimestamp != null,
           listener: (context, state) {
             if (ModalRoute.of(context)?.isCurrent != true) return;
-            if (state.actionError != null && state.actionError!.isNotEmpty) {
-              SnackBarUtils.showError(context, state.actionError!);
+            final l10n = context.l10n;
+            if (state.actionMessage ==
+                ArchivedCoursesBloc.unarchivedMessageKey) {
+              SnackBarUtils.showSuccess(
+                context,
+                l10n.courseUnarchivedSuccessToast,
+              );
+              _bloc.add(const ArchivedCoursesFeedbackCleared());
+              return;
+            }
+            if ((state.actionErrorCode != null &&
+                    state.actionErrorCode!.isNotEmpty) ||
+                (state.actionError != null && state.actionError!.isNotEmpty)) {
+              final resolvedError = CourseUiHelper.resolveArchiveErrorMessage(
+                state.actionErrorCode,
+                state.actionError,
+                l10n,
+              );
+              if (resolvedError.isNotEmpty) {
+                SnackBarUtils.showError(context, resolvedError);
+              }
               _bloc.add(const ArchivedCoursesFeedbackCleared());
             }
           },
@@ -186,16 +220,22 @@ class _ArchivedCoursesScreenState extends State<ArchivedCoursesScreen> {
           courses: state.courses,
           mediaUrlResolver: _mediaUrlResolver,
           onCourseTap: _openCourseWorkspace,
+          onUnarchiveCourse: _confirmUnarchiveCourse,
+          busyCourseIds: state.unarchivingIds,
         ),
         tabletLayout: (_) => CoursesTabletLayout(
           courses: state.courses,
           mediaUrlResolver: _mediaUrlResolver,
           onCourseTap: _openCourseWorkspace,
+          onUnarchiveCourse: _confirmUnarchiveCourse,
+          busyCourseIds: state.unarchivingIds,
         ),
         desktopLayout: (_) => CoursesDesktopLayout(
           courses: state.courses,
           mediaUrlResolver: _mediaUrlResolver,
           onCourseTap: _openCourseWorkspace,
+          onUnarchiveCourse: _confirmUnarchiveCourse,
+          busyCourseIds: state.unarchivingIds,
         ),
       ),
     );

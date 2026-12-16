@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grey_board/core/auth/i_token_storage.dart';
+import 'package:grey_board/core/constants/media_limits.dart';
 import 'package:grey_board/core/constants/storage_keys.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/network/api_client.dart';
@@ -403,6 +405,158 @@ void main() {
       ),
     );
   });
+
+  group('prepareOnlineVideoStream', () {
+    String buildJwtWithExp(int expEpochSeconds) {
+      final header = base64Url
+          .encode(utf8.encode('{"alg":"HS256","typ":"JWT"}'))
+          .replaceAll('=', '');
+      final payload = base64Url
+          .encode(utf8.encode('{"uid":"user_1","exp":$expEpochSeconds}'))
+          .replaceAll('=', '');
+      return '$header.$payload.sig';
+    }
+
+    test(
+      'returns null for <= 25 MB, cached preview, or vaulted offline item',
+      () async {
+        final resSmall = await service.prepareOnlineVideoStream(
+          courseId: 'c1',
+          scope: MediaPreviewScope.content,
+          itemId: 'm1',
+          endpointPath: '/api/course/c1/content/m1/download',
+          fileName: 'small.mp4',
+          fileSizeBytes: MediaLimits.onlineVideoRangeStreamThresholdBytes,
+        );
+        expect(resSmall, isNull);
+
+        // Cached file short-circuits streaming
+        stubDownload(validMp4Bytes);
+        await service.loadMediaFile(
+          courseId: 'c1',
+          scope: MediaPreviewScope.content,
+          itemId: 'm_cached',
+          endpointPath: '/api/dl',
+          fileName: 'cached.mp4',
+        );
+        final resCached = await service.prepareOnlineVideoStream(
+          courseId: 'c1',
+          scope: MediaPreviewScope.content,
+          itemId: 'm_cached',
+          endpointPath: '/api/course/c1/content/m_cached/download',
+          fileName: 'cached.mp4',
+          fileSizeBytes:
+              MediaLimits.onlineVideoRangeStreamThresholdBytes + 1024,
+        );
+        expect(resCached, isNull);
+
+        // Vaulted item short-circuits streaming
+        final vaultReader = _MockMediaVaultReader();
+        when(() => vaultReader.hasItem(courseId: 'c1', itemId: 'm_vault'))
+            .thenAnswer((_) async => true);
+        final vaultService = SecureMediaPreviewService(
+          apiClient: apiClient,
+          storageService: storage,
+          securityPurger: purger,
+          vaultReader: vaultReader,
+          tempDirectoryProvider: () async => tempDir,
+        );
+        final resVault = await vaultService.prepareOnlineVideoStream(
+          courseId: 'c1',
+          scope: MediaPreviewScope.content,
+          itemId: 'm_vault',
+          endpointPath: '/api/course/c1/content/m_vault/download',
+          fileName: 'vault.mp4',
+          fileSizeBytes:
+              MediaLimits.onlineVideoRangeStreamThresholdBytes + 1024,
+        );
+        expect(resVault, isNull);
+        await vaultService.dispose();
+      },
+    );
+
+    test('returns authenticated MediaStreamTarget with Bearer + X-Device-Id for > 25 MB uncached video and refreshes near-expired JWT', () async {
+      final tokenStorage = _MockTokenStorage();
+      when(() => apiClient.tokenStorage).thenReturn(tokenStorage);
+      when(() => apiClient.deviceIdProvider).thenReturn(() => 'dev-xyz');
+      when(() => dio.options)
+          .thenReturn(BaseOptions(baseUrl: 'https://api.greyboard.test'));
+
+      final futureExp =
+          DateTime.now()
+              .toUtc()
+              .add(const Duration(minutes: 10))
+              .millisecondsSinceEpoch ~/
+          1000;
+      final validJwt = buildJwtWithExp(futureExp);
+      when(() => tokenStorage.getAccessToken())
+          .thenAnswer((_) async => validJwt);
+
+      final target = await service.prepareOnlineVideoStream(
+        courseId: 'c1',
+        scope: MediaPreviewScope.content,
+        itemId: 'm_big',
+        endpointPath: '/api/course/c1/content/m_big/download',
+        fileName: 'big.mp4',
+        fileSizeBytes: MediaLimits.onlineVideoRangeStreamThresholdBytes + 1,
+      );
+      expect(target, isNotNull);
+      expect(
+        target!.uri.toString(),
+        'https://api.greyboard.test/api/course/c1/content/m_big/download',
+      );
+      expect(target.headers['Authorization'], 'Bearer $validJwt');
+      expect(target.headers['X-Device-Id'], 'dev-xyz');
+
+      // Near-expired token triggers Range: bytes=0-0 pre-flight probe & re-reads refreshed JWT
+      final nearExp =
+          DateTime.now()
+              .toUtc()
+              .add(const Duration(seconds: 10))
+              .millisecondsSinceEpoch ~/
+          1000;
+      final staleJwt = buildJwtWithExp(nearExp);
+      var tokenCalls = 0;
+      when(() => tokenStorage.getAccessToken()).thenAnswer((_) async {
+        tokenCalls++;
+        return tokenCalls == 1 ? staleJwt : validJwt;
+      });
+      when(
+        () => dio.get<List<int>>(
+          '/api/course/c1/content/m_big2/download',
+          cancelToken: any(named: 'cancelToken'),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<List<int>>(
+          requestOptions: RequestOptions(
+            path: '/api/course/c1/content/m_big2/download',
+          ),
+          statusCode: 206,
+          data: const [0],
+        ),
+      );
+
+      final refreshedTarget = await service.prepareOnlineVideoStream(
+        courseId: 'c1',
+        scope: MediaPreviewScope.content,
+        itemId: 'm_big2',
+        endpointPath: '/api/course/c1/content/m_big2/download',
+        fileName: 'big2.mp4',
+        fileSizeBytes: MediaLimits.onlineVideoRangeStreamThresholdBytes + 1,
+      );
+      expect(refreshedTarget!.headers['Authorization'], 'Bearer $validJwt');
+      verify(
+        () => dio.get<List<int>>(
+          '/api/course/c1/content/m_big2/download',
+          cancelToken: any(named: 'cancelToken'),
+          options: any(named: 'options'),
+        ),
+      ).called(1);
+    });
+  });
 }
+
+class _MockTokenStorage extends Mock implements ITokenStorage {}
 
 class _MockMediaVaultReader extends Mock implements IOfflineVaultReader {}

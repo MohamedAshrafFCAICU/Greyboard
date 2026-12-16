@@ -23,6 +23,7 @@ class CourseFormStep2Fields extends StatelessWidget {
   final CourseVisibility visibility;
   final bool autoStudentId;
   final bool allowWaitlist;
+  final bool allowDownloads;
   final bool isSubmitting;
   final bool isSubmitEnabled;
   final String submitLabel;
@@ -31,6 +32,7 @@ class CourseFormStep2Fields extends StatelessWidget {
   final ValueChanged<CourseVisibility> onVisibilityChanged;
   final ValueChanged<bool> onAutoStudentIdChanged;
   final ValueChanged<bool> onAllowWaitlistChanged;
+  final ValueChanged<bool>? onAllowDownloadsChanged;
   final VoidCallback onBack;
   final VoidCallback onSubmit;
 
@@ -45,6 +47,7 @@ class CourseFormStep2Fields extends StatelessWidget {
     required this.visibility,
     required this.autoStudentId,
     required this.allowWaitlist,
+    this.allowDownloads = false,
     required this.isSubmitting,
     this.isSubmitEnabled = true,
     required this.submitLabel,
@@ -53,6 +56,7 @@ class CourseFormStep2Fields extends StatelessWidget {
     required this.onVisibilityChanged,
     required this.onAutoStudentIdChanged,
     required this.onAllowWaitlistChanged,
+    this.onAllowDownloadsChanged,
     required this.onBack,
     required this.onSubmit,
   });
@@ -179,6 +183,26 @@ class CourseFormStep2Fields extends StatelessWidget {
                   ),
                   subtitle: Text(
                     l10n.allowWaitlistSubtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                SwitchListTile.adaptive(
+                  key: Key('${keyPrefix}_allow_downloads_switch'),
+                  value: allowDownloads,
+                  onChanged: (isSubmitting || onAllowDownloadsChanged == null)
+                      ? null
+                      : onAllowDownloadsChanged,
+                  title: Text(
+                    l10n.allowDownloadsLabel,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    l10n.allowDownloadsSubtitle,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

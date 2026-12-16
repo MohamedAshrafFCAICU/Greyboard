@@ -168,6 +168,14 @@ class _CourseInfoSheetState extends State<CourseInfoSheet> {
                         ),
                         const Divider(height: AppSpacing.md),
                         _DetailRow(
+                          icon: AppIcons.downloadFile,
+                          label: l10n.courseDownloadsStatusLabel,
+                          value: course.allowDeviceDownload
+                              ? l10n.courseDownloadsAllowed
+                              : l10n.courseDownloadsRestricted,
+                        ),
+                        const Divider(height: AppSpacing.md),
+                        _DetailRow(
                           icon: course.visibility == CourseVisibility.public
                               ? AppIcons.visibilityPublic
                               : AppIcons.visibilityPrivate,

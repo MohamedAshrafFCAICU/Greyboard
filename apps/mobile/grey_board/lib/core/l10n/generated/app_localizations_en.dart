@@ -4228,4 +4228,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String notificationsCourseTag(String courseName) {
     return '⁦$courseName⁩';
   }
+
+  @override
+  String get courseArchiveAction => 'Archive Course';
+
+  @override
+  String get courseUnarchiveAction => 'Unarchive Course';
+
+  @override
+  String get courseArchiveConfirmTitle => 'Archive Course?';
+
+  @override
+  String courseArchiveConfirmMessage(String courseName) {
+    return 'Are you sure you want to archive \"⁦$courseName⁩\"? It will move to Archived Courses in read-only mode and can be restored anytime.';
+  }
+
+  @override
+  String get courseUnarchiveConfirmTitle => 'Unarchive Course?';
+
+  @override
+  String courseUnarchiveConfirmMessage(String courseName) {
+    return 'Restore \"⁦$courseName⁩\" back to Active Courses?';
+  }
+
+  @override
+  String get courseArchivedSuccessToast => 'Course archived successfully.';
+
+  @override
+  String get courseUnarchivedSuccessToast =>
+      'Course restored to active courses.';
+
+  @override
+  String get courseArchiveCreatorOnlyError =>
+      'Only the course creator can archive or unarchive this course.';
+
+  @override
+  String get courseAlreadyArchivedError => 'This course is already archived.';
+
+  @override
+  String get courseAlreadyActiveError => 'This course is already active.';
+
+  @override
+  String get allowDownloadsLabel => 'Allow File Downloads';
+
+  @override
+  String get allowDownloadsSubtitle =>
+      'Allow enrolled students to save course files directly to their device';
+
+  @override
+  String get courseDownloadsStatusLabel => 'File Downloads';
+
+  @override
+  String get courseDownloadsAllowed => 'Allowed';
+
+  @override
+  String get courseDownloadsRestricted => 'Restricted';
 }

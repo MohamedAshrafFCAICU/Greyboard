@@ -32,6 +32,15 @@ class CourseWorkspaceLeaveRequested extends CourseWorkspaceEvent {
   const CourseWorkspaceLeaveRequested();
 }
 
+class CourseWorkspaceArchiveToggled extends CourseWorkspaceEvent {
+  final bool archive;
+
+  const CourseWorkspaceArchiveToggled({required this.archive});
+
+  @override
+  List<Object?> get props => [archive];
+}
+
 class CourseWorkspaceDetailUpdatedFromStream extends CourseWorkspaceEvent {
   final CourseDetail detail;
 

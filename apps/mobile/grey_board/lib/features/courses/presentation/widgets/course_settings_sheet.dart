@@ -98,6 +98,7 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
   late CourseVisibility _visibility;
   late bool _autoStudentId;
   late bool _allowWaitlist;
+  late bool _allowDownloads;
   bool _isDirty = false;
 
   @override
@@ -137,6 +138,7 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
     _visibility = c.visibility;
     _autoStudentId = c.idGenType == StudentIdGenerationType.auto;
     _allowWaitlist = c.allowWaitlist;
+    _allowDownloads = c.allowDeviceDownload;
 
     for (final controller in _trackedControllers) {
       controller.addListener(_syncDirtyState);
@@ -276,6 +278,7 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
           ? StudentIdGenerationType.auto
           : StudentIdGenerationType.manual,
       allowWaitlist: _allowWaitlist,
+      allowDownloads: _allowDownloads,
       visibility: _visibility,
       coverImage: _coverMode == CourseCoverInputMode.upload
           ? _pickedCover
@@ -344,6 +347,7 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
       return true;
     }
     if (_allowWaitlist != c.allowWaitlist) return true;
+    if (_allowDownloads != c.allowDeviceDownload) return true;
     return false;
   }
 
@@ -459,6 +463,7 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
                     visibility: _visibility,
                     autoStudentId: _autoStudentId,
                     allowWaitlist: _allowWaitlist,
+                    allowDownloads: _allowDownloads,
                     isSubmitting: state.isSubmitting,
                     isSubmitEnabled: _hasChanges,
                     submitLabel: l10n.saveChangesAction,
@@ -469,6 +474,8 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
                         setState(() => _autoStudentId = v),
                     onAllowWaitlistChanged: (v) =>
                         setState(() => _allowWaitlist = v),
+                    onAllowDownloadsChanged: (v) =>
+                        setState(() => _allowDownloads = v),
                     onBack: () => _goToStep(0),
                     onSubmit: _submit,
                   ),

@@ -1,6 +1,7 @@
 import '../../../../core/utils/localized_field_resolver.dart';
 import '../../domain/entities/course_enums.dart';
 import '../../domain/entities/course_summary.dart';
+import 'course_detail_model.dart';
 
 /// Wire DTO and local Hive JSON serializer for [CourseSummary].
 class CourseSummaryModel {
@@ -17,6 +18,7 @@ class CourseSummaryModel {
   final DateTime? enrollmentDate;
   final StudentIdGenerationType? idGenType;
   final bool isArchived;
+  final bool allowDeviceDownload;
 
   const CourseSummaryModel({
     required this.courseId,
@@ -30,6 +32,7 @@ class CourseSummaryModel {
     this.enrollmentDate,
     this.idGenType,
     this.isArchived = false,
+    this.allowDeviceDownload = false,
   });
 
   factory CourseSummaryModel.fromJson(
@@ -63,8 +66,18 @@ class CourseSummaryModel {
     };
 
     final rawArchived = json['isArchived'] ?? json['IsArchived'];
+    final rawStatus = json['status'] ?? json['Status'];
     final parsedArchived =
-        isArchivedOverride ?? _parseBool(rawArchived, fallback: false);
+        isArchivedOverride ??
+        (rawArchived != null
+            ? _parseBool(rawArchived, fallback: false)
+            : (rawStatus != null &&
+                  CourseDetailModel.isArchivedStatus(rawStatus)));
+    final rawAllowDownloads =
+        json['allowDownloads'] ??
+        json['AllowDownloads'] ??
+        json['allowDeviceDownload'];
+    final parsedAllowDownloads = _parseBool(rawAllowDownloads, fallback: false);
 
     return CourseSummaryModel(
       courseId: (json['courseId'] ?? json['CourseId'] ?? '').toString().trim(),
@@ -86,6 +99,7 @@ class CourseSummaryModel {
         json['idGenType'] ?? json['IdGenType'],
       ),
       isArchived: parsedArchived,
+      allowDeviceDownload: parsedAllowDownloads,
     );
   }
 
@@ -119,6 +133,7 @@ class CourseSummaryModel {
       'enrollmentDate': enrollmentDate?.toUtc().toIso8601String(),
       'idGenType': idGenType?.wireValue,
       'isArchived': isArchived,
+      'allowDownloads': allowDeviceDownload,
     };
   }
 
@@ -135,6 +150,7 @@ class CourseSummaryModel {
       enrollmentDate: enrollmentDate,
       idGenType: idGenType,
       isArchived: isArchived,
+      allowDeviceDownload: allowDeviceDownload,
     );
   }
 

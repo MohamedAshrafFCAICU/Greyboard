@@ -477,7 +477,9 @@ class CourseRepositoryImpl implements ICourseRepository {
       }
 
       final resolvedArchived =
-          isArchivedHint ?? localDataSource.isCourseArchivedSync(courseId);
+          isArchivedHint ??
+          (rawModel.isArchived ||
+              localDataSource.isCourseArchivedSync(courseId));
       final knownIdGen =
           rawModel.idGenType ?? localDataSource.getKnownIdGenTypeSync(courseId);
       final model = rawModel.copyWith(
@@ -552,6 +554,78 @@ class CourseRepositoryImpl implements ICourseRepository {
       await _handleCourseRevoked(courseId);
       return Left(CourseAccessRevokedFailure(e.message));
     } on ServerException catch (e) {
+      return Left(_mapServerException(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, CourseDetail>> archiveCourse(String courseId) =>
+      _transitionArchiveState(courseId, targetArchived: true);
+
+  @override
+  Future<Either<Failure, CourseDetail>> unarchiveCourse(String courseId) =>
+      _transitionArchiveState(courseId, targetArchived: false);
+
+  Future<Either<Failure, CourseDetail>> _transitionArchiveState(
+    String courseId, {
+    required bool targetArchived,
+  }) async {
+    final trimmedId = courseId.trim();
+    final capturedUserId = storageService.activeUserId;
+    try {
+      final rawModel = targetArchived
+          ? await remoteDataSource.archiveCourse(trimmedId, isArabic: _isArabic)
+          : await remoteDataSource.unarchiveCourse(
+              trimmedId,
+              isArabic: _isArabic,
+            );
+      if (storageService.activeUserId != capturedUserId ||
+          capturedUserId.isEmpty) {
+        return const Left(CacheFailure('Session changed mid-flight.'));
+      }
+
+      final knownIdGen =
+          rawModel.idGenType ??
+          localDataSource.getKnownIdGenTypeSync(trimmedId);
+      final model = rawModel.copyWith(
+        isArchived: targetArchived,
+        idGenType: knownIdGen,
+      );
+      await localDataSource.moveCourseArchiveState(
+        model,
+        isArchived: targetArchived,
+      );
+      _hydratedScopes.add(
+        _scopeKey(capturedUserId, 'course_detail::$trimmedId'),
+      );
+
+      final entity = model.toEntity();
+      if (!_courseDetailUpdatesController.isClosed) {
+        _courseDetailUpdatesController.add(entity);
+      }
+      _broadcastSummaryLists();
+      return Right(entity);
+    } on CourseAccessRevokedException catch (e) {
+      await _handleCourseRevoked(trimmedId);
+      return Left(CourseAccessRevokedFailure(e.message));
+    } on ServerException catch (e) {
+      if ((targetArchived &&
+              e.errorCode ==
+                  CourseRemoteDataSourceImpl.courseAlreadyArchivedErrorCode) ||
+          (!targetArchived &&
+              e.errorCode ==
+                  CourseRemoteDataSourceImpl.courseAlreadyActiveErrorCode)) {
+        final healed = await localDataSource.syncLocalArchiveState(
+          trimmedId,
+          isArchived: targetArchived,
+        );
+        if (healed != null && !_courseDetailUpdatesController.isClosed) {
+          _courseDetailUpdatesController.add(healed);
+        }
+        _broadcastSummaryLists();
+      }
       return Left(_mapServerException(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));

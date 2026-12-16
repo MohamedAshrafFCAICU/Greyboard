@@ -51,6 +51,16 @@ abstract class ICourseRemoteDataSource {
     bool isArabic = false,
   });
 
+  Future<CourseDetailModel> archiveCourse(
+    String courseId, {
+    bool isArabic = false,
+  });
+
+  Future<CourseDetailModel> unarchiveCourse(
+    String courseId, {
+    bool isArabic = false,
+  });
+
   Future<void> leaveCourse(String courseId);
 
   Future<DeleteCourseResult> deleteCourse(
@@ -62,6 +72,10 @@ abstract class ICourseRemoteDataSource {
 class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
   static const String studentIdRequiredErrorCode = 'STUDENT_ID_REQUIRED';
   static const String studentIdTakenErrorCode = 'STUDENT_ID_TAKEN';
+  static const String creatorOnlyErrorCode = 'CREATOR_ONLY';
+  static const String courseAlreadyArchivedErrorCode =
+      'COURSE_ALREADY_ARCHIVED';
+  static const String courseAlreadyActiveErrorCode = 'COURSE_ALREADY_ACTIVE';
 
   final ApiClient apiClient;
 
@@ -197,6 +211,7 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
           'GradingPolicy': input.gradingPolicy!.trim(),
         'IdGenType': input.idGenType.wireValue,
         'AllowWaitlist': input.allowWaitlist,
+        'AllowDownloads': input.allowDownloads,
         'Visibility': input.visibility.wireValue,
         if (input.coverImage == null &&
             input.coverImageUrl != null &&
@@ -358,6 +373,7 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
           'GradingPolicy': input.gradingPolicy!.trim(),
         'IdGenType': input.idGenType.wireValue,
         'AllowWaitlist': input.allowWaitlist,
+        'AllowDownloads': input.allowDownloads,
         'Visibility': input.visibility.wireValue,
       };
 
@@ -421,6 +437,59 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
       rethrow;
     } on DioException catch (e) {
       throw _toWorkspaceServerException(e);
+    }
+  }
+
+  @override
+  Future<CourseDetailModel> archiveCourse(
+    String courseId, {
+    bool isArabic = false,
+  }) => _postArchiveTransition(
+    endpoint: ApiConstants.archiveCourse(courseId),
+    isArabic: isArabic,
+    isArchivedOverride: true,
+  );
+
+  @override
+  Future<CourseDetailModel> unarchiveCourse(
+    String courseId, {
+    bool isArabic = false,
+  }) => _postArchiveTransition(
+    endpoint: ApiConstants.unarchiveCourse(courseId),
+    isArabic: isArabic,
+    isArchivedOverride: false,
+  );
+
+  Future<CourseDetailModel> _postArchiveTransition({
+    required String endpoint,
+    required bool isArabic,
+    required bool isArchivedOverride,
+  }) async {
+    try {
+      final response = await apiClient.dio.post<dynamic>(endpoint);
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const ServerException('Unexpected course archive response.');
+      }
+
+      final envelope = ApiResponse<CourseDetailModel>.fromJson(
+        data,
+        (raw) => CourseDetailModel.fromJson(
+          Map<String, dynamic>.from(raw as Map),
+          isArabic: isArabic,
+          isArchivedOverride: isArchivedOverride,
+        ),
+      );
+      if (!envelope.isSuccess || envelope.data == null) {
+        throw ServerException(
+          envelope.message ?? DioErrorParser.serverErrorMessage,
+          statusCode: response.statusCode,
+          validationErrors: envelope.extractValidationErrors(),
+        );
+      }
+      return envelope.data!;
+    } on DioException catch (e) {
+      throw _toArchiveServerException(e);
     }
   }
 
@@ -601,6 +670,52 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
       errorCode: parsed.code,
       validationErrors: parsed.fieldErrors.isEmpty ? null : parsed.fieldErrors,
     );
+  }
+
+  ServerException _toArchiveServerException(DioException e) {
+    final parsed = DioErrorParser.parse(e);
+    final status = parsed.statusCode;
+    final codeUpper = parsed.code?.trim().toUpperCase() ?? '';
+    final msgLower = parsed.message.toLowerCase();
+
+    final isCreatorOnly =
+        status == 403 &&
+        (codeUpper == creatorOnlyErrorCode ||
+            msgLower.contains('only the course creator') ||
+            msgLower.contains('creator can'));
+    if (isCreatorOnly) {
+      return ServerException(
+        parsed.message,
+        statusCode: status,
+        errorCode: creatorOnlyErrorCode,
+      );
+    }
+
+    final isAlreadyArchived =
+        codeUpper == 'COURSEALREADYARCHIVED' ||
+        codeUpper == courseAlreadyArchivedErrorCode ||
+        msgLower.contains('already archived');
+    if (isAlreadyArchived) {
+      return ServerException(
+        parsed.message,
+        statusCode: status,
+        errorCode: courseAlreadyArchivedErrorCode,
+      );
+    }
+
+    final isAlreadyActive =
+        codeUpper == 'COURSEALREADYACTIVE' ||
+        codeUpper == courseAlreadyActiveErrorCode ||
+        msgLower.contains('already active');
+    if (isAlreadyActive) {
+      return ServerException(
+        parsed.message,
+        statusCode: status,
+        errorCode: courseAlreadyActiveErrorCode,
+      );
+    }
+
+    return _toWorkspaceServerException(e);
   }
 
   ServerException _toServerException(DioException e) {

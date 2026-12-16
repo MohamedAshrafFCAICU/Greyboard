@@ -2,11 +2,13 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grey_board/core/constants/api_constants.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/network/api_client.dart';
 import 'package:grey_board/features/courses/data/datasources/course_remote_data_source.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
 import 'package:grey_board/features/courses/domain/entities/cover_image_upload_input.dart';
+import 'package:grey_board/features/courses/domain/entities/create_course_input.dart';
 import 'package:grey_board/features/courses/domain/entities/delete_course_options.dart';
 import 'package:grey_board/features/courses/domain/entities/join_course_result.dart';
 import 'package:grey_board/features/courses/domain/entities/update_course_input.dart';
@@ -335,6 +337,152 @@ void main() {
         ),
       );
       expect(result.courseDeleted, isFalse);
+    });
+
+    test(
+      'createCourse and updateCourse include AllowDownloads field in FormData',
+      () async {
+        FormData? capturedForm;
+        when(
+          () => dio.post<dynamic>(
+            ApiConstants.courses,
+            data: any(named: 'data'),
+            options: any(named: 'options'),
+            onSendProgress: any(named: 'onSendProgress'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer((inv) async {
+          capturedForm = inv.namedArguments[#data] as FormData;
+          return Response<dynamic>(
+            requestOptions: RequestOptions(path: ApiConstants.courses),
+            statusCode: 201,
+            data: {
+              'success': true,
+              'data': {
+                'courseId': 'c10',
+                'courseName': 'Compiler Design',
+                'generatedCode': 'COMP2026',
+              },
+            },
+          );
+        });
+
+        await dataSource.createCourse(
+          const CreateCourseInput(
+            courseName: 'Compiler Design',
+            allowDownloads: true,
+          ),
+        );
+        expect(
+          capturedForm!.fields
+              .firstWhere((e) => e.key == 'AllowDownloads')
+              .value,
+          equals('true'),
+        );
+
+        when(
+          () => dio.put<dynamic>(
+            '/api/course/c1',
+            data: any(named: 'data'),
+            options: any(named: 'options'),
+            onSendProgress: any(named: 'onSendProgress'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer((inv) async {
+          capturedForm = inv.namedArguments[#data] as FormData;
+          return Response<dynamic>(
+            requestOptions: RequestOptions(path: '/api/course/c1'),
+            statusCode: 200,
+            data: validCourseResponseJson(),
+          );
+        });
+
+        await dataSource.updateCourse(
+          const UpdateCourseInput(
+            courseId: 'c1',
+            courseName: 'Algorithms',
+            allowDownloads: true,
+          ),
+        );
+        expect(
+          capturedForm!.fields
+              .firstWhere((e) => e.key == 'AllowDownloads')
+              .value,
+          equals('true'),
+        );
+      },
+    );
+
+    test('archiveCourse and unarchiveCourse map creator-only 403 and 422 business rules cleanly', () async {
+      when(() => dio.post<dynamic>(ApiConstants.archiveCourse('c1')))
+          .thenAnswer(
+            (_) async => Response<dynamic>(
+              requestOptions: RequestOptions(
+                path: ApiConstants.archiveCourse('c1'),
+              ),
+              statusCode: 200,
+              data: {'success': true, 'data': {}},
+            ),
+          );
+      await dataSource.archiveCourse('c1');
+      verify(() => dio.post<dynamic>(ApiConstants.archiveCourse('c1')))
+          .called(1);
+
+      when(() => dio.post<dynamic>(ApiConstants.unarchiveCourse('c1')))
+          .thenThrow(
+            DioException(
+              requestOptions: RequestOptions(
+                path: ApiConstants.unarchiveCourse('c1'),
+              ),
+              response: Response<dynamic>(
+                requestOptions: RequestOptions(
+                  path: ApiConstants.unarchiveCourse('c1'),
+                ),
+                statusCode: 403,
+                data: {'message': 'Only the course creator can unarchive.'},
+              ),
+              type: DioExceptionType.badResponse,
+            ),
+          );
+      await expectLater(
+        dataSource.unarchiveCourse('c1'),
+        throwsA(
+          isA<ServerException>().having(
+            (e) => e.errorCode,
+            'errorCode',
+            'CREATOR_ONLY',
+          ),
+        ),
+      );
+
+      when(() => dio.post<dynamic>(ApiConstants.archiveCourse('c1'))).thenThrow(
+        DioException(
+          requestOptions: RequestOptions(
+            path: ApiConstants.archiveCourse('c1'),
+          ),
+          response: Response<dynamic>(
+            requestOptions: RequestOptions(
+              path: ApiConstants.archiveCourse('c1'),
+            ),
+            statusCode: 422,
+            data: {
+              'code': 'CourseAlreadyArchived',
+              'message': 'Course is already archived.',
+            },
+          ),
+          type: DioExceptionType.badResponse,
+        ),
+      );
+      await expectLater(
+        dataSource.archiveCourse('c1'),
+        throwsA(
+          isA<ServerException>().having(
+            (e) => e.errorCode,
+            'errorCode',
+            'COURSE_ALREADY_ARCHIVED',
+          ),
+        ),
+      );
     });
   });
 }

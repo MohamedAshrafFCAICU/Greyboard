@@ -1458,5 +1458,31 @@
     "placeholders": {
       "courseName": { "type": "String" }
     }
-  }
+  },
+  "courseArchiveAction": "أرشفة المقرر",
+  "courseUnarchiveAction": "إلغاء أرشفة المقرر",
+  "courseArchiveConfirmTitle": "أرشفة المقرر؟",
+  "courseArchiveConfirmMessage": "هل أنت متأكد من أرشفة \"\u2066{courseName}\u2069\"؟ سينتقل المقرر إلى المقررات المؤرشفة بوضع القراءة فقط ويمكن استعادته في أي وقت.",
+  "@courseArchiveConfirmMessage": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "courseUnarchiveConfirmTitle": "إلغاء أرشفة المقرر؟",
+  "courseUnarchiveConfirmMessage": "هل تريد استعادة \"\u2066{courseName}\u2069\" إلى المقررات النشطة؟",
+  "@courseUnarchiveConfirmMessage": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "courseArchivedSuccessToast": "تمت أرشفة المقرر بنجاح.",
+  "courseUnarchivedSuccessToast": "تمت استعادة المقرر إلى المقررات النشطة.",
+  "courseArchiveCreatorOnlyError": "يمكن لمنشئ المقرر فقط أرشفة المقرر أو إلغاء أرشفته.",
+  "courseAlreadyArchivedError": "هذا المقرر مؤرشف بالفعل.",
+  "courseAlreadyActiveError": "هذا المقرر نشط بالفعل.",
+  "allowDownloadsLabel": "السماح بتنزيل الملفات",
+  "allowDownloadsSubtitle": "السماح للطلاب المسجلين بحفظ ملفات المقرر مباشرةً على أجهزتهم",
+  "courseDownloadsStatusLabel": "تنزيل الملفات",
+  "courseDownloadsAllowed": "مسموح",
+  "courseDownloadsRestricted": "مقيّد"
 }

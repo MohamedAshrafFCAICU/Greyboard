@@ -49,7 +49,7 @@ import 'quiz_ui_helper.dart';
 import 'workspace_scroll_coordinator.dart';
 import 'workspace_tab_blocs_coordinator.dart';
 
-enum WorkspaceHeaderAction { info, settings, leave, remove }
+enum WorkspaceHeaderAction { info, settings, archive, unarchive, leave, remove }
 
 /// Pure switchboard building the active workspace tab sliver, contextual FAB,
 /// and header overflow menu for [CourseWorkspaceScreen].
@@ -79,6 +79,20 @@ class CourseWorkspaceTabRouter {
           label: l10n.courseSettingsAction,
           icon: AppIcons.settingsFill,
         ),
+      if (course.isCreator && !course.isArchived)
+        AppPopupMenuItem<WorkspaceHeaderAction>(
+          itemKey: const Key('workspace_menu_archive'),
+          value: WorkspaceHeaderAction.archive,
+          label: l10n.courseArchiveAction,
+          icon: AppIcons.archivedFill,
+        ),
+      if (course.isCreator && course.isArchived)
+        AppPopupMenuItem<WorkspaceHeaderAction>(
+          itemKey: const Key('workspace_menu_unarchive'),
+          value: WorkspaceHeaderAction.unarchive,
+          label: l10n.courseUnarchiveAction,
+          icon: AppIcons.unarchive,
+        ),
       if (course.isCreator)
         AppPopupMenuItem<WorkspaceHeaderAction>(
           itemKey: const Key('workspace_menu_remove'),
@@ -104,7 +118,7 @@ class CourseWorkspaceTabRouter {
         showTriggerBackground: false,
         items: menuItems,
         onSelected: (action) {
-          if (state.isLeaving) return;
+          if (state.isLeaving || state.isArchiving) return;
           onActionSelected(action);
         },
       ),

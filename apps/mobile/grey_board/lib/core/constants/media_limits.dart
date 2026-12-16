@@ -64,6 +64,9 @@ class MediaLimits {
   /// Maximum number of files kept in the ephemeral disk media preview cache.
   static const int maxMediaDiskPreviewFiles = 12;
 
+  /// Online uncached videos larger than `25 MB` stream via authenticated HTTP `206`.
+  static const int onlineVideoRangeStreamThresholdBytes = 25 * 1024 * 1024;
+
   /// Streaming chunk size (`1 MB`) for `.gbenc` AES-256-GCM encryption/decryption.
   static const int offlineVaultChunkBytes = 1024 * 1024;
 

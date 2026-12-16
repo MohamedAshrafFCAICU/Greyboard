@@ -14,6 +14,7 @@ class AppIcons {
   static const IconData coursesFill = Icons.menu_book_rounded;
   static const IconData archived = Icons.inventory_2_outlined;
   static const IconData archivedFill = Icons.inventory_2_rounded;
+  static const IconData unarchive = Icons.unarchive_rounded;
   static const IconData calendar = Icons.calendar_today_outlined;
   static const IconData calendarFill = Icons.calendar_today_rounded;
   static const IconData admin = Icons.admin_panel_settings_outlined;

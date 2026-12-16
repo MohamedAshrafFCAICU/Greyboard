@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/theme/theme.dart';
+import 'package:grey_board/core/utils/snackbar_utils.dart';
 import 'package:grey_board/features/courses/domain/entities/course_announcement.dart';
 import 'package:grey_board/features/courses/domain/entities/course_assignment.dart';
 import 'package:grey_board/features/courses/domain/entities/course_calendar_event.dart';
@@ -1517,6 +1518,111 @@ void main() {
           forceRefresh: false,
         ),
       ).called(2);
+    },
+  );
+
+  testWidgets(
+    'Creator Archive/Unarchive menu flows and CourseSettingsSheet allowDownloads toggle',
+    (tester) async {
+      setViewport(tester, const Size(420, 900));
+      addTearDown(tester.pump);
+
+      when(() => repository.archiveCourse('c1')).thenAnswer(
+        (_) async => Right(creatorCourse.copyWith(isArchived: true)),
+      );
+      when(() => repository.unarchiveCourse('c1'))
+          .thenAnswer((_) async => const Right(creatorCourse));
+      when(() => repository.updateCourse(any())).thenAnswer(
+        (_) async => Right(creatorCourse.copyWith(allowDeviceDownload: true)),
+      );
+
+      final settingsCubit = CourseSettingsCubit(
+        updateCourseUseCase: UpdateCourseUseCase(repository),
+      );
+      addTearDown(settingsCubit.close);
+
+      // 1. Active creator sees Archive Course & Course Settings -> toggle allowDownloads
+      await tester.pumpWidget(
+        buildApp(course: creatorCourse, settingsCubit: settingsCubit),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.byKey(const Key('workspace_actions_menu')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('workspace_menu_archive')), findsOneWidget);
+      expect(find.byKey(const Key('workspace_menu_unarchive')), findsNothing);
+
+      // Open Course Settings -> Step 2 -> toggle allowDownloads -> Save becomes enabled
+      await tester.tap(find.byKey(const Key('workspace_menu_settings')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const Key('course_settings_continue_button')),
+      );
+      await tester.tap(
+        find.byKey(const Key('course_settings_continue_button')),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const Key('course_settings_allow_downloads_switch')),
+      );
+      await tester.tap(
+        find.byKey(const Key('course_settings_allow_downloads_switch')),
+      );
+      await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(const Key('course_settings_submit_button')),
+      );
+      await tester.tap(find.byKey(const Key('course_settings_submit_button')));
+      await tester.pumpAndSettle();
+
+      final updated =
+          verify(() => repository.updateCourse(captureAny())).captured.single
+              as UpdateCourseInput;
+      expect(updated.allowDownloads, isTrue);
+      SnackBarUtils.hide(immediate: true);
+      await tester.pump();
+
+      // Confirm Archive Course from overflow menu
+      await tester.tap(find.byKey(const Key('workspace_actions_menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('workspace_menu_archive')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Archive Course').last);
+      await tester.pumpAndSettle();
+      verify(() => repository.archiveCourse('c1')).called(1);
+      SnackBarUtils.hide(immediate: true);
+      await tester.pump();
+
+      // 2. Archived creator sees Unarchive Course and hides Archive & Settings
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump();
+      await tester.pumpWidget(
+        buildApp(course: creatorCourse.copyWith(isArchived: true)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byKey(const Key('workspace_actions_menu')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('workspace_menu_unarchive')), findsOneWidget);
+      expect(find.byKey(const Key('workspace_menu_archive')), findsNothing);
+      expect(find.byKey(const Key('workspace_menu_settings')), findsNothing);
+      await tester.tap(find.byKey(const Key('workspace_menu_unarchive')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unarchive Course').last);
+      await tester.pumpAndSettle();
+      verify(() => repository.unarchiveCourse('c1')).called(1);
+      SnackBarUtils.hide(immediate: true);
+      await tester.pump();
+
+      // 3. Student sees neither Archive nor Unarchive
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump();
+      await tester.pumpWidget(buildApp(course: studentCourse));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byKey(const Key('workspace_actions_menu')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('workspace_menu_archive')), findsNothing);
+      expect(find.byKey(const Key('workspace_menu_unarchive')), findsNothing);
     },
   );
 }

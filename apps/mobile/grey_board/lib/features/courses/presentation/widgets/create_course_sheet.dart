@@ -76,6 +76,7 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
   CourseVisibility _visibility = CourseVisibility.private;
   bool _autoStudentId = false;
   bool _allowWaitlist = false;
+  bool _allowDownloads = false;
 
   @override
   void initState() {
@@ -201,6 +202,7 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
           ? StudentIdGenerationType.auto
           : StudentIdGenerationType.manual,
       allowWaitlist: _allowWaitlist,
+      allowDownloads: _allowDownloads,
       visibility: _visibility,
       coverImage: _coverMode == CourseCoverInputMode.upload
           ? _pickedCover
@@ -312,6 +314,7 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
                     visibility: _visibility,
                     autoStudentId: _autoStudentId,
                     allowWaitlist: _allowWaitlist,
+                    allowDownloads: _allowDownloads,
                     isSubmitting: state.isSubmitting,
                     submitLabel: l10n.createCourseAction,
                     loadingLabel: l10n.creatingCourse,
@@ -321,6 +324,8 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
                         setState(() => _autoStudentId = v),
                     onAllowWaitlistChanged: (v) =>
                         setState(() => _allowWaitlist = v),
+                    onAllowDownloadsChanged: (v) =>
+                        setState(() => _allowDownloads = v),
                     onBack: () => _goToStep(0),
                     onSubmit: _submit,
                   ),

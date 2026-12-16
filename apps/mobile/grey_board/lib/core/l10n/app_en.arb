@@ -1920,5 +1920,31 @@
     "placeholders": {
       "courseName": { "type": "String" }
     }
-  }
+  },
+  "courseArchiveAction": "Archive Course",
+  "courseUnarchiveAction": "Unarchive Course",
+  "courseArchiveConfirmTitle": "Archive Course?",
+  "courseArchiveConfirmMessage": "Are you sure you want to archive \"\u2066{courseName}\u2069\"? It will move to Archived Courses in read-only mode and can be restored anytime.",
+  "@courseArchiveConfirmMessage": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "courseUnarchiveConfirmTitle": "Unarchive Course?",
+  "courseUnarchiveConfirmMessage": "Restore \"\u2066{courseName}\u2069\" back to Active Courses?",
+  "@courseUnarchiveConfirmMessage": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  },
+  "courseArchivedSuccessToast": "Course archived successfully.",
+  "courseUnarchivedSuccessToast": "Course restored to active courses.",
+  "courseArchiveCreatorOnlyError": "Only the course creator can archive or unarchive this course.",
+  "courseAlreadyArchivedError": "This course is already archived.",
+  "courseAlreadyActiveError": "This course is already active.",
+  "allowDownloadsLabel": "Allow File Downloads",
+  "allowDownloadsSubtitle": "Allow enrolled students to save course files directly to their device",
+  "courseDownloadsStatusLabel": "File Downloads",
+  "courseDownloadsAllowed": "Allowed",
+  "courseDownloadsRestricted": "Restricted"
 }

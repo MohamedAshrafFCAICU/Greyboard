@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+import '../constants/media_limits.dart';
 import '../di/injection_container.dart';
 import '../errors/exceptions.dart';
 import '../l10n/l10n_extension.dart';
@@ -61,6 +62,10 @@ class MediaPlayerArgs extends Equatable {
 }
 
 typedef MediaControllerFactory = VideoPlayerController Function(File file);
+typedef MediaStreamControllerFactory = VideoPlayerController Function(
+  Uri uri,
+  Map<String, String> headers,
+);
 
 /// Protected monochrome in-app audio/video player using disk-streamed media
 /// (`<= 500 MB`) and `preventRecording`-gated Android `FLAG_SECURE`.
@@ -70,6 +75,7 @@ class MediaPlayerScreen extends StatefulWidget {
   final WindowSecurityService? windowSecurityService;
   final AppLifecycleNotifier? lifecycleNotifier;
   final MediaControllerFactory? controllerFactoryOverride;
+  final MediaStreamControllerFactory? streamControllerFactoryOverride;
   final Widget Function(VideoPlayerController controller)?
   videoViewBuilderOverride;
 
@@ -80,6 +86,7 @@ class MediaPlayerScreen extends StatefulWidget {
     this.windowSecurityService,
     this.lifecycleNotifier,
     this.controllerFactoryOverride,
+    this.streamControllerFactoryOverride,
     this.videoViewBuilderOverride,
   });
 
@@ -161,6 +168,60 @@ class _MediaPlayerScreenState extends State<MediaPlayerScreen> {
     });
 
     try {
+      if (widget.args.isVideo &&
+          widget.args.fileSizeBytes >
+              MediaLimits.onlineVideoRangeStreamThresholdBytes) {
+        MediaStreamTarget? streamTarget;
+        try {
+          streamTarget = await _mediaService.prepareOnlineVideoStream(
+            courseId: widget.args.courseId,
+            scope: widget.args.scope,
+            itemId: widget.args.itemId,
+            endpointPath: widget.args.endpointPath,
+            fileName: widget.args.fileName,
+            fileSizeBytes: widget.args.fileSizeBytes,
+            cancelToken: token,
+          );
+        } on CourseAccessRevokedException {
+          rethrow;
+        } on DioException catch (e) {
+          if (e.type == DioExceptionType.cancel || token.isCancelled) rethrow;
+          streamTarget = null;
+        } on ServerException {
+          streamTarget = null;
+        }
+
+        if (!mounted || token.isCancelled || _disposed) return;
+
+        if (streamTarget != null) {
+          final streamController =
+              widget.streamControllerFactoryOverride?.call(
+                streamTarget.uri,
+                streamTarget.headers,
+              ) ??
+              VideoPlayerController.networkUrl(
+                streamTarget.uri,
+                httpHeaders: streamTarget.headers,
+              );
+          try {
+            await streamController.initialize();
+            if (!mounted || token.isCancelled || _disposed) {
+              await streamController.dispose();
+              return;
+            }
+            await _finalizeControllerInitialization(
+              streamController,
+              token: token,
+              isVideo: true,
+            );
+            return;
+          } catch (_) {
+            await streamController.dispose();
+            if (!mounted || token.isCancelled || _disposed) return;
+          }
+        }
+      }
+
       final loaded = await _mediaService.loadMediaFile(
         courseId: widget.args.courseId,
         scope: widget.args.scope,
@@ -189,31 +250,11 @@ class _MediaPlayerScreenState extends State<MediaPlayerScreen> {
         return;
       }
 
-      final duration = controller.value.duration;
-      final savedMs = _mediaService.getSavedPositionMsSync(
-        courseId: widget.args.courseId,
-        scope: widget.args.scope,
-        itemId: widget.args.itemId,
+      await _finalizeControllerInitialization(
+        controller,
+        token: token,
+        isVideo: loaded.kind == DownloadedMediaKind.video,
       );
-      if (savedMs != null &&
-          savedMs > 0 &&
-          (duration == Duration.zero ||
-              savedMs < duration.inMilliseconds - 3000)) {
-        await controller.seekTo(Duration(milliseconds: savedMs));
-      }
-      _hasRestoredPosition = true;
-      controller.addListener(_onControllerTick);
-      await controller.play();
-      if (!mounted || _disposed) return;
-
-      setState(() {
-        _controller = controller;
-        _resolvedIsVideo = loaded.kind == DownloadedMediaKind.video;
-        _isLoading = false;
-        _progress = null;
-        _showControls = true;
-      });
-      _scheduleOverlayAutoHide();
     } on CourseAccessRevokedException {
       if (!mounted || token.isCancelled || _disposed) return;
       setState(() {
@@ -246,6 +287,42 @@ class _MediaPlayerScreenState extends State<MediaPlayerScreen> {
         _hasLoadError = true;
       });
     }
+  }
+
+  Future<void> _finalizeControllerInitialization(
+    VideoPlayerController controller, {
+    required CancelToken token,
+    required bool isVideo,
+  }) async {
+    final duration = controller.value.duration;
+    final savedMs = _mediaService.getSavedPositionMsSync(
+      courseId: widget.args.courseId,
+      scope: widget.args.scope,
+      itemId: widget.args.itemId,
+    );
+    if (savedMs != null &&
+        savedMs > 0 &&
+        (duration == Duration.zero ||
+            savedMs < duration.inMilliseconds - 3000)) {
+      await controller.seekTo(Duration(milliseconds: savedMs));
+    }
+    if (!mounted || token.isCancelled || _disposed) {
+      await controller.dispose();
+      return;
+    }
+    _hasRestoredPosition = true;
+    controller.addListener(_onControllerTick);
+    await controller.play();
+    if (!mounted || _disposed) return;
+
+    setState(() {
+      _controller = controller;
+      _resolvedIsVideo = isVideo;
+      _isLoading = false;
+      _progress = null;
+      _showControls = true;
+    });
+    _scheduleOverlayAutoHide();
   }
 
   void _onControllerTick() {

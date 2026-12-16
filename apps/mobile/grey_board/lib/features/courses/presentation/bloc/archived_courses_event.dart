@@ -36,6 +36,15 @@ final class ArchivedCoursesUpdatedFromStream extends ArchivedCoursesEvent {
   List<Object?> get props => [courses];
 }
 
+final class ArchivedCoursesUnarchiveRequested extends ArchivedCoursesEvent {
+  final String courseId;
+
+  const ArchivedCoursesUnarchiveRequested(this.courseId);
+
+  @override
+  List<Object?> get props => [courseId];
+}
+
 final class ArchivedCoursesFeedbackCleared extends ArchivedCoursesEvent {
   const ArchivedCoursesFeedbackCleared();
 }

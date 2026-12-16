@@ -26,12 +26,18 @@ class _FakeVideoPlayerController extends ValueNotifier<VideoPlayerValue>
   final List<double> volumeCalls = [];
   final List<Duration> seekCalls = [];
   final Size initialSize;
+  final bool failOnInitialize;
 
-  _FakeVideoPlayerController({this.initialSize = const Size(1280, 720)})
-    : super(const VideoPlayerValue.uninitialized());
+  _FakeVideoPlayerController({
+    this.initialSize = const Size(1280, 720),
+    this.failOnInitialize = false,
+  }) : super(const VideoPlayerValue.uninitialized());
 
   @override
   Future<void> initialize() async {
+    if (failOnInitialize) {
+      throw StateError('Stream init failed');
+    }
     value = VideoPlayerValue(
       duration: const Duration(minutes: 5),
       size: initialSize,
@@ -124,6 +130,7 @@ void main() {
   Widget buildPlayer(
     MediaPlayerArgs args, {
     required _FakeVideoPlayerController controller,
+    MediaStreamControllerFactory? streamControllerFactoryOverride,
     Locale locale = const Locale('en'),
     double textScale = 1.0,
   }) {
@@ -146,6 +153,7 @@ void main() {
         windowSecurityService: windowSecurity,
         lifecycleNotifier: lifecycleNotifier,
         controllerFactoryOverride: (_) => controller,
+        streamControllerFactoryOverride: streamControllerFactoryOverride,
         videoViewBuilderOverride: (_) =>
             const SizedBox.expand(key: Key('fake_video_texture')),
       ),
@@ -371,4 +379,130 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Unable to play media'), findsOneWidget);
   });
+
+  testWidgets(
+    'Large > 25 MB online video uses authenticated stream target and falls back to loadMediaFile on stream init failure',
+    (tester) async {
+      const largeSize = 30 * 1024 * 1024;
+      const args = MediaPlayerArgs(
+        courseId: 'c1',
+        scope: MediaPreviewScope.content,
+        itemId: 'mat_stream',
+        endpointPath: '/api/course/c1/content/mat_stream/download',
+        fileName: 'lecture_big.mp4',
+        fileSizeBytes: largeSize,
+        isVideo: true,
+      );
+
+      when(
+        () => mediaService.prepareOnlineVideoStream(
+          courseId: 'c1',
+          scope: MediaPreviewScope.content,
+          itemId: 'mat_stream',
+          endpointPath: '/api/course/c1/content/mat_stream/download',
+          fileName: 'lecture_big.mp4',
+          fileSizeBytes: largeSize,
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => MediaStreamTarget(
+          uri: Uri.parse(
+            'https://api.greyboard.test/api/course/c1/content/mat_stream/download',
+          ),
+          headers: const {'Authorization': 'Bearer jwt123'},
+        ),
+      );
+
+      final streamController = _FakeVideoPlayerController();
+      final unusedFileController = _FakeVideoPlayerController();
+      Uri? capturedUri;
+      Map<String, String>? capturedHeaders;
+
+      await tester.pumpWidget(
+        buildPlayer(
+          args,
+          controller: unusedFileController,
+          streamControllerFactoryOverride: (uri, headers) {
+            capturedUri = uri;
+            capturedHeaders = headers;
+            return streamController;
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        capturedUri?.toString(),
+        'https://api.greyboard.test/api/course/c1/content/mat_stream/download',
+      );
+      expect(capturedHeaders?['Authorization'], 'Bearer jwt123');
+      verifyNever(
+        () => mediaService.loadMediaFile(
+          courseId: any(named: 'courseId'),
+          scope: any(named: 'scope'),
+          itemId: any(named: 'itemId'),
+          endpointPath: any(named: 'endpointPath'),
+          fileName: any(named: 'fileName'),
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      );
+
+      // Advance past 3s auto-hide timer and unmount cleanly before fallback scenario
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump();
+
+      // Fallback when stream controller initialize() fails
+      final failingStreamController = _FakeVideoPlayerController(
+        failOnInitialize: true,
+      );
+      final fallbackFileController = _FakeVideoPlayerController();
+      when(
+        () => mediaService.loadMediaFile(
+          courseId: 'c1',
+          scope: MediaPreviewScope.content,
+          itemId: 'mat_stream',
+          endpointPath: '/api/course/c1/content/mat_stream/download',
+          fileName: 'lecture_big.mp4',
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async =>
+            LoadedMediaFile(file: sampleFile, kind: DownloadedMediaKind.video),
+      );
+
+      await tester.pumpWidget(
+        buildPlayer(
+          const MediaPlayerArgs(
+            courseId: 'c1',
+            scope: MediaPreviewScope.content,
+            itemId: 'mat_stream',
+            endpointPath: '/api/course/c1/content/mat_stream/download',
+            fileName: 'lecture_big.mp4',
+            fileSizeBytes: largeSize,
+            isVideo: true,
+          ),
+          controller: fallbackFileController,
+          streamControllerFactoryOverride: (_, _) => failingStreamController,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('fake_video_texture')), findsOneWidget);
+      verify(
+        () => mediaService.loadMediaFile(
+          courseId: 'c1',
+          scope: MediaPreviewScope.content,
+          itemId: 'mat_stream',
+          endpointPath: '/api/course/c1/content/mat_stream/download',
+          fileName: 'lecture_big.mp4',
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).called(1);
+      await tester.pump(const Duration(seconds: 4));
+    },
+  );
 }

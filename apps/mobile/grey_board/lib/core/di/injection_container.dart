@@ -74,6 +74,7 @@ import '../../features/courses/domain/repositories/i_course_quizzes_repository.d
 import '../../features/courses/domain/repositories/i_course_repository.dart';
 import '../../features/courses/domain/usecases/add_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/add_student_attendance_usecase.dart';
+import '../../features/courses/domain/usecases/archive_course_usecase.dart';
 import '../../features/courses/domain/usecases/assign_student_grade_usecase.dart';
 import '../../features/courses/domain/usecases/create_announcement_usecase.dart';
 import '../../features/courses/domain/usecases/create_assignment_usecase.dart';
@@ -133,6 +134,7 @@ import '../../features/courses/domain/usecases/scan_attendance_code_usecase.dart
 import '../../features/courses/domain/usecases/submit_assignment_usecase.dart';
 import '../../features/courses/domain/usecases/submit_quiz_usecase.dart';
 import '../../features/courses/domain/usecases/toggle_pin_announcement_comment_usecase.dart';
+import '../../features/courses/domain/usecases/unarchive_course_usecase.dart';
 import '../../features/courses/domain/usecases/update_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/update_announcement_usecase.dart';
 import '../../features/courses/domain/usecases/update_assignment_usecase.dart';
@@ -798,6 +800,16 @@ Future<void> initDependencies({
       () => UpdateCourseUseCase(sl<ICourseRepository>()),
     );
   }
+  if (!sl.isRegistered<ArchiveCourseUseCase>()) {
+    sl.registerLazySingleton<ArchiveCourseUseCase>(
+      () => ArchiveCourseUseCase(sl<ICourseRepository>()),
+    );
+  }
+  if (!sl.isRegistered<UnarchiveCourseUseCase>()) {
+    sl.registerLazySingleton<UnarchiveCourseUseCase>(
+      () => UnarchiveCourseUseCase(sl<ICourseRepository>()),
+    );
+  }
   if (!sl.isRegistered<LeaveCourseUseCase>()) {
     sl.registerLazySingleton<LeaveCourseUseCase>(
       () => LeaveCourseUseCase(sl<ICourseRepository>()),
@@ -821,6 +833,7 @@ Future<void> initDependencies({
       () => ArchivedCoursesBloc(
         repository: sl<ICourseRepository>(),
         getArchivedCoursesUseCase: sl<GetArchivedCoursesUseCase>(),
+        unarchiveCourseUseCase: sl<UnarchiveCourseUseCase>(),
       ),
     );
   }
@@ -850,6 +863,8 @@ Future<void> initDependencies({
         repository: sl<ICourseRepository>(),
         getCourseDetailUseCase: sl<GetCourseDetailUseCase>(),
         leaveCourseUseCase: sl<LeaveCourseUseCase>(),
+        archiveCourseUseCase: sl<ArchiveCourseUseCase>(),
+        unarchiveCourseUseCase: sl<UnarchiveCourseUseCase>(),
       ),
     );
   }

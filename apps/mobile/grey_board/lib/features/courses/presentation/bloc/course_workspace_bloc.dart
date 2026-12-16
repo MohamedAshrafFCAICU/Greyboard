@@ -7,8 +7,10 @@ import '../../../../core/utils/field_update.dart';
 import '../../domain/entities/course_detail.dart';
 import '../../domain/entities/course_workspace_tab.dart';
 import '../../domain/repositories/i_course_repository.dart';
+import '../../domain/usecases/archive_course_usecase.dart';
 import '../../domain/usecases/get_course_detail_usecase.dart';
 import '../../domain/usecases/leave_course_usecase.dart';
+import '../../domain/usecases/unarchive_course_usecase.dart';
 import 'course_workspace_event.dart';
 import 'course_workspace_state.dart';
 
@@ -26,11 +28,16 @@ class CourseWorkspaceBlocParams {
 
 class CourseWorkspaceBloc
     extends Bloc<CourseWorkspaceEvent, CourseWorkspaceState> {
+  static const String archivedMessageKey = 'course_archived';
+  static const String unarchivedMessageKey = 'course_unarchived';
+
   final String courseId;
   final bool? isArchivedHint;
   final ICourseRepository repository;
   final GetCourseDetailUseCase getCourseDetailUseCase;
   final LeaveCourseUseCase leaveCourseUseCase;
+  final ArchiveCourseUseCase archiveCourseUseCase;
+  final UnarchiveCourseUseCase unarchiveCourseUseCase;
 
   int _loadSeq = 0;
   StreamSubscription<CourseDetail>? _detailSub;
@@ -43,7 +50,13 @@ class CourseWorkspaceBloc
     required this.repository,
     required this.getCourseDetailUseCase,
     required this.leaveCourseUseCase,
-  }) : super(
+    ArchiveCourseUseCase? archiveCourseUseCase,
+    UnarchiveCourseUseCase? unarchiveCourseUseCase,
+  }) : archiveCourseUseCase =
+           archiveCourseUseCase ?? ArchiveCourseUseCase(repository),
+       unarchiveCourseUseCase =
+           unarchiveCourseUseCase ?? UnarchiveCourseUseCase(repository),
+       super(
          _seedInitialState(
            repository: repository,
            courseId: courseId,
@@ -54,6 +67,7 @@ class CourseWorkspaceBloc
     on<CourseWorkspaceLoadRequested>(_onLoadRequested);
     on<CourseWorkspaceTabSelected>(_onTabSelected);
     on<CourseWorkspaceLeaveRequested>(_onLeaveRequested);
+    on<CourseWorkspaceArchiveToggled>(_onArchiveToggled);
     on<CourseWorkspaceDetailUpdatedFromStream>(_onDetailUpdatedFromStream);
     on<CourseWorkspaceRemovedFromStream>(_onRemovedFromStream);
     on<CourseWorkspaceFeedbackCleared>(_onFeedbackCleared);
@@ -214,6 +228,57 @@ class CourseWorkspaceBloc
           state.copyWith(
             isLeaving: false,
             didLeave: true,
+            actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onArchiveToggled(
+    CourseWorkspaceArchiveToggled event,
+    Emitter<CourseWorkspaceState> emit,
+  ) async {
+    if (state.isArchiving || state.isLeaving) return;
+    emit(state.clearedFeedback().copyWith(isArchiving: true));
+
+    final result = event.archive
+        ? await archiveCourseUseCase(courseId)
+        : await unarchiveCourseUseCase(courseId);
+    if (isClosed) return;
+
+    result.fold(
+      (failure) {
+        if (failure is CourseAccessRevokedFailure) {
+          emit(
+            state.copyWith(
+              isArchiving: false,
+              accessRevoked: true,
+              actionError: FieldUpdate<String?>(failure.message),
+              actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+            ),
+          );
+          return;
+        }
+        final errorCode = failure is ServerFailure ? failure.errorCode : null;
+        emit(
+          state.copyWith(
+            isArchiving: false,
+            actionError: FieldUpdate<String?>(failure.message),
+            actionErrorCode: FieldUpdate<String?>(errorCode),
+            actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+          ),
+        );
+      },
+      (updated) {
+        emit(
+          state.copyWith(
+            status: CourseWorkspaceStatus.loaded,
+            course: FieldUpdate<CourseDetail?>(updated),
+            isArchiving: false,
+            actionMessage: FieldUpdate<String?>(
+              event.archive ? archivedMessageKey : unarchivedMessageKey,
+            ),
             actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
           ),
         );

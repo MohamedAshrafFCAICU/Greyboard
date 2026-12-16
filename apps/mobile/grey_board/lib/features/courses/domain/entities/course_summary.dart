@@ -16,6 +16,7 @@ class CourseSummary extends Equatable {
   final DateTime? enrollmentDate;
   final StudentIdGenerationType? idGenType;
   final bool isArchived;
+  final bool allowDeviceDownload;
 
   const CourseSummary({
     required this.courseId,
@@ -29,6 +30,7 @@ class CourseSummary extends Equatable {
     this.enrollmentDate,
     this.idGenType,
     this.isArchived = false,
+    this.allowDeviceDownload = false,
   });
 
   CourseSummary copyWith({
@@ -43,6 +45,7 @@ class CourseSummary extends Equatable {
     DateTime? enrollmentDate,
     StudentIdGenerationType? idGenType,
     bool? isArchived,
+    bool? allowDeviceDownload,
   }) {
     return CourseSummary(
       courseId: courseId ?? this.courseId,
@@ -57,6 +60,7 @@ class CourseSummary extends Equatable {
       enrollmentDate: enrollmentDate ?? this.enrollmentDate,
       idGenType: idGenType ?? this.idGenType,
       isArchived: isArchived ?? this.isArchived,
+      allowDeviceDownload: allowDeviceDownload ?? this.allowDeviceDownload,
     );
   }
 
@@ -73,5 +77,6 @@ class CourseSummary extends Equatable {
     enrollmentDate,
     idGenType,
     isArchived,
+    allowDeviceDownload,
   ];
 }

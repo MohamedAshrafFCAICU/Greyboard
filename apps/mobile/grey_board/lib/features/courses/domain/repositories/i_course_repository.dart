@@ -66,6 +66,10 @@ abstract class ICourseRepository {
 
   Future<Either<Failure, CourseDetail>> updateCourse(UpdateCourseInput input);
 
+  Future<Either<Failure, CourseDetail>> archiveCourse(String courseId);
+
+  Future<Either<Failure, CourseDetail>> unarchiveCourse(String courseId);
+
   Future<Either<Failure, Unit>> leaveCourse(String courseId);
 
   Future<Either<Failure, DeleteCourseResult>> deleteCourse(

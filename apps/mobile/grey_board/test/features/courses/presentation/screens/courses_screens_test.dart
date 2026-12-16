@@ -413,7 +413,21 @@ void main() {
         '٦٠',
       );
 
-      // Submit -> server returns Step-1 CourseName error -> auto-jumps back to Step 1!
+      // Toggle allowDownloads switch on Step 2
+      await tester.ensureVisible(
+        find.byKey(const Key('create_course_allow_downloads_switch')),
+      );
+      await tester.tap(
+        find.byKey(const Key('create_course_allow_downloads_switch')),
+      );
+      await tester.pump();
+
+      // Scroll cleanly past bottom clip boundary before tapping Submit
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(0, -450),
+      );
+      await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const Key('create_course_submit_button')),
       );
@@ -430,6 +444,11 @@ void main() {
       await tester.tap(find.byKey(const Key('create_course_continue_button')));
       await tester.pumpAndSettle();
 
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(0, -450),
+      );
+      await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const Key('create_course_submit_button')),
       );
@@ -437,6 +456,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(poppedResult?.generatedCode, equals('ML2026XY'));
+      final submittedInput =
+          verify(() => repository.createCourse(captureAny())).captured.last
+              as CreateCourseInput;
+      expect(submittedInput.allowDownloads, isTrue);
     },
   );
 
@@ -709,6 +732,98 @@ void main() {
 
       await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'ArchivedCoursesScreen shows Creator Unarchive menu -> confirm dialog -> dispatches unarchiveCourse, and hides it for Student',
+    (tester) async {
+      setViewport(tester, const Size(390, 844));
+      addTearDown(tester.pump);
+
+      const mixedArchived = [
+        CourseSummary(
+          courseId: 'arch_creator',
+          courseName: 'Distributed Systems',
+          numberOfStudentsEnrolled: 40,
+          creatorName: 'Dr. Tarek',
+          userRole: CourseUserRole.creator,
+          isArchived: true,
+        ),
+        CourseSummary(
+          courseId: 'arch_student',
+          courseName: 'Compiler Design',
+          numberOfStudentsEnrolled: 55,
+          creatorName: 'Dr. Salma',
+          userRole: CourseUserRole.student,
+          isArchived: true,
+        ),
+      ];
+      when(
+        () => repository.getArchivedCourses(search: null, forceRefresh: false),
+      ).thenAnswer((_) async => const Right(mixedArchived));
+      when(() => repository.unarchiveCourse('arch_creator')).thenAnswer(
+        (_) async => const Right(
+          CourseDetail(
+            courseId: 'arch_creator',
+            courseName: 'Distributed Systems',
+            generatedCode: 'DS01',
+            numberOfStudentsEnrolled: 40,
+            allowWaitlist: false,
+            visibility: CourseVisibility.public,
+            userRole: CourseUserRole.creator,
+            isArchived: false,
+          ),
+        ),
+      );
+
+      final bloc = ArchivedCoursesBloc(
+        repository: repository,
+        getArchivedCoursesUseCase: GetArchivedCoursesUseCase(repository),
+      );
+      addTearDown(bloc.close);
+
+      await tester.pumpWidget(
+        wrapWithRouter(home: ArchivedCoursesScreen(bloc: bloc)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final creatorCard = find.byKey(
+        const ValueKey('course_card_arch_creator'),
+      );
+      final studentCard = find.byKey(
+        const ValueKey('course_card_arch_student'),
+      );
+      expect(creatorCard, findsOneWidget);
+      expect(studentCard, findsOneWidget);
+
+      // Student card must not render overflow menu trigger
+      expect(
+        find.descendant(
+          of: studentCard,
+          matching: find.byType(PopupMenuButton<String>),
+        ),
+        findsNothing,
+      );
+
+      // Creator card renders overflow menu -> Unarchive Course -> AppDialog.confirm
+      final creatorMenu = find.descendant(
+        of: creatorCard,
+        matching: find.byType(PopupMenuButton<String>),
+      );
+      expect(creatorMenu, findsOneWidget);
+      await tester.tap(creatorMenu);
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const Key('archived_course_unarchive_arch_creator')),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Unarchive Course').last);
+      await tester.pumpAndSettle();
+
+      verify(() => repository.unarchiveCourse('arch_creator')).called(1);
     },
   );
 }
