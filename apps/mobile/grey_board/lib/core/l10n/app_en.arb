@@ -1900,5 +1900,25 @@
   "gradesErrorInvalidExcel": "The Excel file must include a header row, at least one data row, and at least two columns.",
   "gradesErrorStudentNotFound": "A student ID in the Excel file was not found in this course.",
   "gradesErrorInvalidScore": "One or more score cells in the Excel file contain invalid numbers.",
-  "gradesErrorNegativeScore": "Scores in the Excel file cannot be negative."
+  "gradesErrorNegativeScore": "Scores in the Excel file cannot be negative.",
+  "notificationsMarkAllRead": "Mark all read",
+  "notificationsEmptyTitle": "No notifications yet",
+  "notificationsEmptySubtitle": "Updates about your courses, deadlines, and grades will appear here.",
+  "notificationsLoadErrorTitle": "Couldn't load notifications",
+  "notificationsLoadMoreAction": "Load more",
+  "notificationsAllCaughtUp": "You're all caught up",
+  "notificationsMarkedAllReadToast": "All notifications marked as read.",
+  "notificationsSystemBadge": "System Announcement",
+  "notificationsUnreadSemantics": "\u2066{count}\u2069 unread notifications",
+  "@notificationsUnreadSemantics": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "notificationsCourseTag": "\u2066{courseName}\u2069",
+  "@notificationsCourseTag": {
+    "placeholders": {
+      "courseName": { "type": "String" }
+    }
+  }
 }

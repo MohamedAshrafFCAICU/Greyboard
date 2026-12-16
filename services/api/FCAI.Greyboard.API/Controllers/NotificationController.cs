@@ -49,6 +49,18 @@ public class NotificationController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(null, "Notification marked as read."));
     }
 
+    [HttpPatch("read-all")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ReadAllNotifications(CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+
+        await _notificationService.ReadAllNotificationsAsync(userId, cancellationToken);
+
+        return Ok(ApiResponse<object>.SuccessResponse(null, "All notifications marked as read."));
+    }
+
     private Guid GetAuthenticatedUserId()
     {
         var userIdClaim = User.FindFirst(SystemConstants.ClaimTypes.UserId)?.Value

@@ -2,12 +2,14 @@ using System.Linq.Expressions;
 using FCAI.Greyboard.Domain.Repositories;
 using FluentAssertions;
 using Greyboard.Application.Abstractions.Calendar.DTOs;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
 using Greyboard.Application.Calendar.Services;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Calendar;
 using Greyboard.Domain.Entities.Calendar.Enums;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;
@@ -18,6 +20,7 @@ namespace FCAI.Greyboard.Application.UnitTests.Calendar
     {
         private readonly Mock<IUnitOfWork> _unitOfWorkMock;
         private readonly Mock<ICourseEnrollmentRepository> _enrollmentRepositoryMock;
+        private readonly Mock<INotificationService> _notificationServiceMock;
         private readonly Mock<ILogger<CourseCalendarService>> _loggerMock;
         private readonly Mock<IGenericRepository<Course, Guid>> _courseRepoMock;
         private readonly Mock<IGenericRepository<CalendarEvent, Guid>> _calendarEventRepoMock;
@@ -27,6 +30,7 @@ namespace FCAI.Greyboard.Application.UnitTests.Calendar
         {
             _unitOfWorkMock = new Mock<IUnitOfWork>();
             _enrollmentRepositoryMock = new Mock<ICourseEnrollmentRepository>();
+            _notificationServiceMock = new Mock<INotificationService>();
             _loggerMock = new Mock<ILogger<CourseCalendarService>>();
 
             _courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
@@ -38,6 +42,7 @@ namespace FCAI.Greyboard.Application.UnitTests.Calendar
             _sut = new CourseCalendarService(
                 _unitOfWorkMock.Object,
                 _enrollmentRepositoryMock.Object,
+                _notificationServiceMock.Object,
                 _loggerMock.Object);
         }
 
@@ -82,6 +87,15 @@ namespace FCAI.Greyboard.Application.UnitTests.Calendar
             result.First().Title.Should().Be("T");
             _calendarEventRepoMock.Verify(r => r.AddAsync(It.IsAny<CalendarEvent>(), It.IsAny<CancellationToken>()), Times.Once);
             _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+            _notificationServiceMock.Verify(
+                n => n.CreateNotificationsForAcceptedStudentsAsync(
+                    courseId,
+                    NotificationType.NewCalendarEvent,
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
         }
 
         #endregion

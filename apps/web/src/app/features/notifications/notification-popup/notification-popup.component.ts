@@ -44,6 +44,10 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
     StudentJoinedWaitList:      { icon: 'fa-solid fa-user-plus',           color: '#ca8a04' },
     AssignedAsInstructor:       { icon: 'fa-solid fa-chalkboard-user',     color: '#0d9488' },
     SystemAnnouncement:         { icon: 'fa-solid fa-tower-broadcast',     color: '#dc2626' },
+    NewAnnouncementComment:     { icon: 'fa-solid fa-comments',            color: '#0891b2' },
+    QuizLaunched:               { icon: 'fa-solid fa-circle-play',         color: '#7c3aed' },
+    NewCalendarEvent:           { icon: 'fa-solid fa-calendar-plus',       color: '#0d9488' },
+    GradeUpdated:               { icon: 'fa-solid fa-chart-simple',        color: '#2563eb' },
   };
 
   getIcon(type: NotificationType): string {
@@ -165,10 +169,12 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
 
     switch (n.type) {
       case 'NewAnnouncement':
+      case 'NewAnnouncementComment':
         return [...base, 'announcements'];
 
       case 'NewAssignment':
       case 'NewQuiz':
+      case 'QuizLaunched':
       case 'AssignmentDeadlineReminder':
       case 'DeadlineExceededForGrading':
         return [...base, 'classwork'];
@@ -176,8 +182,12 @@ export class NotificationPopupComponent implements OnInit, OnDestroy, AfterViewI
       case 'NewContent':
         return [...base, 'content'];
 
+      case 'NewCalendarEvent':
+        return [...base, 'calendar'];
+
       case 'GradePublished':
       case 'ExternalGradeAdded':
+      case 'GradeUpdated':
         return [...base, 'grades'];
 
       case 'AcceptedInCourse':

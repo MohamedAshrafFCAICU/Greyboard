@@ -43,4 +43,16 @@ public class NotificationRepository : INotificationRepository
     {
         await _context.Notifications.AddRangeAsync(notifications, cancellationToken);
     }
+
+    public async Task MarkAllAsReadAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var unread = await _context.Notifications
+            .Where(n => n.UserId == userId && !n.IsRead && !n.IsDeleted)
+            .ToListAsync(cancellationToken);
+
+        foreach (var notification in unread)
+        {
+            notification.MarkAsRead();
+        }
+    }
 }

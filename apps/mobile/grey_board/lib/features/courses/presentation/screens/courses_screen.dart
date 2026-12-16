@@ -7,6 +7,7 @@ import '../../../../core/l10n/l10n_extension.dart';
 import '../../../../core/layout_manager/adaptive_layout_manager.dart';
 import '../../../../core/layout_manager/app_layout.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/services/notifications_refresh_bus.dart';
 import '../../../../core/shell/feature_sub_screen_shell.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/utils/media_url_resolver.dart';
@@ -96,6 +97,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
   }
 
   Future<void> _handleRefresh() async {
+    if (sl.isRegistered<NotificationsRefreshBus>()) {
+      sl<NotificationsRefreshBus>().requestRefresh();
+    }
     _bloc.add(const CoursesLoadRequested(forceRefresh: true));
     await _bloc.stream.firstWhere(
       (s) => !s.isRefreshing && s.status != CoursesStatus.loading,

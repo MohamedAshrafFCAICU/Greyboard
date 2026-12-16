@@ -17,6 +17,9 @@ import 'core/theme/theme_cubit.dart';
 import 'core/widgets/biometric_lock_overlay.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
+import 'features/auth/presentation/bloc/auth_state.dart';
+import 'features/notifications/presentation/bloc/notifications_bloc.dart';
+import 'features/notifications/presentation/bloc/notifications_event.dart';
 
 /// Root [GreyboardApp] widget with centralized lifecycle observation,
 /// [MultiBlocProvider], global text-scale clamping (`0.8..1.2`), theme/locale
@@ -96,9 +99,11 @@ class _GreyboardAppState extends State<GreyboardApp>
         BlocProvider<AuthBloc>.value(value: sl<AuthBloc>()),
       if (sl.isRegistered<AppLockCubit>())
         BlocProvider<AppLockCubit>.value(value: sl<AppLockCubit>()),
+      if (sl.isRegistered<NotificationsBloc>())
+        BlocProvider<NotificationsBloc>.value(value: sl<NotificationsBloc>()),
     ];
 
-    return MultiBlocProvider(
+    final appTree = MultiBlocProvider(
       providers: providers,
       child: BlocBuilder<ThemeCubit, ThemeState>(
         builder: (context, themeState) {
@@ -174,5 +179,20 @@ class _GreyboardAppState extends State<GreyboardApp>
         },
       ),
     );
+
+    if (sl.isRegistered<AuthBloc>() && sl.isRegistered<NotificationsBloc>()) {
+      return BlocListener<AuthBloc, AuthState>(
+        bloc: sl<AuthBloc>(),
+        listenWhen: (prev, curr) =>
+            prev.status != curr.status &&
+            curr.status == AuthStatus.unauthenticated,
+        listener: (_, _) {
+          sl<NotificationsBloc>().add(const NotificationsResetRequested());
+        },
+        child: appTree,
+      );
+    }
+
+    return appTree;
   }
 }

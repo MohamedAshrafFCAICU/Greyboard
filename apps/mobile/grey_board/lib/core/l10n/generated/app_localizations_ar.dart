@@ -4187,4 +4187,40 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get gradesErrorNegativeScore =>
       'لا يمكن أن تكون الدرجات في ملف Excel سالبة.';
+
+  @override
+  String get notificationsMarkAllRead => 'تحديد الكل كمقروء';
+
+  @override
+  String get notificationsEmptyTitle => 'لا توجد إشعارات بعد';
+
+  @override
+  String get notificationsEmptySubtitle =>
+      'ستظهر هنا التحديثات المتعلقة بمقرراتك والمواعيد النهائية والدرجات.';
+
+  @override
+  String get notificationsLoadErrorTitle => 'تعذر تحميل الإشعارات';
+
+  @override
+  String get notificationsLoadMoreAction => 'تحميل المزيد';
+
+  @override
+  String get notificationsAllCaughtUp => 'تم الاطلاع على جميع الإشعارات';
+
+  @override
+  String get notificationsMarkedAllReadToast =>
+      'تم تحديد جميع الإشعارات كمقروءة.';
+
+  @override
+  String get notificationsSystemBadge => 'إعلان نظام';
+
+  @override
+  String notificationsUnreadSemantics(int count) {
+    return '⁦$count⁩ إشعارات غير مقروءة';
+  }
+
+  @override
+  String notificationsCourseTag(String courseName) {
+    return '⁦$courseName⁩';
+  }
 }

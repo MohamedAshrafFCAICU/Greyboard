@@ -61,6 +61,12 @@ public class NotificationService : INotificationService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task ReadAllNotificationsAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        await _notificationRepository.MarkAllAsReadAsync(userId, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task CreateNotificationsForAcceptedStudentsAsync(Guid courseId, NotificationType type, string title, string message, Guid? resourceId = null, CancellationToken cancellationToken = default)
     {
         var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);

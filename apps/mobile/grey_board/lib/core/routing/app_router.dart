@@ -27,6 +27,10 @@ import '../../features/courses/presentation/utils/quiz_submissions_route_args.da
 import '../../features/courses/presentation/utils/quiz_take_route_args.dart';
 import '../../features/calendar/presentation/screens/calendar_screen.dart';
 import '../../features/home/presentation/screens/settings_placeholder_screen.dart';
+import '../../features/notifications/presentation/bloc/notifications_bloc.dart';
+import '../../features/notifications/presentation/bloc/notifications_event.dart';
+import '../../features/notifications/presentation/screens/notifications_screen.dart';
+import '../../features/notifications/presentation/widgets/notification_bell_button.dart';
 import '../../features/profile/domain/usecases/get_user_profile_usecase.dart';
 import '../../features/profile/presentation/screens/change_email_screen.dart';
 import '../../features/profile/presentation/screens/change_password_screen.dart';
@@ -104,6 +108,7 @@ class AppRouter {
       courseDetailLocation(courseId, tab: CourseWorkspaceTab.calendar);
 
   static const String profilePath = '/profile';
+  static const String notificationsPath = '/notifications';
   static const String changeEmailPath = '/change-email';
   static const String changePasswordPath = '/change-password';
   static const String settingsPath = '/settings';
@@ -398,6 +403,11 @@ class AppRouter {
               const SettingsPlaceholderScreen(isStandalone: true),
         ),
         GoRoute(
+          path: notificationsPath,
+          name: 'notifications',
+          builder: (context, state) => const NotificationsScreen(),
+        ),
+        GoRoute(
           path: changeEmailPath,
           name: 'changeEmail',
           builder: (context, state) => const ChangeEmailScreen(),
@@ -590,18 +600,33 @@ class _UserRoleShellWrapper extends StatelessWidget {
       ),
     ];
 
+    NotificationsBloc? notificationsBloc;
+    try {
+      notificationsBloc = context.read<NotificationsBloc>();
+    } catch (_) {
+      notificationsBloc = sl.isRegistered<NotificationsBloc>()
+          ? sl<NotificationsBloc>()
+          : null;
+    }
+
     return _SessionHydratorScope(
       child: MainAppShell(
         navigationShell: navigationShell,
         items: navItems,
         topBarActions: [
-          IconButton(
-            icon: const Icon(AppIcons.notifications, size: 20),
-            tooltip: l10n.notifications,
-            onPressed: () {
-              SnackBarUtils.showInfo(context, l10n.notifications);
-            },
-          ),
+          if (notificationsBloc != null)
+            NotificationBellButton(
+              bloc: notificationsBloc,
+              onPressed: () => context.push(AppRouter.notificationsPath),
+            )
+          else
+            IconButton(
+              icon: const Icon(AppIcons.notifications, size: 20),
+              tooltip: l10n.notifications,
+              onPressed: () {
+                SnackBarUtils.showInfo(context, l10n.notifications);
+              },
+            ),
         ],
         sidebarFooter: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
@@ -681,24 +706,31 @@ class _SessionHydratorScope extends StatelessWidget {
       return child;
     }
 
-    return BlocSelector<AuthBloc, AuthState, String?>(
+    return BlocSelector<AuthBloc, AuthState, ({String? userId, bool isAdmin})>(
       bloc: authBloc,
-      selector: (state) => state.session?.userId,
-      builder: (_, userId) =>
-          _AuthenticatedSessionHydrator(userId: userId, child: child),
+      selector: (state) =>
+          (userId: state.session?.userId, isAdmin: state.isAdmin),
+      builder: (_, info) => _AuthenticatedSessionHydrator(
+        userId: info.userId,
+        isAdmin: info.isAdmin,
+        child: child,
+      ),
     );
   }
 }
 
-/// Triggers non-blocking post-boot profile hydration once per authenticated
-/// `userId` shell entry so web edits sync and `.NET` `OnTokenValidated`
-/// checks revoked/locked accounts promptly without delaying cold boot.
+/// Triggers non-blocking post-boot profile & notifications hydration once per
+/// authenticated `userId` shell entry so web edits sync and `.NET`
+/// `OnTokenValidated` checks revoked/locked accounts promptly without delaying
+/// cold boot.
 class _AuthenticatedSessionHydrator extends StatefulWidget {
   final String? userId;
+  final bool isAdmin;
   final Widget child;
 
   const _AuthenticatedSessionHydrator({
     required this.userId,
+    required this.isAdmin,
     required this.child,
   });
 
@@ -720,17 +752,32 @@ class _AuthenticatedSessionHydratorState
   @override
   void didUpdateWidget(covariant _AuthenticatedSessionHydrator oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.userId != oldWidget.userId) {
+    if (widget.userId != oldWidget.userId ||
+        widget.isAdmin != oldWidget.isAdmin) {
       _hydrateIfNeeded();
     }
   }
 
   void _hydrateIfNeeded() {
     final uid = widget.userId?.trim() ?? '';
-    if (uid.isEmpty || uid == _lastHydratedUserId) return;
+    if (uid.isEmpty) {
+      _lastHydratedUserId = null;
+      if (sl.isRegistered<NotificationsBloc>()) {
+        sl<NotificationsBloc>().add(const NotificationsResetRequested());
+      }
+      return;
+    }
+    if (uid == _lastHydratedUserId) return;
     _lastHydratedUserId = uid;
     if (sl.isRegistered<GetUserProfileUseCase>()) {
       unawaited(sl<GetUserProfileUseCase>()(forceRefresh: false));
+    }
+    // Admin sessions are locked out of user notifications endpoints by
+    // AdminApiLockInterceptor; hydrate NotificationsBloc only for non-Admins.
+    if (!widget.isAdmin && sl.isRegistered<NotificationsBloc>()) {
+      sl<NotificationsBloc>().add(
+        const NotificationsLoadRequested(forceRefresh: true, silent: true),
+      );
     }
   }
 

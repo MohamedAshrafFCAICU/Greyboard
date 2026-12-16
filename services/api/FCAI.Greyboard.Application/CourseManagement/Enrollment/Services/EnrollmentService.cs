@@ -162,24 +162,6 @@ public class EnrollmentService : IEnrollmentService
             }
 
             await _unitOfWork.SaveChangesAsync(ct);
-            
-            if (request.Response == EnrollmentResponse.Accept)
-            {
-                var acceptedUserIds = pendingEnrollments.Select(e => e.UserId).ToList();
-                var (notifTitle, notifMessage) = NotificationMessages.AcceptedInCourse(course.CourseName);
-                foreach (var uid in acceptedUserIds)
-                {
-                    await _notificationService.CreateNotificationForUserAsync(
-                        uid,
-                        courseId,
-                        NotificationType.AcceptedInCourse,
-                        notifTitle,
-                        notifMessage,
-                        null,
-                        ct);
-                }
-            }
-
 
             var userName = await GetUserNameAsync(userId, ct);
             var targetIds = string.Join(", ", pendingEnrollments.Select(e => e.UserId));
@@ -312,6 +294,7 @@ public class EnrollmentService : IEnrollmentService
         int acceptedCount = 0;
         int rejectedDueToCapacity = 0;
         int currentMaxStudentId = 0;
+        var acceptedUserIds = new List<Guid>();
 
         if (course.IdGenType == StudentIdGenerationType.Auto)
         {
@@ -330,6 +313,7 @@ public class EnrollmentService : IEnrollmentService
             enrollment.Accept(respondedById);
             course.IncrementEnrollmentCount();
             acceptedCount++;
+            acceptedUserIds.Add(enrollment.UserId);
 
             if (course.IdGenType == StudentIdGenerationType.Auto)
             {
@@ -339,6 +323,29 @@ public class EnrollmentService : IEnrollmentService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (acceptedUserIds.Count > 0)
+        {
+            var (notifTitle, notifMessage) = NotificationMessages.AcceptedInCourse(course.CourseName);
+            foreach (var uid in acceptedUserIds)
+            {
+                try
+                {
+                    await _notificationService.CreateNotificationForUserAsync(
+                        uid,
+                        course.Id,
+                        NotificationType.AcceptedInCourse,
+                        notifTitle,
+                        notifMessage,
+                        null,
+                        cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed sending AcceptedInCourse notification to user {UserId} for course {CourseId}.", uid, course.Id);
+                }
+            }
+        }
 
         var userName = await GetUserNameAsync(respondedById, cancellationToken);
         var targetIds = string.Join(", ", pendingEnrollments.Select(e => e.UserId));

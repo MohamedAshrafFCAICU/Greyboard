@@ -307,6 +307,12 @@ namespace FCAI.Greyboard.Application.UnitTests.CourseManagement
             result.RejectedDueToCapacityCount.Should().Be(1);
             enr1.EnrollmentStatus.Should().Be(EnrollmentStatus.Accepted);
             enr2.EnrollmentStatus.Should().Be(EnrollmentStatus.Rejected);
+            _notificationServiceMock.Verify(
+                n => n.CreateNotificationForUserAsync(user1, courseId, NotificationType.AcceptedInCourse, It.IsAny<string>(), It.IsAny<string>(), null, It.IsAny<CancellationToken>()),
+                Times.Once);
+            _notificationServiceMock.Verify(
+                n => n.CreateNotificationForUserAsync(user2, courseId, NotificationType.AcceptedInCourse, It.IsAny<string>(), It.IsAny<string>(), null, It.IsAny<CancellationToken>()),
+                Times.Never);
         }
 
         #endregion

@@ -7,6 +7,9 @@ import 'package:flutter/widgets.dart';
 /// listen to [stateNotifier] or [isBackgrounded] and never register duplicate
 /// `WidgetsBindingObserver`s.
 class AppLifecycleNotifier {
+  AppLifecycleNotifier({this.onResumed});
+
+  final VoidCallback? onResumed;
   final ValueNotifier<AppLifecycleState> _stateNotifier =
       ValueNotifier<AppLifecycleState>(AppLifecycleState.resumed);
 
@@ -21,8 +24,12 @@ class AppLifecycleNotifier {
       _stateNotifier.value == AppLifecycleState.detached;
 
   void handleLifecycleState(AppLifecycleState state) {
-    if (_stateNotifier.value != state) {
+    final previous = _stateNotifier.value;
+    if (previous != state) {
       _stateNotifier.value = state;
+      if (state == AppLifecycleState.resumed) {
+        onResumed?.call();
+      }
     }
   }
 

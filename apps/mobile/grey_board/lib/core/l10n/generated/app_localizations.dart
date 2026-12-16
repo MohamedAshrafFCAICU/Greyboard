@@ -7363,6 +7363,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scores in the Excel file cannot be negative.'**
   String get gradesErrorNegativeScore;
+
+  /// No description provided for @notificationsMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get notificationsMarkAllRead;
+
+  /// No description provided for @notificationsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get notificationsEmptyTitle;
+
+  /// No description provided for @notificationsEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates about your courses, deadlines, and grades will appear here.'**
+  String get notificationsEmptySubtitle;
+
+  /// No description provided for @notificationsLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load notifications'**
+  String get notificationsLoadErrorTitle;
+
+  /// No description provided for @notificationsLoadMoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get notificationsLoadMoreAction;
+
+  /// No description provided for @notificationsAllCaughtUp.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all caught up'**
+  String get notificationsAllCaughtUp;
+
+  /// No description provided for @notificationsMarkedAllReadToast.
+  ///
+  /// In en, this message translates to:
+  /// **'All notifications marked as read.'**
+  String get notificationsMarkedAllReadToast;
+
+  /// No description provided for @notificationsSystemBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'System Announcement'**
+  String get notificationsSystemBadge;
+
+  /// No description provided for @notificationsUnreadSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{count}⁩ unread notifications'**
+  String notificationsUnreadSemantics(int count);
+
+  /// No description provided for @notificationsCourseTag.
+  ///
+  /// In en, this message translates to:
+  /// **'⁦{courseName}⁩'**
+  String notificationsCourseTag(String courseName);
 }
 
 class _AppLocalizationsDelegate

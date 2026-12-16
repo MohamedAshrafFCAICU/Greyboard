@@ -1,10 +1,13 @@
 using FCAI.Greyboard.Domain.Repositories;
 using Greyboard.Application.Abstractions.Calendar.DTOs;
 using Greyboard.Application.Abstractions.Calendar.Services;
+using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
 using Greyboard.Application.CourseManagement.Helpers;
 using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.Calendar;
 using Greyboard.Domain.Entities.Calendar.Enums;
+using Greyboard.Domain.Entities.Notifications;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using Microsoft.Extensions.Logging;
 
 namespace Greyboard.Application.Calendar.Services;
@@ -13,15 +16,18 @@ public class CourseCalendarService : ICourseCalendarService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseEnrollmentRepository _enrollmentRepository;
+    private readonly INotificationService _notificationService;
     private readonly ILogger<CourseCalendarService> _logger;
 
     public CourseCalendarService(
         IUnitOfWork unitOfWork,
         ICourseEnrollmentRepository enrollmentRepository,
+        INotificationService notificationService,
         ILogger<CourseCalendarService> logger)
     {
         _unitOfWork = unitOfWork;
         _enrollmentRepository = enrollmentRepository;
+        _notificationService = notificationService;
         _logger = logger;
     }
 
@@ -67,6 +73,25 @@ public class CourseCalendarService : ICourseCalendarService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (events.Count > 0)
+        {
+            try
+            {
+                var (notifTitle, notifMessage) = NotificationMessages.NewCalendarEvent(request.Title, course.CourseName);
+                await _notificationService.CreateNotificationsForAcceptedStudentsAsync(
+                    courseId,
+                    NotificationType.NewCalendarEvent,
+                    notifTitle,
+                    notifMessage,
+                    events[0].Id,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to dispatch NewCalendarEvent notifications for course {CourseId}.", courseId);
+            }
+        }
 
         return events.Select(e => MapToResponse(e, userId.ToString())).ToList();
     }

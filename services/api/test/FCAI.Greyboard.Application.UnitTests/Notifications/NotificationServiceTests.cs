@@ -228,5 +228,20 @@ namespace FCAI.Greyboard.Application.UnitTests.Notifications
         }
 
         #endregion
+
+        #region ReadAllNotificationsAsync
+
+        [Fact]
+        public async Task ReadAllNotificationsAsync_WhenValid_MarksAllAsReadAndSaves()
+        {
+            var userId = Guid.NewGuid();
+
+            await _sut.ReadAllNotificationsAsync(userId);
+
+            _notificationRepositoryMock.Verify(r => r.MarkAllAsReadAsync(userId, It.IsAny<CancellationToken>()), Times.Once);
+            _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        #endregion
     }
 }

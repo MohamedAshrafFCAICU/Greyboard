@@ -19,6 +19,7 @@ using Greyboard.Application.SharedKernel.Exceptions;
 using Greyboard.Domain.Entities.CourseManagement;
 using Greyboard.Domain.Entities.CourseManagement.Enums;
 using Greyboard.Domain.Entities.Announcement;
+using NotificationType = Greyboard.Domain.Entities.Notifications.Enums.NotificationType;
 using INotificationService = Greyboard.Application.Abstractions.Notifications.Services.INotificationService;
 using AnnouncementEntity = Greyboard.Domain.Entities.Announcement.Announcement;
 using Greyboard.Domain.SharedKernel.Specifications;
@@ -153,6 +154,86 @@ namespace FCAI.Greyboard.Application.UnitTests.Announcement
             Func<Task> act = async () => await _sut.AddCommentAsync(courseId, announcementId, userId, request);
 
             await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*disabled*");
+        }
+
+        [Fact]
+        public async Task AddCommentAsync_WhenReplying_NotifiesParentAndAuthorWithoutNotifyingSelf()
+        {
+            var courseId = Guid.NewGuid();
+            var announcementAuthorId = Guid.NewGuid();
+            var parentAuthorId = Guid.NewGuid();
+            var commenterId = Guid.NewGuid();
+            var announcementId = Guid.NewGuid();
+            var parentCommentId = Guid.NewGuid();
+
+            var course = Course.Create(announcementAuthorId, "Test", "CODE", StudentIdGenerationType.Auto, "TC", "Desc", 100, false, null, CourseVisibility.Public, null, null, null);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var enrollment = CourseEnrollment.Create(courseId, commenterId);
+            enrollment.Accept(Guid.NewGuid());
+            _enrollmentRepositoryMock.Setup(r => r.GetEnrollmentAsync(courseId, commenterId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(enrollment);
+
+            var announcement = AnnouncementEntity.Create(courseId, announcementAuthorId, "A1", "C", false, true);
+            typeof(AnnouncementEntity).GetProperty("Id")!.SetValue(announcement, announcementId);
+
+            var parentComment = AnnouncementComment.Create(announcementId, parentAuthorId, "Parent");
+            typeof(AnnouncementComment).GetProperty("Id")!.SetValue(parentComment, parentCommentId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            var announcementRepoMock = new Mock<IGenericRepository<AnnouncementEntity, Guid>>();
+            announcementRepoMock.Setup(r => r.GetByIdForUpdateAsync(announcementId, It.IsAny<CancellationToken>())).ReturnsAsync(announcement);
+            var commentRepoMock = new Mock<IGenericRepository<AnnouncementComment, Guid>>();
+            commentRepoMock.Setup(r => r.GetByIdAsync(parentCommentId, It.IsAny<CancellationToken>())).ReturnsAsync(parentComment);
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<AnnouncementEntity, Guid>()).Returns(announcementRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<AnnouncementComment, Guid>()).Returns(commentRepoMock.Object);
+
+            var request = new CreateCommentRequest { Content = "Reply", ParentCommentId = parentCommentId };
+            await _sut.AddCommentAsync(courseId, announcementId, commenterId, request);
+
+            _notificationServiceMock.Verify(
+                n => n.CreateNotificationForUserAsync(parentAuthorId, courseId, NotificationType.NewAnnouncementComment, It.IsAny<string>(), It.IsAny<string>(), announcementId, It.IsAny<CancellationToken>()),
+                Times.Once);
+            _notificationServiceMock.Verify(
+                n => n.CreateNotificationForUserAsync(announcementAuthorId, courseId, NotificationType.NewAnnouncementComment, It.IsAny<string>(), It.IsAny<string>(), announcementId, It.IsAny<CancellationToken>()),
+                Times.Once);
+            _notificationServiceMock.Verify(
+                n => n.CreateNotificationForUserAsync(commenterId, It.IsAny<Guid>(), It.IsAny<NotificationType>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+
+        [Fact]
+        public async Task AddCommentAsync_WhenAuthorCommentsOnOwnAnnouncement_DoesNotNotifySelf()
+        {
+            var courseId = Guid.NewGuid();
+            var authorId = Guid.NewGuid();
+            var announcementId = Guid.NewGuid();
+
+            var course = Course.Create(authorId, "Test", "CODE", StudentIdGenerationType.Auto, "TC", "Desc", 100, false, null, CourseVisibility.Public, null, null, null);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var announcement = AnnouncementEntity.Create(courseId, authorId, "A1", "C", false, true);
+            typeof(AnnouncementEntity).GetProperty("Id")!.SetValue(announcement, announcementId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdAsync(courseId, It.IsAny<CancellationToken>())).ReturnsAsync(course);
+            var announcementRepoMock = new Mock<IGenericRepository<AnnouncementEntity, Guid>>();
+            announcementRepoMock.Setup(r => r.GetByIdForUpdateAsync(announcementId, It.IsAny<CancellationToken>())).ReturnsAsync(announcement);
+            var commentRepoMock = new Mock<IGenericRepository<AnnouncementComment, Guid>>();
+
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<AnnouncementEntity, Guid>()).Returns(announcementRepoMock.Object);
+            _unitOfWorkMock.Setup(u => u.Repository<AnnouncementComment, Guid>()).Returns(commentRepoMock.Object);
+
+            var request = new CreateCommentRequest { Content = "Self note" };
+            await _sut.AddCommentAsync(courseId, announcementId, authorId, request);
+
+            _notificationServiceMock.Verify(
+                n => n.CreateNotificationForUserAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<NotificationType>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
+                Times.Never);
         }
 
         #endregion
