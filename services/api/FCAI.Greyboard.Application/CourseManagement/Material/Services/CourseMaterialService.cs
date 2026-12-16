@@ -152,6 +152,27 @@ public class CourseMaterialService : ICourseMaterialService
         return downloadResult;
     }
 
+    public async Task<FileStreamDownloadResult> StreamContentAsync(Guid courseId, Guid moduleId, Guid materialId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+        var enrollment = await CourseHelper.GetEnrollmentIfNotCreatorAsync(_enrollmentRepository, course, userId, cancellationToken);
+        CourseHelper.EnsureEnrolledAccess(course, userId, enrollment);
+
+        var material = await GetMaterialOrThrowAsync(materialId, moduleId, cancellationToken);
+
+        var streamResult = await _fileStorageService.OpenReadStreamAsync(material.FilePath, cancellationToken);
+
+        if (streamResult is null)
+        {
+            _logger.LogError("File not found on storage for material {MaterialId}, path: {FilePath}", materialId, material.FilePath);
+            throw new NotFoundException("The requested file could not be found on the server.");
+        }
+
+        streamResult.FileName = material.FileName;
+
+        return streamResult;
+    }
+
     public async Task RemoveContentAsync(Guid courseId, Guid moduleId, Guid materialId, Guid userId, CancellationToken cancellationToken = default)
     {
         var course = await CourseHelper.GetCourseOrThrowAsync(_unitOfWork, courseId, cancellationToken);

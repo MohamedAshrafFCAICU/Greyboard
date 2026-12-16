@@ -45,6 +45,11 @@ namespace FCAI.Greyboard.Application.Abstraction.SharedKernel.Services
         Task<FileDownloadResult?> DownloadFileAsync(string filePath, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Opens a seekable read stream for range-enabled streaming downloads without buffering the whole file in memory
+        /// </summary>
+        Task<FileStreamDownloadResult?> OpenReadStreamAsync(string filePath, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Deletes a file
         /// </summary>
         Task<bool> DeleteFileAsync(string filePath, CancellationToken cancellationToken = default);
@@ -155,6 +160,17 @@ namespace FCAI.Greyboard.Application.Abstraction.SharedKernel.Services
     public class FileDownloadResult
     {
         public byte[] Content { get; set; } = [];
+        public string FileName { get; set; } = string.Empty;
+        public string ContentType { get; set; } = "application/octet-stream";
+        public long Size { get; set; }
+    }
+
+    /// <summary>
+    /// Stream-backed file download result for HTTP Range streaming without full-file buffering
+    /// </summary>
+    public class FileStreamDownloadResult
+    {
+        public Stream Content { get; set; } = Stream.Null;
         public string FileName { get; set; } = string.Empty;
         public string ContentType { get; set; } = "application/octet-stream";
         public long Size { get; set; }

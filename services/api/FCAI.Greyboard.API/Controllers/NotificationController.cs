@@ -61,6 +61,43 @@ public class NotificationController : ControllerBase
         return Ok(ApiResponse<object>.SuccessResponse(null, "All notifications marked as read."));
     }
 
+    [HttpPost("device-tokens")]
+    [ProducesResponseType(typeof(ApiResponse<DeviceTokenResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RegisterDeviceToken([FromBody] RegisterDeviceTokenRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var result = await _notificationService.RegisterDeviceTokenAsync(userId, request, cancellationToken);
+        return Ok(ApiResponse<DeviceTokenResponse>.SuccessResponse(result, "Device token registered for push notifications."));
+    }
+
+    [HttpDelete("device-tokens")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> UnregisterDeviceToken(
+        [FromQuery] string? token = null,
+        [FromBody] UnregisterDeviceTokenRequest? request = null,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = GetAuthenticatedUserId();
+        var effectiveToken = !string.IsNullOrWhiteSpace(token) ? token : request?.Token ?? string.Empty;
+        await _notificationService.UnregisterDeviceTokenAsync(userId, effectiveToken, cancellationToken);
+        return Ok(ApiResponse<object>.SuccessResponse(new { }, "Device token unregistered."));
+    }
+
+    [HttpPost("device-tokens/unregister")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiExceptionResponse), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> UnregisterDeviceTokenPost([FromBody] UnregisterDeviceTokenRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        await _notificationService.UnregisterDeviceTokenAsync(userId, request?.Token ?? string.Empty, cancellationToken);
+        return Ok(ApiResponse<object>.SuccessResponse(new { }, "Device token unregistered."));
+    }
+
     private Guid GetAuthenticatedUserId()
     {
         var userIdClaim = User.FindFirst(SystemConstants.ClaimTypes.UserId)?.Value

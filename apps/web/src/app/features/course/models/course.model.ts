@@ -16,7 +16,11 @@ export interface CourseInfo {
   gradingPolicy: string | null;
   numberOfStudentsEnrolled: number;
   allowWaitlist: boolean;
+  allowDownloads?: boolean;
   visibility: 0 | 1;
+  status?: number | string;
+  isArchived?: boolean;
+  idGenType?: 0 | 1;
   userRole: UserRole;
   studentIdInCourse: string | null;
 }
@@ -29,6 +33,7 @@ export interface UpdateCourseRequest {
   visibility: 0 | 1;
   maxStudents: number;
   allowWaitlist: boolean;
+  allowDownloads?: boolean;
   specifiedDomain: string | null;
   idGenType: 0 | 1;
   coursePolicy: string | null;
@@ -45,6 +50,7 @@ export interface CreateCourseRequest {
   GradingPolicy?: string;
   IdGenType?: 0 | 1;
   AllowWaitlist?: boolean;
+  AllowDownloads?: boolean;
   Visibility?: 0 | 1;
   CoverImageUrl?: string;       
   coverImage?: File;
@@ -79,7 +85,8 @@ export interface CourseListItemResponse {
   creatorName: string;
   userRole: UserRole | null;
   enrollmentDate: string;
-  idGenType?: 0 | 1; 
+  idGenType?: 0 | 1;
+  allowDownloads?: boolean;
 }
 
 

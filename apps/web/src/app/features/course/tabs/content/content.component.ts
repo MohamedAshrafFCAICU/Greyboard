@@ -85,6 +85,7 @@ export class ContentComponent implements OnInit, OnDestroy {
 
   courseId = '';
   userRole = signal<UserRole | null>(null);
+  allowDownloads = signal(false);
   modules  = signal<ModuleData[]>([]);
   expandedModules = signal<Set<string>>(new Set());
 
@@ -144,6 +145,10 @@ export class ContentComponent implements OnInit, OnDestroy {
     this.courseState.userRole$
       .pipe(takeUntil(this.destroy$))
       .subscribe(role => this.userRole.set(role));
+
+    this.courseState.course$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(course => this.allowDownloads.set(!!course?.allowDownloads));
 
     this.addForm = this.fb.group({
       name:        ['', [Validators.required, Validators.minLength(5), Validators.maxLength(100)]],

@@ -107,7 +107,8 @@ public class CourseService : ICourseService
                 request.Visibility,
                 finalCoverImageUrl,
                 request.CoursePolicy,
-                request.GradingPolicy);
+                request.GradingPolicy,
+                request.AllowDownloads ?? false);
 
             await _unitOfWork.Repository<Course, Guid>().AddAsync(course, ct);
 
@@ -193,7 +194,8 @@ public class CourseService : ICourseService
             request.SpecifiedDomain,
             request.IdGenType,
             request.CoursePolicy,
-            request.GradingPolicy);
+            request.GradingPolicy,
+            request.AllowDownloads);
 
         if (wasWaitlistEnabled && !request.AllowWaitlist)
         {
@@ -205,6 +207,46 @@ public class CourseService : ICourseService
         var userName = await GetUserNameAsync(userId, cancellationToken);
         await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.Update, AuditEntityType.Course,
             course.Id.ToString(), $"Updated course '{course.CourseName}' ({course.CourseCode})", cancellationToken: cancellationToken);
+
+        return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
+    }
+
+    public async Task<GetCourseResponse> ArchiveCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseForUpdateOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+
+        if (course.CreatorId != userId)
+            throw new ForbiddenException("Only the course creator can archive this course.");
+
+        if (course.Status == CourseStatus.Archived)
+            throw new BusinessRuleException("CourseAlreadyArchived", "This course is already archived.");
+
+        course.Archive();
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.CourseArchive, AuditEntityType.Course,
+            course.Id.ToString(), $"Archived course '{course.CourseName}' ({course.CourseCode})", cancellationToken: cancellationToken);
+
+        return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
+    }
+
+    public async Task<GetCourseResponse> UnarchiveCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        var course = await CourseHelper.GetCourseForUpdateOrThrowAsync(_unitOfWork, courseId, cancellationToken);
+
+        if (course.CreatorId != userId)
+            throw new ForbiddenException("Only the course creator can unarchive this course.");
+
+        if (course.Status == CourseStatus.Active)
+            throw new BusinessRuleException("CourseAlreadyActive", "This course is already active.");
+
+        course.Activate();
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userName = await GetUserNameAsync(userId, cancellationToken);
+        await _auditLogger.RecordAuditLogAsync(userId, userName, AuditAction.CourseActivate, AuditEntityType.Course,
+            course.Id.ToString(), $"Unarchived course '{course.CourseName}' ({course.CourseCode})", cancellationToken: cancellationToken);
 
         return GetCourseResponse.FromCourse(course, CourseUserRole.Creator);
     }

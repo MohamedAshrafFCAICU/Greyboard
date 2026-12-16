@@ -193,6 +193,42 @@ public class LocalFileStorageService : IFileStorageService
         }
     }
 
+    public Task<FileStreamDownloadResult?> OpenReadStreamAsync(string filePath, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var fullPath = GetFullPath(filePath);
+
+            if (!File.Exists(fullPath))
+            {
+                _logger.LogWarning("File not found for streaming download: {FilePath}", filePath);
+                return Task.FromResult<FileStreamDownloadResult?>(null);
+            }
+
+            var fileInfo = new System.IO.FileInfo(fullPath);
+            var stream = new FileStream(
+                fullPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                bufferSize: 65536,
+                useAsync: true);
+
+            return Task.FromResult<FileStreamDownloadResult?>(new FileStreamDownloadResult
+            {
+                Content = stream,
+                FileName = fileInfo.Name,
+                ContentType = GetContentType(fileInfo.Name),
+                Size = fileInfo.Length
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to open read stream for file {FilePath}", filePath);
+            return Task.FromResult<FileStreamDownloadResult?>(null);
+        }
+    }
+
     public Task<bool> DeleteFileAsync(string filePath, CancellationToken cancellationToken = default)
     {
         try
