@@ -22,7 +22,7 @@ public class LiveSessionService : ILiveSessionService
     private static readonly HashSet<string> ProtectedClientPlatforms = new(StringComparer.OrdinalIgnoreCase)
     {
         "ElectronDesktop",
-        "FlutterAndroid",
+        "FlutterAndroid" ,
         "FlutteriOS"
     };
 
