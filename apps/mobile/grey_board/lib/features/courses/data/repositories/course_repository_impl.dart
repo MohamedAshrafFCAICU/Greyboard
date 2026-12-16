@@ -618,6 +618,13 @@ class CourseRepositoryImpl implements ICourseRepository {
             localDataSource.notifyCourseCalendarInvalidated(trimmedId);
           }
         }
+        if (options.deleteGrades) {
+          await localDataSource.purgeCourseGrades(trimmedId);
+        } else if (options.deleteClasswork ||
+            options.deleteAttendance ||
+            options.deletePeople) {
+          localDataSource.notifyCourseGradesInvalidated(trimmedId);
+        }
         unawaited(getCourseDetail(trimmedId, forceRefresh: true));
       }
       return Right(result);

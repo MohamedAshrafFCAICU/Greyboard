@@ -3981,4 +3981,215 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get classworkQuizGradedStatusBadge => 'Graded';
+
+  @override
+  String get gradesLoadErrorTitle => 'Couldn\'t load grades';
+
+  @override
+  String get gradesEmptyStudentTitle => 'No published grades yet';
+
+  @override
+  String get gradesEmptyStudentSubtitle =>
+      'Your grades will appear here once your instructor publishes assignments, quizzes, or attendance.';
+
+  @override
+  String get gradesEmptyInstructorTitle => 'No grade items yet';
+
+  @override
+  String get gradesEmptyInstructorSubtitle =>
+      'Published assignments, quizzes, and attendance appear here automatically, or you can import external grades from Excel.';
+
+  @override
+  String get gradesEmptyStudentsTitle => 'No enrolled students yet';
+
+  @override
+  String get gradesEmptyStudentsSubtitle =>
+      'Enrolled students will appear here once they join this course.';
+
+  @override
+  String get gradesNoSearchResultsTitle => 'No matching students';
+
+  @override
+  String get gradesNoSearchResultsSubtitle =>
+      'Try searching by student name or course ID.';
+
+  @override
+  String get gradesSearchHint => 'Search students by name or ID...';
+
+  @override
+  String get gradesViewByStudent => 'By Student';
+
+  @override
+  String get gradesViewByItem => 'By Item';
+
+  @override
+  String get gradesTypeAssignment => 'Assignment';
+
+  @override
+  String get gradesTypeQuiz => 'Quiz';
+
+  @override
+  String get gradesTypeAttendance => 'Attendance';
+
+  @override
+  String get gradesTypeExternal => 'External';
+
+  @override
+  String get gradesOverallSummaryTitle => 'Overall Grade';
+
+  @override
+  String gradesGradedProgressLabel(int graded, int total) {
+    return '⁦$graded⁩ of ⁦$total⁩ graded';
+  }
+
+  @override
+  String gradesScoreRatio(String score, String total) {
+    return '⁦$score⁩ / ⁦$total⁩';
+  }
+
+  @override
+  String gradesPercentageValue(String percent) {
+    return '⁦$percent⁩%';
+  }
+
+  @override
+  String gradesPointsSuffix(String points) {
+    return '⁦$points⁩ pts';
+  }
+
+  @override
+  String get gradesNotGradedLabel => 'Not graded';
+
+  @override
+  String gradesClassAverageLabel(String score, String total) {
+    return 'Avg ⁦$score⁩ / ⁦$total⁩';
+  }
+
+  @override
+  String get gradesExportExcelAction => 'Export (.xlsx)';
+
+  @override
+  String get gradesExportSuccessToast => 'Gradebook exported successfully.';
+
+  @override
+  String get gradesExportEmptyError => 'Unable to export gradebook file.';
+
+  @override
+  String get gradesImportExternalAction => 'Import External Grades';
+
+  @override
+  String get gradesImportSheetTitle => 'Import External Grades (.xlsx)';
+
+  @override
+  String get gradesImportGuideTitle => 'Excel format requirements';
+
+  @override
+  String get gradesImportGuideCol1 =>
+      'Column 1: Student ID in Course (must match enrolled students).';
+
+  @override
+  String get gradesImportGuideCol2 =>
+      'Columns 2+: Grade columns (row 1 header = item name, cells = numeric scores).';
+
+  @override
+  String get gradesImportGuideMax =>
+      'Total points are automatically set from the highest score in each column.';
+
+  @override
+  String get gradesImportPickFileAction => 'Choose .xlsx File';
+
+  @override
+  String get gradesImportChangeFileAction => 'Change File';
+
+  @override
+  String get gradesImportSubmitAction => 'Import Grades';
+
+  @override
+  String get gradesImportSuccessToast => 'External grades imported.';
+
+  @override
+  String get gradesEditScoreSheetTitle => 'Edit Grade';
+
+  @override
+  String gradesScoreFieldLabel(String maxPoints) {
+    return 'Score (0 – ⁦$maxPoints⁩)';
+  }
+
+  @override
+  String get gradesSaveScoreAction => 'Save Grade';
+
+  @override
+  String get gradesScoreSavedToast => 'Grade updated.';
+
+  @override
+  String get gradesEditTotalPointsAction => 'Edit Total Points';
+
+  @override
+  String get gradesTotalPointsFieldLabel => 'Total Points';
+
+  @override
+  String get gradesTotalPointsRescaleNote =>
+      'Existing student scores for this item will be scaled proportionally to match the new total points.';
+
+  @override
+  String get gradesSaveTotalPointsAction => 'Update Total Points';
+
+  @override
+  String get gradesTotalPointsUpdatedToast => 'Total points updated.';
+
+  @override
+  String get gradesReorderAction => 'Reorder Columns';
+
+  @override
+  String get gradesReorderSheetTitle => 'Reorder Grade Items';
+
+  @override
+  String get gradesReorderHint =>
+      'Drag items or use the arrows to arrange the order shown in the gradebook.';
+
+  @override
+  String get gradesSaveOrderAction => 'Save Order';
+
+  @override
+  String get gradesReorderedToast => 'Grade items reordered.';
+
+  @override
+  String get gradesErrorInstructorOnly =>
+      'Only course instructors can manage grades.';
+
+  @override
+  String get gradesErrorItemNotFound =>
+      'This grade item is no longer available.';
+
+  @override
+  String get gradesErrorScoreExceedsTotal =>
+      'Score cannot exceed the item\'s total points.';
+
+  @override
+  String get gradesErrorStudentNotEnrolled =>
+      'This student is no longer enrolled in the course.';
+
+  @override
+  String get gradesErrorDuplicateOrder =>
+      'Duplicate grade items were found in the reorder list.';
+
+  @override
+  String get gradesErrorItemNotInCourse =>
+      'One or more grade items do not belong to this course.';
+
+  @override
+  String get gradesErrorInvalidExcel =>
+      'The Excel file must include a header row, at least one data row, and at least two columns.';
+
+  @override
+  String get gradesErrorStudentNotFound =>
+      'A student ID in the Excel file was not found in this course.';
+
+  @override
+  String get gradesErrorInvalidScore =>
+      'One or more score cells in the Excel file contain invalid numbers.';
+
+  @override
+  String get gradesErrorNegativeScore =>
+      'Scores in the Excel file cannot be negative.';
 }

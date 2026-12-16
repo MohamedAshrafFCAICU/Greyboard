@@ -335,6 +335,7 @@ class CourseQuizzesRepositoryImpl implements ICourseQuizzesRepository {
         final updated = await localDataSource.removeQuiz(cId, qId);
         _emitUpdate(cId, _toEntities(updated));
         securityPurger.notifyCourseCalendarInvalidated(cId);
+        securityPurger.notifyCourseGradesInvalidated(cId);
         return unit;
       });
 

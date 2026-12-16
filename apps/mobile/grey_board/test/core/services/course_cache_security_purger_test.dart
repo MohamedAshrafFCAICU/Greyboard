@@ -566,4 +566,35 @@ void main() {
 
     expect(invalidatedIds, equals(['c_cal']));
   });
+
+  test('purgeCourseGrades and notifyCourseGradesInvalidated evict course_grades_box and emit events', () async {
+    storage.registerUserBox(StorageKeys.courseGradesBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_99');
+
+    final gradesBox = storage.getUserBox(StorageKeys.courseGradesBox)!;
+    await gradesBox.put('c1', '{"_schemaVersion":1,"courseId":"c1"}');
+    await gradesBox.put('c2', '{"_schemaVersion":1,"courseId":"c2"}');
+
+    final purgedIds = <String>[];
+    final invalidatedIds = <String>[];
+    final pSub = purger.gradesPurgedEvents.listen(purgedIds.add);
+    final iSub = purger.gradesInvalidatedEvents.listen(invalidatedIds.add);
+    addTearDown(() async {
+      await pSub.cancel();
+      await iSub.cancel();
+    });
+
+    purger.notifyCourseGradesInvalidated('c1');
+    await purger.purgeCourseGrades('c1');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(gradesBox.containsKey('c1'), isFalse);
+    expect(gradesBox.containsKey('c2'), isTrue);
+    expect(purgedIds, equals(['c1']));
+    expect(invalidatedIds, equals(['c1']));
+
+    await purger.purgeCourse('c2');
+    expect(gradesBox.containsKey('c2'), isFalse);
+  });
 }

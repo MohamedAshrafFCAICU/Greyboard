@@ -1345,5 +1345,98 @@
   "classworkQuizErrorHasSubmissions": "لا يمكن تعديل الأسئلة أو إجمالي النقاط أو إعدادات المراقبة بعد تسليم الطلاب.",
   "classworkQuizErrorAlreadyPublished": "لا يمكن تعديل اختبار تم نشر درجاته بالفعل.",
   "classworkQuizPendingStatusBadge": "قيد المراجعة",
-  "classworkQuizGradedStatusBadge": "مُصحّح"
+  "classworkQuizGradedStatusBadge": "مُصحّح",
+  "gradesLoadErrorTitle": "تعذّر تحميل الدرجات",
+  "gradesEmptyStudentTitle": "لا توجد درجات منشورة بعد",
+  "gradesEmptyStudentSubtitle": "ستظهر درجاتك هنا بمجرد أن ينشر المحاضر درجات الواجبات أو الاختبارات أو الحضور.",
+  "gradesEmptyInstructorTitle": "لا توجد عناصر درجات بعد",
+  "gradesEmptyInstructorSubtitle": "تظهر الواجبات والاختبارات والحضور المنشورة هنا تلقائيًا، أو يمكنك استيراد درجات خارجية من ملف Excel.",
+  "gradesEmptyStudentsTitle": "لا يوجد طلاب مسجلون بعد",
+  "gradesEmptyStudentsSubtitle": "سيظهر الطلاب المسجلون هنا فور انضمامهم إلى المقرر.",
+  "gradesNoSearchResultsTitle": "لا يوجد طلاب مطابقون",
+  "gradesNoSearchResultsSubtitle": "جرّب البحث باسم الطالب أو رقمه الجامعي.",
+  "gradesSearchHint": "ابحث عن الطلاب بالاسم أو الرقم...",
+  "gradesViewByStudent": "حسب الطالب",
+  "gradesViewByItem": "حسب العنصر",
+  "gradesTypeAssignment": "واجب",
+  "gradesTypeQuiz": "اختبار",
+  "gradesTypeAttendance": "حضور",
+  "gradesTypeExternal": "خارجي",
+  "gradesOverallSummaryTitle": "التقدير العام",
+  "gradesGradedProgressLabel": "تم تقييم \u2066{graded}\u2069 من \u2066{total}\u2069",
+  "@gradesGradedProgressLabel": {
+    "placeholders": {
+      "graded": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "gradesScoreRatio": "\u2066{score}\u2069 / \u2066{total}\u2069",
+  "@gradesScoreRatio": {
+    "placeholders": {
+      "score": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "gradesPercentageValue": "\u2066{percent}\u2069%",
+  "@gradesPercentageValue": {
+    "placeholders": {
+      "percent": { "type": "String" }
+    }
+  },
+  "gradesPointsSuffix": "\u2066{points}\u2069 نقطة",
+  "@gradesPointsSuffix": {
+    "placeholders": {
+      "points": { "type": "String" }
+    }
+  },
+  "gradesNotGradedLabel": "غير مُقيّم",
+  "gradesClassAverageLabel": "المتوسط \u2066{score}\u2069 / \u2066{total}\u2069",
+  "@gradesClassAverageLabel": {
+    "placeholders": {
+      "score": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "gradesExportExcelAction": "تصدير (\u2066.xlsx\u2069)",
+  "gradesExportSuccessToast": "تم تصدير سجل الدرجات بنجاح.",
+  "gradesExportEmptyError": "تعذّر تصدير ملف سجل الدرجات.",
+  "gradesImportExternalAction": "استيراد درجات خارجية",
+  "gradesImportSheetTitle": "استيراد درجات خارجية (\u2066.xlsx\u2069)",
+  "gradesImportGuideTitle": "متطلبات تنسيق ملف Excel",
+  "gradesImportGuideCol1": "العمود 1: الرقم الجامعي للطالب في المقرر (يجب أن يطابق الطلاب المسجلين).",
+  "gradesImportGuideCol2": "الأعمدة 2+: أعمدة الدرجات (الصف الأول = اسم العنصر، الخلايا = الدرجات).",
+  "gradesImportGuideMax": "يُحدَّد إجمالي النقاط تلقائيًا من أعلى درجة في كل عمود.",
+  "gradesImportPickFileAction": "اختر ملف \u2066.xlsx\u2069",
+  "gradesImportChangeFileAction": "تغيير الملف",
+  "gradesImportSubmitAction": "استيراد الدرجات",
+  "gradesImportSuccessToast": "تم استيراد الدرجات الخارجية.",
+  "gradesEditScoreSheetTitle": "تعديل الدرجة",
+  "gradesScoreFieldLabel": "الدرجة (0 – \u2066{maxPoints}\u2069)",
+  "@gradesScoreFieldLabel": {
+    "placeholders": {
+      "maxPoints": { "type": "String" }
+    }
+  },
+  "gradesSaveScoreAction": "حفظ الدرجة",
+  "gradesScoreSavedToast": "تم تحديث الدرجة.",
+  "gradesEditTotalPointsAction": "تعديل إجمالي النقاط",
+  "gradesTotalPointsFieldLabel": "إجمالي النقاط",
+  "gradesTotalPointsRescaleNote": "سيتم تعديل درجات الطلاب الحالية لهذا العنصر تناسبيًا لتتوافق مع إجمالي النقاط الجديد.",
+  "gradesSaveTotalPointsAction": "تحديث إجمالي النقاط",
+  "gradesTotalPointsUpdatedToast": "تم تحديث إجمالي النقاط.",
+  "gradesReorderAction": "إعادة ترتيب الأعمدة",
+  "gradesReorderSheetTitle": "إعادة ترتيب عناصر الدرجات",
+  "gradesReorderHint": "اسحب العناصر أو استخدم الأسهم لترتيب ظهورها في سجل الدرجات.",
+  "gradesSaveOrderAction": "حفظ الترتيب",
+  "gradesReorderedToast": "تمت إعادة ترتيب عناصر الدرجات.",
+  "gradesErrorInstructorOnly": "يمكن لمحاضري المقرر فقط إدارة الدرجات.",
+  "gradesErrorItemNotFound": "عنصر الدرجات هذا لم يعد متوفرًا.",
+  "gradesErrorScoreExceedsTotal": "لا يمكن أن تتجاوز الدرجة إجمالي نقاط العنصر.",
+  "gradesErrorStudentNotEnrolled": "هذا الطالب لم يعد مسجلًا في المقرر.",
+  "gradesErrorDuplicateOrder": "تم العثور على عناصر درجات مكررة في قائمة الترتيب.",
+  "gradesErrorItemNotInCourse": "عنصر أو أكثر من عناصر الدرجات لا ينتمي إلى هذا المقرر.",
+  "gradesErrorInvalidExcel": "يجب أن يحتوي ملف Excel على صف عناوين وصف بيانات واحد على الأقل وعمودين على الأقل.",
+  "gradesErrorStudentNotFound": "لم يتم العثور على أحد أرقام الطلاب في ملف Excel ضمن هذا المقرر.",
+  "gradesErrorInvalidScore": "تحتوي خلية واحدة أو أكثر في ملف Excel على قيم درجات غير صالحة.",
+  "gradesErrorNegativeScore": "لا يمكن أن تكون الدرجات في ملف Excel سالبة."
 }

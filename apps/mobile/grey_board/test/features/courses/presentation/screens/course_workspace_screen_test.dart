@@ -9,6 +9,7 @@ import 'package:grey_board/features/courses/domain/entities/course_assignment.da
 import 'package:grey_board/features/courses/domain/entities/course_calendar_event.dart';
 import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
+import 'package:grey_board/features/courses/domain/entities/course_gradebook.dart';
 import 'package:grey_board/features/courses/domain/entities/course_member.dart';
 import 'package:grey_board/features/courses/domain/entities/course_quiz.dart';
 import 'package:grey_board/features/courses/domain/entities/course_workspace_tab.dart';
@@ -20,6 +21,7 @@ import 'package:grey_board/features/courses/domain/repositories/i_announcement_r
 import 'package:grey_board/features/courses/domain/repositories/i_course_assignments_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_calendar_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_content_repository.dart';
+import 'package:grey_board/features/courses/domain/repositories/i_course_grades_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_offline_vault_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_people_repository.dart';
 import 'package:grey_board/features/courses/domain/repositories/i_course_quizzes_repository.dart';
@@ -44,13 +46,18 @@ import 'package:grey_board/features/courses/domain/usecases/get_course_assignmen
 import 'package:grey_board/features/courses/domain/usecases/get_course_calendar_events_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_content_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_detail_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/get_course_gradebook_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_people_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_quizzes_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_my_assignment_submission_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_quiz_detail_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/assign_student_grade_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/download_gradebook_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/import_external_grades_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/leave_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/manage_enrollment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/reorder_course_materials_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/reorder_grade_items_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/reorder_material_modules_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/respond_to_enrollment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/respond_to_enrollments_bulk_usecase.dart';
@@ -59,6 +66,7 @@ import 'package:grey_board/features/courses/domain/usecases/update_announcement_
 import 'package:grey_board/features/courses/domain/usecases/update_assignment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_course_calendar_event_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_course_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/update_grade_item_total_points_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_material_module_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_quiz_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/upload_course_material_usecase.dart';
@@ -66,6 +74,7 @@ import 'package:grey_board/features/courses/presentation/bloc/announcements_bloc
 import 'package:grey_board/features/courses/presentation/bloc/classwork_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_calendar_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_content_bloc.dart';
+import 'package:grey_board/features/courses/presentation/bloc/course_grades_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_offline_vault_cubit.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_people_bloc.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_quizzes_bloc.dart';
@@ -96,6 +105,8 @@ class _MockAssignmentsRepo extends Mock
     implements ICourseAssignmentsRepository {}
 
 class _MockQuizzesRepo extends Mock implements ICourseQuizzesRepository {}
+
+class _MockGradesRepo extends Mock implements ICourseGradesRepository {}
 
 void main() {
   late _MockCourseRepository repository;
@@ -1348,6 +1359,164 @@ void main() {
       await tester.pumpAndSettle();
       verify(() => quizzesRepo.getQuizzes('c1', forceRefresh: true)).called(1);
       verifyNever(() => classworkRepo.getAssignments('c1', forceRefresh: true));
+    },
+  );
+
+  testWidgets(
+    'displays 0ms seeded Grades pill count and re-dispatches load on tab re-entry',
+    (tester) async {
+      final gradesRepo = _MockGradesRepo();
+      final gradesUpdates =
+          StreamController<CourseGradebookSnapshot>.broadcast();
+      final gradesRemoved = StreamController<String>.broadcast();
+      addTearDown(() async {
+        await gradesUpdates.close();
+        await gradesRemoved.close();
+      });
+
+      const seededGradebook = CourseGradebookSnapshot(
+        courseId: 'c1',
+        isStudentView: false,
+        totalMaxPoints: 30,
+        gradeItems: [
+          GradeItem(
+            gradeItemId: 'gi1',
+            name: 'Quiz 1',
+            totalPoints: 10,
+            orderIndex: 0,
+            type: GradeItemType.quiz,
+          ),
+          GradeItem(
+            gradeItemId: 'gi2',
+            name: 'HW 1',
+            totalPoints: 20,
+            orderIndex: 1,
+            type: GradeItemType.assignment,
+          ),
+        ],
+      );
+
+      when(() => gradesRepo.gradesUpdates)
+          .thenAnswer((_) => gradesUpdates.stream);
+      when(() => gradesRepo.courseRemovedEvents)
+          .thenAnswer((_) => gradesRemoved.stream);
+      when(() => gradesRepo.getCachedGradebookSync('c1', isStudentView: false))
+          .thenReturn(
+            const CourseGradesCacheSnapshot(
+              snapshot: seededGradebook,
+              isHydrated: true,
+            ),
+          );
+      when(
+        () => gradesRepo.getCourseGradebook(
+          'c1',
+          isStudentView: false,
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      ).thenAnswer((_) async => const Right(seededGradebook));
+
+      when(
+        () => repository.getCachedCourseDetailSync(
+          'c1',
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenReturn(creatorCourse);
+      when(
+        () => repository.getCourseDetail(
+          'c1',
+          forceRefresh: any(named: 'forceRefresh'),
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenAnswer((_) async => const Right(creatorCourse));
+
+      final workspaceBloc = CourseWorkspaceBloc(
+        courseId: 'c1',
+        initialTab: CourseWorkspaceTab.announcements,
+        repository: repository,
+        getCourseDetailUseCase: GetCourseDetailUseCase(repository),
+        leaveCourseUseCase: LeaveCourseUseCase(repository),
+      );
+      final gradesBloc = CourseGradesBloc(
+        courseId: 'c1',
+        initialIsStudentView: false,
+        repository: gradesRepo,
+        getCourseGradebookUseCase: GetCourseGradebookUseCase(gradesRepo),
+        assignStudentGradeUseCase: AssignStudentGradeUseCase(gradesRepo),
+        updateGradeItemTotalPointsUseCase: UpdateGradeItemTotalPointsUseCase(
+          gradesRepo,
+        ),
+        reorderGradeItemsUseCase: ReorderGradeItemsUseCase(gradesRepo),
+        importExternalGradesUseCase: ImportExternalGradesUseCase(gradesRepo),
+        downloadGradebookUseCase: DownloadGradebookUseCase(gradesRepo),
+      );
+      addTearDown(() async {
+        await workspaceBloc.close();
+        await gradesBloc.close();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeData(AppThemeMode.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CourseWorkspaceScreen(
+            courseId: 'c1',
+            initialTab: CourseWorkspaceTab.announcements,
+            bloc: workspaceBloc,
+            gradesBloc: gradesBloc,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Scroll tab bar to reveal Grades pill and verify 0ms seeded count before visiting tab.
+      final tabBarScrollable = find.descendant(
+        of: find.byType(CourseWorkspaceTabBar),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('workspace_tab_grades')),
+        150,
+        scrollable: tabBarScrollable,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('workspace_tab_count_grades')),
+          matching: find.text('\u20662\u2069'),
+        ),
+        findsOneWidget,
+      );
+      verifyNever(
+        () => gradesRepo.getCourseGradebook(
+          'c1',
+          isStudentView: false,
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      );
+
+      // Visit Grades -> switch away -> re-enter Grades: triggers load on each visit (Rule 10 handles cache vs invalidated).
+      await tester.drag(tabBarScrollable, const Offset(-400, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('workspace_tab_grades')));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.drag(tabBarScrollable, const Offset(400, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('workspace_tab_announcements')));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.drag(tabBarScrollable, const Offset(-400, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('workspace_tab_grades')));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      verify(
+        () => gradesRepo.getCourseGradebook(
+          'c1',
+          isStudentView: false,
+          forceRefresh: false,
+        ),
+      ).called(2);
     },
   );
 }

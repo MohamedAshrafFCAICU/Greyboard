@@ -100,6 +100,9 @@ class AppIcons {
   static const IconData fullscreenExit = Icons.fullscreen_exit_rounded;
   static const IconData speed = Icons.speed_rounded;
   static const IconData offlineDownload = Icons.download_for_offline_rounded;
+  static const IconData downloadFile = Icons.download_rounded;
+  static const IconData reorder = Icons.reorder_rounded;
+  static const IconData importExcel = Icons.upload_file_rounded;
 
   // Courses & Academic Metadata
   static const IconData students = Icons.group_rounded;

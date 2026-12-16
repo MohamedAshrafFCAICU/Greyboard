@@ -44,6 +44,8 @@ import '../../features/courses/data/datasources/course_calendar_local_data_sourc
 import '../../features/courses/data/datasources/course_calendar_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_content_local_data_source.dart';
 import '../../features/courses/data/datasources/course_content_remote_data_source.dart';
+import '../../features/courses/data/datasources/course_grades_local_data_source.dart';
+import '../../features/courses/data/datasources/course_grades_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_local_data_source.dart';
 import '../../features/courses/data/datasources/course_people_local_data_source.dart';
 import '../../features/courses/data/datasources/course_people_remote_data_source.dart';
@@ -55,6 +57,7 @@ import '../../features/courses/data/repositories/course_assignments_repository_i
 import '../../features/courses/data/repositories/course_attendance_repository_impl.dart';
 import '../../features/courses/data/repositories/course_calendar_repository_impl.dart';
 import '../../features/courses/data/repositories/course_content_repository_impl.dart';
+import '../../features/courses/data/repositories/course_grades_repository_impl.dart';
 import '../../features/courses/data/repositories/course_offline_vault_repository_impl.dart';
 import '../../features/courses/data/repositories/course_people_repository_impl.dart';
 import '../../features/courses/data/repositories/course_quizzes_repository_impl.dart';
@@ -64,12 +67,14 @@ import '../../features/courses/domain/repositories/i_course_assignments_reposito
 import '../../features/courses/domain/repositories/i_course_attendance_repository.dart';
 import '../../features/courses/domain/repositories/i_course_calendar_repository.dart';
 import '../../features/courses/domain/repositories/i_course_content_repository.dart';
+import '../../features/courses/domain/repositories/i_course_grades_repository.dart';
 import '../../features/courses/domain/repositories/i_course_offline_vault_repository.dart';
 import '../../features/courses/domain/repositories/i_course_people_repository.dart';
 import '../../features/courses/domain/repositories/i_course_quizzes_repository.dart';
 import '../../features/courses/domain/repositories/i_course_repository.dart';
 import '../../features/courses/domain/usecases/add_announcement_comment_usecase.dart';
 import '../../features/courses/domain/usecases/add_student_attendance_usecase.dart';
+import '../../features/courses/domain/usecases/assign_student_grade_usecase.dart';
 import '../../features/courses/domain/usecases/create_announcement_usecase.dart';
 import '../../features/courses/domain/usecases/create_assignment_usecase.dart';
 import '../../features/courses/domain/usecases/create_course_calendar_event_usecase.dart';
@@ -86,6 +91,7 @@ import '../../features/courses/domain/usecases/delete_course_usecase.dart';
 import '../../features/courses/domain/usecases/delete_material_module_usecase.dart';
 import '../../features/courses/domain/usecases/delete_my_submission_usecase.dart';
 import '../../features/courses/domain/usecases/delete_quiz_usecase.dart';
+import '../../features/courses/domain/usecases/download_gradebook_usecase.dart';
 import '../../features/courses/domain/usecases/generate_attendance_qr_usecase.dart';
 import '../../features/courses/domain/usecases/get_announcement_comments_usecase.dart';
 import '../../features/courses/domain/usecases/get_announcement_detail_usecase.dart';
@@ -98,6 +104,7 @@ import '../../features/courses/domain/usecases/get_course_attendance_usecase.dar
 import '../../features/courses/domain/usecases/get_course_calendar_events_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_content_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_detail_usecase.dart';
+import '../../features/courses/domain/usecases/get_course_gradebook_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_people_usecase.dart';
 import '../../features/courses/domain/usecases/get_course_quizzes_usecase.dart';
 import '../../features/courses/domain/usecases/get_enrolled_courses_usecase.dart';
@@ -107,6 +114,7 @@ import '../../features/courses/domain/usecases/get_plagiarism_report_usecase.dar
 import '../../features/courses/domain/usecases/get_public_courses_usecase.dart';
 import '../../features/courses/domain/usecases/get_quiz_detail_usecase.dart';
 import '../../features/courses/domain/usecases/grade_assignment_submission_usecase.dart';
+import '../../features/courses/domain/usecases/import_external_grades_usecase.dart';
 import '../../features/courses/domain/usecases/join_course_usecase.dart';
 import '../../features/courses/domain/usecases/leave_course_usecase.dart';
 import '../../features/courses/domain/usecases/manage_enrollment_usecase.dart';
@@ -117,6 +125,7 @@ import '../../features/courses/domain/usecases/publish_attendance_grades_usecase
 import '../../features/courses/domain/usecases/purge_course_cache_usecase.dart';
 import '../../features/courses/domain/usecases/remove_attendance_scan_usecase.dart';
 import '../../features/courses/domain/usecases/reorder_course_materials_usecase.dart';
+import '../../features/courses/domain/usecases/reorder_grade_items_usecase.dart';
 import '../../features/courses/domain/usecases/reorder_material_modules_usecase.dart';
 import '../../features/courses/domain/usecases/respond_to_enrollment_usecase.dart';
 import '../../features/courses/domain/usecases/respond_to_enrollments_bulk_usecase.dart';
@@ -129,6 +138,7 @@ import '../../features/courses/domain/usecases/update_announcement_usecase.dart'
 import '../../features/courses/domain/usecases/update_assignment_usecase.dart';
 import '../../features/courses/domain/usecases/update_course_calendar_event_usecase.dart';
 import '../../features/courses/domain/usecases/update_course_usecase.dart';
+import '../../features/courses/domain/usecases/update_grade_item_total_points_usecase.dart';
 import '../../features/courses/domain/usecases/update_material_module_usecase.dart';
 import '../../features/courses/domain/usecases/update_quiz_usecase.dart';
 import '../../features/courses/domain/usecases/upload_course_material_usecase.dart';
@@ -140,6 +150,7 @@ import '../../features/courses/presentation/bloc/classwork_bloc.dart';
 import '../../features/courses/presentation/bloc/course_attendance_bloc.dart';
 import '../../features/courses/presentation/bloc/course_calendar_bloc.dart';
 import '../../features/courses/presentation/bloc/course_content_bloc.dart';
+import '../../features/courses/presentation/bloc/course_grades_bloc.dart';
 import '../../features/courses/presentation/bloc/course_offline_vault_cubit.dart';
 import '../../features/courses/presentation/bloc/course_people_bloc.dart';
 import '../../features/courses/presentation/bloc/course_quizzes_bloc.dart';
@@ -264,6 +275,7 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.coursePeopleBox);
   storageService.registerUserBox(StorageKeys.courseAttendanceBox);
   storageService.registerUserBox(StorageKeys.courseCalendarBox);
+  storageService.registerUserBox(StorageKeys.courseGradesBox);
   storageService.registerUserBox(StorageKeys.assignmentsBox);
   storageService.registerUserBox(StorageKeys.quizzesBox);
   storageService.registerUserBox(StorageKeys.personalCalendarBox);
@@ -1620,6 +1632,82 @@ Future<void> initDependencies({
         getViolationCaptureBytesUseCase: sl<GetViolationCaptureBytesUseCase>(),
         initialCourse: params.initialCourse,
         initialQuiz: params.initialQuiz,
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 14. Feature: Course Grades (Gradebook, Inline Scoring & Excel Import/Export)
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<ICourseGradesLocalDataSource>()) {
+    sl.registerLazySingleton<ICourseGradesLocalDataSource>(
+      () => CourseGradesLocalDataSourceImpl(
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<ICourseGradesRemoteDataSource>()) {
+    sl.registerLazySingleton<ICourseGradesRemoteDataSource>(
+      () => CourseGradesRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<ICourseGradesRepository>()) {
+    sl.registerLazySingleton<ICourseGradesRepository>(
+      () => CourseGradesRepositoryImpl(
+        localDataSource: sl<ICourseGradesLocalDataSource>(),
+        remoteDataSource: sl<ICourseGradesRemoteDataSource>(),
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<ICourseGradesRepository>().resetHydration(),
+    );
+  }
+  if (!sl.isRegistered<GetCourseGradebookUseCase>()) {
+    sl.registerLazySingleton<GetCourseGradebookUseCase>(
+      () => GetCourseGradebookUseCase(sl<ICourseGradesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<AssignStudentGradeUseCase>()) {
+    sl.registerLazySingleton<AssignStudentGradeUseCase>(
+      () => AssignStudentGradeUseCase(sl<ICourseGradesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<UpdateGradeItemTotalPointsUseCase>()) {
+    sl.registerLazySingleton<UpdateGradeItemTotalPointsUseCase>(
+      () => UpdateGradeItemTotalPointsUseCase(sl<ICourseGradesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ReorderGradeItemsUseCase>()) {
+    sl.registerLazySingleton<ReorderGradeItemsUseCase>(
+      () => ReorderGradeItemsUseCase(sl<ICourseGradesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ImportExternalGradesUseCase>()) {
+    sl.registerLazySingleton<ImportExternalGradesUseCase>(
+      () => ImportExternalGradesUseCase(sl<ICourseGradesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<DownloadGradebookUseCase>()) {
+    sl.registerLazySingleton<DownloadGradebookUseCase>(
+      () => DownloadGradebookUseCase(sl<ICourseGradesRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CourseGradesBloc>()) {
+    sl.registerFactoryParam<CourseGradesBloc, CourseGradesBlocParams, void>(
+      (params, _) => CourseGradesBloc(
+        courseId: params.courseId,
+        initialIsStudentView: params.isStudentView,
+        repository: sl<ICourseGradesRepository>(),
+        getCourseGradebookUseCase: sl<GetCourseGradebookUseCase>(),
+        assignStudentGradeUseCase: sl<AssignStudentGradeUseCase>(),
+        updateGradeItemTotalPointsUseCase:
+            sl<UpdateGradeItemTotalPointsUseCase>(),
+        reorderGradeItemsUseCase: sl<ReorderGradeItemsUseCase>(),
+        importExternalGradesUseCase: sl<ImportExternalGradesUseCase>(),
+        downloadGradebookUseCase: sl<DownloadGradebookUseCase>(),
       ),
     );
   }
