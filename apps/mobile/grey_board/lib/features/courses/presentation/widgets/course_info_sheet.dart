@@ -176,6 +176,14 @@ class _CourseInfoSheetState extends State<CourseInfoSheet> {
                         ),
                         const Divider(height: AppSpacing.md),
                         _DetailRow(
+                          icon: AppIcons.devices,
+                          label: l10n.courseSingleDeviceLockLabel,
+                          value: course.restrictToSingleDevice
+                              ? l10n.courseSingleDeviceLockEnabled
+                              : l10n.courseSingleDeviceLockDisabled,
+                        ),
+                        const Divider(height: AppSpacing.md),
+                        _DetailRow(
                           icon: course.visibility == CourseVisibility.public
                               ? AppIcons.visibilityPublic
                               : AppIcons.visibilityPrivate,

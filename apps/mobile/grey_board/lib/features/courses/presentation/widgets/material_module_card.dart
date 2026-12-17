@@ -30,6 +30,9 @@ class MaterialModuleCard extends StatelessWidget {
   final VoidCallback? onMoveDown;
   final VoidCallback? onDelete;
   final ValueChanged<CourseMaterial> onViewMaterial;
+  final bool Function(CourseMaterial material)? canDownloadMaterial;
+  final ValueChanged<CourseMaterial>? onSaveMaterial;
+  final ValueChanged<CourseMaterial>? onEditMaterialRestrictions;
   final ValueChanged<CourseMaterial>? onDeleteMaterial;
   final void Function(int oldIndex, int newIndex)? onReorderMaterials;
   final ValueChanged<List<String>>? onSwapMaterials;
@@ -52,6 +55,9 @@ class MaterialModuleCard extends StatelessWidget {
     this.onMoveDown,
     this.onDelete,
     required this.onViewMaterial,
+    this.canDownloadMaterial,
+    this.onSaveMaterial,
+    this.onEditMaterialRestrictions,
     this.onDeleteMaterial,
     this.onReorderMaterials,
     this.onSwapMaterials,
@@ -360,6 +366,7 @@ class MaterialModuleCard extends StatelessWidget {
     int total,
     List<String> ids,
   ) {
+    final canDownload = canDownloadMaterial?.call(material) ?? false;
     return KeyedSubtree(
       key: ValueKey<String>('material_item_${material.id}'),
       child: MaterialItemRow(
@@ -367,9 +374,16 @@ class MaterialModuleCard extends StatelessWidget {
         index: idx,
         totalCount: total,
         canManage: canManage,
+        canDownloadToDevice: canDownload,
         isBusy: busyMaterialIds.contains(material.id),
         isReordering: isReorderingMaterials,
         onView: () => onViewMaterial(material),
+        onSaveToDevice: canDownload && onSaveMaterial != null
+            ? () => onSaveMaterial!(material)
+            : null,
+        onEditRestrictions: onEditMaterialRestrictions != null
+            ? () => onEditMaterialRestrictions!(material)
+            : null,
         onMoveUp: idx > 0 && onSwapMaterials != null
             ? () {
                 final swapped = ContentUiHelper.swapIds(ids, idx, -1);

@@ -167,6 +167,8 @@ class AppIcons {
   static const IconData shield = Icons.shield_rounded;
   static const IconData lock = Icons.lock_rounded;
   static const IconData lockFill = Icons.lock_rounded;
+  static const IconData lockReset = Icons.lock_reset_rounded;
+  static const IconData devices = Icons.devices_rounded;
   static const IconData fingerprint = Icons.fingerprint_rounded;
   static const IconData notifications = Icons.notifications_outlined;
   static const IconData notificationsFill = Icons.notifications_rounded;

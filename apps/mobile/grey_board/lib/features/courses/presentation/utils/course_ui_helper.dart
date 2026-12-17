@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart' show IconData;
 import '../../../../core/l10n/generated/app_localizations.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/utils/arabic_number_utils.dart';
+import '../../../../core/utils/media_error_l10n.dart';
 import '../../../../core/widgets/app_status_badge.dart';
 import '../../domain/entities/course_enums.dart';
 import '../../domain/entities/course_workspace_tab.dart';
@@ -94,6 +95,8 @@ class CourseUiHelper {
     String? fallbackMessage,
     AppLocalizations l10n,
   ) {
+    final restriction = l10n.courseRestrictionErrorMessage(errorCode);
+    if (restriction != null) return restriction;
     switch (errorCode?.trim().toUpperCase()) {
       case 'CREATOR_ONLY':
         return l10n.courseArchiveCreatorOnlyError;

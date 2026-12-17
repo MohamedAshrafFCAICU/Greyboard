@@ -11,7 +11,9 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'app.dart';
+import 'core/constants/api_constants.dart';
 import 'core/di/injection_container.dart' as di;
+import 'core/network/api_client.dart';
 import 'core/routing/app_router.dart';
 import 'core/services/deep_link_service.dart';
 import 'core/services/i_notification_service.dart';
@@ -85,13 +87,24 @@ Future<void> bootstrapApp({required Widget Function() rootBuilder}) async {
       if (!kReleaseMode) {
         try {
           await dotenv.load(fileName: '.env');
-        } catch (_) {}
+        } catch (e) {
+          AppLogger.warning(
+            'Failed to load .env (${AppLogger.describeError(e)}); using fallback API base URL.',
+          );
+        }
       }
 
       try {
         await Future.wait<void>([_setOptimalDisplayMode(), _initTimezone()]);
 
         await di.initDependencies();
+
+        if (!kReleaseMode) {
+          final activeUrl = di.sl.isRegistered<ApiClient>()
+              ? di.sl<ApiClient>().dio.options.baseUrl
+              : ApiConstants.baseUrl;
+          AppLogger.info('Active API base URL: $activeUrl');
+        }
 
         // 0ms local-only cold-boot restoration (zero network calls) before
         // building router or removing native splash screen.

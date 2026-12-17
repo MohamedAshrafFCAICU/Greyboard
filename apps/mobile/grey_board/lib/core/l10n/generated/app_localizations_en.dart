@@ -4283,4 +4283,103 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get courseDownloadsRestricted => 'Restricted';
+
+  @override
+  String get restrictToSingleDeviceLabel => 'Single-Device Lock';
+
+  @override
+  String get restrictToSingleDeviceSubtitle =>
+      'Bind each student to the first device they use to access this course';
+
+  @override
+  String get courseSingleDeviceLockLabel => 'Single-Device Lock';
+
+  @override
+  String get courseSingleDeviceLockEnabled => 'Enabled';
+
+  @override
+  String get courseSingleDeviceLockDisabled => 'Disabled';
+
+  @override
+  String peopleBoundDeviceLabel(String device) {
+    return 'Bound device: ⁦$device⁩';
+  }
+
+  @override
+  String get peopleBoundDeviceUnknown => 'Registered Device';
+
+  @override
+  String get peopleResetDeviceAction => 'Reset Device';
+
+  @override
+  String get peopleResetDeviceConfirmTitle => 'Reset Bound Device?';
+
+  @override
+  String peopleResetDeviceConfirmMessage(String name) {
+    return 'Clear the registered device for ⁦$name⁩? Their next accessed device will be bound automatically.';
+  }
+
+  @override
+  String get peopleResetDeviceSuccessToast =>
+      'Student bound device reset successfully.';
+
+  @override
+  String get peopleNotAStudentError =>
+      'Single-device binding only applies to students.';
+
+  @override
+  String get contentIsDownloadableLabel => 'Allow Device Download';
+
+  @override
+  String get contentIsDownloadableSubtitle =>
+      'Allow students to save a copy of this file to their device';
+
+  @override
+  String get contentIsScreenProtectedLabel => 'Screen Protection';
+
+  @override
+  String get contentIsScreenProtectedSubtitle =>
+      'Require protected Greyboard app and block screen capture on mobile';
+
+  @override
+  String get contentEditRestrictionsAction => 'Edit Restrictions';
+
+  @override
+  String get contentEditRestrictionsTitle => 'File Restrictions';
+
+  @override
+  String get contentRestrictionsUpdatedToast =>
+      'File restrictions updated successfully.';
+
+  @override
+  String get contentSaveToDeviceAction => 'Save to Device';
+
+  @override
+  String get contentSavedToDeviceToast => 'File saved to device.';
+
+  @override
+  String get contentSaveToDeviceFailedError =>
+      'Unable to save file to device. Please try again.';
+
+  @override
+  String get contentScreenProtectedBadge => 'Protected';
+
+  @override
+  String get contentDownloadDisabledBadge => 'View Only';
+
+  @override
+  String get deviceLockedError =>
+      'Access denied: this course is locked to another registered device. Open it from that device or ask your instructor to reset your bound device.';
+
+  @override
+  String get deviceIdRequiredError =>
+      'Device identification is required for this single-device course. Please update or restart Greyboard and try again.';
+
+  @override
+  String get downloadDisabledError =>
+      'Downloading this file has been disabled by the instructor. You can only view it inside Greyboard.';
+
+  @override
+  String get protectedClientRequiredError =>
+      'This content is protected against screen capture and can only be opened in the Greyboard Mobile or Desktop app.';
 }

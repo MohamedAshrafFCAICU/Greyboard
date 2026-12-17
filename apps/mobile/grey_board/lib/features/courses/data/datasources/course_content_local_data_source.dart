@@ -41,6 +41,12 @@ abstract class ICourseContentLocalDataSource {
     CourseMaterialModel material,
   );
 
+  Future<List<MaterialModuleModel>> updateMaterial(
+    String courseId,
+    String moduleId,
+    CourseMaterialModel material,
+  );
+
   Future<List<MaterialModuleModel>> removeMaterial(
     String courseId,
     String moduleId,
@@ -231,6 +237,28 @@ class CourseContentLocalDataSourceImpl
       ..add(material)
       ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
 
+    current[idx] = mod.copyWithModel(
+      materials: List<CourseMaterial>.unmodifiable(nextMaterials),
+    );
+    await _saveList(trimmed, current);
+    return current;
+  }
+
+  @override
+  Future<List<MaterialModuleModel>> updateMaterial(
+    String courseId,
+    String moduleId,
+    CourseMaterialModel material,
+  ) async {
+    final trimmed = courseId.trim();
+    final current = List<MaterialModuleModel>.of(getCachedModules(trimmed));
+    final idx = current.indexWhere((m) => m.moduleId == moduleId);
+    if (idx < 0) return current;
+
+    final mod = current[idx];
+    final nextMaterials = mod.materials
+        .map((m) => m.id == material.id ? material : m)
+        .toList(growable: false);
     current[idx] = mod.copyWithModel(
       materials: List<CourseMaterial>.unmodifiable(nextMaterials),
     );

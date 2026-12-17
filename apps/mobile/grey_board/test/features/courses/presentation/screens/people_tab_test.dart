@@ -15,6 +15,7 @@ import 'package:grey_board/features/courses/domain/usecases/get_course_detail_us
 import 'package:grey_board/features/courses/domain/usecases/get_course_people_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/leave_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/manage_enrollment_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/reset_student_device_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/respond_to_enrollment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/respond_to_enrollments_bulk_usecase.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_people_bloc.dart';
@@ -192,6 +193,7 @@ void main() {
         peopleRepo,
       ),
       manageEnrollmentUseCase: ManageEnrollmentUseCase(peopleRepo),
+      resetStudentDeviceUseCase: ResetStudentDeviceUseCase(peopleRepo),
     );
     addTearDown(() async {
       await workspaceBloc.close();
@@ -502,6 +504,77 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Creator sees student bound device badge and triggers Reset Device confirmation',
+    (tester) async {
+      final boundSnapshot = CoursePeopleSnapshot(
+        courseId: 'c1',
+        numberOfStudents: 1,
+        instructors: sampleSnapshot.instructors,
+        students: [
+          CourseMember(
+            userId: 'stu1',
+            firstName: 'Omar',
+            lastName: 'Ali',
+            email: 'omar@fcai.edu',
+            studentIdInCourse: '2026001',
+            role: CourseMemberRole.student,
+            hasBoundDevice: true,
+            boundDeviceName: 'Pixel 9',
+            boundDevicePlatform: 'FlutterAndroid',
+            deviceBoundAt: DateTime.utc(2026, 12, 1),
+          ),
+        ],
+      );
+      when(
+        () => peopleRepo.resetStudentDevice(
+          courseId: 'c1',
+          studentUserId: 'stu1',
+        ),
+      ).thenAnswer(
+        (_) async => Right(sampleSnapshot.copyWith(pendingRequests: const [])),
+      );
+
+      await tester.pumpWidget(
+        await buildHarness(
+          tester,
+          course: creatorCourse,
+          snapshot: boundSnapshot,
+          currentUserId: 'creator_1',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('people_bound_device_stu1')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('people_member_menu_stu1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('people_reset_device_stu1')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('people_reset_device_stu1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset Device').last);
+      await tester.pumpAndSettle();
+      verify(
+        () => peopleRepo.resetStudentDevice(
+          courseId: 'c1',
+          studentUserId: 'stu1',
+        ),
+      ).called(1);
+
+      // Student does NOT see bound device badge on classmates
+      await tester.pumpWidget(
+        await buildHarness(
+          tester,
+          course: creatorCourse.copyWith(userRole: CourseUserRole.student),
+          snapshot: boundSnapshot,
+          currentUserId: 'stu1',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('people_bound_device_stu1')), findsNothing);
     },
   );
 }

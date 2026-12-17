@@ -17,9 +17,11 @@ void main() {
         'status': 'Archived',
         'idGenType': 'Auto',
         'allowDownloads': true,
+        'restrictToSingleDevice': true,
       });
 
       expect(model.allowDeviceDownload, isTrue);
+      expect(model.restrictToSingleDevice, isTrue);
       expect(model.isArchived, isTrue);
       expect(model.idGenType, equals(StudentIdGenerationType.auto));
       expect(model.visibility, equals(CourseVisibility.public));
@@ -27,6 +29,7 @@ void main() {
 
       final restored = CourseDetailModel.fromLocalJson(model.toLocalJson())!;
       expect(restored.allowDeviceDownload, isTrue);
+      expect(restored.restrictToSingleDevice, isTrue);
       expect(restored.isArchived, isTrue);
       expect(restored.idGenType, equals(StudentIdGenerationType.auto));
 
@@ -43,6 +46,7 @@ void main() {
       });
       expect(statusFallback.isArchived, isTrue);
       expect(statusFallback.allowDeviceDownload, isFalse);
+      expect(statusFallback.restrictToSingleDevice, isFalse);
       expect(statusFallback.idGenType, equals(StudentIdGenerationType.manual));
     });
 
@@ -55,14 +59,17 @@ void main() {
         'status': 'Archived',
         'idGenType': 1,
         'allowDownloads': true,
+        'restrictToSingleDevice': true,
       });
 
       expect(summary.allowDeviceDownload, isTrue);
+      expect(summary.restrictToSingleDevice, isTrue);
       expect(summary.isArchived, isTrue);
       expect(summary.idGenType, equals(StudentIdGenerationType.auto));
 
       final restored = CourseSummaryModel.fromLocalJson(summary.toLocalJson())!;
       expect(restored.allowDeviceDownload, isTrue);
+      expect(restored.restrictToSingleDevice, isTrue);
       expect(restored.isArchived, isTrue);
       expect(restored.idGenType, equals(StudentIdGenerationType.auto));
     });

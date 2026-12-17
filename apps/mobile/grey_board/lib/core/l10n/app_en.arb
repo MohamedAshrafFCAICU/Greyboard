@@ -1946,5 +1946,43 @@
   "allowDownloadsSubtitle": "Allow enrolled students to save course files directly to their device",
   "courseDownloadsStatusLabel": "File Downloads",
   "courseDownloadsAllowed": "Allowed",
-  "courseDownloadsRestricted": "Restricted"
+  "courseDownloadsRestricted": "Restricted",
+  "restrictToSingleDeviceLabel": "Single-Device Lock",
+  "restrictToSingleDeviceSubtitle": "Bind each student to the first device they use to access this course",
+  "courseSingleDeviceLockLabel": "Single-Device Lock",
+  "courseSingleDeviceLockEnabled": "Enabled",
+  "courseSingleDeviceLockDisabled": "Disabled",
+  "peopleBoundDeviceLabel": "Bound device: \u2066{device}\u2069",
+  "@peopleBoundDeviceLabel": {
+    "placeholders": {
+      "device": { "type": "String" }
+    }
+  },
+  "peopleBoundDeviceUnknown": "Registered Device",
+  "peopleResetDeviceAction": "Reset Device",
+  "peopleResetDeviceConfirmTitle": "Reset Bound Device?",
+  "peopleResetDeviceConfirmMessage": "Clear the registered device for \u2066{name}\u2069? Their next accessed device will be bound automatically.",
+  "@peopleResetDeviceConfirmMessage": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "peopleResetDeviceSuccessToast": "Student bound device reset successfully.",
+  "peopleNotAStudentError": "Single-device binding only applies to students.",
+  "contentIsDownloadableLabel": "Allow Device Download",
+  "contentIsDownloadableSubtitle": "Allow students to save a copy of this file to their device",
+  "contentIsScreenProtectedLabel": "Screen Protection",
+  "contentIsScreenProtectedSubtitle": "Require protected Greyboard app and block screen capture on mobile",
+  "contentEditRestrictionsAction": "Edit Restrictions",
+  "contentEditRestrictionsTitle": "File Restrictions",
+  "contentRestrictionsUpdatedToast": "File restrictions updated successfully.",
+  "contentSaveToDeviceAction": "Save to Device",
+  "contentSavedToDeviceToast": "File saved to device.",
+  "contentSaveToDeviceFailedError": "Unable to save file to device. Please try again.",
+  "contentScreenProtectedBadge": "Protected",
+  "contentDownloadDisabledBadge": "View Only",
+  "deviceLockedError": "Access denied: this course is locked to another registered device. Open it from that device or ask your instructor to reset your bound device.",
+  "deviceIdRequiredError": "Device identification is required for this single-device course. Please update or restart Greyboard and try again.",
+  "downloadDisabledError": "Downloading this file has been disabled by the instructor. You can only view it inside Greyboard.",
+  "protectedClientRequiredError": "This content is protected against screen capture and can only be opened in the Greyboard Mobile or Desktop app."
 }

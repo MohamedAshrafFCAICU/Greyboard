@@ -24,6 +24,12 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
+    androidResources {
+        // Retain AGP's default asset exclusions except `.*` so `.env` is packaged in debug flutter_assets.
+        ignoreAssetsPattern =
+            "!.svn:!.git:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
+
     defaultConfig {
         applicationId = "com.fcai.cu.greyboard"
         minSdk = flutter.minSdkVersion

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 
@@ -11,8 +12,10 @@ import '../errors/exceptions.dart';
 import '../l10n/l10n_extension.dart';
 import '../layout_manager/app_layout.dart';
 import '../services/secure_attachment_service.dart';
+import '../services/window_security_service.dart';
 import '../shell/feature_sub_screen_shell.dart';
 import '../theme/theme.dart';
+import '../utils/media_error_l10n.dart';
 import '../utils/media_file_validator.dart';
 import '../utils/snackbar_utils.dart';
 import 'empty_state_indicator.dart';
@@ -24,16 +27,20 @@ class AttachmentViewerArgs extends Equatable {
   final String courseId;
   final String attachmentId;
   final String endpointPath;
+  final String? downloadEndpointPath;
   final String fileName;
   final int fileSizeBytes;
+  final bool preventRecording;
   final bool allowDeviceDownload;
 
   const AttachmentViewerArgs({
     required this.courseId,
     required this.attachmentId,
     required this.endpointPath,
+    this.downloadEndpointPath,
     required this.fileName,
     required this.fileSizeBytes,
+    this.preventRecording = false,
     this.allowDeviceDownload = false,
   });
 
@@ -42,16 +49,26 @@ class AttachmentViewerArgs extends Equatable {
     courseId,
     attachmentId,
     endpointPath,
+    downloadEndpointPath,
     fileName,
     fileSizeBytes,
+    preventRecording,
     allowDeviceDownload,
   ];
 }
+
+typedef AttachmentSaveFileCallback = Future<String?> Function({
+  String? dialogTitle,
+  String? fileName,
+  Uint8List? bytes,
+});
 
 /// Fail-closed in-app viewer for private course attachments.
 class SecureAttachmentViewerScreen extends StatefulWidget {
   final AttachmentViewerArgs args;
   final SecureAttachmentService? attachmentService;
+  final WindowSecurityService? windowSecurityService;
+  final AttachmentSaveFileCallback? saveFileOverride;
   final PdfViewerController? pdfControllerOverride;
   final Widget Function(Uint8List bytes)? pdfBuilderOverride;
   final Widget Function(
@@ -66,6 +83,8 @@ class SecureAttachmentViewerScreen extends StatefulWidget {
     super.key,
     required this.args,
     this.attachmentService,
+    this.windowSecurityService,
+    this.saveFileOverride,
     this.pdfControllerOverride,
     this.pdfBuilderOverride,
     this.pdfViewerOverride,
@@ -79,11 +98,14 @@ class SecureAttachmentViewerScreen extends StatefulWidget {
 class _SecureAttachmentViewerScreenState
     extends State<SecureAttachmentViewerScreen> {
   late SecureAttachmentService _attachmentService;
+  late WindowSecurityService _windowSecurity;
+  late final String _securityToken;
   CancelToken? _cancelToken;
   PdfViewerController? _pdfController;
 
   LoadedAttachmentBytes? _payload;
   bool _isLoading = true;
+  bool _isSavingToDevice = false;
   double? _progress;
   String? _errorMessage;
   bool _accessRevoked = false;
@@ -97,6 +119,15 @@ class _SecureAttachmentViewerScreenState
     super.initState();
     _attachmentService =
         widget.attachmentService ?? sl<SecureAttachmentService>();
+    _windowSecurity =
+        widget.windowSecurityService ??
+        (sl.isRegistered<WindowSecurityService>()
+            ? sl<WindowSecurityService>()
+            : WindowSecurityService());
+    _securityToken = 'attachment_viewer_${identityHashCode(this)}';
+    if (widget.args.preventRecording) {
+      unawaited(_windowSecurity.acquireSecureScreen(_securityToken));
+    }
     _initialPdfPage =
         _attachmentService.getSavedPdfPageSync(
           courseId: widget.args.courseId,
@@ -115,6 +146,13 @@ class _SecureAttachmentViewerScreenState
     if (widget.attachmentService != null &&
         widget.attachmentService != oldWidget.attachmentService) {
       _attachmentService = widget.attachmentService!;
+    }
+    if (oldWidget.args.preventRecording != widget.args.preventRecording) {
+      if (widget.args.preventRecording) {
+        unawaited(_windowSecurity.acquireSecureScreen(_securityToken));
+      } else {
+        unawaited(_windowSecurity.releaseSecureScreen(_securityToken));
+      }
     }
     if (oldWidget.args != widget.args) {
       _cancelToken?.cancel();
@@ -162,6 +200,7 @@ class _SecureAttachmentViewerScreenState
     if (widget.pdfControllerOverride == null) {
       _pdfController?.dispose();
     }
+    unawaited(_windowSecurity.releaseSecureScreen(_securityToken));
     super.dispose();
   }
 
@@ -237,7 +276,9 @@ class _SecureAttachmentViewerScreenState
       if (!mounted || token.isCancelled) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = e.message;
+        _errorMessage =
+            context.l10n.courseRestrictionErrorMessage(e.errorCode) ??
+            e.message;
       });
     } catch (_) {
       if (!mounted || token.isCancelled) return;
@@ -280,6 +321,51 @@ class _SecureAttachmentViewerScreenState
     }
   }
 
+  Future<void> _handleSaveToDevice() async {
+    final downloadPath = widget.args.downloadEndpointPath;
+    if (_isSavingToDevice ||
+        !widget.args.allowDeviceDownload ||
+        downloadPath == null) {
+      return;
+    }
+    final l10n = context.l10n;
+    setState(() => _isSavingToDevice = true);
+    try {
+      final bytes = await _attachmentService.downloadBytesForDeviceExport(
+        courseId: widget.args.courseId,
+        endpointPath: downloadPath,
+      );
+      if (!mounted) return;
+      final saver = widget.saveFileOverride ?? FilePicker.saveFile;
+      final savedPath = await saver(
+        dialogTitle: l10n.contentSaveToDeviceAction,
+        fileName: widget.args.fileName,
+        bytes: bytes,
+      );
+      if (savedPath != null && mounted) {
+        SnackBarUtils.showSuccess(context, l10n.contentSavedToDeviceToast);
+      }
+    } on CourseAccessRevokedException {
+      if (!mounted) return;
+      SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    } on ServerException catch (e) {
+      if (!mounted) return;
+      SnackBarUtils.showError(
+        context,
+        l10n.courseRestrictionErrorMessage(e.errorCode) ?? e.message,
+      );
+    } catch (_) {
+      if (mounted) {
+        SnackBarUtils.showError(context, l10n.contentSaveToDeviceFailedError);
+      }
+    } finally {
+      if (mounted) setState(() => _isSavingToDevice = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -287,20 +373,33 @@ class _SecureAttachmentViewerScreenState
         !_isLoading &&
         _payload?.kind == DownloadedAttachmentKind.pdf &&
         _pdfTotalPages > 0;
+    final showSaveButton =
+        widget.args.allowDeviceDownload &&
+        widget.args.downloadEndpointPath != null &&
+        !_isLoading &&
+        !_accessRevoked &&
+        _errorMessage == null &&
+        _payload != null;
 
     return FeatureSubScreenShell(
       enableScroll: false,
       title: '\u2066${widget.args.fileName}\u2069',
       titleIcon: _iconForFileName(widget.args.fileName),
-      leadingActions: showPdfPagePill
-          ? [
-              AppBarPdfPagePill(
-                currentPage: _pdfCurrentPage,
-                totalPages: _pdfTotalPages,
-                onTap: _openJumpToPageDialog,
-              ),
-            ]
-          : const [],
+      leadingActions: [
+        if (showPdfPagePill)
+          AppBarPdfPagePill(
+            currentPage: _pdfCurrentPage,
+            totalPages: _pdfTotalPages,
+            onTap: _openJumpToPageDialog,
+          ),
+        if (showSaveButton)
+          IconButton(
+            key: const Key('attachment_viewer_save_button'),
+            tooltip: l10n.contentSaveToDeviceAction,
+            icon: const Icon(AppIcons.downloadFile, size: 22),
+            onPressed: _isSavingToDevice ? null : _handleSaveToDevice,
+          ),
+      ],
       body: _buildBody(context, l10n),
     );
   }

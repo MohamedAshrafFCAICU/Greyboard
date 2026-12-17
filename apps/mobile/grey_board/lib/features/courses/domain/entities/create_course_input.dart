@@ -15,6 +15,7 @@ class CreateCourseInput extends Equatable {
   final StudentIdGenerationType idGenType;
   final bool allowWaitlist;
   final bool allowDownloads;
+  final bool restrictToSingleDevice;
   final CourseVisibility visibility;
   final String? coverImageUrl;
   final CoverImageUploadInput? coverImage;
@@ -30,6 +31,7 @@ class CreateCourseInput extends Equatable {
     this.idGenType = StudentIdGenerationType.manual,
     this.allowWaitlist = false,
     this.allowDownloads = false,
+    this.restrictToSingleDevice = false,
     this.visibility = CourseVisibility.private,
     this.coverImageUrl,
     this.coverImage,
@@ -47,6 +49,7 @@ class CreateCourseInput extends Equatable {
     idGenType,
     allowWaitlist,
     allowDownloads,
+    restrictToSingleDevice,
     visibility,
     coverImageUrl,
     coverImage,

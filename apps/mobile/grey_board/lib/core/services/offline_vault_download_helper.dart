@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import '../constants/media_limits.dart';
 import '../constants/storage_keys.dart';
 import '../errors/exceptions.dart';
+import '../network/course_forbidden_classifier.dart';
 import '../utils/dio_error_parser.dart';
 import '../utils/media_file_validator.dart';
 import 'course_cache_security_purger.dart';
@@ -104,16 +105,31 @@ class OfflineVaultDownloadHelper {
     required CourseCacheSecurityPurger securityPurger,
   }) async {
     final status = error.response?.statusCode;
-    final isDeleted400 =
-        status == 400 &&
-        await _isCourseDeletedStreamError(error.response?.data);
-    final parsed = error.response?.data is ResponseBody
-        ? null
-        : DioErrorParser.parse(error);
-    final codeUpper = parsed?.code?.trim().toUpperCase() ?? '';
-    final msgLower = parsed?.message.toLowerCase() ?? '';
+    final rawData = error.response?.data;
+    final streamError = rawData is ResponseBody
+        ? await CourseForbiddenClassifier.extractStreamError(rawData)
+        : null;
+    final parsed = rawData is ResponseBody ? null : DioErrorParser.parse(error);
+    final effectiveMessage = streamError?.message ?? parsed?.message;
+    final effectiveCode = streamError?.code ?? parsed?.code;
+
+    final restrictionCode = CourseForbiddenClassifier.classify(
+      statusCode: status,
+      errorCode: effectiveCode,
+      message: effectiveMessage,
+    );
+    if (restrictionCode != null) {
+      throw ServerException(
+        effectiveMessage ?? 'Access restricted.',
+        statusCode: status,
+        errorCode: restrictionCode,
+      );
+    }
+
+    final codeUpper = effectiveCode?.trim().toUpperCase() ?? '';
+    final msgLower = effectiveMessage?.toLowerCase() ?? '';
     final isCourseDeleted =
-        isDeleted400 ||
+        (streamError?.isCourseDeleted ?? false) ||
         codeUpper == 'COURSE_DELETED' ||
         codeUpper == 'COURSEDELETED' ||
         msgLower.contains('course has been deleted');
@@ -121,39 +137,15 @@ class OfflineVaultDownloadHelper {
     if (status == 403 || status == 404 || isCourseDeleted) {
       await securityPurger.purgeCourse(courseId);
       throw CourseAccessRevokedException(
-        parsed?.message ?? 'Course access revoked.',
+        effectiveMessage ?? 'Course access revoked.',
         status,
       );
     }
 
     throw ServerException(
-      parsed?.message ?? 'Failed to download offline file.',
+      effectiveMessage ?? 'Failed to download offline file.',
       statusCode: status,
-      errorCode: parsed?.code,
+      errorCode: effectiveCode,
     );
-  }
-
-  static Future<bool> _isCourseDeletedStreamError(dynamic data) async {
-    if (data is! ResponseBody) return false;
-    try {
-      final chunks = <int>[];
-      await for (final chunk in data.stream) {
-        chunks.addAll(chunk);
-        if (chunks.length >= 4096) break;
-      }
-      final rawText = utf8.decode(chunks, allowMalformed: true);
-      final decoded = jsonDecode(rawText);
-      if (decoded is! Map) return false;
-      final code = (decoded['code'] ?? decoded['errorCode'] ?? '')
-          .toString()
-          .trim()
-          .toUpperCase();
-      final msg = (decoded['message'] ?? '').toString().toLowerCase();
-      return code == 'COURSE_DELETED' ||
-          code == 'COURSEDELETED' ||
-          msg.contains('course has been deleted');
-    } catch (_) {
-      return false;
-    }
   }
 }

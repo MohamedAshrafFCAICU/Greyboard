@@ -371,6 +371,36 @@ class CoursePeopleRepositoryImpl implements ICoursePeopleRepository {
     });
   }
 
+  @override
+  Future<Either<Failure, CoursePeopleSnapshot>> resetStudentDevice({
+    required String courseId,
+    required String studentUserId,
+  }) {
+    final trimmedCourseId = courseId.trim();
+    final trimmedStudentId = studentUserId.trim();
+    final capturedUserId = storageService.activeUserId;
+    return _runGuarded(trimmedCourseId, () async {
+      await remoteDataSource.resetStudentDevice(
+        courseId: trimmedCourseId,
+        studentUserId: trimmedStudentId,
+      );
+      if (_sessionChanged(capturedUserId)) {
+        return const Left(CacheFailure('Session changed mid-flight.'));
+      }
+
+      final current =
+          localDataSource.getCachedPeople(trimmedCourseId) ??
+          CoursePeopleSnapshot(courseId: trimmedCourseId, numberOfStudents: 0);
+      final patched = CoursePeopleCacheHelper.applyResetStudentDevice(
+        current: current,
+        targetUserId: trimmedStudentId,
+      );
+      final saved = await localDataSource.saveSnapshot(patched);
+      _emitUpdate(saved);
+      return Right(saved);
+    });
+  }
+
   Future<Either<Failure, T>> _runGuarded<T>(
     String courseId,
     Future<Either<Failure, T>> Function() action,

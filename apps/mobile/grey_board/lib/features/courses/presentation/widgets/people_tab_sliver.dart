@@ -219,6 +219,11 @@ class PeopleTabSliver extends StatelessWidget {
                       bloc,
                       students[i],
                     ),
+                    onResetDevice: () => PeopleTabDialogs.confirmResetDevice(
+                      context,
+                      bloc,
+                      students[i],
+                    ),
                     onRemove: () => PeopleTabDialogs.confirmRemove(
                       context,
                       bloc,

@@ -36,5 +36,10 @@ abstract class ICoursePeopleRepository {
     ManageEnrollmentInput input,
   );
 
+  Future<Either<Failure, CoursePeopleSnapshot>> resetStudentDevice({
+    required String courseId,
+    required String studentUserId,
+  });
+
   void resetHydration();
 }

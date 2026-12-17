@@ -55,7 +55,7 @@ class ApiConstants {
   }
 
   /// Default compiled production base URL fallback (override via `--dart-define=API_BASE_URL=...`).
-  static const String defaultProductionBaseUrl = 'https://api.greyboard.app';
+  static const String defaultProductionBaseUrl = 'https://greyboard.runasp.net';
 
   /// Fast local development server health probe defaults (used by optional RemoteEndpointService).
   static const String healthEndpointPath = '/health';
@@ -188,9 +188,12 @@ class ApiConstants {
   static const Duration receiveTimeout = Duration(seconds: 30);
   static const Duration sendTimeout = Duration(seconds: 30);
 
-  // Correlation & Gateway Headers
+  // Correlation, Device & Gateway Headers
   static const String correlationIdHeader = 'X-Correlation-ID';
   static const String deviceIdHeader = 'X-Device-Id';
+  static const String greyboardClientHeader = 'X-Greyboard-Client';
+  static const String greyboardDeviceIdHeader = 'X-Greyboard-Device-Id';
+  static const String greyboardDeviceNameHeader = 'X-Greyboard-Device-Name';
   static const String apiKeyHeader = 'X-Api-Key';
 
   // Greyboard API Prefix & Auth Endpoints
@@ -292,14 +295,25 @@ class ApiConstants {
   static String moduleMaterialDownload(
     String courseId,
     String moduleId,
+    String materialId, {
+    bool inlineView = false,
+  }) =>
+      '${moduleMaterialById(courseId, moduleId, materialId)}/download?mode=${inlineView ? 'view' : 'download'}';
+
+  static String moduleMaterialRestrictions(
+    String courseId,
+    String moduleId,
     String materialId,
-  ) => '${moduleMaterialById(courseId, moduleId, materialId)}/download';
+  ) => '${moduleMaterialById(courseId, moduleId, materialId)}/restrictions';
 
   static String reorderModuleMaterials(String courseId, String moduleId) =>
       '${moduleMaterials(courseId, moduleId)}/reorder';
 
   static String courseEnrollments(String courseId) =>
       '${courseById(courseId)}/enrollments';
+
+  static String resetStudentDevice(String courseId, String studentUserId) =>
+      '${courseEnrollments(courseId)}/${Uri.encodeComponent(studentUserId)}/reset-device';
 
   static String courseWaitingList(String courseId) =>
       '${courseById(courseId)}/waiting-list';

@@ -146,6 +146,7 @@ class OfflineVaultDiscoveryHelper {
               courseId,
               material.moduleId,
               material.id,
+              inlineView: true,
             ),
             fileName: material.fileName,
             fileExtension: material.normalizedExtension,

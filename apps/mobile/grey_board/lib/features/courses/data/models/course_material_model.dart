@@ -12,7 +12,8 @@ class CourseMaterialModel extends CourseMaterial {
     required super.fileSize,
     required super.orderIndex,
     required super.createdOn,
-    super.preventRecording = false,
+    super.isDownloadable = false,
+    super.isScreenProtected = false,
   });
 
   factory CourseMaterialModel.fromJson(
@@ -32,8 +33,14 @@ class CourseMaterialModel extends CourseMaterial {
       fileSize: _parseInt(json['fileSize'] ?? json['FileSize']),
       orderIndex: _parseInt(json['orderIndex'] ?? json['OrderIndex']),
       createdOn: _parseUtcDate(json['createdOn'] ?? json['CreatedOn']),
-      preventRecording: _parseBool(
-        json['preventRecording'] ?? json['PreventRecording'],
+      isDownloadable: _parseBool(
+        json['isDownloadable'] ?? json['IsDownloadable'],
+      ),
+      isScreenProtected: _parseBool(
+        json['isScreenProtected'] ??
+            json['IsScreenProtected'] ??
+            json['preventRecording'] ??
+            json['PreventRecording'],
       ),
     );
   }
@@ -52,7 +59,10 @@ class CourseMaterialModel extends CourseMaterial {
       fileSize: _parseInt(json['fileSize']),
       orderIndex: _parseInt(json['orderIndex']),
       createdOn: _parseUtcDate(json['createdOn']),
-      preventRecording: _parseBool(json['preventRecording']),
+      isDownloadable: _parseBool(json['isDownloadable']),
+      isScreenProtected: _parseBool(
+        json['isScreenProtected'] ?? json['preventRecording'],
+      ),
     );
   }
 
@@ -66,7 +76,8 @@ class CourseMaterialModel extends CourseMaterial {
       fileSize: entity.fileSize,
       orderIndex: entity.orderIndex,
       createdOn: entity.createdOn,
-      preventRecording: entity.preventRecording,
+      isDownloadable: entity.isDownloadable,
+      isScreenProtected: entity.isScreenProtected,
     );
   }
 
@@ -79,7 +90,8 @@ class CourseMaterialModel extends CourseMaterial {
     fileSize: fileSize,
     orderIndex: orderIndex,
     createdOn: createdOn,
-    preventRecording: preventRecording,
+    isDownloadable: isDownloadable,
+    isScreenProtected: isScreenProtected,
   );
 
   Map<String, dynamic> toLocalJson() => {
@@ -92,7 +104,8 @@ class CourseMaterialModel extends CourseMaterial {
     'fileSize': fileSize,
     'orderIndex': orderIndex,
     'createdOn': createdOn.toUtc().toIso8601String(),
-    'preventRecording': preventRecording,
+    'isDownloadable': isDownloadable,
+    'isScreenProtected': isScreenProtected,
   };
 
   static bool _parseBool(dynamic raw) {

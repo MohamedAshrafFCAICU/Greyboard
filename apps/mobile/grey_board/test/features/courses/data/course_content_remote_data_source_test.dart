@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/network/api_client.dart';
+import 'package:grey_board/core/network/course_forbidden_classifier.dart';
 import 'package:grey_board/core/network/optional/multipart_upload_helper.dart';
 import 'package:grey_board/core/utils/media_file_validator.dart';
 import 'package:grey_board/features/courses/data/datasources/course_content_remote_data_source.dart';
@@ -311,4 +312,125 @@ void main() {
       );
     },
   );
+
+  test('uploadMaterial sends isDownloadable/isScreenProtected and updateMaterialRestrictions sends PATCH', () async {
+    late FormData captured;
+    when(
+      () => dio.post<dynamic>(
+        '/api/course/c1/modules/m1/content',
+        data: any(named: 'data'),
+        options: any(named: 'options'),
+        onSendProgress: any(named: 'onSendProgress'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer((inv) async {
+      captured = inv.namedArguments[#data] as FormData;
+      return Response<Map<String, dynamic>>(
+        requestOptions: RequestOptions(
+          path: '/api/course/c1/modules/m1/content',
+        ),
+        statusCode: 201,
+        data: {
+          'success': true,
+          'data': {
+            ...materialJson(),
+            'isDownloadable': true,
+            'isScreenProtected': true,
+          },
+        },
+      );
+    });
+
+    final uploaded = await dataSource.uploadMaterial(
+      UploadMaterialInput(
+        courseId: 'c1',
+        moduleId: 'm1',
+        isDownloadable: true,
+        isScreenProtected: true,
+        file: AttachmentUploadInput(
+          filePath: '',
+          fileName: 'lecture1.pdf',
+          sizeBytes: 6,
+          mimeType: 'application/pdf',
+          bytes: Uint8List.fromList([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31]),
+        ),
+      ),
+    );
+    expect(uploaded.isDownloadable, isTrue);
+    expect(uploaded.isScreenProtected, isTrue);
+    expect(
+      Map.fromEntries(captured.fields),
+      containsPair('isDownloadable', 'true'),
+    );
+    expect(
+      Map.fromEntries(captured.fields),
+      containsPair('isScreenProtected', 'true'),
+    );
+
+    when(
+      () => dio.patch<dynamic>(
+        '/api/course/c1/modules/m1/content/mat1/restrictions',
+        data: {'isDownloadable': false, 'isScreenProtected': true},
+      ),
+    ).thenAnswer(
+      (_) async => Response<Map<String, dynamic>>(
+        requestOptions: RequestOptions(
+          path: '/api/course/c1/modules/m1/content/mat1/restrictions',
+        ),
+        statusCode: 200,
+        data: {
+          'success': true,
+          'data': {
+            ...materialJson(),
+            'isDownloadable': false,
+            'isScreenProtected': true,
+          },
+        },
+      ),
+    );
+
+    final patched = await dataSource.updateMaterialRestrictions(
+      const UpdateMaterialRestrictionsInput(
+        courseId: 'c1',
+        moduleId: 'm1',
+        materialId: 'mat1',
+        isDownloadable: false,
+        isScreenProtected: true,
+      ),
+    );
+    expect(patched.isDownloadable, isFalse);
+    expect(patched.isScreenProtected, isTrue);
+  });
+
+  test('non-revocation 403 DEVICE_LOCKED on getModulesWithContent throws ServerException instead of CourseAccessRevokedException', () async {
+    when(() => dio.get<dynamic>('/api/course/c1/modules/with-content'))
+        .thenThrow(
+          DioException(
+            requestOptions: RequestOptions(
+              path: '/api/course/c1/modules/with-content',
+            ),
+            response: Response(
+              requestOptions: RequestOptions(
+                path: '/api/course/c1/modules/with-content',
+              ),
+              statusCode: 403,
+              data: {
+                'message': 'This course is locked to the device registered when you joined.',
+              },
+            ),
+            type: DioExceptionType.badResponse,
+          ),
+        );
+
+    await expectLater(
+      () => dataSource.getModulesWithContent('c1'),
+      throwsA(
+        isA<ServerException>().having(
+          (e) => e.errorCode,
+          'errorCode',
+          CourseForbiddenClassifier.deviceLockedCode,
+        ),
+      ),
+    );
+  });
 }

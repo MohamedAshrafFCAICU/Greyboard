@@ -60,6 +60,10 @@ class AppLogger {
     _emit('APP_LOG', message, error, stackTrace);
   }
 
+  static void info(String message) {
+    _emit('APP_INFO', message);
+  }
+
   static void error(String message, [Object? error, StackTrace? stackTrace]) {
     if (_shouldLog) {
       _emit('APP_ERROR', message, error, stackTrace);

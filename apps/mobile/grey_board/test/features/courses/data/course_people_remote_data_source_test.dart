@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/constants/api_constants.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/network/api_client.dart';
+import 'package:grey_board/core/network/course_forbidden_classifier.dart';
 import 'package:grey_board/features/courses/data/datasources/course_people_remote_data_source.dart';
 import 'package:grey_board/features/courses/domain/entities/course_member.dart';
 import 'package:grey_board/features/courses/domain/entities/course_people_inputs.dart';
@@ -238,6 +239,73 @@ void main() {
           (e) => e.errorCode,
           'errorCode',
           CoursePeopleRemoteDataSourceImpl.enrollmentNotFoundCode,
+        ),
+      ),
+    );
+  });
+
+  test('getCourseEnrollments parses bound device metadata and resetStudentDevice POSTs endpoint', () async {
+    final listPath = ApiConstants.courseEnrollments('c1');
+    when(() => dio.get<dynamic>(listPath)).thenAnswer(
+      (_) async => okResponse(listPath, {
+        'statusCode': 200,
+        'success': true,
+        'data': {
+          'numberOfStudents': 1,
+          'enrollments': [
+            {
+              'userId': 'u2',
+              'firstName': 'Alan',
+              'lastName': 'Turing',
+              'email': 'alan@fcai.edu',
+              'role': 'Student',
+              'boundDeviceName': 'Google Pixel 9',
+              'boundDevicePlatform': 'FlutterAndroid',
+              'deviceBoundAt': '2026-12-01T08:00:00Z',
+              'hasBoundDevice': true,
+            },
+          ],
+        },
+      }),
+    );
+
+    final result = await dataSource.getCourseEnrollments('c1');
+    expect(result.enrollments.single.hasBoundDevice, isTrue);
+    expect(result.enrollments.single.boundDeviceName, 'Google Pixel 9');
+    expect(result.enrollments.single.boundDevicePlatform, 'FlutterAndroid');
+    expect(result.enrollments.single.deviceBoundAt?.isUtc, isTrue);
+
+    final resetPath = ApiConstants.resetStudentDevice('c1', 'u2');
+    when(() => dio.post<dynamic>(resetPath)).thenAnswer(
+      (_) async => okResponse(resetPath, {'statusCode': 200, 'success': true}),
+    );
+
+    await dataSource.resetStudentDevice(courseId: 'c1', studentUserId: 'u2');
+    verify(() => dio.post<dynamic>(resetPath)).called(1);
+  });
+
+  test('getCourseEnrollments treats DEVICE_LOCKED 403 as ServerException instead of revocation', () async {
+    final path = ApiConstants.courseEnrollments('c1');
+    when(() => dio.get<dynamic>(path)).thenThrow(
+      dioError(
+        path,
+        statusCode: 403,
+        data: {
+          'statusCode': 403,
+          'success': false,
+          'message':
+              'This course is locked to the device registered when you joined.',
+        },
+      ),
+    );
+
+    await expectLater(
+      () => dataSource.getCourseEnrollments('c1'),
+      throwsA(
+        isA<ServerException>().having(
+          (e) => e.errorCode,
+          'errorCode',
+          CourseForbiddenClassifier.deviceLockedCode,
         ),
       ),
     );

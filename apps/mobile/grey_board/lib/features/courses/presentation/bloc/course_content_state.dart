@@ -11,6 +11,7 @@ enum CourseContentMutationType {
   moduleUpdated,
   moduleDeleted,
   materialUploaded,
+  materialRestrictionsUpdated,
   materialDeleted,
 }
 
@@ -30,6 +31,7 @@ class CourseContentState extends Equatable {
   final bool isReorderingModules;
   final bool accessRevoked;
   final String? actionError;
+  final String? actionErrorCode;
   final MediaInputErrorCode? mediaErrorCode;
   final CourseContentReorderErrorType? reorderErrorType;
   final Map<String, List<String>>? fieldErrors;
@@ -51,6 +53,7 @@ class CourseContentState extends Equatable {
     this.isReorderingModules = false,
     this.accessRevoked = false,
     this.actionError,
+    this.actionErrorCode,
     this.mediaErrorCode,
     this.reorderErrorType,
     this.fieldErrors,
@@ -64,6 +67,7 @@ class CourseContentState extends Equatable {
 
   CourseContentState clearedFeedback() => copyWith(
     actionError: const FieldUpdate<String?>(null),
+    actionErrorCode: const FieldUpdate<String?>(null),
     mediaErrorCode: const FieldUpdate<MediaInputErrorCode?>(null),
     reorderErrorType: const FieldUpdate<CourseContentReorderErrorType?>(null),
     fieldErrors: const FieldUpdate<Map<String, List<String>>?>(null),
@@ -84,6 +88,7 @@ class CourseContentState extends Equatable {
     bool? isReorderingModules,
     bool? accessRevoked,
     FieldUpdate<String?>? actionError,
+    FieldUpdate<String?>? actionErrorCode,
     FieldUpdate<MediaInputErrorCode?>? mediaErrorCode,
     FieldUpdate<CourseContentReorderErrorType?>? reorderErrorType,
     FieldUpdate<Map<String, List<String>>?>? fieldErrors,
@@ -107,6 +112,9 @@ class CourseContentState extends Equatable {
       isReorderingModules: isReorderingModules ?? this.isReorderingModules,
       accessRevoked: accessRevoked ?? this.accessRevoked,
       actionError: actionError != null ? actionError.value : this.actionError,
+      actionErrorCode: actionErrorCode != null
+          ? actionErrorCode.value
+          : this.actionErrorCode,
       mediaErrorCode: mediaErrorCode != null
           ? mediaErrorCode.value
           : this.mediaErrorCode,
@@ -141,6 +149,7 @@ class CourseContentState extends Equatable {
     isReorderingModules,
     accessRevoked,
     actionError,
+    actionErrorCode,
     mediaErrorCode,
     reorderErrorType,
     fieldErrors,

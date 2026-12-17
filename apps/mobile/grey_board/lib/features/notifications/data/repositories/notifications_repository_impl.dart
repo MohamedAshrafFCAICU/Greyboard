@@ -119,15 +119,30 @@ class NotificationsRepositoryImpl implements INotificationsRepository {
     final startUserId = storageService.activeUserId;
     try {
       await remoteDataSource.markAllAsRead();
-      if (storageService.activeUserId == startUserId) {
-        await localDataSource.patchMarkAllRead();
-      }
-      return const Right(null);
     } on ServerException catch (e) {
-      return Left(_mapServerException(e));
+      if (e.statusCode != 404) {
+        return Left(_mapServerException(e));
+      }
+      final unreadIds = localDataSource
+          .getCachedNotifications()
+          .where((n) => !n.isRead && n.id.trim().isNotEmpty)
+          .map((n) => n.id)
+          .toList(growable: false);
+      try {
+        await Future.wait(unreadIds.map(remoteDataSource.markAsRead));
+      } on ServerException catch (fallbackError) {
+        return Left(_mapServerException(fallbackError));
+      } catch (fallbackError) {
+        return Left(ServerFailure(fallbackError.toString()));
+      }
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }
+
+    if (storageService.activeUserId == startUserId) {
+      await localDataSource.patchMarkAllRead();
+    }
+    return const Right(null);
   }
 
   Failure _mapServerException(ServerException e) {

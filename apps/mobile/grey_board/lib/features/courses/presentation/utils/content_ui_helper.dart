@@ -74,6 +74,8 @@ class ContentUiHelper {
       CourseContentMutationType.moduleDeleted => l10n.contentModuleDeletedToast,
       CourseContentMutationType.materialUploaded =>
         l10n.contentMaterialUploadedToast,
+      CourseContentMutationType.materialRestrictionsUpdated =>
+        l10n.contentRestrictionsUpdatedToast,
       CourseContentMutationType.materialDeleted =>
         l10n.contentMaterialDeletedToast,
     };
@@ -92,6 +94,10 @@ class ContentUiHelper {
     if (state.reorderErrorType == CourseContentReorderErrorType.materials) {
       return l10n.contentReorderMaterialsError;
     }
+    final mappedRestriction = l10n.courseRestrictionErrorMessage(
+      state.actionErrorCode,
+    );
+    if (mappedRestriction != null) return mappedRestriction;
     final raw = state.actionError?.trim() ?? '';
     return raw.isNotEmpty ? raw : l10n.unexpectedError;
   }

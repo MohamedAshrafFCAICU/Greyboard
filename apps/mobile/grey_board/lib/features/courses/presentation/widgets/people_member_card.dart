@@ -12,7 +12,7 @@ import '../../domain/entities/course_detail.dart';
 import '../../domain/entities/course_member.dart';
 import '../utils/people_ui_helper.dart';
 
-enum _MemberMenuAction { promote, remove }
+enum _MemberMenuAction { promote, resetDevice, remove }
 
 /// Monochrome card for an accepted course member (`Instructor` or `Student`).
 class PeopleMemberCard extends StatelessWidget {
@@ -22,6 +22,7 @@ class PeopleMemberCard extends StatelessWidget {
   final MediaUrlResolver? mediaUrlResolver;
   final bool isBusy;
   final VoidCallback? onPromote;
+  final VoidCallback? onResetDevice;
   final VoidCallback? onRemove;
 
   const PeopleMemberCard({
@@ -32,6 +33,7 @@ class PeopleMemberCard extends StatelessWidget {
     this.mediaUrlResolver,
     this.isBusy = false,
     this.onPromote,
+    this.onResetDevice,
     this.onRemove,
   });
 
@@ -48,6 +50,12 @@ class PeopleMemberCard extends StatelessWidget {
         member.role == CourseMemberRole.student &&
         PeopleUiHelper.canPromoteToInstructor(course) &&
         onPromote != null;
+    final canResetDevice =
+        !isCurrentUser &&
+        member.role == CourseMemberRole.student &&
+        member.hasBoundDevice &&
+        PeopleUiHelper.canManageStudents(course) &&
+        onResetDevice != null;
     final canRemove =
         !isCurrentUser &&
         (member.role == CourseMemberRole.instructor
@@ -63,6 +71,13 @@ class PeopleMemberCard extends StatelessWidget {
           label: l10n.peoplePromoteToInstructorAction,
           icon: AppIcons.promoteInstructor,
         ),
+      if (canResetDevice)
+        AppPopupMenuItem<_MemberMenuAction>(
+          itemKey: Key('people_reset_device_${member.userId}'),
+          value: _MemberMenuAction.resetDevice,
+          label: l10n.peopleResetDeviceAction,
+          icon: AppIcons.lockReset,
+        ),
       if (canRemove)
         AppPopupMenuItem<_MemberMenuAction>(
           itemKey: Key('people_remove_${member.userId}'),
@@ -72,6 +87,11 @@ class PeopleMemberCard extends StatelessWidget {
           isDestructive: true,
         ),
     ];
+
+    final showBoundDevice =
+        member.role == CourseMemberRole.student &&
+        member.hasBoundDevice &&
+        PeopleUiHelper.canViewPeople(course);
 
     final studentId = member.studentIdInCourse?.trim() ?? '';
     final initials = PeopleUiHelper.initialsFor(
@@ -162,6 +182,37 @@ class PeopleMemberCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                    if (showBoundDevice) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        key: Key('people_bound_device_${member.userId}'),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            AppIcons.devices,
+                            size: 13,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              l10n.peopleBoundDeviceLabel(
+                                PeopleUiHelper.formatBoundDeviceLabel(
+                                  member,
+                                  l10n,
+                                ),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -174,6 +225,8 @@ class PeopleMemberCard extends StatelessWidget {
                     switch (action) {
                       case _MemberMenuAction.promote:
                         onPromote?.call();
+                      case _MemberMenuAction.resetDevice:
+                        onResetDevice?.call();
                       case _MemberMenuAction.remove:
                         onRemove?.call();
                     }

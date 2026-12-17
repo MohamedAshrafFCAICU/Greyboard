@@ -128,6 +128,7 @@ import '../../features/courses/domain/usecases/remove_attendance_scan_usecase.da
 import '../../features/courses/domain/usecases/reorder_course_materials_usecase.dart';
 import '../../features/courses/domain/usecases/reorder_grade_items_usecase.dart';
 import '../../features/courses/domain/usecases/reorder_material_modules_usecase.dart';
+import '../../features/courses/domain/usecases/reset_student_device_usecase.dart';
 import '../../features/courses/domain/usecases/respond_to_enrollment_usecase.dart';
 import '../../features/courses/domain/usecases/respond_to_enrollments_bulk_usecase.dart';
 import '../../features/courses/domain/usecases/scan_attendance_code_usecase.dart';
@@ -139,6 +140,7 @@ import '../../features/courses/domain/usecases/update_announcement_comment_useca
 import '../../features/courses/domain/usecases/update_announcement_usecase.dart';
 import '../../features/courses/domain/usecases/update_assignment_usecase.dart';
 import '../../features/courses/domain/usecases/update_course_calendar_event_usecase.dart';
+import '../../features/courses/domain/usecases/update_course_material_restrictions_usecase.dart';
 import '../../features/courses/domain/usecases/update_course_usecase.dart';
 import '../../features/courses/domain/usecases/update_grade_item_total_points_usecase.dart';
 import '../../features/courses/domain/usecases/update_material_module_usecase.dart';
@@ -203,6 +205,7 @@ import '../services/app_lifecycle_notifier.dart';
 import '../services/biometric_service.dart';
 import '../services/course_cache_security_purger.dart';
 import '../services/deep_link_service.dart';
+import '../services/device_context_service.dart';
 import '../services/encrypted_course_vault_service.dart';
 import '../services/i_notification_service.dart';
 import '../services/notification_service.dart';
@@ -301,26 +304,34 @@ Future<void> initDependencies({
     sl.registerSingleton<StorageService>(storageService);
   }
 
+  if (!sl.isRegistered<DeviceContextService>()) {
+    final deviceContextService = DeviceContextService(
+      storageService: sl<StorageService>(),
+    );
+    await deviceContextService.init();
+    sl.registerSingleton<DeviceContextService>(deviceContextService);
+  }
+
   // ---------------------------------------------------------------------------
   // Optional Plug-in E: Remote Endpoint Failover
   // Delete this block + `lib/core/services/optional/remote_endpoint_service.dart`
   // & `lib/core/network/optional/failover_interceptor.dart` if not needed.
   // ---------------------------------------------------------------------------
   if (!sl.isRegistered<RemoteEndpointService>()) {
-    final effectiveConfig =
-        (!kReleaseMode &&
-            remoteEndpointConfig.bootstrapConfigUrl == null &&
-            remoteEndpointConfig.localBaseUrl == null &&
-            ApiConstants.hasConfiguredBaseUrl)
-        ? RemoteEndpointConfig(
-            defaultProductionBaseUrl: ApiConstants.baseUrl,
-            localBaseUrl: ApiConstants.baseUrl,
-          )
+    final hasExplicitRemoteBaseUrl =
+        !kReleaseMode &&
+        remoteEndpointConfig.bootstrapConfigUrl == null &&
+        remoteEndpointConfig.localBaseUrl == null &&
+        ApiConstants.hasConfiguredBaseUrl &&
+        !ApiConstants.isLocalUrl(ApiConstants.baseUrl);
+    final effectiveConfig = hasExplicitRemoteBaseUrl
+        ? RemoteEndpointConfig(defaultProductionBaseUrl: ApiConstants.baseUrl)
         : remoteEndpointConfig;
     final remoteEndpointService = RemoteEndpointService(
       secureStorage: sl<FlutterSecureStorage>(),
       config: effectiveConfig,
       connectivity: sl<Connectivity>(),
+      enableLocalProbe: hasExplicitRemoteBaseUrl ? false : null,
     );
     await remoteEndpointService.init(awaitLocalProbe: false);
     sl.registerSingleton<RemoteEndpointService>(remoteEndpointService);
@@ -341,10 +352,13 @@ Future<void> initDependencies({
     final remoteEndpointService = sl.isRegistered<RemoteEndpointService>()
         ? sl<RemoteEndpointService>()
         : null;
+    final deviceContextService = sl<DeviceContextService>();
     final apiClient = ApiClient(
       tokenStorage: sl<ITokenStorage>(),
       authEventBus: sl<AuthEventBus>(),
-      deviceIdProvider: () => sl<StorageService>().getDeviceId(),
+      deviceIdProvider: () => deviceContextService.deviceId,
+      devicePlatformProvider: () => deviceContextService.clientPlatform,
+      deviceNameProvider: () => deviceContextService.deviceName,
       remoteEndpointService: remoteEndpointService,
       connectivity: sl<Connectivity>(),
     );
@@ -768,7 +782,12 @@ Future<void> initDependencies({
   }
   if (!sl.isRegistered<ICourseRemoteDataSource>()) {
     sl.registerLazySingleton<ICourseRemoteDataSource>(
-      () => CourseRemoteDataSourceImpl(apiClient: sl<ApiClient>()),
+      () => CourseRemoteDataSourceImpl(
+        apiClient: sl<ApiClient>(),
+        deviceContextService: sl.isRegistered<DeviceContextService>()
+            ? sl<DeviceContextService>()
+            : null,
+      ),
     );
   }
   if (!sl.isRegistered<ICourseRepository>()) {
@@ -1073,6 +1092,13 @@ Future<void> initDependencies({
       () => UploadCourseMaterialUseCase(sl<ICourseContentRepository>()),
     );
   }
+  if (!sl.isRegistered<UpdateCourseMaterialRestrictionsUseCase>()) {
+    sl.registerLazySingleton<UpdateCourseMaterialRestrictionsUseCase>(
+      () => UpdateCourseMaterialRestrictionsUseCase(
+        sl<ICourseContentRepository>(),
+      ),
+    );
+  }
   if (!sl.isRegistered<DeleteCourseMaterialUseCase>()) {
     sl.registerLazySingleton<DeleteCourseMaterialUseCase>(
       () => DeleteCourseMaterialUseCase(sl<ICourseContentRepository>()),
@@ -1094,6 +1120,8 @@ Future<void> initDependencies({
         deleteModuleUseCase: sl<DeleteMaterialModuleUseCase>(),
         reorderModulesUseCase: sl<ReorderMaterialModulesUseCase>(),
         uploadMaterialUseCase: sl<UploadCourseMaterialUseCase>(),
+        updateMaterialRestrictionsUseCase:
+            sl<UpdateCourseMaterialRestrictionsUseCase>(),
         deleteMaterialUseCase: sl<DeleteCourseMaterialUseCase>(),
         reorderMaterialsUseCase: sl<ReorderCourseMaterialsUseCase>(),
       ),
@@ -1175,6 +1203,11 @@ Future<void> initDependencies({
       () => ManageEnrollmentUseCase(sl<ICoursePeopleRepository>()),
     );
   }
+  if (!sl.isRegistered<ResetStudentDeviceUseCase>()) {
+    sl.registerLazySingleton<ResetStudentDeviceUseCase>(
+      () => ResetStudentDeviceUseCase(sl<ICoursePeopleRepository>()),
+    );
+  }
   if (!sl.isRegistered<CoursePeopleBloc>()) {
     sl.registerFactoryParam<CoursePeopleBloc, CoursePeopleBlocParams, void>(
       (params, _) => CoursePeopleBloc(
@@ -1184,6 +1217,7 @@ Future<void> initDependencies({
         respondToEnrollmentUseCase: sl<RespondToEnrollmentUseCase>(),
         respondToEnrollmentsBulkUseCase: sl<RespondToEnrollmentsBulkUseCase>(),
         manageEnrollmentUseCase: sl<ManageEnrollmentUseCase>(),
+        resetStudentDeviceUseCase: sl<ResetStudentDeviceUseCase>(),
       ),
     );
   }

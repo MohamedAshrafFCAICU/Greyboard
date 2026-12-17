@@ -1,19 +1,21 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../constants/api_constants.dart';
 import '../constants/media_limits.dart';
 import '../constants/storage_keys.dart';
 import '../errors/exceptions.dart';
 import '../network/api_client.dart';
+import '../network/course_forbidden_classifier.dart';
 import '../utils/dio_error_parser.dart';
 import '../utils/jwt_claims_decoder.dart';
 import '../utils/media_file_validator.dart';
 import 'course_cache_security_purger.dart';
+import 'device_context_service.dart';
 import 'offline_vault_reader.dart';
 import 'storage_service.dart';
 
@@ -318,17 +320,31 @@ class SecureMediaPreviewService {
         return null;
       }
 
-      final deviceId = apiClient.deviceIdProvider?.call()?.trim();
+      final deviceId = DeviceContextService.sanitizeHeaderValue(
+        apiClient.deviceIdProvider?.call(),
+      );
+      final clientPlatform = DeviceContextService.sanitizeHeaderValue(
+        apiClient.devicePlatformProvider?.call(),
+        maxLength: 64,
+      );
+      final deviceName = DeviceContextService.sanitizeHeaderValue(
+        apiClient.deviceNameProvider?.call(),
+      );
       return MediaStreamTarget(
         uri: resolvedUri,
         headers: <String, String>{
           'Authorization': 'Bearer $token',
-          if (deviceId != null && deviceId.isNotEmpty) 'X-Device-Id': deviceId,
+          if (deviceId != null) ...{
+            ApiConstants.deviceIdHeader: deviceId,
+            ApiConstants.greyboardDeviceIdHeader: deviceId,
+          },
+          ApiConstants.greyboardClientHeader: ?clientPlatform,
+          ApiConstants.greyboardDeviceNameHeader: ?deviceName,
         },
       );
     } on DioException catch (e) {
       await _rethrowDioMediaError(e, courseId: cId, cancelToken: tokenProbe);
-    } on CourseAccessRevokedException {
+    } on ServerException {
       rethrow;
     } catch (_) {
       return null;
@@ -465,15 +481,31 @@ class SecureMediaPreviewService {
     }
 
     final status = e.response?.statusCode;
-    final isDeleted400 =
-        status == 400 && await _isCourseDeletedStreamError(e.response?.data);
-    final parsed = e.response?.data is ResponseBody
-        ? null
-        : DioErrorParser.parse(e);
-    final codeUpper = parsed?.code?.trim().toUpperCase() ?? '';
-    final msgLower = parsed?.message.toLowerCase() ?? '';
+    final rawData = e.response?.data;
+    final streamError = rawData is ResponseBody
+        ? await CourseForbiddenClassifier.extractStreamError(rawData)
+        : null;
+    final parsed = rawData is ResponseBody ? null : DioErrorParser.parse(e);
+    final effectiveMessage = streamError?.message ?? parsed?.message;
+    final effectiveCode = streamError?.code ?? parsed?.code;
+
+    final restrictionCode = CourseForbiddenClassifier.classify(
+      statusCode: status,
+      errorCode: effectiveCode,
+      message: effectiveMessage,
+    );
+    if (restrictionCode != null) {
+      throw ServerException(
+        effectiveMessage ?? 'Access restricted.',
+        statusCode: status,
+        errorCode: restrictionCode,
+      );
+    }
+
+    final codeUpper = effectiveCode?.trim().toUpperCase() ?? '';
+    final msgLower = effectiveMessage?.toLowerCase() ?? '';
     final isCourseDeleted =
-        isDeleted400 ||
+        (streamError?.isCourseDeleted ?? false) ||
         codeUpper == 'COURSE_DELETED' ||
         codeUpper == 'COURSEDELETED' ||
         msgLower.contains('course has been deleted');
@@ -481,40 +513,16 @@ class SecureMediaPreviewService {
     if (status == 403 || status == 404 || isCourseDeleted) {
       await securityPurger.purgeCourse(courseId);
       throw CourseAccessRevokedException(
-        parsed?.message ?? 'Course access revoked.',
+        effectiveMessage ?? 'Course access revoked.',
         status,
       );
     }
 
     throw ServerException(
-      parsed?.message ?? 'Failed to load media.',
+      effectiveMessage ?? 'Failed to load media.',
       statusCode: status,
-      errorCode: parsed?.code,
+      errorCode: effectiveCode,
     );
-  }
-
-  Future<bool> _isCourseDeletedStreamError(dynamic data) async {
-    if (data is! ResponseBody) return false;
-    try {
-      final chunks = <int>[];
-      await for (final chunk in data.stream) {
-        chunks.addAll(chunk);
-        if (chunks.length >= 4096) break;
-      }
-      final rawText = utf8.decode(chunks, allowMalformed: true);
-      final decoded = jsonDecode(rawText);
-      if (decoded is! Map) return false;
-      final code = (decoded['code'] ?? decoded['errorCode'] ?? '')
-          .toString()
-          .trim()
-          .toUpperCase();
-      final msg = (decoded['message'] ?? '').toString().toLowerCase();
-      return code == 'COURSE_DELETED' ||
-          code == 'COURSEDELETED' ||
-          msg.contains('course has been deleted');
-    } catch (_) {
-      return false;
-    }
   }
 
   Future<Directory> _userPreviewsRoot(String userId) async {

@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -123,6 +125,17 @@ void main() {
           equals(NotificationService.fcmChannelId),
         );
         expect(details.android?.importance, equals(Importance.max));
+        expect(details.android?.color, equals(const Color(0xFF111111)));
+        expect(
+          details.android?.styleInformation,
+          isA<BigTextStyleInformation>()
+              .having((s) => s.bigText, 'bigText', 'HW 1 is due Friday')
+              .having(
+                (s) => s.contentTitle,
+                'contentTitle',
+                'Assignment Posted',
+              ),
+        );
       },
     );
   });

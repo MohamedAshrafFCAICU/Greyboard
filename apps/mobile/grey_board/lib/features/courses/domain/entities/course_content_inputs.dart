@@ -79,6 +79,8 @@ class UploadMaterialInput extends Equatable {
   final String courseId;
   final String moduleId;
   final AttachmentUploadInput file;
+  final bool isDownloadable;
+  final bool isScreenProtected;
   final void Function(int sent, int total)? onSendProgress;
   final UploadCancelSignal? cancelSignal;
 
@@ -86,12 +88,45 @@ class UploadMaterialInput extends Equatable {
     required this.courseId,
     required this.moduleId,
     required this.file,
+    this.isDownloadable = false,
+    this.isScreenProtected = false,
     this.onSendProgress,
     this.cancelSignal,
   });
 
   @override
-  List<Object?> get props => [courseId, moduleId, file];
+  List<Object?> get props => [
+    courseId,
+    moduleId,
+    file,
+    isDownloadable,
+    isScreenProtected,
+  ];
+}
+
+class UpdateMaterialRestrictionsInput extends Equatable {
+  final String courseId;
+  final String moduleId;
+  final String materialId;
+  final bool isDownloadable;
+  final bool isScreenProtected;
+
+  const UpdateMaterialRestrictionsInput({
+    required this.courseId,
+    required this.moduleId,
+    required this.materialId,
+    required this.isDownloadable,
+    required this.isScreenProtected,
+  });
+
+  @override
+  List<Object?> get props => [
+    courseId,
+    moduleId,
+    materialId,
+    isDownloadable,
+    isScreenProtected,
+  ];
 }
 
 class ReorderMaterialsInput extends Equatable {

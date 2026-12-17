@@ -121,6 +121,24 @@ class PeopleTabDialogs {
     if (!confirmed || !context.mounted) return;
     bloc.add(CoursePeopleBulkRespondRequested(choice));
   }
+
+  static Future<void> confirmResetDevice(
+    BuildContext context,
+    CoursePeopleBloc bloc,
+    CourseMember member,
+  ) async {
+    final l10n = context.l10n;
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: l10n.peopleResetDeviceConfirmTitle,
+      message: l10n.peopleResetDeviceConfirmMessage(member.fullName),
+      confirmLabel: l10n.peopleResetDeviceAction,
+      cancelLabel: l10n.cancel,
+      icon: AppIcons.lockReset,
+    );
+    if (!confirmed || !context.mounted) return;
+    bloc.add(CoursePeopleResetDeviceRequested(member));
+  }
 }
 
 /// Smooth `220ms` collapsible roster section for Instructors & Students.

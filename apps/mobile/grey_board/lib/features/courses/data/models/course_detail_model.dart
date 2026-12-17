@@ -25,6 +25,7 @@ class CourseDetailModel {
   final bool isArchived;
   final bool allowDeviceDownload;
   final bool preventRecording;
+  final bool restrictToSingleDevice;
 
   const CourseDetailModel({
     required this.courseId,
@@ -46,6 +47,7 @@ class CourseDetailModel {
     this.isArchived = false,
     this.allowDeviceDownload = false,
     this.preventRecording = false,
+    this.restrictToSingleDevice = false,
   });
 
   factory CourseDetailModel.fromJson(
@@ -142,6 +144,10 @@ class CourseDetailModel {
         json['preventRecording'] ?? json['PreventRecording'],
         fallback: false,
       ),
+      restrictToSingleDevice: _parseBool(
+        json['restrictToSingleDevice'] ?? json['RestrictToSingleDevice'],
+        fallback: false,
+      ),
     );
   }
 
@@ -175,6 +181,7 @@ class CourseDetailModel {
       'isArchived': isArchived,
       'allowDownloads': allowDeviceDownload,
       'preventRecording': preventRecording,
+      'restrictToSingleDevice': restrictToSingleDevice,
     };
   }
 
@@ -202,6 +209,7 @@ class CourseDetailModel {
       isArchived: isArchivedOverride ?? isArchived,
       allowDeviceDownload: allowDeviceDownload,
       preventRecording: preventRecording,
+      restrictToSingleDevice: restrictToSingleDevice,
     );
   }
 
@@ -210,6 +218,7 @@ class CourseDetailModel {
     StudentIdGenerationType? idGenType,
     bool? isArchived,
     bool? allowDeviceDownload,
+    bool? restrictToSingleDevice,
   }) {
     return CourseDetailModel(
       courseId: courseId,
@@ -232,6 +241,8 @@ class CourseDetailModel {
       isArchived: isArchived ?? this.isArchived,
       allowDeviceDownload: allowDeviceDownload ?? this.allowDeviceDownload,
       preventRecording: preventRecording,
+      restrictToSingleDevice:
+          restrictToSingleDevice ?? this.restrictToSingleDevice,
     );
   }
 

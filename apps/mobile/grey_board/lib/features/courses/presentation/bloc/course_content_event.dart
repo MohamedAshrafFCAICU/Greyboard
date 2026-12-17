@@ -77,16 +77,48 @@ class CourseContentModulesReordered extends CourseContentEvent {
 class CourseContentUploadMaterialRequested extends CourseContentEvent {
   final String moduleId;
   final AttachmentUploadInput file;
+  final bool isDownloadable;
+  final bool isScreenProtected;
   final UploadCancelSignal? cancelSignal;
 
   const CourseContentUploadMaterialRequested({
     required this.moduleId,
     required this.file,
+    this.isDownloadable = false,
+    this.isScreenProtected = false,
     this.cancelSignal,
   });
 
   @override
-  List<Object?> get props => [moduleId, file];
+  List<Object?> get props => [
+    moduleId,
+    file,
+    isDownloadable,
+    isScreenProtected,
+  ];
+}
+
+class CourseContentUpdateMaterialRestrictionsRequested
+    extends CourseContentEvent {
+  final String moduleId;
+  final String materialId;
+  final bool isDownloadable;
+  final bool isScreenProtected;
+
+  const CourseContentUpdateMaterialRestrictionsRequested({
+    required this.moduleId,
+    required this.materialId,
+    required this.isDownloadable,
+    required this.isScreenProtected,
+  });
+
+  @override
+  List<Object?> get props => [
+    moduleId,
+    materialId,
+    isDownloadable,
+    isScreenProtected,
+  ];
 }
 
 class CourseContentUploadProgressChanged extends CourseContentEvent {

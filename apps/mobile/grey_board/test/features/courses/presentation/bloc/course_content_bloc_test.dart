@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/errors/failures.dart';
+import 'package:grey_board/core/network/course_forbidden_classifier.dart';
 import 'package:grey_board/features/courses/domain/entities/course_content_inputs.dart';
 import 'package:grey_board/features/courses/domain/entities/course_material.dart';
 import 'package:grey_board/features/courses/domain/entities/material_module.dart';
@@ -14,6 +15,7 @@ import 'package:grey_board/features/courses/domain/usecases/delete_material_modu
 import 'package:grey_board/features/courses/domain/usecases/get_course_content_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/reorder_course_materials_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/reorder_material_modules_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/update_course_material_restrictions_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_material_module_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/upload_course_material_usecase.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_content_bloc.dart';
@@ -93,6 +95,15 @@ void main() {
         ),
       ),
     );
+    registerFallbackValue(
+      const UpdateMaterialRestrictionsInput(
+        courseId: 'c1',
+        moduleId: 'm1',
+        materialId: 'mat1',
+        isDownloadable: false,
+        isScreenProtected: false,
+      ),
+    );
   });
 
   setUp(() {
@@ -120,6 +131,9 @@ void main() {
     deleteModuleUseCase: DeleteMaterialModuleUseCase(repository),
     reorderModulesUseCase: ReorderMaterialModulesUseCase(repository),
     uploadMaterialUseCase: UploadCourseMaterialUseCase(repository),
+    updateMaterialRestrictionsUseCase: UpdateCourseMaterialRestrictionsUseCase(
+      repository,
+    ),
     deleteMaterialUseCase: DeleteCourseMaterialUseCase(repository),
     reorderMaterialsUseCase: ReorderCourseMaterialsUseCase(repository),
   );
@@ -219,6 +233,76 @@ void main() {
         CourseContentMutationType.materialUploaded,
       );
       expect(bloc.state.submitSuccessTimestamp, isNotNull);
+    },
+  );
+
+  blocTest<CourseContentBloc, CourseContentState>(
+    'updateMaterialRestrictions patches material in state and emits materialRestrictionsUpdated',
+    setUp: () {
+      when(
+        () => repository.getCachedContentSync('c1'),
+      ).thenReturn(CourseContentCacheSnapshot(items: [m1], isHydrated: true));
+      final updatedMat1 = mat1.copyWith(
+        isDownloadable: true,
+        isScreenProtected: true,
+      );
+      when(() => repository.updateMaterialRestrictions(any()))
+          .thenAnswer((_) async {
+            updatesController.add(
+              CourseContentCacheUpdate(
+                courseId: 'c1',
+                items: [
+                  m1.copyWith(materials: [updatedMat1, mat2]),
+                ],
+              ),
+            );
+            return Right(updatedMat1);
+          });
+    },
+    build: buildBloc,
+    act: (bloc) => bloc.add(
+      const CourseContentUpdateMaterialRestrictionsRequested(
+        moduleId: 'm1',
+        materialId: 'mat1',
+        isDownloadable: true,
+        isScreenProtected: true,
+      ),
+    ),
+    verify: (bloc) {
+      expect(bloc.state.busyMaterialIds, isEmpty);
+      expect(
+        bloc.state.lastMutation,
+        CourseContentMutationType.materialRestrictionsUpdated,
+      );
+      expect(bloc.state.submitSuccessTimestamp, isNotNull);
+      final updatedMat = bloc.state.modules.first.materials.first;
+      expect(updatedMat.isDownloadable, isTrue);
+      expect(updatedMat.isScreenProtected, isTrue);
+    },
+  );
+
+  blocTest<CourseContentBloc, CourseContentState>(
+    'DEVICE_LOCKED failure does NOT flag accessRevoked and exposes actionErrorCode',
+    setUp: () {
+      when(() => repository.getModulesWithContent('c1', forceRefresh: false))
+          .thenAnswer(
+            (_) async => const Left(
+              ServerFailure(
+                'Locked to device.',
+                CourseForbiddenClassifier.deviceLockedCode,
+                403,
+              ),
+            ),
+          );
+    },
+    build: buildBloc,
+    act: (bloc) => bloc.add(const CourseContentLoadRequested()),
+    verify: (bloc) {
+      expect(bloc.state.accessRevoked, isFalse);
+      expect(
+        bloc.state.actionErrorCode,
+        CourseForbiddenClassifier.deviceLockedCode,
+      );
     },
   );
 }

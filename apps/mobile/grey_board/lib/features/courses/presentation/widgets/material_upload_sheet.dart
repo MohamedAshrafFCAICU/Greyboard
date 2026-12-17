@@ -29,12 +29,14 @@ typedef ContentFilePickerCallback = Future<List<PickedAttachmentData>> Function(
 class MaterialUploadSheet extends StatefulWidget {
   final List<MaterialModule> modules;
   final String? presetModuleId;
+  final bool initialIsDownloadable;
   final ContentFilePickerCallback? pickFile;
 
   const MaterialUploadSheet({
     super.key,
     required this.modules,
     this.presetModuleId,
+    this.initialIsDownloadable = false,
     this.pickFile,
   });
 
@@ -43,6 +45,7 @@ class MaterialUploadSheet extends StatefulWidget {
     required CourseContentBloc bloc,
     required List<MaterialModule> modules,
     String? presetModuleId,
+    bool initialIsDownloadable = false,
     ContentFilePickerCallback? pickFile,
   }) {
     return AppEditorSheet.show<bool>(
@@ -53,6 +56,7 @@ class MaterialUploadSheet extends StatefulWidget {
         child: MaterialUploadSheet(
           modules: modules,
           presetModuleId: presetModuleId,
+          initialIsDownloadable: initialIsDownloadable,
           pickFile: pickFile,
         ),
       ),
@@ -70,10 +74,13 @@ class _MaterialUploadSheetState extends State<MaterialUploadSheet> {
   AttachmentUploadInput? _pickedFile;
   UploadCancelSignal? _activeCancelSignal;
   final Set<String> _stagedPaths = <String>{};
+  late bool _isDownloadable;
+  bool _isScreenProtected = false;
 
   @override
   void initState() {
     super.initState();
+    _isDownloadable = widget.initialIsDownloadable;
     final preset = widget.presetModuleId?.trim();
     if (preset != null &&
         preset.isNotEmpty &&
@@ -145,6 +152,8 @@ class _MaterialUploadSheetState extends State<MaterialUploadSheet> {
       CourseContentUploadMaterialRequested(
         moduleId: moduleId,
         file: file,
+        isDownloadable: _isDownloadable,
+        isScreenProtected: _isScreenProtected,
         cancelSignal: signal,
       ),
     );
@@ -246,6 +255,55 @@ class _MaterialUploadSheetState extends State<MaterialUploadSheet> {
                       l10n.contentFilePickerHint,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppContentCard(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.xs,
+                      ),
+                      child: Column(
+                        children: [
+                          SwitchListTile.adaptive(
+                            key: const Key('upload_is_downloadable_switch'),
+                            value: _isDownloadable,
+                            onChanged: state.isUploadingMaterial
+                                ? null
+                                : (v) => setState(() => _isDownloadable = v),
+                            title: Text(
+                              l10n.contentIsDownloadableLabel,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              l10n.contentIsDownloadableSubtitle,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile.adaptive(
+                            key: const Key('upload_is_screen_protected_switch'),
+                            value: _isScreenProtected,
+                            onChanged: state.isUploadingMaterial
+                                ? null
+                                : (v) => setState(() => _isScreenProtected = v),
+                            title: Text(
+                              l10n.contentIsScreenProtectedLabel,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              l10n.contentIsScreenProtectedSubtitle,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     if (state.isUploadingMaterial && progress != null) ...[

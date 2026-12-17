@@ -1,4 +1,5 @@
 import '../../../../core/l10n/generated/app_localizations.dart';
+import '../../../../core/utils/media_error_l10n.dart';
 import '../../data/datasources/course_people_remote_data_source.dart';
 import '../../domain/entities/course_detail.dart';
 import '../../domain/entities/course_enums.dart';
@@ -25,6 +26,20 @@ class PeopleUiHelper {
 
   static bool canManageWaitlist(CourseDetail course) =>
       !course.isArchived && course.allowWaitlist && canViewPeople(course);
+
+  static String formatBoundDeviceLabel(
+    CourseMember member,
+    AppLocalizations l10n,
+  ) {
+    final name = member.boundDeviceName?.trim() ?? '';
+    final platform = member.boundDevicePlatform?.trim() ?? '';
+    if (name.isNotEmpty && platform.isNotEmpty) {
+      return '$name ($platform)';
+    }
+    if (name.isNotEmpty) return name;
+    if (platform.isNotEmpty) return platform;
+    return l10n.peopleBoundDeviceUnknown;
+  }
 
   static String initialsFor(String firstName, String lastName, String email) {
     final f = firstName.trim();
@@ -85,6 +100,8 @@ class PeopleUiHelper {
         return l10n.peoplePromotedToast;
       case CoursePeopleMutationKind.removed:
         return l10n.peopleRemovedToast;
+      case CoursePeopleMutationKind.deviceReset:
+        return l10n.peopleResetDeviceSuccessToast;
       case CoursePeopleMutationKind.bulkResponded:
         final bulk = state.lastBulkResult;
         if (bulk == null) return null;
@@ -128,6 +145,11 @@ class PeopleUiHelper {
     if (code == CoursePeopleRemoteDataSourceImpl.waitlistDisabledCode) {
       return l10n.peopleWaitlistDisabledError;
     }
+    if (code == CoursePeopleRemoteDataSourceImpl.notAStudentCode) {
+      return l10n.peopleNotAStudentError;
+    }
+    final restriction = l10n.courseRestrictionErrorMessage(code);
+    if (restriction != null) return restriction;
     return state.actionError ?? l10n.unexpectedError;
   }
 }

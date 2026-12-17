@@ -12,5 +12,18 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let channel = FlutterMethodChannel(
+      name: "com.fcai.greyboard/device_info",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    channel.setMethodCallHandler { call, result in
+      if call.method == "getDeviceName" {
+        let name = UIDevice.current.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let model = UIDevice.current.model.trimmingCharacters(in: .whitespacesAndNewlines)
+        result(name.isEmpty ? model : name)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 }

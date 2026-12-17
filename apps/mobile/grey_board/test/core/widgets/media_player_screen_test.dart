@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/services/app_lifecycle_notifier.dart';
+import 'package:grey_board/core/services/secure_attachment_service.dart';
 import 'package:grey_board/core/services/secure_media_preview_service.dart';
 import 'package:grey_board/core/services/window_security_service.dart';
 import 'package:grey_board/core/theme/theme.dart';
@@ -15,6 +17,9 @@ import 'package:video_player/video_player.dart';
 
 class _MockMediaPreviewService extends Mock
     implements SecureMediaPreviewService {}
+
+class _MockSecureAttachmentService extends Mock
+    implements SecureAttachmentService {}
 
 class _MockWindowSecurityService extends Mock
     implements WindowSecurityService {}
@@ -503,6 +508,100 @@ void main() {
         ),
       ).called(1);
       await tester.pump(const Duration(seconds: 4));
+    },
+  );
+
+  testWidgets(
+    'Save to Device action renders only when allowDeviceDownload is true and calls downloadEndpointPath',
+    (tester) async {
+      final controller = _FakeVideoPlayerController();
+      when(
+        () => mediaService.loadMediaFile(
+          courseId: 'c1',
+          scope: MediaPreviewScope.content,
+          itemId: 'mat_dl',
+          endpointPath: '/dl?mode=view',
+          fileName: 'slides.mp3',
+          onProgress: any(named: 'onProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async =>
+            LoadedMediaFile(file: sampleFile, kind: DownloadedMediaKind.audio),
+      );
+
+      // Hidden when allowDeviceDownload == false
+      await tester.pumpWidget(
+        buildPlayer(
+          const MediaPlayerArgs(
+            courseId: 'c1',
+            scope: MediaPreviewScope.content,
+            itemId: 'mat_dl',
+            endpointPath: '/dl?mode=view',
+            downloadEndpointPath: '/dl?mode=download',
+            fileName: 'slides.mp3',
+            fileSizeBytes: 1024,
+            isVideo: false,
+            allowDeviceDownload: false,
+          ),
+          controller: controller,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('media_player_save_button')), findsNothing);
+
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump();
+
+      // Shown when allowDeviceDownload == true
+      final attachmentService = _MockSecureAttachmentService();
+      when(
+        () => attachmentService.downloadBytesForDeviceExport(
+          courseId: 'c1',
+          endpointPath: '/dl?mode=download',
+        ),
+      ).thenAnswer((_) async => Uint8List.fromList([1, 2, 3, 4]));
+      String? savedName;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeData(AppThemeMode.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaPlayerScreen(
+            args: const MediaPlayerArgs(
+              courseId: 'c1',
+              scope: MediaPreviewScope.content,
+              itemId: 'mat_dl',
+              endpointPath: '/dl?mode=view',
+              downloadEndpointPath: '/dl?mode=download',
+              fileName: 'slides.mp3',
+              fileSizeBytes: 1024,
+              isVideo: false,
+              allowDeviceDownload: true,
+            ),
+            mediaService: mediaService,
+            attachmentService: attachmentService,
+            windowSecurityService: windowSecurity,
+            lifecycleNotifier: lifecycleNotifier,
+            controllerFactoryOverride: (_) => _FakeVideoPlayerController(),
+            saveFileOverride: ({dialogTitle, fileName, bytes}) async {
+              savedName = fileName;
+              return '/saved/$fileName';
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('media_player_save_button')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('media_player_save_button')));
+      await tester.pumpAndSettle();
+      expect(savedName, 'slides.mp3');
+      verify(
+        () => attachmentService.downloadBytesForDeviceExport(
+          courseId: 'c1',
+          endpointPath: '/dl?mode=download',
+        ),
+      ).called(1);
     },
   );
 }

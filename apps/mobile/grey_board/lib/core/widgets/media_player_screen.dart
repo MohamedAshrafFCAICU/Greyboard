@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
@@ -13,10 +14,12 @@ import '../errors/exceptions.dart';
 import '../l10n/l10n_extension.dart';
 import '../layout_manager/app_layout.dart';
 import '../services/app_lifecycle_notifier.dart';
+import '../services/secure_attachment_service.dart';
 import '../services/secure_media_preview_service.dart';
 import '../services/window_security_service.dart';
 import '../shell/feature_sub_screen_shell.dart';
 import '../theme/theme.dart';
+import '../utils/media_error_l10n.dart';
 import '../utils/media_file_validator.dart';
 import '../utils/snackbar_utils.dart';
 import 'empty_state_indicator.dart';
@@ -29,6 +32,7 @@ class MediaPlayerArgs extends Equatable {
   final MediaPreviewScope scope;
   final String itemId;
   final String endpointPath;
+  final String? downloadEndpointPath;
   final String fileName;
   final int fileSizeBytes;
   final bool isVideo;
@@ -40,6 +44,7 @@ class MediaPlayerArgs extends Equatable {
     required this.scope,
     required this.itemId,
     required this.endpointPath,
+    this.downloadEndpointPath,
     required this.fileName,
     required this.fileSizeBytes,
     required this.isVideo,
@@ -53,6 +58,7 @@ class MediaPlayerArgs extends Equatable {
     scope,
     itemId,
     endpointPath,
+    downloadEndpointPath,
     fileName,
     fileSizeBytes,
     isVideo,
@@ -66,16 +72,23 @@ typedef MediaStreamControllerFactory = VideoPlayerController Function(
   Uri uri,
   Map<String, String> headers,
 );
+typedef MediaSaveFileCallback = Future<String?> Function({
+  String? dialogTitle,
+  String? fileName,
+  Uint8List? bytes,
+});
 
 /// Protected monochrome in-app audio/video player using disk-streamed media
 /// (`<= 500 MB`) and `preventRecording`-gated Android `FLAG_SECURE`.
 class MediaPlayerScreen extends StatefulWidget {
   final MediaPlayerArgs args;
   final SecureMediaPreviewService? mediaService;
+  final SecureAttachmentService? attachmentService;
   final WindowSecurityService? windowSecurityService;
   final AppLifecycleNotifier? lifecycleNotifier;
   final MediaControllerFactory? controllerFactoryOverride;
   final MediaStreamControllerFactory? streamControllerFactoryOverride;
+  final MediaSaveFileCallback? saveFileOverride;
   final Widget Function(VideoPlayerController controller)?
   videoViewBuilderOverride;
 
@@ -83,10 +96,12 @@ class MediaPlayerScreen extends StatefulWidget {
     super.key,
     required this.args,
     this.mediaService,
+    this.attachmentService,
     this.windowSecurityService,
     this.lifecycleNotifier,
     this.controllerFactoryOverride,
     this.streamControllerFactoryOverride,
+    this.saveFileOverride,
     this.videoViewBuilderOverride,
   });
 
@@ -99,6 +114,7 @@ class _MediaPlayerScreenState extends State<MediaPlayerScreen> {
   static const Duration _saveThrottleInterval = Duration(seconds: 5);
 
   late final SecureMediaPreviewService _mediaService;
+  late final SecureAttachmentService? _attachmentService;
   late final WindowSecurityService _windowSecurity;
   AppLifecycleNotifier? _lifecycleNotifier;
   late final String _securityToken;
@@ -108,6 +124,7 @@ class _MediaPlayerScreenState extends State<MediaPlayerScreen> {
   Timer? _overlayHideTimer;
 
   bool _isLoading = true;
+  bool _isSavingToDevice = false;
   double? _progress;
   String? _serverErrorMessage;
   bool _hasLoadError = false;
@@ -127,6 +144,11 @@ class _MediaPlayerScreenState extends State<MediaPlayerScreen> {
   void initState() {
     super.initState();
     _mediaService = widget.mediaService ?? sl<SecureMediaPreviewService>();
+    _attachmentService =
+        widget.attachmentService ??
+        (sl.isRegistered<SecureAttachmentService>()
+            ? sl<SecureAttachmentService>()
+            : null);
     _windowSecurity =
         widget.windowSecurityService ?? sl<WindowSecurityService>();
     _lifecycleNotifier =
@@ -278,7 +300,9 @@ class _MediaPlayerScreenState extends State<MediaPlayerScreen> {
       setState(() {
         _isLoading = false;
         _hasLoadError = true;
-        _serverErrorMessage = e.message;
+        _serverErrorMessage =
+            context.l10n.courseRestrictionErrorMessage(e.errorCode) ??
+            e.message;
       });
     } catch (_) {
       if (!mounted || token.isCancelled || _disposed) return;
@@ -462,10 +486,64 @@ class _MediaPlayerScreenState extends State<MediaPlayerScreen> {
     super.dispose();
   }
 
+  Future<void> _handleSaveToDevice() async {
+    final downloadPath = widget.args.downloadEndpointPath;
+    final service = _attachmentService;
+    if (_isSavingToDevice ||
+        !widget.args.allowDeviceDownload ||
+        downloadPath == null ||
+        service == null) {
+      return;
+    }
+    final l10n = context.l10n;
+    setState(() => _isSavingToDevice = true);
+    try {
+      final bytes = await service.downloadBytesForDeviceExport(
+        courseId: widget.args.courseId,
+        endpointPath: downloadPath,
+      );
+      if (!mounted || _disposed) return;
+      final saver = widget.saveFileOverride ?? FilePicker.saveFile;
+      final savedPath = await saver(
+        dialogTitle: l10n.contentSaveToDeviceAction,
+        fileName: widget.args.fileName,
+        bytes: bytes,
+      );
+      if (savedPath != null && mounted && !_disposed) {
+        SnackBarUtils.showSuccess(context, l10n.contentSavedToDeviceToast);
+      }
+    } on CourseAccessRevokedException {
+      if (!mounted || _disposed) return;
+      SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);
+      if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+    } on ServerException catch (e) {
+      if (!mounted || _disposed) return;
+      SnackBarUtils.showError(
+        context,
+        l10n.courseRestrictionErrorMessage(e.errorCode) ?? e.message,
+      );
+    } catch (_) {
+      if (mounted && !_disposed) {
+        SnackBarUtils.showError(context, l10n.contentSaveToDeviceFailedError);
+      }
+    } finally {
+      if (mounted && !_disposed) setState(() => _isSavingToDevice = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final icon = widget.args.isVideo ? AppIcons.fileVideo : AppIcons.fileAudio;
+    final showSaveButton =
+        !_isFullscreen &&
+        widget.args.allowDeviceDownload &&
+        widget.args.downloadEndpointPath != null &&
+        _attachmentService != null &&
+        !_isLoading &&
+        !_hasLoadError &&
+        !_accessRevoked &&
+        _controller != null;
     return PopScope(
       key: const Key('media_player_pop_scope'),
       canPop: !_isFullscreen,
@@ -477,6 +555,16 @@ class _MediaPlayerScreenState extends State<MediaPlayerScreen> {
         showAppBar: !_isFullscreen,
         title: '\u2066${widget.args.fileName}\u2069',
         titleIcon: icon,
+        leadingActions: showSaveButton
+            ? [
+                IconButton(
+                  key: const Key('media_player_save_button'),
+                  tooltip: l10n.contentSaveToDeviceAction,
+                  icon: const Icon(AppIcons.downloadFile, size: 22),
+                  onPressed: _isSavingToDevice ? null : _handleSaveToDevice,
+                ),
+              ]
+            : const [],
         body: _buildBody(context, l10n, icon),
       ),
     );

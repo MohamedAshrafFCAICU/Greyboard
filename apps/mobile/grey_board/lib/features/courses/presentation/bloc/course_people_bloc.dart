@@ -8,6 +8,7 @@ import '../../domain/entities/course_people_inputs.dart';
 import '../../domain/repositories/i_course_people_repository.dart';
 import '../../domain/usecases/get_course_people_usecase.dart';
 import '../../domain/usecases/manage_enrollment_usecase.dart';
+import '../../domain/usecases/reset_student_device_usecase.dart';
 import '../../domain/usecases/respond_to_enrollment_usecase.dart';
 import '../../domain/usecases/respond_to_enrollments_bulk_usecase.dart';
 import 'course_people_event.dart';
@@ -26,6 +27,7 @@ class CoursePeopleBloc extends Bloc<CoursePeopleEvent, CoursePeopleState> {
   final RespondToEnrollmentUseCase respondToEnrollmentUseCase;
   final RespondToEnrollmentsBulkUseCase respondToEnrollmentsBulkUseCase;
   final ManageEnrollmentUseCase manageEnrollmentUseCase;
+  final ResetStudentDeviceUseCase resetStudentDeviceUseCase;
 
   int _loadSeq = 0;
   bool? _lastAllowWaitlist;
@@ -39,7 +41,10 @@ class CoursePeopleBloc extends Bloc<CoursePeopleEvent, CoursePeopleState> {
     required this.respondToEnrollmentUseCase,
     required this.respondToEnrollmentsBulkUseCase,
     required this.manageEnrollmentUseCase,
-  }) : super(_seedInitialState(repository, courseId)) {
+    ResetStudentDeviceUseCase? resetStudentDeviceUseCase,
+  }) : resetStudentDeviceUseCase =
+           resetStudentDeviceUseCase ?? ResetStudentDeviceUseCase(repository),
+       super(_seedInitialState(repository, courseId)) {
     on<CoursePeopleLoadRequested>(_onLoadRequested);
     on<CoursePeopleAllowWaitlistSynced>(_onAllowWaitlistSynced);
     on<CoursePeopleSearchChanged>(_onSearchChanged);
@@ -52,6 +57,7 @@ class CoursePeopleBloc extends Bloc<CoursePeopleEvent, CoursePeopleState> {
     on<CoursePeopleRespondRequested>(_onRespondRequested);
     on<CoursePeopleBulkRespondRequested>(_onBulkRespondRequested);
     on<CoursePeopleManageRequested>(_onManageRequested);
+    on<CoursePeopleResetDeviceRequested>(_onResetDeviceRequested);
     on<CoursePeopleUpdatedFromStream>(_onUpdatedFromStream);
     on<CoursePeopleRemovedFromStream>(_onRemovedFromStream);
     on<CoursePeopleFeedbackCleared>(_onFeedbackCleared);
@@ -374,6 +380,50 @@ class CoursePeopleBloc extends Bloc<CoursePeopleEvent, CoursePeopleState> {
               event.action == CoursePeopleAction.assignInstructor
                   ? CoursePeopleMutationKind.promoted
                   : CoursePeopleMutationKind.removed,
+            ),
+            lastBulkResult: const FieldUpdate<BulkEnrollmentRespondResult?>(
+              null,
+            ),
+            actionError: const FieldUpdate<String?>(null),
+            actionErrorCode: const FieldUpdate<String?>(null),
+            actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onResetDeviceRequested(
+    CoursePeopleResetDeviceRequested event,
+    Emitter<CoursePeopleState> emit,
+  ) async {
+    final userId = event.member.userId;
+    if (state.busyUserIds.contains(userId) || state.isBulkSubmitting) return;
+
+    emit(
+      state.copyWith(
+        busyUserIds: Set<String>.unmodifiable({...state.busyUserIds, userId}),
+      ),
+    );
+
+    final result = await resetStudentDeviceUseCase(
+      courseId: courseId,
+      studentUserId: userId,
+    );
+
+    final nextBusy = Set<String>.unmodifiable(
+      Set<String>.of(state.busyUserIds)..remove(userId),
+    );
+    result.fold(
+      (f) => emit(state.withMutationFailure(f, busyUserIds: nextBusy)),
+      (snapshot) {
+        emit(
+          state.copyWith(
+            status: CoursePeopleStatus.loaded,
+            snapshot: FieldUpdate<CoursePeopleSnapshot?>(snapshot),
+            busyUserIds: nextBusy,
+            lastMutation: const FieldUpdate<CoursePeopleMutationKind?>(
+              CoursePeopleMutationKind.deviceReset,
             ),
             lastBulkResult: const FieldUpdate<BulkEnrollmentRespondResult?>(
               null,

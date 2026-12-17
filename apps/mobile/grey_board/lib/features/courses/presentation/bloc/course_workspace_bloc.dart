@@ -142,6 +142,7 @@ class CourseWorkspaceBloc
           );
           return;
         }
+        final errorCode = failure is ServerFailure ? failure.errorCode : null;
         if (hasVisible) {
           if (!event.forceRefresh && failure.isPassiveConnectivityFailure) {
             emit(state.copyWith(isRefreshing: false));
@@ -151,6 +152,7 @@ class CourseWorkspaceBloc
             state.copyWith(
               isRefreshing: false,
               actionError: FieldUpdate<String?>(failure.message),
+              actionErrorCode: FieldUpdate<String?>(errorCode),
               actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
             ),
           );
@@ -160,6 +162,7 @@ class CourseWorkspaceBloc
               status: CourseWorkspaceStatus.error,
               isRefreshing: false,
               actionError: FieldUpdate<String?>(failure.message),
+              actionErrorCode: FieldUpdate<String?>(errorCode),
               actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
             ),
           );

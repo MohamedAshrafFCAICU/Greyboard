@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grey_board/core/errors/failures.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
+import 'package:grey_board/core/network/course_forbidden_classifier.dart';
 import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/core/utils/snackbar_utils.dart';
 import 'package:grey_board/features/courses/domain/entities/course_announcement.dart';
@@ -1623,6 +1625,118 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('workspace_menu_archive')), findsNothing);
       expect(find.byKey(const Key('workspace_menu_unarchive')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'CourseSettingsSheet toggles restrictToSingleDevice, CourseInfoSheet renders lock row, and DEVICE_LOCKED stays inline',
+    (tester) async {
+      final lockedCourse = creatorCourse.copyWith(restrictToSingleDevice: true);
+      when(() => repository.updateCourse(any()))
+          .thenAnswer((_) async => Right(lockedCourse));
+
+      final settingsCubit = CourseSettingsCubit(
+        updateCourseUseCase: UpdateCourseUseCase(repository),
+      );
+      addTearDown(settingsCubit.close);
+
+      await tester.pumpWidget(
+        buildApp(course: creatorCourse, settingsCubit: settingsCubit),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.byKey(const Key('workspace_actions_menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('workspace_menu_settings')));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const Key('course_settings_continue_button')),
+      );
+      await tester.tap(
+        find.byKey(const Key('course_settings_continue_button')),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const Key('course_settings_single_device_lock_switch')),
+      );
+      await tester.tap(
+        find.byKey(const Key('course_settings_single_device_lock_switch')),
+      );
+      await tester.pump();
+
+      await tester.ensureVisible(
+        find.byKey(const Key('course_settings_submit_button')),
+      );
+      await tester.tap(find.byKey(const Key('course_settings_submit_button')));
+      await tester.pumpAndSettle();
+
+      final updatedInput =
+          verify(() => repository.updateCourse(captureAny())).captured.single
+              as UpdateCourseInput;
+      expect(updatedInput.restrictToSingleDevice, isTrue);
+      SnackBarUtils.hide(immediate: true);
+      await tester.pump();
+
+      // Open CourseInfoSheet -> Single-Device Lock row visible
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump();
+      await tester.pumpWidget(buildApp(course: lockedCourse));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.byKey(const Key('workspace_actions_menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('workspace_menu_info')));
+      await tester.pumpAndSettle();
+      expect(find.text('Single-Device Lock'), findsOneWidget);
+
+      // Non-revocation DEVICE_LOCKED ServerFailure keeps workspace inline
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump();
+      when(
+        () => repository.getCachedCourseDetailSync(
+          'c1',
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenReturn(null);
+      when(
+        () => repository.getCourseDetail(
+          'c1',
+          forceRefresh: any(named: 'forceRefresh'),
+          isArchivedHint: any(named: 'isArchivedHint'),
+        ),
+      ).thenAnswer(
+        (_) async => const Left(
+          ServerFailure(
+            'Locked to bound device.',
+            CourseForbiddenClassifier.deviceLockedCode,
+            403,
+          ),
+        ),
+      );
+      final lockedBloc = CourseWorkspaceBloc(
+        courseId: 'c1',
+        initialTab: CourseWorkspaceTab.announcements,
+        repository: repository,
+        getCourseDetailUseCase: GetCourseDetailUseCase(repository),
+        leaveCourseUseCase: LeaveCourseUseCase(repository),
+      );
+      addTearDown(lockedBloc.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeData(AppThemeMode.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CourseWorkspaceScreen(courseId: 'c1', bloc: lockedBloc),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(lockedBloc.state.accessRevoked, isFalse);
+      expect(
+        lockedBloc.state.actionErrorCode,
+        CourseForbiddenClassifier.deviceLockedCode,
+      );
     },
   );
 }

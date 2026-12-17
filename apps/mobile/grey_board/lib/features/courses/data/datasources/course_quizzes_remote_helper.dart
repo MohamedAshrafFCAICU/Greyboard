@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart' show XFile;
 import '../../../../core/constants/media_limits.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/models/api_response.dart';
+import '../../../../core/network/course_forbidden_classifier.dart';
 import '../../../../core/network/optional/multipart_upload_helper.dart';
 import '../../../../core/utils/dio_error_parser.dart';
 import '../../../../core/utils/media_file_validator.dart';
@@ -245,6 +246,19 @@ class QuizRemoteMapper {
     final status = parsed.statusCode;
     final codeUpper = parsed.code?.trim().toUpperCase() ?? '';
     final msgLower = parsed.message.toLowerCase();
+
+    final restrictionCode = CourseForbiddenClassifier.classify(
+      statusCode: status,
+      errorCode: codeUpper,
+      message: parsed.message,
+    );
+    if (restrictionCode != null) {
+      return ServerException(
+        parsed.message,
+        statusCode: status,
+        errorCode: restrictionCode,
+      );
+    }
 
     final isCourseDeleted =
         codeUpper == 'COURSE_DELETED' ||

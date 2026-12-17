@@ -14,11 +14,13 @@ import 'module_editor_sheet.dart';
 /// (locked until at least one module exists).
 class ContentFabMenu extends StatelessWidget {
   final CourseContentBloc contentBloc;
+  final bool initialIsDownloadable;
   final ContentFilePickerCallback? pickMaterialFile;
 
   const ContentFabMenu({
     super.key,
     required this.contentBloc,
+    this.initialIsDownloadable = false,
     this.pickMaterialFile,
   });
 
@@ -57,6 +59,7 @@ class ContentFabMenu extends StatelessWidget {
                       context,
                       bloc: contentBloc,
                       modules: state.modules,
+                      initialIsDownloadable: initialIsDownloadable,
                       pickFile: pickMaterialFile,
                     )
                   : null,

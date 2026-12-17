@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/l10n/l10n_extension.dart';
 import 'package:grey_board/core/services/secure_attachment_service.dart';
+import 'package:grey_board/core/services/window_security_service.dart';
 import 'package:grey_board/core/theme/theme.dart';
 import 'package:grey_board/core/utils/media_file_validator.dart';
 import 'package:grey_board/core/widgets/secure_attachment_viewer_parts.dart';
@@ -268,4 +269,72 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'SecureAttachmentViewerScreen acquires and releases FLAG_SECURE when preventRecording is true and gates Save button on allowDeviceDownload',
+    (tester) async {
+      final windowSecurity = _MockWindowSecurityService();
+      when(() => windowSecurity.acquireSecureScreen(any()))
+          .thenAnswer((_) async {});
+      when(() => windowSecurity.releaseSecureScreen(any()))
+          .thenAnswer((_) async {});
+      when(
+        () => attachmentService.getCachedSync(
+          courseId: 'c1',
+          attachmentId: 'p_sec',
+        ),
+      ).thenReturn(
+        LoadedAttachmentBytes(
+          bytes: fakePdfBytes,
+          kind: DownloadedAttachmentKind.pdf,
+        ),
+      );
+      when(
+        () => attachmentService.getSavedPdfPageSync(
+          courseId: 'c1',
+          attachmentId: 'p_sec',
+        ),
+      ).thenReturn(null);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeData(AppThemeMode.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SecureAttachmentViewerScreen(
+            args: const AttachmentViewerArgs(
+              courseId: 'c1',
+              attachmentId: 'p_sec',
+              endpointPath: '/dl?mode=view',
+              downloadEndpointPath: '/dl?mode=download',
+              fileName: 'protected.pdf',
+              fileSizeBytes: 1024,
+              preventRecording: true,
+              allowDeviceDownload: true,
+            ),
+            attachmentService: attachmentService,
+            windowSecurityService: windowSecurity,
+            saveFileOverride: ({dialogTitle, fileName, bytes}) async =>
+                '/tmp/$fileName',
+            pdfViewerOverride: (_, _, _, _) =>
+                const Center(child: Text('MOCK_PDF_CANVAS')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      verify(() => windowSecurity.acquireSecureScreen(any())).called(1);
+      expect(
+        find.byKey(const Key('attachment_viewer_save_button')),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump();
+      verify(() => windowSecurity.releaseSecureScreen(any())).called(1);
+    },
+  );
 }
+
+class _MockWindowSecurityService extends Mock
+    implements WindowSecurityService {}

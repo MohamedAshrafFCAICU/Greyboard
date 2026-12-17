@@ -248,6 +248,26 @@ class CourseContentRepositoryImpl implements ICourseContentRepository {
   }
 
   @override
+  Future<Either<Failure, CourseMaterial>> updateMaterialRestrictions(
+    UpdateMaterialRestrictionsInput input,
+  ) {
+    final courseId = input.courseId.trim();
+    return _runGuarded(courseId, storageService.activeUserId, () async {
+      final model = await remoteDataSource.updateMaterialRestrictions(input);
+      if (_sessionChanged(storageService.activeUserId)) {
+        return const Left(CacheFailure('Session changed mid-flight.'));
+      }
+      final updated = await localDataSource.updateMaterial(
+        courseId,
+        input.moduleId.trim(),
+        model,
+      );
+      _emitListUpdate(courseId, _toEntities(updated));
+      return Right(model.toEntity());
+    });
+  }
+
+  @override
   Future<Either<Failure, Unit>> deleteMaterial(
     String courseId,
     String moduleId,

@@ -311,6 +311,7 @@ class CourseWorkspaceTabRouter {
         ContentUiHelper.canManageContent(course)) {
       return ContentFabMenu(
         contentBloc: coordinator.contentBloc!,
+        initialIsDownloadable: course.allowDeviceDownload,
         pickMaterialFile: pickMaterialFile,
       );
     }

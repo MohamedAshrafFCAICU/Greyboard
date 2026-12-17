@@ -385,6 +385,7 @@ class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
         idGenType: existing.idGenType,
         isArchived: archived,
         allowDeviceDownload: existing.allowDeviceDownload,
+        restrictToSingleDevice: existing.restrictToSingleDevice,
       );
     }
 
@@ -427,6 +428,7 @@ class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
         idGenType: detail.idGenType ?? existing.idGenType,
         isArchived: isArchived,
         allowDeviceDownload: detail.allowDeviceDownload,
+        restrictToSingleDevice: detail.restrictToSingleDevice,
       ),
     );
   }
@@ -459,6 +461,7 @@ class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
       idGenType: normalizedDetail.idGenType ?? existing?.idGenType,
       isArchived: isArchived,
       allowDeviceDownload: normalizedDetail.allowDeviceDownload,
+      restrictToSingleDevice: normalizedDetail.restrictToSingleDevice,
     );
 
     final targetBox = isArchived ? _archivedBox : _enrolledBox;
@@ -516,6 +519,7 @@ class CourseLocalDataSourceImpl implements ICourseLocalDataSource {
         idGenType: existing.idGenType,
         isArchived: isArchived,
         allowDeviceDownload: existing.allowDeviceDownload,
+        restrictToSingleDevice: existing.restrictToSingleDevice,
       );
       final targetBox = isArchived ? _archivedBox : _enrolledBox;
       final sourceBox = isArchived ? _enrolledBox : _archivedBox;

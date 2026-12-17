@@ -8,7 +8,9 @@ import '../../../../core/errors/exceptions.dart';
 import '../../../../core/models/api_response.dart';
 import '../../../../core/models/paginated_result.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/course_forbidden_classifier.dart';
 import '../../../../core/network/optional/multipart_upload_helper.dart';
+import '../../../../core/services/device_context_service.dart';
 import '../../../../core/utils/dio_error_parser.dart';
 import '../../domain/entities/create_course_input.dart';
 import '../../domain/entities/delete_course_options.dart';
@@ -78,8 +80,12 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
   static const String courseAlreadyActiveErrorCode = 'COURSE_ALREADY_ACTIVE';
 
   final ApiClient apiClient;
+  final DeviceContextService? deviceContextService;
 
-  const CourseRemoteDataSourceImpl({required this.apiClient});
+  const CourseRemoteDataSourceImpl({
+    required this.apiClient,
+    this.deviceContextService,
+  });
 
   @override
   Future<List<CourseSummaryModel>> getEnrolledCourses({
@@ -212,6 +218,7 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
         'IdGenType': input.idGenType.wireValue,
         'AllowWaitlist': input.allowWaitlist,
         'AllowDownloads': input.allowDownloads,
+        'RestrictToSingleDevice': input.restrictToSingleDevice,
         'Visibility': input.visibility.wireValue,
         if (input.coverImage == null &&
             input.coverImageUrl != null &&
@@ -275,6 +282,19 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
       final cleanCourseId = input.courseId?.trim();
       final cleanStudentId = input.studentIdInCourse?.trim();
 
+      final deviceId = DeviceContextService.sanitizeHeaderValue(
+        deviceContextService?.deviceId ?? apiClient.deviceIdProvider?.call(),
+      );
+      final deviceName = DeviceContextService.sanitizeHeaderValue(
+        deviceContextService?.deviceName ??
+            apiClient.deviceNameProvider?.call(),
+      );
+      final devicePlatform = DeviceContextService.sanitizeHeaderValue(
+        deviceContextService?.clientPlatform ??
+            apiClient.devicePlatformProvider?.call(),
+        maxLength: 64,
+      );
+
       final body = <String, dynamic>{
         if (cleanCode != null && cleanCode.isNotEmpty)
           'generatedCode': cleanCode,
@@ -282,6 +302,9 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
           'courseId': cleanCourseId,
         if (cleanStudentId != null && cleanStudentId.isNotEmpty)
           'studentIdInCourse': cleanStudentId,
+        'deviceId': ?deviceId,
+        'deviceName': ?deviceName,
+        'devicePlatform': ?devicePlatform,
       };
 
       final response = await apiClient.dio.post<dynamic>(
@@ -374,6 +397,7 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
         'IdGenType': input.idGenType.wireValue,
         'AllowWaitlist': input.allowWaitlist,
         'AllowDownloads': input.allowDownloads,
+        'RestrictToSingleDevice': input.restrictToSingleDevice,
         'Visibility': input.visibility.wireValue,
       };
 
@@ -587,6 +611,19 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
     final msgLower = parsed.message.toLowerCase();
 
     if (status == 422 || status == 400) {
+      final deviceRestrictionCode = CourseForbiddenClassifier.classify(
+        statusCode: status,
+        errorCode: parsed.code,
+        message: parsed.message,
+      );
+      if (deviceRestrictionCode != null) {
+        return ServerException(
+          parsed.message,
+          statusCode: status,
+          errorCode: deviceRestrictionCode,
+        );
+      }
+
       final isStudentIdTaken =
           msgLower.contains('student id') &&
           (msgLower.contains('already in use') ||
@@ -654,6 +691,19 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
     final codeUpper = parsed.code?.trim().toUpperCase() ?? '';
     final msgLower = parsed.message.toLowerCase();
 
+    final restrictionCode = CourseForbiddenClassifier.classify(
+      statusCode: status,
+      errorCode: codeUpper,
+      message: parsed.message,
+    );
+    if (restrictionCode != null) {
+      return ServerException(
+        parsed.message,
+        statusCode: status,
+        errorCode: restrictionCode,
+      );
+    }
+
     final isCourseDeleted =
         codeUpper == 'COURSE_DELETED' ||
         codeUpper == 'COURSEDELETED' ||
@@ -677,6 +727,19 @@ class CourseRemoteDataSourceImpl implements ICourseRemoteDataSource {
     final status = parsed.statusCode;
     final codeUpper = parsed.code?.trim().toUpperCase() ?? '';
     final msgLower = parsed.message.toLowerCase();
+
+    final restrictionCode = CourseForbiddenClassifier.classify(
+      statusCode: status,
+      errorCode: codeUpper,
+      message: parsed.message,
+    );
+    if (restrictionCode != null) {
+      return ServerException(
+        parsed.message,
+        statusCode: status,
+        errorCode: restrictionCode,
+      );
+    }
 
     final isCreatorOnly =
         status == 403 &&

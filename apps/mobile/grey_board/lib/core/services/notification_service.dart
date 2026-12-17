@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MethodChannel;
@@ -21,6 +22,7 @@ class NotificationService implements INotificationService {
   static const String launchChannelName =
       'com.fcai.greyboard/notifications_launch';
   static const String clearLaunchIntentMethod = 'clearLaunchNotificationIntent';
+  static const Color monochromeNotificationColor = Color(0xFF111111);
   static const MethodChannel _launchChannel = MethodChannel(launchChannelName);
 
   final FlutterLocalNotificationsPlugin _notificationsPlugin;
@@ -248,6 +250,7 @@ class NotificationService implements INotificationService {
 
   NotificationDetails _buildNotificationDetails(
     String title, {
+    required String body,
     String? channelId,
   }) {
     final normalizedChannel = channelId?.trim();
@@ -271,6 +274,8 @@ class NotificationService implements INotificationService {
       priority: Priority.high,
       playSound: true,
       enableVibration: true,
+      color: monochromeNotificationColor,
+      styleInformation: BigTextStyleInformation(body, contentTitle: title),
       ticker: title,
     );
 
@@ -302,6 +307,7 @@ class NotificationService implements INotificationService {
       body: body,
       notificationDetails: _buildNotificationDetails(
         title,
+        body: body,
         channelId: channelId,
       ),
       payload: payload,
@@ -332,7 +338,7 @@ class NotificationService implements INotificationService {
       await _notificationsPlugin.zonedSchedule(
         id: id,
         scheduledDate: scheduledDate,
-        notificationDetails: _buildNotificationDetails(title),
+        notificationDetails: _buildNotificationDetails(title, body: body),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: title,
         body: body,

@@ -99,6 +99,7 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
   late bool _autoStudentId;
   late bool _allowWaitlist;
   late bool _allowDownloads;
+  late bool _restrictToSingleDevice;
   bool _isDirty = false;
 
   @override
@@ -139,6 +140,7 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
     _autoStudentId = c.idGenType == StudentIdGenerationType.auto;
     _allowWaitlist = c.allowWaitlist;
     _allowDownloads = c.allowDeviceDownload;
+    _restrictToSingleDevice = c.restrictToSingleDevice;
 
     for (final controller in _trackedControllers) {
       controller.addListener(_syncDirtyState);
@@ -279,6 +281,7 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
           : StudentIdGenerationType.manual,
       allowWaitlist: _allowWaitlist,
       allowDownloads: _allowDownloads,
+      restrictToSingleDevice: _restrictToSingleDevice,
       visibility: _visibility,
       coverImage: _coverMode == CourseCoverInputMode.upload
           ? _pickedCover
@@ -348,6 +351,7 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
     }
     if (_allowWaitlist != c.allowWaitlist) return true;
     if (_allowDownloads != c.allowDeviceDownload) return true;
+    if (_restrictToSingleDevice != c.restrictToSingleDevice) return true;
     return false;
   }
 
@@ -464,6 +468,7 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
                     autoStudentId: _autoStudentId,
                     allowWaitlist: _allowWaitlist,
                     allowDownloads: _allowDownloads,
+                    restrictToSingleDevice: _restrictToSingleDevice,
                     isSubmitting: state.isSubmitting,
                     isSubmitEnabled: _hasChanges,
                     submitLabel: l10n.saveChangesAction,
@@ -476,6 +481,8 @@ class _CourseSettingsSheetState extends State<CourseSettingsSheet> {
                         setState(() => _allowWaitlist = v),
                     onAllowDownloadsChanged: (v) =>
                         setState(() => _allowDownloads = v),
+                    onRestrictToSingleDeviceChanged: (v) =>
+                        setState(() => _restrictToSingleDevice = v),
                     onBack: () => _goToStep(0),
                     onSubmit: _submit,
                   ),

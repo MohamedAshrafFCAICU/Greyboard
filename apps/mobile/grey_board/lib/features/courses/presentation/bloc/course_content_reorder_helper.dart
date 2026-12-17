@@ -40,18 +40,7 @@ class CourseContentReorderHelper {
     for (var i = 0; i < orderedMaterialIds.length; i++) {
       final mat = byId[orderedMaterialIds[i]];
       if (mat != null) {
-        optimisticMaterials.add(
-          CourseMaterial(
-            id: mat.id,
-            moduleId: mat.moduleId,
-            fileName: mat.fileName,
-            filePath: mat.filePath,
-            fileExtension: mat.fileExtension,
-            fileSize: mat.fileSize,
-            orderIndex: i + 1,
-            createdOn: mat.createdOn,
-          ),
-        );
+        optimisticMaterials.add(mat.copyWith(orderIndex: i + 1));
       }
     }
     if (optimisticMaterials.length != targetModule.materials.length) {

@@ -4,6 +4,7 @@ import '../../../../core/constants/api_constants.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/models/api_response.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/course_forbidden_classifier.dart';
 import '../../../../core/utils/dio_error_parser.dart';
 import '../../domain/entities/course_attendance_inputs.dart';
 import '../models/course_attendance_model.dart';
@@ -362,6 +363,19 @@ class CourseAttendanceRemoteDataSourceImpl
     final status = parsed.statusCode;
     final codeUpper = parsed.code?.trim().toUpperCase() ?? '';
     final msgLower = parsed.message.toLowerCase();
+
+    final restrictionCode = CourseForbiddenClassifier.classify(
+      statusCode: status,
+      errorCode: codeUpper,
+      message: parsed.message,
+    );
+    if (restrictionCode != null) {
+      return ServerException(
+        parsed.message,
+        statusCode: status,
+        errorCode: restrictionCode,
+      );
+    }
 
     final isCourseDeleted =
         codeUpper == 'COURSE_DELETED' ||

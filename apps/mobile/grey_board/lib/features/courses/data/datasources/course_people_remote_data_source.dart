@@ -4,6 +4,7 @@ import '../../../../core/constants/api_constants.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/models/api_response.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/course_forbidden_classifier.dart';
 import '../../../../core/utils/dio_error_parser.dart';
 import '../../domain/entities/course_people_inputs.dart';
 import '../models/course_member_model.dart';
@@ -30,6 +31,11 @@ abstract class ICoursePeopleRemoteDataSource {
     required String userId,
     required CoursePeopleAction action,
   });
+
+  Future<void> resetStudentDevice({
+    required String courseId,
+    required String studentUserId,
+  });
 }
 
 class CoursePeopleRemoteDataSourceImpl
@@ -41,6 +47,7 @@ class CoursePeopleRemoteDataSourceImpl
   static const String enrollmentDeletedCode = 'ENROLLMENT_DELETED';
   static const String enrollmentNotFoundCode = 'ENROLLMENT_NOT_FOUND';
   static const String waitlistDisabledCode = 'WAITLIST_DISABLED';
+  static const String notAStudentCode = 'NOT_A_STUDENT';
 
   final ApiClient apiClient;
 
@@ -158,6 +165,17 @@ class CoursePeopleRemoteDataSourceImpl
     _ensureSuccessEnvelope(res.data, res.statusCode);
   });
 
+  @override
+  Future<void> resetStudentDevice({
+    required String courseId,
+    required String studentUserId,
+  }) => _guard(isCourseRead: false, () async {
+    final res = await apiClient.dio.post<dynamic>(
+      ApiConstants.resetStudentDevice(courseId, studentUserId),
+    );
+    _ensureSuccessEnvelope(res.data, res.statusCode);
+  });
+
   Future<T> _guard<T>(
     Future<T> Function() action, {
     required bool isCourseRead,
@@ -218,6 +236,19 @@ class CoursePeopleRemoteDataSourceImpl
     final status = parsed.statusCode;
     final codeUpper = parsed.code?.trim().toUpperCase() ?? '';
     final msgLower = parsed.message.toLowerCase();
+
+    final restrictionCode = CourseForbiddenClassifier.classify(
+      statusCode: status,
+      errorCode: codeUpper,
+      message: parsed.message,
+    );
+    if (restrictionCode != null) {
+      return ServerException(
+        parsed.message,
+        statusCode: status,
+        errorCode: restrictionCode,
+      );
+    }
 
     final isCourseDeleted =
         codeUpper == 'COURSE_DELETED' ||
@@ -289,6 +320,11 @@ class CoursePeopleRemoteDataSourceImpl
         msgLower.contains('already been removed') ||
         msgLower.contains('enrollment has been removed')) {
       return enrollmentDeletedCode;
+    }
+    if (codeUpper == 'NOTASTUDENT' ||
+        codeUpper == notAStudentCode ||
+        msgLower.contains('only applies to students')) {
+      return notAStudentCode;
     }
     return null;
   }

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/constants/storage_keys.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/errors/failures.dart';
+import 'package:grey_board/core/network/course_forbidden_classifier.dart';
 import 'package:grey_board/core/services/course_cache_security_purger.dart';
 import 'package:grey_board/core/services/storage_service.dart';
 import 'package:grey_board/features/courses/data/datasources/course_people_local_data_source.dart';
@@ -128,6 +129,10 @@ void main() {
     String first,
     CourseMemberRole role, {
     String? studentId,
+    bool hasBoundDevice = false,
+    String? boundDeviceName,
+    String? boundDevicePlatform,
+    DateTime? deviceBoundAt,
   }) {
     return CourseMemberModel(
       userId: id,
@@ -136,6 +141,10 @@ void main() {
       email: '$id@fcai.edu',
       studentIdInCourse: studentId,
       role: role,
+      hasBoundDevice: hasBoundDevice,
+      boundDeviceName: boundDeviceName,
+      boundDevicePlatform: boundDevicePlatform,
+      deviceBoundAt: deviceBoundAt,
     );
   }
 
@@ -360,6 +369,72 @@ void main() {
     res.fold(
       (f) => expect(f, isA<CourseAccessRevokedFailure>()),
       (_) => fail('Expected Left'),
+    );
+  });
+
+  test('resetStudentDevice patches cached student device binding at 0ms and DEVICE_LOCKED keeps cache', () async {
+    await localDataSource.saveSnapshot(
+      CoursePeopleSnapshot(
+        courseId: 'c1',
+        numberOfStudents: 1,
+        instructors: const [],
+        students: [
+          makeMember(
+            's1',
+            'Omar',
+            CourseMemberRole.student,
+            hasBoundDevice: true,
+            boundDeviceName: 'Pixel 9',
+            boundDevicePlatform: 'FlutterAndroid',
+            deviceBoundAt: DateTime.utc(2026, 12, 1),
+          ),
+        ],
+      ),
+      markHydrated: true,
+    );
+
+    when(
+      () => remoteDataSource.resetStudentDevice(
+        courseId: 'c1',
+        studentUserId: 's1',
+      ),
+    ).thenAnswer((_) async {});
+
+    final resetRes = await repository.resetStudentDevice(
+      courseId: 'c1',
+      studentUserId: 's1',
+    );
+    expect(resetRes.isRight(), isTrue);
+    final updatedStudent = resetRes
+        .getOrElse(() => throw StateError(''))
+        .students
+        .single;
+    expect(updatedStudent.hasBoundDevice, isFalse);
+    expect(updatedStudent.boundDeviceName, isNull);
+    expect(updatedStudent.boundDevicePlatform, isNull);
+    expect(updatedStudent.deviceBoundAt, isNull);
+    expect(
+      repository
+          .getCachedPeopleSync('c1')!
+          .snapshot
+          .students
+          .single
+          .hasBoundDevice,
+      isFalse,
+    );
+
+    when(() => remoteDataSource.getCourseEnrollments('c1')).thenThrow(
+      const ServerException(
+        'Locked to device.',
+        statusCode: 403,
+        errorCode: CourseForbiddenClassifier.deviceLockedCode,
+      ),
+    );
+    final locked = await repository.getCoursePeople('c1');
+    expect(locked.isLeft(), isTrue);
+    expect(
+      storage.getUserBox(StorageKeys.coursePeopleBox)!.containsKey('c1'),
+      isTrue,
     );
   });
 }

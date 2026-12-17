@@ -20,6 +20,8 @@ class ApiClient {
   final ITokenStorage tokenStorage;
   final AuthEventBus authEventBus;
   final String? Function()? deviceIdProvider;
+  final String? Function()? devicePlatformProvider;
+  final String? Function()? deviceNameProvider;
   final RemoteEndpointService? remoteEndpointService;
   final Connectivity? connectivity;
 
@@ -27,6 +29,8 @@ class ApiClient {
     required this.tokenStorage,
     required this.authEventBus,
     this.deviceIdProvider,
+    this.devicePlatformProvider,
+    this.deviceNameProvider,
     this.remoteEndpointService,
     this.connectivity,
   });
@@ -55,7 +59,11 @@ class ApiClient {
 
     _refreshDio!.interceptors.addAll([
       HttpsEnforcementInterceptor(),
-      CorrelationIdInterceptor(deviceIdProvider: deviceIdProvider),
+      CorrelationIdInterceptor(
+        deviceIdProvider: deviceIdProvider,
+        devicePlatformProvider: devicePlatformProvider,
+        deviceNameProvider: deviceNameProvider,
+      ),
       HttpLoggingInterceptor(),
     ]);
 
@@ -82,7 +90,11 @@ class ApiClient {
 
     _dio!.interceptors.addAll([
       HttpsEnforcementInterceptor(),
-      CorrelationIdInterceptor(deviceIdProvider: deviceIdProvider),
+      CorrelationIdInterceptor(
+        deviceIdProvider: deviceIdProvider,
+        devicePlatformProvider: devicePlatformProvider,
+        deviceNameProvider: deviceNameProvider,
+      ),
       AdminApiLockInterceptor(tokenStorage: tokenStorage),
       HttpLoggingInterceptor(),
       AuthInterceptor(

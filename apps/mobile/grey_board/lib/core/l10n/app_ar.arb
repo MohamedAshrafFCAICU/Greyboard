@@ -1484,5 +1484,43 @@
   "allowDownloadsSubtitle": "السماح للطلاب المسجلين بحفظ ملفات المقرر مباشرةً على أجهزتهم",
   "courseDownloadsStatusLabel": "تنزيل الملفات",
   "courseDownloadsAllowed": "مسموح",
-  "courseDownloadsRestricted": "مقيّد"
+  "courseDownloadsRestricted": "مقيّد",
+  "restrictToSingleDeviceLabel": "قفل الجهاز الواحد",
+  "restrictToSingleDeviceSubtitle": "ربط كل طالب بأول جهاز يستخدمه للوصول إلى هذا المقرر",
+  "courseSingleDeviceLockLabel": "قفل الجهاز الواحد",
+  "courseSingleDeviceLockEnabled": "مفعّل",
+  "courseSingleDeviceLockDisabled": "معطّل",
+  "peopleBoundDeviceLabel": "الجهاز المرتبط: \u2066{device}\u2069",
+  "@peopleBoundDeviceLabel": {
+    "placeholders": {
+      "device": { "type": "String" }
+    }
+  },
+  "peopleBoundDeviceUnknown": "جهاز مسجّل",
+  "peopleResetDeviceAction": "إعادة تعيين الجهاز",
+  "peopleResetDeviceConfirmTitle": "إعادة تعيين الجهاز المرتبط؟",
+  "peopleResetDeviceConfirmMessage": "هل تريد إلغاء ربط الجهاز المسجّل للطالب \u2066{name}\u2069؟ سيتم ربط الجهاز التالي الذي يفتحه تلقائياً.",
+  "@peopleResetDeviceConfirmMessage": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "peopleResetDeviceSuccessToast": "تمت إعادة تعيين الجهاز المرتبط للطالب بنجاح.",
+  "peopleNotAStudentError": "ينطبق ربط الجهاز الواحد على الطلاب فقط.",
+  "contentIsDownloadableLabel": "السماح بالتنزيل على الجهاز",
+  "contentIsDownloadableSubtitle": "السماح للطلاب بحفظ نسخة من هذا الملف على أجهزتهم",
+  "contentIsScreenProtectedLabel": "حماية الشاشة",
+  "contentIsScreenProtectedSubtitle": "اشتراط تطبيق Greyboard المحمي ومنع التقاط الشاشة على الجوال",
+  "contentEditRestrictionsAction": "تعديل القيود",
+  "contentEditRestrictionsTitle": "قيود الملف",
+  "contentRestrictionsUpdatedToast": "تم تحديث قيود الملف بنجاح.",
+  "contentSaveToDeviceAction": "حفظ على الجهاز",
+  "contentSavedToDeviceToast": "تم حفظ الملف على الجهاز.",
+  "contentSaveToDeviceFailedError": "تعذر حفظ الملف على الجهاز. يرجى المحاولة مرة أخرى.",
+  "contentScreenProtectedBadge": "محمي",
+  "contentDownloadDisabledBadge": "عرض فقط",
+  "deviceLockedError": "تم رفض الوصول: هذا المقرر مقفل على جهاز آخر مسجّل. افتحه من ذلك الجهاز أو اطلب من المحاضر إعادة تعيين جهازك المرتبط.",
+  "deviceIdRequiredError": "معرّف الجهاز مطلوب لهذا المقرر المقفل على جهاز واحد. يرجى تحديث Greyboard أو إعادة تشغيله والمحاولة مرة أخرى.",
+  "downloadDisabledError": "تم تعطيل تنزيل هذا الملف من قبل المحاضر. يمكنك عرضه داخل Greyboard فقط.",
+  "protectedClientRequiredError": "هذا المحتوى محمي ضد التقاط الشاشة ويمكن فتحه فقط عبر تطبيق Greyboard للجوال أو سطح المكتب."
 }

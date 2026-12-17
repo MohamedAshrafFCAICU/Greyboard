@@ -1,10 +1,49 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/constants/api_constants.dart';
+import 'package:grey_board/core/constants/storage_keys.dart';
+import 'package:grey_board/core/services/optional/remote_endpoint_service.dart';
 import 'package:grey_board/core/utils/logger.dart';
 import 'package:grey_board/main.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockDio extends Mock implements Dio {}
+
+class _FakeSecureStorage extends Fake implements FlutterSecureStorage {
+  final Map<String, String> store = {};
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => store[key];
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    if (value == null) {
+      store.remove(key);
+    } else {
+      store[key] = value;
+    }
+  }
+}
 
 void main() {
   group('Release Hardening — ApiConstants & dotenv absence safety', () {
@@ -23,6 +62,64 @@ void main() {
       expect(ApiConstants.localBaseUrl, isNull);
       expect(ApiConstants.apiKey, isNull);
     });
+
+    test('RemoteEndpointService honors explicit .env API_BASE_URL over stale cached 10.0.2.2 and skips local hijack', () async {
+      dotenv.loadFromString(
+        envString: 'API_BASE_URL=https://greyboard.runasp.net\nGOOGLE_SERVER_CLIENT_ID=client-id-123\n',
+      );
+      addTearDown(dotenv.clean);
+
+      expect(ApiConstants.hasConfiguredBaseUrl, isTrue);
+      expect(ApiConstants.baseUrl, equals('https://greyboard.runasp.net'));
+      expect(ApiConstants.googleServerClientId, equals('client-id-123'));
+
+      final storage = _FakeSecureStorage();
+      storage.store[StorageKeys.remoteEndpointBaseUrlKey] =
+          'http://10.0.2.2:5112';
+
+      final probeDio = _MockDio();
+      when(() => probeDio.get<dynamic>(any())).thenAnswer(
+        (_) async => Response<dynamic>(
+          requestOptions: RequestOptions(path: '/health'),
+          statusCode: 200,
+        ),
+      );
+
+      final service = RemoteEndpointService(
+        secureStorage: storage,
+        config: RemoteEndpointConfig(
+          defaultProductionBaseUrl: ApiConstants.baseUrl,
+        ),
+        localProbeDio: probeDio,
+      );
+
+      await service.init(awaitLocalProbe: true);
+
+      expect(service.activeBaseUrl, equals('https://greyboard.runasp.net'));
+      expect(service.isUsingLocalOverride, isFalse);
+      verifyNever(() => probeDio.get<dynamic>(any()));
+    });
+
+    test(
+      'AppLogger.info emits [APP_INFO] diagnostic line cleanly in debug mode',
+      () {
+        final capturedLines = <String>[];
+        AppLogger.debugModeOverride = true;
+        AppLogger.outputSink = capturedLines.add;
+        try {
+          AppLogger.info('Active API base URL: https://greyboard.runasp.net');
+          expect(
+            capturedLines.single,
+            contains(
+              '[APP_INFO]: Active API base URL: https://greyboard.runasp.net',
+            ),
+          );
+        } finally {
+          AppLogger.outputSink = null;
+          AppLogger.debugModeOverride = null;
+        }
+      },
+    );
   });
 
   group(

@@ -30,6 +30,7 @@ import 'package:grey_board/features/courses/domain/usecases/get_course_detail_us
 import 'package:grey_board/features/courses/domain/usecases/leave_course_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/reorder_course_materials_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/reorder_material_modules_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/update_course_material_restrictions_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/update_material_module_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/upload_course_material_usecase.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_content_bloc.dart';
@@ -178,6 +179,15 @@ void main() {
         ),
       ),
     );
+    registerFallbackValue(
+      const UpdateMaterialRestrictionsInput(
+        courseId: 'c1',
+        moduleId: 'm1',
+        materialId: 'mat1',
+        isDownloadable: false,
+        isScreenProtected: false,
+      ),
+    );
   });
 
   setUp(() {
@@ -263,6 +273,8 @@ void main() {
       deleteModuleUseCase: DeleteMaterialModuleUseCase(contentRepo),
       reorderModulesUseCase: ReorderMaterialModulesUseCase(contentRepo),
       uploadMaterialUseCase: UploadCourseMaterialUseCase(contentRepo),
+      updateMaterialRestrictionsUseCase:
+          UpdateCourseMaterialRestrictionsUseCase(contentRepo),
       deleteMaterialUseCase: DeleteCourseMaterialUseCase(contentRepo),
       reorderMaterialsUseCase: ReorderCourseMaterialsUseCase(contentRepo),
     );
@@ -431,9 +443,9 @@ void main() {
       expect(openedArgs, isNotNull);
       expect(
         openedArgs!.endpointPath,
-        '/api/course/c1/modules/m1/content/mat1/download',
+        '/api/course/c1/modules/m1/content/mat1/download?mode=view',
       );
-      expect(openedArgs!.allowDeviceDownload, isFalse);
+      expect(openedArgs!.allowDeviceDownload, isTrue);
 
       await tester.tap(find.byKey(const Key('material_tap_mat2')));
       await tester.pumpAndSettle();
@@ -442,11 +454,11 @@ void main() {
       expect(openedMediaArgs!.itemId, 'mat2');
       expect(
         openedMediaArgs!.endpointPath,
-        '/api/course/c1/modules/m1/content/mat2/download',
+        '/api/course/c1/modules/m1/content/mat2/download?mode=view',
       );
       expect(openedMediaArgs!.isVideo, isTrue);
       expect(openedMediaArgs!.preventRecording, isFalse);
-      expect(openedMediaArgs!.allowDeviceDownload, isFalse);
+      expect(openedMediaArgs!.allowDeviceDownload, isTrue);
 
       await tester.tap(find.byKey(const Key('content_workspace_fab')));
       await tester.pumpAndSettle();
@@ -748,6 +760,127 @@ void main() {
             .widget<Icon>(find.byKey(const Key('upload_picked_file_icon')))
             .icon,
         AppIcons.fileVideo,
+      );
+    },
+  );
+
+  testWidgets(
+    'Wave 3A content restrictions: ?mode=view, FLAG_SECURE propagation, Save gating, Upload prefill & Edit Restrictions sheet',
+    (tester) async {
+      setViewport(tester, const Size(430, 932));
+      final protectedDoc = samplePdf.copyWith(
+        isDownloadable: false,
+        isScreenProtected: true,
+      );
+      final downloadableVideo = sampleVideo.copyWith(
+        isDownloadable: true,
+        isScreenProtected: false,
+      );
+      final restrictedModule = MaterialModule(
+        moduleId: 'm1',
+        courseId: 'c1',
+        name: 'Week 1',
+        orderIndex: 1,
+        createdOn: DateTime.utc(2026, 12, 10, 10),
+        materials: [protectedDoc, downloadableVideo],
+      );
+
+      AttachmentViewerArgs? openedDoc;
+      MediaPlayerArgs? openedVideo;
+      await tester.pumpWidget(
+        buildApp(
+          course: studentCourse,
+          modules: [restrictedModule],
+          onOpenAttachmentOverride: (args) => openedDoc = args,
+          onOpenMediaOverride: (args) => openedVideo = args,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('module_header_m1')));
+      await tester.pumpAndSettle();
+
+      // View-only & Screen-protected badges visible
+      expect(
+        find.byKey(const Key('material_protected_badge_mat1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('material_view_only_badge_mat1')),
+        findsOneWidget,
+      );
+      // Save button hidden on non-downloadable mat1, visible on downloadable mat2
+      expect(find.byKey(const Key('material_save_btn_mat1')), findsNothing);
+      expect(find.byKey(const Key('material_save_btn_mat2')), findsOneWidget);
+
+      // Opening attachment sends ?mode=view, ?mode=download endpoint, and preventRecording=true
+      await tester.tap(find.byKey(const Key('material_tap_mat1')));
+      await tester.pump();
+      expect(openedDoc, isNotNull);
+      expect(openedDoc!.endpointPath, endsWith('?mode=view'));
+      expect(openedDoc!.preventRecording, isTrue);
+      expect(openedDoc!.allowDeviceDownload, isFalse);
+
+      await tester.tap(find.byKey(const Key('material_tap_mat2')));
+      await tester.pump();
+      expect(openedVideo, isNotNull);
+      expect(openedVideo!.endpointPath, endsWith('?mode=view'));
+      expect(openedVideo!.downloadEndpointPath, endsWith('?mode=download'));
+      expect(openedVideo!.preventRecording, isFalse);
+      expect(openedVideo!.allowDeviceDownload, isTrue);
+
+      // Creator opens Edit Restrictions sheet and updates both toggles
+      when(() => contentRepo.updateMaterialRestrictions(any())).thenAnswer(
+        (_) async => Right(
+          protectedDoc.copyWith(isDownloadable: true, isScreenProtected: true),
+        ),
+      );
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump();
+      await tester.pumpWidget(
+        buildApp(
+          course: creatorCourse.copyWith(allowDeviceDownload: true),
+          modules: [restrictedModule],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('module_header_m1')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('material_actions_mat1')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('material_menu_restrictions_mat1')),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const Key('restrictions_is_downloadable_switch')),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('restrictions_save_button')));
+      await tester.pumpAndSettle();
+
+      final savedInput =
+          verify(() => contentRepo.updateMaterialRestrictions(captureAny()))
+                  .captured
+                  .single
+              as UpdateMaterialRestrictionsInput;
+      expect(savedInput.materialId, 'mat1');
+      expect(savedInput.isDownloadable, isTrue);
+      expect(savedInput.isScreenProtected, isTrue);
+
+      // Upload sheet pre-fills isDownloadable from course.allowDeviceDownload
+      await tester.tap(find.byKey(const Key('content_workspace_fab')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('content_fab_add_content')));
+      await tester.pumpAndSettle();
+      final uploadDownloadSwitch = tester.widget<SwitchListTile>(
+        find.byKey(const Key('upload_is_downloadable_switch')),
+      );
+      expect(uploadDownloadSwitch.value, isTrue);
+      expect(
+        find.byKey(const Key('upload_is_screen_protected_switch')),
+        findsOneWidget,
       );
     },
   );

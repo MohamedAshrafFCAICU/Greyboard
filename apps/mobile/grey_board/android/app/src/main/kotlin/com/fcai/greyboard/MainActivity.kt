@@ -52,6 +52,10 @@ class MainActivity : FlutterFragmentActivity() {
         private const val WINDOW_SECURITY_CHANNEL =
             "com.fcai.greyboard/window_security"
         private const val METHOD_SET_SECURE_SCREEN = "setSecureScreen"
+
+        private const val DEVICE_INFO_CHANNEL =
+            "com.fcai.greyboard/device_info"
+        private const val METHOD_GET_DEVICE_NAME = "getDeviceName"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -103,6 +107,26 @@ class MainActivity : FlutterFragmentActivity() {
                 result.notImplemented()
             }
         }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            DEVICE_INFO_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            if (call.method == METHOD_GET_DEVICE_NAME) {
+                result.success(resolveDeviceName())
+            } else {
+                result.notImplemented()
+            }
+        }
+    }
+
+    private fun resolveDeviceName(): String {
+        val manufacturer = Build.MANUFACTURER?.trim().orEmpty()
+        val model = Build.MODEL?.trim().orEmpty()
+        if (manufacturer.isEmpty()) return model
+        if (model.isEmpty()) return manufacturer
+        if (model.lowercase().startsWith(manufacturer.lowercase())) return model
+        return "$manufacturer $model"
     }
 
     private fun applySecureScreenFlag(enabled: Boolean) {

@@ -13,6 +13,7 @@ import '../../domain/usecases/delete_material_module_usecase.dart';
 import '../../domain/usecases/get_course_content_usecase.dart';
 import '../../domain/usecases/reorder_course_materials_usecase.dart';
 import '../../domain/usecases/reorder_material_modules_usecase.dart';
+import '../../domain/usecases/update_course_material_restrictions_usecase.dart';
 import '../../domain/usecases/update_material_module_usecase.dart';
 import '../../domain/usecases/upload_course_material_usecase.dart';
 import 'course_content_event.dart';
@@ -34,6 +35,8 @@ class CourseContentBloc extends Bloc<CourseContentEvent, CourseContentState> {
   final DeleteMaterialModuleUseCase deleteModuleUseCase;
   final ReorderMaterialModulesUseCase reorderModulesUseCase;
   final UploadCourseMaterialUseCase uploadMaterialUseCase;
+  final UpdateCourseMaterialRestrictionsUseCase
+  updateMaterialRestrictionsUseCase;
   final DeleteCourseMaterialUseCase deleteMaterialUseCase;
   final ReorderCourseMaterialsUseCase reorderMaterialsUseCase;
 
@@ -50,9 +53,13 @@ class CourseContentBloc extends Bloc<CourseContentEvent, CourseContentState> {
     required this.deleteModuleUseCase,
     required this.reorderModulesUseCase,
     required this.uploadMaterialUseCase,
+    UpdateCourseMaterialRestrictionsUseCase? updateMaterialRestrictionsUseCase,
     required this.deleteMaterialUseCase,
     required this.reorderMaterialsUseCase,
-  }) : super(_seedInitialState(repository: repository, courseId: courseId)) {
+  }) : updateMaterialRestrictionsUseCase =
+           updateMaterialRestrictionsUseCase ??
+           UpdateCourseMaterialRestrictionsUseCase(repository),
+       super(_seedInitialState(repository: repository, courseId: courseId)) {
     on<CourseContentLoadRequested>(_onLoadRequested);
     on<CourseContentModuleExpansionToggled>(_onExpansionToggled);
     on<CourseContentCreateModuleRequested>(_onCreateModuleRequested);
@@ -61,6 +68,9 @@ class CourseContentBloc extends Bloc<CourseContentEvent, CourseContentState> {
     on<CourseContentModulesReordered>(_onModulesReordered);
     on<CourseContentUploadMaterialRequested>(_onUploadMaterialRequested);
     on<CourseContentUploadProgressChanged>(_onUploadProgressChanged);
+    on<CourseContentUpdateMaterialRestrictionsRequested>(
+      _onUpdateMaterialRestrictionsRequested,
+    );
     on<CourseContentDeleteMaterialRequested>(_onDeleteMaterialRequested);
     on<CourseContentMaterialsReordered>(_onMaterialsReordered);
     on<CourseContentUpdatedFromStream>(_onUpdatedFromStream);
@@ -308,6 +318,8 @@ class CourseContentBloc extends Bloc<CourseContentEvent, CourseContentState> {
         courseId: courseId,
         moduleId: event.moduleId,
         file: event.file,
+        isDownloadable: event.isDownloadable,
+        isScreenProtected: event.isScreenProtected,
         cancelSignal: event.cancelSignal,
         onSendProgress: (sent, total) {
           if (total > 0 && !isClosed) {
@@ -353,6 +365,47 @@ class CourseContentBloc extends Bloc<CourseContentEvent, CourseContentState> {
   ) {
     if (!state.isUploadingMaterial) return;
     emit(state.copyWith(uploadProgress: FieldUpdate<double?>(event.progress)));
+  }
+
+  Future<void> _onUpdateMaterialRestrictionsRequested(
+    CourseContentUpdateMaterialRestrictionsRequested event,
+    Emitter<CourseContentState> emit,
+  ) async {
+    if (state.busyMaterialIds.contains(event.materialId)) return;
+    emit(
+      state.clearedFeedback().copyWith(
+        busyMaterialIds: Set<String>.of(state.busyMaterialIds)
+          ..add(event.materialId),
+      ),
+    );
+
+    final result = await updateMaterialRestrictionsUseCase(
+      UpdateMaterialRestrictionsInput(
+        courseId: courseId,
+        moduleId: event.moduleId,
+        materialId: event.materialId,
+        isDownloadable: event.isDownloadable,
+        isScreenProtected: event.isScreenProtected,
+      ),
+    );
+    final afterBusy = Set<String>.of(state.busyMaterialIds)
+      ..remove(event.materialId);
+
+    result.fold(
+      (failure) => emit(
+        _applyFailure(state.copyWith(busyMaterialIds: afterBusy), failure),
+      ),
+      (_) => emit(
+        state.copyWith(
+          busyMaterialIds: afterBusy,
+          lastMutation: const FieldUpdate<CourseContentMutationType?>(
+            CourseContentMutationType.materialRestrictionsUpdated,
+          ),
+          actionTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+          submitSuccessTimestamp: FieldUpdate<DateTime?>(DateTime.now()),
+        ),
+      ),
+    );
   }
 
   Future<void> _onDeleteMaterialRequested(
@@ -501,8 +554,10 @@ class CourseContentBloc extends Bloc<CourseContentEvent, CourseContentState> {
         actionTimestamp: now,
       );
     }
+    final errorCode = failure is ServerFailure ? failure.errorCode : null;
     return base.copyWith(
       actionError: FieldUpdate<String?>(failure.message),
+      actionErrorCode: FieldUpdate<String?>(errorCode),
       actionTimestamp: now,
     );
   }

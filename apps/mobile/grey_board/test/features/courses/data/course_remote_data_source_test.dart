@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/constants/api_constants.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/network/api_client.dart';
+import 'package:grey_board/core/network/course_forbidden_classifier.dart';
+import 'package:grey_board/core/services/device_context_service.dart';
 import 'package:grey_board/features/courses/data/datasources/course_remote_data_source.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
 import 'package:grey_board/features/courses/domain/entities/cover_image_upload_input.dart';
@@ -17,6 +19,8 @@ import 'package:mocktail/mocktail.dart';
 class _MockApiClient extends Mock implements ApiClient {}
 
 class _MockDio extends Mock implements Dio {}
+
+class _MockDeviceContextService extends Mock implements DeviceContextService {}
 
 void main() {
   late _MockApiClient apiClient;
@@ -482,6 +486,180 @@ void main() {
             'COURSE_ALREADY_ARCHIVED',
           ),
         ),
+      );
+    });
+  });
+
+  group('Wave 3A device context, single-device lock & 403 classification', () {
+    test('joinCourse sends deviceId, deviceName, devicePlatform and maps 422 DeviceIdRequired', () async {
+      final deviceContext = _MockDeviceContextService();
+      when(() => deviceContext.deviceId).thenReturn('dev-join-1');
+      when(() => deviceContext.deviceName).thenReturn('Google Pixel 9');
+      when(() => deviceContext.clientPlatform).thenReturn('FlutterAndroid');
+      final ds = CourseRemoteDataSourceImpl(
+        apiClient: apiClient,
+        deviceContextService: deviceContext,
+      );
+
+      Map<String, dynamic>? capturedBody;
+      when(
+        () => dio.post<dynamic>('/api/course/join', data: any(named: 'data')),
+      ).thenAnswer((inv) async {
+        capturedBody = inv.namedArguments[#data] as Map<String, dynamic>;
+        return Response<dynamic>(
+          requestOptions: RequestOptions(path: '/api/course/join'),
+          statusCode: 200,
+          data: {
+            'success': true,
+            'data': {
+              'courseId': 'c1',
+              'enrollmentStatus': 'Enrolled',
+              'message': 'Joined',
+            },
+          },
+        );
+      });
+
+      await ds.joinCourse(const JoinCourseInput(generatedCode: 'CODE1'));
+      expect(capturedBody?['deviceId'], 'dev-join-1');
+      expect(capturedBody?['deviceName'], 'Google Pixel 9');
+      expect(capturedBody?['devicePlatform'], 'FlutterAndroid');
+
+      final req = RequestOptions(path: '/api/course/join');
+      when(
+        () => dio.post<dynamic>('/api/course/join', data: any(named: 'data')),
+      ).thenThrow(
+        DioException(
+          requestOptions: req,
+          type: DioExceptionType.badResponse,
+          response: Response<dynamic>(
+            requestOptions: req,
+            statusCode: 422,
+            data: {
+              'errorCode': 'DeviceIdRequired',
+              'message': 'This course is restricted to a single device. Device ID is required.',
+            },
+          ),
+        ),
+      );
+
+      await expectLater(
+        () => ds.joinCourse(const JoinCourseInput(generatedCode: 'CODE1')),
+        throwsA(
+          isA<ServerException>().having(
+            (e) => e.errorCode,
+            'errorCode',
+            CourseForbiddenClassifier.deviceIdRequiredCode,
+          ),
+        ),
+      );
+    });
+
+    test('getCourseById treats DEVICE_LOCKED 403 as ServerException instead of CourseAccessRevokedException', () async {
+      final req = RequestOptions(path: '/api/course/c_locked');
+      when(() => dio.get<dynamic>('/api/course/c_locked')).thenThrow(
+        DioException(
+          requestOptions: req,
+          type: DioExceptionType.badResponse,
+          response: Response<dynamic>(
+            requestOptions: req,
+            statusCode: 403,
+            data: {
+              'message': 'This course is locked to the device registered when you joined.',
+            },
+          ),
+        ),
+      );
+
+      await expectLater(
+        () => dataSource.getCourseById('c_locked'),
+        throwsA(
+          isA<ServerException>().having(
+            (e) => e.errorCode,
+            'errorCode',
+            CourseForbiddenClassifier.deviceLockedCode,
+          ),
+        ),
+      );
+    });
+
+    test('createCourse and updateCourse serialize RestrictToSingleDevice in FormData', () async {
+      FormData? createForm;
+      when(
+        () => dio.post<dynamic>(
+          '/api/course',
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+          onSendProgress: any(named: 'onSendProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer((inv) async {
+        createForm = inv.namedArguments[#data] as FormData;
+        return Response<dynamic>(
+          requestOptions: RequestOptions(path: '/api/course'),
+          statusCode: 201,
+          data: {
+            'success': true,
+            'data': {
+              'courseId': 'c_new',
+              'generatedCode': 'NEW01',
+              'restrictToSingleDevice': true,
+            },
+          },
+        );
+      });
+
+      await dataSource.createCourse(
+        const CreateCourseInput(
+          courseName: 'Security 101',
+          restrictToSingleDevice: true,
+        ),
+      );
+      expect(
+        Map.fromEntries(createForm!.fields)['RestrictToSingleDevice'],
+        'true',
+      );
+
+      FormData? updateForm;
+      when(
+        () => dio.put<dynamic>(
+          '/api/course/c1',
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+          onSendProgress: any(named: 'onSendProgress'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer((inv) async {
+        updateForm = inv.namedArguments[#data] as FormData;
+        return Response<dynamic>(
+          requestOptions: RequestOptions(path: '/api/course/c1'),
+          statusCode: 200,
+          data: {
+            'success': true,
+            'data': {
+              'courseId': 'c1',
+              'courseName': 'Security 101',
+              'generatedCode': 'NEW01',
+              'numberOfStudentsEnrolled': 1,
+              'allowWaitlist': false,
+              'visibility': 'Private',
+              'restrictToSingleDevice': true,
+            },
+          },
+        );
+      });
+
+      final updated = await dataSource.updateCourse(
+        const UpdateCourseInput(
+          courseId: 'c1',
+          courseName: 'Security 101',
+          restrictToSingleDevice: true,
+        ),
+      );
+      expect(updated.restrictToSingleDevice, isTrue);
+      expect(
+        Map.fromEntries(updateForm!.fields)['RestrictToSingleDevice'],
+        'true',
       );
     });
   });

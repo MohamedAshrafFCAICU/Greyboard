@@ -7519,6 +7519,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restricted'**
   String get courseDownloadsRestricted;
+
+  /// No description provided for @restrictToSingleDeviceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Single-Device Lock'**
+  String get restrictToSingleDeviceLabel;
+
+  /// No description provided for @restrictToSingleDeviceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind each student to the first device they use to access this course'**
+  String get restrictToSingleDeviceSubtitle;
+
+  /// No description provided for @courseSingleDeviceLockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Single-Device Lock'**
+  String get courseSingleDeviceLockLabel;
+
+  /// No description provided for @courseSingleDeviceLockEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get courseSingleDeviceLockEnabled;
+
+  /// No description provided for @courseSingleDeviceLockDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get courseSingleDeviceLockDisabled;
+
+  /// No description provided for @peopleBoundDeviceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound device: ⁦{device}⁩'**
+  String peopleBoundDeviceLabel(String device);
+
+  /// No description provided for @peopleBoundDeviceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered Device'**
+  String get peopleBoundDeviceUnknown;
+
+  /// No description provided for @peopleResetDeviceAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Device'**
+  String get peopleResetDeviceAction;
+
+  /// No description provided for @peopleResetDeviceConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Bound Device?'**
+  String get peopleResetDeviceConfirmTitle;
+
+  /// No description provided for @peopleResetDeviceConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the registered device for ⁦{name}⁩? Their next accessed device will be bound automatically.'**
+  String peopleResetDeviceConfirmMessage(String name);
+
+  /// No description provided for @peopleResetDeviceSuccessToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Student bound device reset successfully.'**
+  String get peopleResetDeviceSuccessToast;
+
+  /// No description provided for @peopleNotAStudentError.
+  ///
+  /// In en, this message translates to:
+  /// **'Single-device binding only applies to students.'**
+  String get peopleNotAStudentError;
+
+  /// No description provided for @contentIsDownloadableLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Device Download'**
+  String get contentIsDownloadableLabel;
+
+  /// No description provided for @contentIsDownloadableSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow students to save a copy of this file to their device'**
+  String get contentIsDownloadableSubtitle;
+
+  /// No description provided for @contentIsScreenProtectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen Protection'**
+  String get contentIsScreenProtectedLabel;
+
+  /// No description provided for @contentIsScreenProtectedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Require protected Greyboard app and block screen capture on mobile'**
+  String get contentIsScreenProtectedSubtitle;
+
+  /// No description provided for @contentEditRestrictionsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Restrictions'**
+  String get contentEditRestrictionsAction;
+
+  /// No description provided for @contentEditRestrictionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File Restrictions'**
+  String get contentEditRestrictionsTitle;
+
+  /// No description provided for @contentRestrictionsUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'File restrictions updated successfully.'**
+  String get contentRestrictionsUpdatedToast;
+
+  /// No description provided for @contentSaveToDeviceAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Device'**
+  String get contentSaveToDeviceAction;
+
+  /// No description provided for @contentSavedToDeviceToast.
+  ///
+  /// In en, this message translates to:
+  /// **'File saved to device.'**
+  String get contentSavedToDeviceToast;
+
+  /// No description provided for @contentSaveToDeviceFailedError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save file to device. Please try again.'**
+  String get contentSaveToDeviceFailedError;
+
+  /// No description provided for @contentScreenProtectedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected'**
+  String get contentScreenProtectedBadge;
+
+  /// No description provided for @contentDownloadDisabledBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'View Only'**
+  String get contentDownloadDisabledBadge;
+
+  /// No description provided for @deviceLockedError.
+  ///
+  /// In en, this message translates to:
+  /// **'Access denied: this course is locked to another registered device. Open it from that device or ask your instructor to reset your bound device.'**
+  String get deviceLockedError;
+
+  /// No description provided for @deviceIdRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Device identification is required for this single-device course. Please update or restart Greyboard and try again.'**
+  String get deviceIdRequiredError;
+
+  /// No description provided for @downloadDisabledError.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading this file has been disabled by the instructor. You can only view it inside Greyboard.'**
+  String get downloadDisabledError;
+
+  /// No description provided for @protectedClientRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'This content is protected against screen capture and can only be opened in the Greyboard Mobile or Desktop app.'**
+  String get protectedClientRequiredError;
 }
 
 class _AppLocalizationsDelegate

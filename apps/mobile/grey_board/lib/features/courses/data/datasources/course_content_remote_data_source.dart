@@ -6,6 +6,7 @@ import '../../../../core/constants/media_limits.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/models/api_response.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/course_forbidden_classifier.dart';
 import '../../../../core/network/optional/multipart_upload_helper.dart';
 import '../../../../core/utils/dio_error_parser.dart';
 import '../../../../core/utils/media_file_validator.dart';
@@ -37,6 +38,10 @@ abstract class ICourseContentRemoteDataSource {
   });
 
   Future<CourseMaterialModel> uploadMaterial(UploadMaterialInput input);
+
+  Future<CourseMaterialModel> updateMaterialRestrictions(
+    UpdateMaterialRestrictionsInput input,
+  );
 
   Future<void> deleteMaterial(
     String courseId,
@@ -172,6 +177,10 @@ class CourseContentRemoteDataSourceImpl
       final res = await MultipartUploadHelper.postSingleAttachmentMultipart(
         dio: apiClient.dio,
         endpoint: ApiConstants.moduleMaterials(input.courseId, input.moduleId),
+        fields: <String, dynamic>{
+          'isDownloadable': input.isDownloadable,
+          'isScreenProtected': input.isScreenProtected,
+        },
         file: file,
         fileNameOverride: input.file.fileName,
         fileFieldName: 'file',
@@ -203,6 +212,30 @@ class CourseContentRemoteDataSourceImpl
       input.cancelSignal?.removeListener(onSignalCancel);
     }
   }
+
+  @override
+  Future<CourseMaterialModel> updateMaterialRestrictions(
+    UpdateMaterialRestrictionsInput input,
+  ) => _guard(false, () async {
+    final res = await apiClient.dio.patch<dynamic>(
+      ApiConstants.moduleMaterialRestrictions(
+        input.courseId,
+        input.moduleId,
+        input.materialId,
+      ),
+      data: <String, dynamic>{
+        'isDownloadable': input.isDownloadable,
+        'isScreenProtected': input.isScreenProtected,
+      },
+    );
+    return _parseSingle<CourseMaterialModel>(
+      res.data,
+      res.statusCode,
+      'Unexpected material response.',
+      (raw) =>
+          CourseMaterialModel.fromJson(raw, fallbackModuleId: input.moduleId),
+    );
+  });
 
   @override
   Future<void> deleteMaterial(
@@ -332,6 +365,19 @@ class CourseContentRemoteDataSourceImpl
     final status = parsed.statusCode;
     final codeUpper = parsed.code?.trim().toUpperCase() ?? '';
     final msgLower = parsed.message.toLowerCase();
+
+    final restrictionCode = CourseForbiddenClassifier.classify(
+      statusCode: status,
+      errorCode: codeUpper,
+      message: parsed.message,
+    );
+    if (restrictionCode != null) {
+      return ServerException(
+        parsed.message,
+        statusCode: status,
+        errorCode: restrictionCode,
+      );
+    }
 
     final isCourseDeleted =
         codeUpper == 'COURSE_DELETED' ||

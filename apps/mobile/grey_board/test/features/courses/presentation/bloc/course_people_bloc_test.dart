@@ -9,6 +9,7 @@ import 'package:grey_board/features/courses/domain/entities/course_people_inputs
 import 'package:grey_board/features/courses/domain/repositories/i_course_people_repository.dart';
 import 'package:grey_board/features/courses/domain/usecases/get_course_people_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/manage_enrollment_usecase.dart';
+import 'package:grey_board/features/courses/domain/usecases/reset_student_device_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/respond_to_enrollment_usecase.dart';
 import 'package:grey_board/features/courses/domain/usecases/respond_to_enrollments_bulk_usecase.dart';
 import 'package:grey_board/features/courses/presentation/bloc/course_people_bloc.dart';
@@ -107,6 +108,7 @@ void main() {
       repository,
     ),
     manageEnrollmentUseCase: ManageEnrollmentUseCase(repository),
+    resetStudentDeviceUseCase: ResetStudentDeviceUseCase(repository),
   );
 
   test('seeds 0ms cached snapshot synchronously when available', () {
@@ -269,5 +271,56 @@ void main() {
         true,
       ),
     ],
+  );
+
+  blocTest<CoursePeopleBloc, CoursePeopleState>(
+    'CoursePeopleResetDeviceRequested updates snapshot and sets deviceReset mutation',
+    build: () {
+      const boundSnap = CoursePeopleSnapshot(
+        courseId: 'c1',
+        numberOfStudents: 1,
+        instructors: [],
+        students: [
+          CourseMember(
+            userId: 's1',
+            firstName: 'Omar',
+            lastName: 'Ali',
+            email: 'omar@fcai.edu',
+            role: CourseMemberRole.student,
+            hasBoundDevice: true,
+            boundDeviceName: 'Pixel 9',
+          ),
+        ],
+      );
+      when(() => repository.getCachedPeopleSync('c1')).thenReturn(
+        const CoursePeopleCacheSnapshot(snapshot: boundSnap, isHydrated: true),
+      );
+      when(
+        () =>
+            repository.resetStudentDevice(courseId: 'c1', studentUserId: 's1'),
+      ).thenAnswer((_) async => const Right(sampleSnapshot));
+      return createBloc();
+    },
+    act: (bloc) => bloc.add(
+      const CoursePeopleResetDeviceRequested(
+        CourseMember(
+          userId: 's1',
+          firstName: 'Omar',
+          lastName: 'Ali',
+          email: 'omar@fcai.edu',
+          role: CourseMemberRole.student,
+          hasBoundDevice: true,
+          boundDeviceName: 'Pixel 9',
+        ),
+      ),
+    ),
+    verify: (bloc) {
+      expect(bloc.state.lastMutation, CoursePeopleMutationKind.deviceReset);
+      expect(bloc.state.snapshot?.students.single.hasBoundDevice, isFalse);
+      verify(
+        () =>
+            repository.resetStudentDevice(courseId: 'c1', studentUserId: 's1'),
+      ).called(1);
+    },
   );
 }

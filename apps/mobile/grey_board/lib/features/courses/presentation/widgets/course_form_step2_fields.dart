@@ -24,6 +24,7 @@ class CourseFormStep2Fields extends StatelessWidget {
   final bool autoStudentId;
   final bool allowWaitlist;
   final bool allowDownloads;
+  final bool restrictToSingleDevice;
   final bool isSubmitting;
   final bool isSubmitEnabled;
   final String submitLabel;
@@ -33,6 +34,7 @@ class CourseFormStep2Fields extends StatelessWidget {
   final ValueChanged<bool> onAutoStudentIdChanged;
   final ValueChanged<bool> onAllowWaitlistChanged;
   final ValueChanged<bool>? onAllowDownloadsChanged;
+  final ValueChanged<bool>? onRestrictToSingleDeviceChanged;
   final VoidCallback onBack;
   final VoidCallback onSubmit;
 
@@ -48,6 +50,7 @@ class CourseFormStep2Fields extends StatelessWidget {
     required this.autoStudentId,
     required this.allowWaitlist,
     this.allowDownloads = false,
+    this.restrictToSingleDevice = false,
     required this.isSubmitting,
     this.isSubmitEnabled = true,
     required this.submitLabel,
@@ -57,6 +60,7 @@ class CourseFormStep2Fields extends StatelessWidget {
     required this.onAutoStudentIdChanged,
     required this.onAllowWaitlistChanged,
     this.onAllowDownloadsChanged,
+    this.onRestrictToSingleDeviceChanged,
     required this.onBack,
     required this.onSubmit,
   });
@@ -203,6 +207,27 @@ class CourseFormStep2Fields extends StatelessWidget {
                   ),
                   subtitle: Text(
                     l10n.allowDownloadsSubtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                SwitchListTile.adaptive(
+                  key: Key('${keyPrefix}_single_device_lock_switch'),
+                  value: restrictToSingleDevice,
+                  onChanged:
+                      (isSubmitting || onRestrictToSingleDeviceChanged == null)
+                      ? null
+                      : onRestrictToSingleDeviceChanged,
+                  title: Text(
+                    l10n.restrictToSingleDeviceLabel,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    l10n.restrictToSingleDeviceSubtitle,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

@@ -4278,4 +4278,102 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get courseDownloadsRestricted => 'مقيّد';
+
+  @override
+  String get restrictToSingleDeviceLabel => 'قفل الجهاز الواحد';
+
+  @override
+  String get restrictToSingleDeviceSubtitle =>
+      'ربط كل طالب بأول جهاز يستخدمه للوصول إلى هذا المقرر';
+
+  @override
+  String get courseSingleDeviceLockLabel => 'قفل الجهاز الواحد';
+
+  @override
+  String get courseSingleDeviceLockEnabled => 'مفعّل';
+
+  @override
+  String get courseSingleDeviceLockDisabled => 'معطّل';
+
+  @override
+  String peopleBoundDeviceLabel(String device) {
+    return 'الجهاز المرتبط: ⁦$device⁩';
+  }
+
+  @override
+  String get peopleBoundDeviceUnknown => 'جهاز مسجّل';
+
+  @override
+  String get peopleResetDeviceAction => 'إعادة تعيين الجهاز';
+
+  @override
+  String get peopleResetDeviceConfirmTitle => 'إعادة تعيين الجهاز المرتبط؟';
+
+  @override
+  String peopleResetDeviceConfirmMessage(String name) {
+    return 'هل تريد إلغاء ربط الجهاز المسجّل للطالب ⁦$name⁩؟ سيتم ربط الجهاز التالي الذي يفتحه تلقائياً.';
+  }
+
+  @override
+  String get peopleResetDeviceSuccessToast =>
+      'تمت إعادة تعيين الجهاز المرتبط للطالب بنجاح.';
+
+  @override
+  String get peopleNotAStudentError =>
+      'ينطبق ربط الجهاز الواحد على الطلاب فقط.';
+
+  @override
+  String get contentIsDownloadableLabel => 'السماح بالتنزيل على الجهاز';
+
+  @override
+  String get contentIsDownloadableSubtitle =>
+      'السماح للطلاب بحفظ نسخة من هذا الملف على أجهزتهم';
+
+  @override
+  String get contentIsScreenProtectedLabel => 'حماية الشاشة';
+
+  @override
+  String get contentIsScreenProtectedSubtitle =>
+      'اشتراط تطبيق Greyboard المحمي ومنع التقاط الشاشة على الجوال';
+
+  @override
+  String get contentEditRestrictionsAction => 'تعديل القيود';
+
+  @override
+  String get contentEditRestrictionsTitle => 'قيود الملف';
+
+  @override
+  String get contentRestrictionsUpdatedToast => 'تم تحديث قيود الملف بنجاح.';
+
+  @override
+  String get contentSaveToDeviceAction => 'حفظ على الجهاز';
+
+  @override
+  String get contentSavedToDeviceToast => 'تم حفظ الملف على الجهاز.';
+
+  @override
+  String get contentSaveToDeviceFailedError =>
+      'تعذر حفظ الملف على الجهاز. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get contentScreenProtectedBadge => 'محمي';
+
+  @override
+  String get contentDownloadDisabledBadge => 'عرض فقط';
+
+  @override
+  String get deviceLockedError =>
+      'تم رفض الوصول: هذا المقرر مقفل على جهاز آخر مسجّل. افتحه من ذلك الجهاز أو اطلب من المحاضر إعادة تعيين جهازك المرتبط.';
+
+  @override
+  String get deviceIdRequiredError =>
+      'معرّف الجهاز مطلوب لهذا المقرر المقفل على جهاز واحد. يرجى تحديث Greyboard أو إعادة تشغيله والمحاولة مرة أخرى.';
+
+  @override
+  String get downloadDisabledError =>
+      'تم تعطيل تنزيل هذا الملف من قبل المحاضر. يمكنك عرضه داخل Greyboard فقط.';
+
+  @override
+  String get protectedClientRequiredError =>
+      'هذا المحتوى محمي ضد التقاط الشاشة ويمكن فتحه فقط عبر تطبيق Greyboard للجوال أو سطح المكتب.';
 }

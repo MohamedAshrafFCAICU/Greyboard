@@ -119,6 +119,15 @@ class CoursePeopleManageRequested extends CoursePeopleEvent {
   List<Object?> get props => [member, action];
 }
 
+class CoursePeopleResetDeviceRequested extends CoursePeopleEvent {
+  final CourseMember member;
+
+  const CoursePeopleResetDeviceRequested(this.member);
+
+  @override
+  List<Object?> get props => [member];
+}
+
 class CoursePeopleUpdatedFromStream extends CoursePeopleEvent {
   final CoursePeopleSnapshot snapshot;
 

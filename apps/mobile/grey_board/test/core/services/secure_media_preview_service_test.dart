@@ -6,10 +6,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/auth/i_token_storage.dart';
+import 'package:grey_board/core/constants/api_constants.dart';
 import 'package:grey_board/core/constants/media_limits.dart';
 import 'package:grey_board/core/constants/storage_keys.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/network/api_client.dart';
+import 'package:grey_board/core/network/course_forbidden_classifier.dart';
 import 'package:grey_board/core/services/course_cache_security_purger.dart';
 import 'package:grey_board/core/services/offline_vault_reader.dart';
 import 'package:grey_board/core/services/secure_media_preview_service.dart';
@@ -286,6 +288,58 @@ void main() {
     );
   });
 
+  test('non-revocation stream 403 (DEVICE_LOCKED / PROTECTED_CLIENT_REQUIRED) does NOT purge caches', () async {
+    await storage.getUserBox(StorageKeys.coursesBox)!.put('c1', '{}');
+    when(
+      () => dio.download(
+        any(),
+        any(),
+        options: any(named: 'options'),
+        onReceiveProgress: any(named: 'onReceiveProgress'),
+        cancelToken: any(named: 'cancelToken'),
+        deleteOnError: any(named: 'deleteOnError'),
+      ),
+    ).thenThrow(
+      DioException(
+        requestOptions: RequestOptions(path: '/download'),
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/download'),
+          statusCode: 403,
+          data: ResponseBody.fromBytes(
+            Uint8List.fromList(
+              utf8.encode(
+                '{"message":"This course is locked to the device registered when you joined."}',
+              ),
+            ),
+            403,
+          ),
+        ),
+        type: DioExceptionType.badResponse,
+      ),
+    );
+
+    await expectLater(
+      service.loadMediaFile(
+        courseId: 'c1',
+        scope: MediaPreviewScope.content,
+        itemId: 'mat1',
+        endpointPath: '/download',
+        fileName: 'lecture.mp4',
+      ),
+      throwsA(
+        isA<ServerException>().having(
+          (e) => e.errorCode,
+          'errorCode',
+          CourseForbiddenClassifier.deviceLockedCode,
+        ),
+      ),
+    );
+    expect(
+      storage.getUserBox(StorageKeys.coursesBox)!.containsKey('c1'),
+      isTrue,
+    );
+  });
+
   test('enforces disk LRU budget across scopes and persists/clears playback position', () async {
     stubDownload(validMp4Bytes);
     final f1 = await service.loadMediaFile(
@@ -479,6 +533,10 @@ void main() {
       final tokenStorage = _MockTokenStorage();
       when(() => apiClient.tokenStorage).thenReturn(tokenStorage);
       when(() => apiClient.deviceIdProvider).thenReturn(() => 'dev-xyz');
+      when(() => apiClient.devicePlatformProvider)
+          .thenReturn(() => 'FlutterAndroid');
+      when(() => apiClient.deviceNameProvider)
+          .thenReturn(() => 'Google Pixel 9');
       when(() => dio.options)
           .thenReturn(BaseOptions(baseUrl: 'https://api.greyboard.test'));
 
@@ -496,17 +554,26 @@ void main() {
         courseId: 'c1',
         scope: MediaPreviewScope.content,
         itemId: 'm_big',
-        endpointPath: '/api/course/c1/content/m_big/download',
+        endpointPath: '/api/course/c1/content/m_big/download?mode=view',
         fileName: 'big.mp4',
         fileSizeBytes: MediaLimits.onlineVideoRangeStreamThresholdBytes + 1,
       );
       expect(target, isNotNull);
       expect(
         target!.uri.toString(),
-        'https://api.greyboard.test/api/course/c1/content/m_big/download',
+        'https://api.greyboard.test/api/course/c1/content/m_big/download?mode=view',
       );
       expect(target.headers['Authorization'], 'Bearer $validJwt');
       expect(target.headers['X-Device-Id'], 'dev-xyz');
+      expect(target.headers[ApiConstants.greyboardDeviceIdHeader], 'dev-xyz');
+      expect(
+        target.headers[ApiConstants.greyboardClientHeader],
+        'FlutterAndroid',
+      );
+      expect(
+        target.headers[ApiConstants.greyboardDeviceNameHeader],
+        'Google Pixel 9',
+      );
 
       // Near-expired token triggers Range: bytes=0-0 pre-flight probe & re-reads refreshed JWT
       final nearExp =

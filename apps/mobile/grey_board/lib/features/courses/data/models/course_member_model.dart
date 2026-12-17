@@ -39,6 +39,10 @@ class CourseMemberModel extends CourseMember {
     super.studentIdInCourse,
     required super.role,
     super.enrollmentRequestedAt,
+    super.boundDeviceName,
+    super.boundDevicePlatform,
+    super.deviceBoundAt,
+    super.hasBoundDevice = false,
   });
 
   factory CourseMemberModel.fromEntity(CourseMember entity) {
@@ -52,10 +56,28 @@ class CourseMemberModel extends CourseMember {
       studentIdInCourse: entity.studentIdInCourse,
       role: entity.role,
       enrollmentRequestedAt: entity.enrollmentRequestedAt,
+      boundDeviceName: entity.boundDeviceName,
+      boundDevicePlatform: entity.boundDevicePlatform,
+      deviceBoundAt: entity.deviceBoundAt,
+      hasBoundDevice: entity.hasBoundDevice,
     );
   }
 
   factory CourseMemberModel.fromJson(Map<String, dynamic> json) {
+    final boundName = _nullableString(
+      json['boundDeviceName'] ?? json['BoundDeviceName'],
+    );
+    final boundPlatform = _nullableString(
+      json['boundDevicePlatform'] ?? json['BoundDevicePlatform'],
+    );
+    final boundAt = _parseUtcDate(
+      json['deviceBoundAt'] ?? json['DeviceBoundAt'],
+    );
+    final rawHasBound = json['hasBoundDevice'] ?? json['HasBoundDevice'];
+    final hasBound = rawHasBound is bool
+        ? rawHasBound
+        : (boundAt != null || boundName != null);
+
     return CourseMemberModel(
       userId: (json['userId'] ?? json['UserId'] ?? '').toString().trim(),
       firstName: (json['firstName'] ?? json['FirstName'] ?? '')
@@ -78,6 +100,10 @@ class CourseMemberModel extends CourseMember {
       enrollmentRequestedAt: _parseUtcDate(
         json['enrollmentRequestedAt'] ?? json['EnrollmentRequestedAt'],
       ),
+      boundDeviceName: boundName,
+      boundDevicePlatform: boundPlatform,
+      deviceBoundAt: boundAt,
+      hasBoundDevice: hasBound,
     );
   }
 
@@ -97,6 +123,10 @@ class CourseMemberModel extends CourseMember {
       'studentIdInCourse': studentIdInCourse,
       'role': role.name,
       'enrollmentRequestedAt': enrollmentRequestedAt?.toIso8601String(),
+      'boundDeviceName': boundDeviceName,
+      'boundDevicePlatform': boundDevicePlatform,
+      'deviceBoundAt': deviceBoundAt?.toIso8601String(),
+      'hasBoundDevice': hasBoundDevice,
     };
   }
 
@@ -109,6 +139,10 @@ class CourseMemberModel extends CourseMember {
     studentIdInCourse: studentIdInCourse,
     role: role,
     enrollmentRequestedAt: enrollmentRequestedAt,
+    boundDeviceName: boundDeviceName,
+    boundDevicePlatform: boundDevicePlatform,
+    deviceBoundAt: deviceBoundAt,
+    hasBoundDevice: hasBoundDevice,
   );
 }
 

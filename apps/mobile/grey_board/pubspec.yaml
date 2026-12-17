@@ -92,6 +92,7 @@ flutter:
   generate: true
 
   assets:
+    - .env
     - assets/fonts/
     - assets/icons/greyboard_logo.svg
     - assets/icons/greyboard_monochrome_hierarchy_logo.svg

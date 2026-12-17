@@ -476,7 +476,11 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
         child: EmptyStateIndicator(
           icon: AppIcons.statusError,
           title: l10n.courseWorkspaceLoadErrorTitle,
-          message: state.actionError ?? l10n.unexpectedError,
+          message: CourseUiHelper.resolveArchiveErrorMessage(
+            state.actionErrorCode,
+            state.actionError,
+            l10n,
+          ),
           actionText: l10n.retry,
           onAction: () =>
               _bloc.add(const CourseWorkspaceLoadRequested(forceRefresh: true)),

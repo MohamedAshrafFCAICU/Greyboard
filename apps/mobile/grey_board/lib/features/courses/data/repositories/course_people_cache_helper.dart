@@ -103,4 +103,18 @@ class CoursePeopleCacheHelper {
       nextCount: nextCount,
     );
   }
+
+  static CoursePeopleSnapshot applyResetStudentDevice({
+    required CoursePeopleSnapshot current,
+    required String targetUserId,
+  }) {
+    final nextStudents = current.students
+        .map(
+          (student) => student.userId == targetUserId
+              ? student.clearedBoundDevice()
+              : student,
+        )
+        .toList(growable: false);
+    return current.copyWith(students: nextStudents);
+  }
 }

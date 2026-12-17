@@ -293,4 +293,48 @@ void main() {
       );
     },
   );
+
+  test('non-revocation ResponseBody 403 (DEVICE_LOCKED) on vault download keeps course caches intact', () async {
+    await storage.getUserBox(StorageKeys.coursesBox)!.put('c1', '{}');
+
+    when(
+      () => dio.download(
+        any(),
+        any(),
+        options: any(named: 'options'),
+        deleteOnError: any(named: 'deleteOnError'),
+        cancelToken: any(named: 'cancelToken'),
+        onReceiveProgress: any(named: 'onReceiveProgress'),
+      ),
+    ).thenThrow(
+      DioException(
+        requestOptions: RequestOptions(path: '/dl'),
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/dl'),
+          statusCode: 403,
+          data: ResponseBody.fromString(
+            '{"errorCode":"DEVICE_LOCKED","message":"This course is locked to the device registered when you joined."}',
+            403,
+          ),
+        ),
+        type: DioExceptionType.badResponse,
+      ),
+    );
+
+    await expectLater(
+      vaultService.downloadAndEncryptItem(
+        courseId: 'c1',
+        scope: 'content',
+        itemId: 'mat1',
+        endpointPath: '/dl?mode=view',
+        fileName: 'lecture.pdf',
+        fileExtension: 'pdf',
+      ),
+      throwsA(isA<ServerException>()),
+    );
+    expect(
+      storage.getUserBox(StorageKeys.coursesBox)!.containsKey('c1'),
+      isTrue,
+    );
+  });
 }

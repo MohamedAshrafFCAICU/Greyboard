@@ -55,6 +55,10 @@ abstract class ICourseContentRepository {
     UploadMaterialInput input,
   );
 
+  Future<Either<Failure, CourseMaterial>> updateMaterialRestrictions(
+    UpdateMaterialRestrictionsInput input,
+  );
+
   Future<Either<Failure, Unit>> deleteMaterial(
     String courseId,
     String moduleId,

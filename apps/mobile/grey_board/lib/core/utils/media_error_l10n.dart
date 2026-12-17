@@ -1,5 +1,6 @@
 import '../errors/failures.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../network/course_forbidden_classifier.dart';
 import 'media_file_validator.dart';
 
 /// Shared localization mappers for [MediaInputErrorCode] and
@@ -46,5 +47,17 @@ extension MediaErrorL10nX on AppLocalizations {
           attachmentErrorInvalidFormat,
         MediaValidationErrorCode.unreadable ||
         MediaValidationErrorCode.emptyFile => attachmentErrorUnreadable,
+      };
+
+  /// Localized message for non-revocation device-lock or material-restriction
+  /// error codes emitted by [CourseForbiddenClassifier].
+  String? courseRestrictionErrorMessage(String? errorCode) =>
+      switch (errorCode) {
+        CourseForbiddenClassifier.deviceLockedCode => deviceLockedError,
+        CourseForbiddenClassifier.deviceIdRequiredCode => deviceIdRequiredError,
+        CourseForbiddenClassifier.downloadDisabledCode => downloadDisabledError,
+        CourseForbiddenClassifier.protectedClientRequiredCode =>
+          protectedClientRequiredError,
+        _ => null,
       };
 }

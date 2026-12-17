@@ -6,7 +6,14 @@ import '../../../../core/widgets/app_popup_menu.dart';
 import '../../domain/entities/course_material.dart';
 import '../utils/content_ui_helper.dart';
 
-enum _MaterialAction { view, moveUp, moveDown, delete }
+enum _MaterialAction {
+  view,
+  saveToDevice,
+  editRestrictions,
+  moveUp,
+  moveDown,
+  delete,
+}
 
 /// Atomic material item row inside an expanded [MaterialModuleCard].
 class MaterialItemRow extends StatelessWidget {
@@ -14,9 +21,12 @@ class MaterialItemRow extends StatelessWidget {
   final int index;
   final int totalCount;
   final bool canManage;
+  final bool canDownloadToDevice;
   final bool isBusy;
   final bool isReordering;
   final VoidCallback onView;
+  final VoidCallback? onSaveToDevice;
+  final VoidCallback? onEditRestrictions;
   final VoidCallback? onMoveUp;
   final VoidCallback? onMoveDown;
   final VoidCallback? onDelete;
@@ -27,9 +37,12 @@ class MaterialItemRow extends StatelessWidget {
     required this.index,
     required this.totalCount,
     required this.canManage,
+    this.canDownloadToDevice = false,
     this.isBusy = false,
     this.isReordering = false,
     required this.onView,
+    this.onSaveToDevice,
+    this.onEditRestrictions,
     this.onMoveUp,
     this.onMoveDown,
     this.onDelete,
@@ -61,6 +74,20 @@ class MaterialItemRow extends StatelessWidget {
         label: l10n.contentViewMaterialAction,
         icon: AppIcons.preview,
       ),
+      if (canDownloadToDevice && onSaveToDevice != null)
+        AppPopupMenuItem<_MaterialAction>(
+          itemKey: Key('material_menu_save_${material.id}'),
+          value: _MaterialAction.saveToDevice,
+          label: l10n.contentSaveToDeviceAction,
+          icon: AppIcons.downloadFile,
+        ),
+      if (canManage && onEditRestrictions != null)
+        AppPopupMenuItem<_MaterialAction>(
+          itemKey: Key('material_menu_restrictions_${material.id}'),
+          value: _MaterialAction.editRestrictions,
+          label: l10n.contentEditRestrictionsAction,
+          icon: AppIcons.shield,
+        ),
       if (showReorder && index > 0 && onMoveUp != null)
         AppPopupMenuItem<_MaterialAction>(
           itemKey: Key('material_menu_move_up_${material.id}'),
@@ -84,6 +111,8 @@ class MaterialItemRow extends StatelessWidget {
           isDestructive: true,
         ),
     ];
+
+    final showBadges = material.isScreenProtected || !material.isDownloadable;
 
     return AnimatedOpacity(
       opacity: isBusy ? 0.55 : 1.0,
@@ -171,6 +200,31 @@ class MaterialItemRow extends StatelessWidget {
                               ],
                             ),
                           ),
+                          if (showBadges) ...[
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: 4,
+                              children: [
+                                if (material.isScreenProtected)
+                                  _RestrictionPill(
+                                    key: Key(
+                                      'material_protected_badge_${material.id}',
+                                    ),
+                                    icon: AppIcons.shield,
+                                    label: l10n.contentScreenProtectedBadge,
+                                  ),
+                                if (!material.isDownloadable)
+                                  _RestrictionPill(
+                                    key: Key(
+                                      'material_view_only_badge_${material.id}',
+                                    ),
+                                    icon: AppIcons.lock,
+                                    label: l10n.contentDownloadDisabledBadge,
+                                  ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -184,6 +238,10 @@ class MaterialItemRow extends StatelessWidget {
                           switch (action) {
                             case _MaterialAction.view:
                               onView();
+                            case _MaterialAction.saveToDevice:
+                              onSaveToDevice?.call();
+                            case _MaterialAction.editRestrictions:
+                              onEditRestrictions?.call();
                             case _MaterialAction.moveUp:
                               onMoveUp?.call();
                             case _MaterialAction.moveDown:
@@ -193,7 +251,18 @@ class MaterialItemRow extends StatelessWidget {
                           }
                         },
                       )
-                    else
+                    else ...[
+                      if (canDownloadToDevice && onSaveToDevice != null)
+                        IconButton(
+                          key: Key('material_save_btn_${material.id}'),
+                          tooltip: l10n.contentSaveToDeviceAction,
+                          icon: Icon(
+                            AppIcons.downloadFile,
+                            size: 20,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          onPressed: onSaveToDevice,
+                        ),
                       IconButton(
                         key: Key('material_view_btn_${material.id}'),
                         tooltip: l10n.contentViewMaterialAction,
@@ -204,12 +273,54 @@ class MaterialItemRow extends StatelessWidget {
                         ),
                         onPressed: onView,
                       ),
+                    ],
                   ],
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RestrictionPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _RestrictionPill({super.key, required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final bg = theme.isOled
+        ? AppColors.oledSurface
+        : cs.surfaceContainerHighest.withValues(
+            alpha: theme.isDark ? 0.55 : 0.7,
+          );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        border: Border.all(color: theme.dividerColor, width: 0.75),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: cs.onSurfaceVariant),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

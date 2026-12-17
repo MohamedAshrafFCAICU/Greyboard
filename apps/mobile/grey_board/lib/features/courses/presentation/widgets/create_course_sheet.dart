@@ -77,6 +77,7 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
   bool _autoStudentId = false;
   bool _allowWaitlist = false;
   bool _allowDownloads = false;
+  bool _restrictToSingleDevice = false;
 
   @override
   void initState() {
@@ -203,6 +204,7 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
           : StudentIdGenerationType.manual,
       allowWaitlist: _allowWaitlist,
       allowDownloads: _allowDownloads,
+      restrictToSingleDevice: _restrictToSingleDevice,
       visibility: _visibility,
       coverImage: _coverMode == CourseCoverInputMode.upload
           ? _pickedCover
@@ -315,6 +317,7 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
                     autoStudentId: _autoStudentId,
                     allowWaitlist: _allowWaitlist,
                     allowDownloads: _allowDownloads,
+                    restrictToSingleDevice: _restrictToSingleDevice,
                     isSubmitting: state.isSubmitting,
                     submitLabel: l10n.createCourseAction,
                     loadingLabel: l10n.creatingCourse,
@@ -326,6 +329,8 @@ class _CreateCourseSheetState extends State<CreateCourseSheet> {
                         setState(() => _allowWaitlist = v),
                     onAllowDownloadsChanged: (v) =>
                         setState(() => _allowDownloads = v),
+                    onRestrictToSingleDeviceChanged: (v) =>
+                        setState(() => _restrictToSingleDevice = v),
                     onBack: () => _goToStep(0),
                     onSubmit: _submit,
                   ),

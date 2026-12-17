@@ -24,6 +24,10 @@ class CourseMember extends Equatable {
   final String? studentIdInCourse;
   final CourseMemberRole role;
   final DateTime? enrollmentRequestedAt;
+  final String? boundDeviceName;
+  final String? boundDevicePlatform;
+  final DateTime? deviceBoundAt;
+  final bool hasBoundDevice;
 
   const CourseMember({
     required this.userId,
@@ -34,6 +38,10 @@ class CourseMember extends Equatable {
     this.studentIdInCourse,
     required this.role,
     this.enrollmentRequestedAt,
+    this.boundDeviceName,
+    this.boundDevicePlatform,
+    this.deviceBoundAt,
+    this.hasBoundDevice = false,
   });
 
   String get fullName {
@@ -50,6 +58,10 @@ class CourseMember extends Equatable {
     String? studentIdInCourse,
     CourseMemberRole? role,
     DateTime? enrollmentRequestedAt,
+    String? boundDeviceName,
+    String? boundDevicePlatform,
+    DateTime? deviceBoundAt,
+    bool? hasBoundDevice,
   }) {
     return CourseMember(
       userId: userId ?? this.userId,
@@ -61,8 +73,27 @@ class CourseMember extends Equatable {
       role: role ?? this.role,
       enrollmentRequestedAt:
           enrollmentRequestedAt ?? this.enrollmentRequestedAt,
+      boundDeviceName: boundDeviceName ?? this.boundDeviceName,
+      boundDevicePlatform: boundDevicePlatform ?? this.boundDevicePlatform,
+      deviceBoundAt: deviceBoundAt ?? this.deviceBoundAt,
+      hasBoundDevice: hasBoundDevice ?? this.hasBoundDevice,
     );
   }
+
+  CourseMember clearedBoundDevice() => CourseMember(
+    userId: userId,
+    firstName: firstName,
+    lastName: lastName,
+    email: email,
+    profilePicUrl: profilePicUrl,
+    studentIdInCourse: studentIdInCourse,
+    role: role,
+    enrollmentRequestedAt: enrollmentRequestedAt,
+    boundDeviceName: null,
+    boundDevicePlatform: null,
+    deviceBoundAt: null,
+    hasBoundDevice: false,
+  );
 
   @override
   List<Object?> get props => [
@@ -74,6 +105,10 @@ class CourseMember extends Equatable {
     studentIdInCourse,
     role,
     enrollmentRequestedAt,
+    boundDeviceName,
+    boundDevicePlatform,
+    deviceBoundAt,
+    hasBoundDevice,
   ];
 }
 

@@ -19,6 +19,7 @@ class CourseSummaryModel {
   final StudentIdGenerationType? idGenType;
   final bool isArchived;
   final bool allowDeviceDownload;
+  final bool restrictToSingleDevice;
 
   const CourseSummaryModel({
     required this.courseId,
@@ -33,6 +34,7 @@ class CourseSummaryModel {
     this.idGenType,
     this.isArchived = false,
     this.allowDeviceDownload = false,
+    this.restrictToSingleDevice = false,
   });
 
   factory CourseSummaryModel.fromJson(
@@ -100,6 +102,10 @@ class CourseSummaryModel {
       ),
       isArchived: parsedArchived,
       allowDeviceDownload: parsedAllowDownloads,
+      restrictToSingleDevice: _parseBool(
+        json['restrictToSingleDevice'] ?? json['RestrictToSingleDevice'],
+        fallback: false,
+      ),
     );
   }
 
@@ -134,6 +140,7 @@ class CourseSummaryModel {
       'idGenType': idGenType?.wireValue,
       'isArchived': isArchived,
       'allowDownloads': allowDeviceDownload,
+      'restrictToSingleDevice': restrictToSingleDevice,
     };
   }
 
@@ -151,6 +158,7 @@ class CourseSummaryModel {
       idGenType: idGenType,
       isArchived: isArchived,
       allowDeviceDownload: allowDeviceDownload,
+      restrictToSingleDevice: restrictToSingleDevice,
     );
   }
 

@@ -43,7 +43,8 @@ class CourseMaterial extends Equatable {
   final int fileSize;
   final int orderIndex;
   final DateTime createdOn;
-  final bool preventRecording;
+  final bool isDownloadable;
+  final bool isScreenProtected;
 
   const CourseMaterial({
     required this.id,
@@ -54,8 +55,37 @@ class CourseMaterial extends Equatable {
     required this.fileSize,
     required this.orderIndex,
     required this.createdOn,
-    this.preventRecording = false,
+    this.isDownloadable = false,
+    this.isScreenProtected = false,
   });
+
+  bool get preventRecording => isScreenProtected;
+
+  CourseMaterial copyWith({
+    String? id,
+    String? moduleId,
+    String? fileName,
+    String? filePath,
+    String? fileExtension,
+    int? fileSize,
+    int? orderIndex,
+    DateTime? createdOn,
+    bool? isDownloadable,
+    bool? isScreenProtected,
+  }) {
+    return CourseMaterial(
+      id: id ?? this.id,
+      moduleId: moduleId ?? this.moduleId,
+      fileName: fileName ?? this.fileName,
+      filePath: filePath ?? this.filePath,
+      fileExtension: fileExtension ?? this.fileExtension,
+      fileSize: fileSize ?? this.fileSize,
+      orderIndex: orderIndex ?? this.orderIndex,
+      createdOn: createdOn ?? this.createdOn,
+      isDownloadable: isDownloadable ?? this.isDownloadable,
+      isScreenProtected: isScreenProtected ?? this.isScreenProtected,
+    );
+  }
 
   /// Lowercase extension without a leading dot (falls back to [fileName]).
   String get normalizedExtension {
@@ -85,6 +115,7 @@ class CourseMaterial extends Equatable {
     fileSize,
     orderIndex,
     createdOn,
-    preventRecording,
+    isDownloadable,
+    isScreenProtected,
   ];
 }

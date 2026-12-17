@@ -8,6 +8,7 @@ import '../constants/media_limits.dart';
 import '../constants/storage_keys.dart';
 import '../errors/exceptions.dart';
 import '../network/api_client.dart';
+import '../network/course_forbidden_classifier.dart';
 import '../utils/dio_error_parser.dart';
 import '../utils/media_file_validator.dart';
 import 'course_cache_security_purger.dart';
@@ -129,6 +130,68 @@ class SecureAttachmentService {
     final box = storageService.getUserBox(StorageKeys.pdfReaderStateBox);
     if (box == null || !box.isOpen) return;
     await box.put('$cId::$aId', page.toString());
+  }
+
+  /// Downloads authenticated raw bytes directly from [endpointPath] (for
+  /// explicit OS "Save to Device" exports using `?mode=download`) without
+  /// consulting or mutating the in-memory preview cache.
+  Future<Uint8List> downloadBytesForDeviceExport({
+    required String courseId,
+    required String endpointPath,
+    void Function(int received, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await apiClient.dio.get<List<int>>(
+        endpointPath,
+        options: Options(
+          responseType: ResponseType.bytes,
+          receiveTimeout: MediaLimits.multipartRequestReceiveTimeout,
+          headers: const <String, dynamic>{'Accept': '*/*'},
+        ),
+        onReceiveProgress: onProgress,
+        cancelToken: cancelToken,
+      );
+      final rawBytes = response.data;
+      if (rawBytes == null || rawBytes.isEmpty) {
+        throw const ServerException('Empty attachment response.');
+      }
+      return rawBytes is Uint8List ? rawBytes : Uint8List.fromList(rawBytes);
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel) rethrow;
+      final parsed = DioErrorParser.parse(e);
+      final status = parsed.statusCode;
+      final codeUpper = parsed.code?.trim().toUpperCase() ?? '';
+      final msgLower = parsed.message.toLowerCase();
+
+      final restrictionCode = CourseForbiddenClassifier.classify(
+        statusCode: status,
+        errorCode: codeUpper,
+        message: parsed.message,
+      );
+      if (restrictionCode != null) {
+        throw ServerException(
+          parsed.message,
+          statusCode: status,
+          errorCode: restrictionCode,
+        );
+      }
+
+      final isCourseDeleted =
+          codeUpper == 'COURSE_DELETED' ||
+          codeUpper == 'COURSEDELETED' ||
+          msgLower.contains('course has been deleted');
+      if (status == 403 || status == 404 || isCourseDeleted) {
+        await securityPurger.purgeCourse(courseId);
+        evictCourse(courseId);
+        throw CourseAccessRevokedException(parsed.message, status);
+      }
+      throw ServerException(
+        parsed.message,
+        statusCode: status,
+        errorCode: parsed.code,
+      );
+    }
   }
 
   /// Downloads, magic-byte-validates, and caches attachment bytes in memory.
@@ -288,6 +351,20 @@ class SecureAttachmentService {
       final status = parsed.statusCode;
       final codeUpper = parsed.code?.trim().toUpperCase() ?? '';
       final msgLower = parsed.message.toLowerCase();
+
+      final restrictionCode = CourseForbiddenClassifier.classify(
+        statusCode: status,
+        errorCode: codeUpper,
+        message: parsed.message,
+      );
+      if (restrictionCode != null) {
+        throw ServerException(
+          parsed.message,
+          statusCode: status,
+          errorCode: restrictionCode,
+        );
+      }
+
       final isCourseDeleted =
           codeUpper == 'COURSE_DELETED' ||
           codeUpper == 'COURSEDELETED' ||

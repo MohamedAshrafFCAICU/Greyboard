@@ -14,6 +14,7 @@ enum CoursePeopleMutationKind {
   bulkResponded,
   promoted,
   removed,
+  deviceReset,
 }
 
 class CoursePeopleState extends Equatable {

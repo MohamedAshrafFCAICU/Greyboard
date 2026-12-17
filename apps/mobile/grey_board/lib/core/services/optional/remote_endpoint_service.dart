@@ -131,7 +131,9 @@ class RemoteEndpointService {
       final savedVer = reads[2];
       final savedFallbacks = reads[3];
 
-      if (savedUrl != null && savedUrl.trim().isNotEmpty) {
+      if (savedUrl != null &&
+          savedUrl.trim().isNotEmpty &&
+          !ApiConstants.isLocalUrl(savedUrl)) {
         _persistedProductionBaseUrl = ApiConstants.normalizeBaseUrl(savedUrl);
       } else if (!kReleaseMode &&
           config.bootstrapConfigUrl == null &&
@@ -183,9 +185,10 @@ class RemoteEndpointService {
       }
     } catch (e) {
       AppLogger.warning('RemoteEndpointService init storage read warning: $e');
-      _persistedProductionBaseUrl = ApiConstants.normalizeBaseUrl(
-        config.defaultProductionBaseUrl,
-      );
+      final fallbackBase = (!kReleaseMode && ApiConstants.hasConfiguredBaseUrl)
+          ? ApiConstants.baseUrl
+          : config.defaultProductionBaseUrl;
+      _persistedProductionBaseUrl = ApiConstants.normalizeBaseUrl(fallbackBase);
       final fallbackKey = (config.defaultApiKey ?? ApiConstants.apiKey)?.trim();
       _persistedProductionApiKey =
           ApiConstants.isLocalUrl(_persistedProductionBaseUrl)
@@ -247,6 +250,15 @@ class RemoteEndpointService {
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     final configuredLocalUrl = config.localBaseUrl ?? ApiConstants.localBaseUrl;
+    final hasExplicitRemoteConfig =
+        !kReleaseMode &&
+        ApiConstants.hasConfiguredBaseUrl &&
+        !ApiConstants.isLocalUrl(ApiConstants.baseUrl) &&
+        configuredLocalUrl == null;
+    if (hasExplicitRemoteConfig) {
+      // Honor explicit non-local API_BASE_URL (e.g. .env) instead of hijacking to 10.0.2.2:5112.
+      return const <String>[];
+    }
     if (!kReleaseMode && ApiConstants.hasConfiguredBaseUrl) {
       addCandidate(ApiConstants.baseUrl);
     }

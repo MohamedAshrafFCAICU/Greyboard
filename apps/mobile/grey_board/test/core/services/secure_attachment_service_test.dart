@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/constants/storage_keys.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/network/api_client.dart';
+import 'package:grey_board/core/network/course_forbidden_classifier.dart';
 import 'package:grey_board/core/services/course_cache_security_purger.dart';
 import 'package:grey_board/core/services/offline_vault_reader.dart';
 import 'package:grey_board/core/services/secure_attachment_service.dart';
@@ -366,6 +367,112 @@ void main() {
         options: any(named: 'options'),
         onReceiveProgress: any(named: 'onReceiveProgress'),
         cancelToken: any(named: 'cancelToken'),
+      ),
+    );
+  });
+
+  test('non-revocation 403 (DEVICE_LOCKED / DOWNLOAD_DISABLED) preserves caches and throws ServerException', () async {
+    final annBox = storage.getUserBox(StorageKeys.announcementsBox)!;
+    await annBox.put('c1', '{"_schemaVersion":1,"items":[]}');
+
+    final req = RequestOptions(path: '/download');
+    when(
+      () => dio.get<List<int>>(
+        any(),
+        options: any(named: 'options'),
+        onReceiveProgress: any(named: 'onReceiveProgress'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenThrow(
+      DioException(
+        requestOptions: req,
+        type: DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: req,
+          statusCode: 403,
+          data: {
+            'message': 'This course is locked to the device registered when you joined.',
+          },
+        ),
+      ),
+    );
+
+    await expectLater(
+      () => service.loadAttachmentBytes(
+        courseId: 'c1',
+        endpointPath: '/download',
+        attachmentId: 'att_locked',
+        fileName: 'slides.pdf',
+      ),
+      throwsA(
+        isA<ServerException>().having(
+          (e) => e.errorCode,
+          'errorCode',
+          CourseForbiddenClassifier.deviceLockedCode,
+        ),
+      ),
+    );
+    expect(annBox.containsKey('c1'), isTrue);
+  });
+
+  test('downloadBytesForDeviceExport downloads bytes and maps DOWNLOAD_DISABLED 403 cleanly', () async {
+    final pdfBytes = Uint8List.fromList([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31]);
+    when(
+      () => dio.get<List<int>>(
+        '/api/course/c1/modules/m1/content/mat1/download?mode=download',
+        options: any(named: 'options'),
+        onReceiveProgress: any(named: 'onReceiveProgress'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer(
+      (_) async => Response<List<int>>(
+        requestOptions: RequestOptions(path: '/download'),
+        statusCode: 200,
+        data: pdfBytes,
+      ),
+    );
+
+    final exported = await service.downloadBytesForDeviceExport(
+      courseId: 'c1',
+      endpointPath:
+          '/api/course/c1/modules/m1/content/mat1/download?mode=download',
+    );
+    expect(exported, equals(pdfBytes));
+
+    when(
+      () => dio.get<List<int>>(
+        '/api/course/c1/modules/m1/content/mat2/download?mode=download',
+        options: any(named: 'options'),
+        onReceiveProgress: any(named: 'onReceiveProgress'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenThrow(
+      DioException(
+        requestOptions: RequestOptions(path: '/download'),
+        type: DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: RequestOptions(path: '/download'),
+          statusCode: 403,
+          data: {
+            'message':
+                'Downloading this file has been disabled by the instructor.',
+          },
+        ),
+      ),
+    );
+
+    await expectLater(
+      () => service.downloadBytesForDeviceExport(
+        courseId: 'c1',
+        endpointPath:
+            '/api/course/c1/modules/m1/content/mat2/download?mode=download',
+      ),
+      throwsA(
+        isA<ServerException>().having(
+          (e) => e.errorCode,
+          'errorCode',
+          CourseForbiddenClassifier.downloadDisabledCode,
+        ),
       ),
     );
   });

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/constants/storage_keys.dart';
 import 'package:grey_board/core/errors/exceptions.dart';
 import 'package:grey_board/core/errors/failures.dart';
+import 'package:grey_board/core/network/course_forbidden_classifier.dart';
 import 'package:grey_board/core/services/course_cache_security_purger.dart';
 import 'package:grey_board/core/services/storage_service.dart';
 import 'package:grey_board/features/courses/data/datasources/course_content_local_data_source.dart';
@@ -75,6 +76,15 @@ void main() {
         courseId: 'c1',
         moduleId: 'm1',
         materialIds: ['mat1'],
+      ),
+    );
+    registerFallbackValue(
+      const UpdateMaterialRestrictionsInput(
+        courseId: 'c1',
+        moduleId: 'm1',
+        materialId: 'mat1',
+        isDownloadable: false,
+        isScreenProtected: false,
       ),
     );
   });
@@ -277,5 +287,73 @@ void main() {
     );
     expect(removed, equals(['c1']));
     await sub.cancel();
+  });
+
+  test('updateMaterialRestrictions patches local cache in-place and DEVICE_LOCKED ServerException does NOT purge', () async {
+    when(() => remoteDataSource.getModulesWithContent('c1', isArabic: false))
+        .thenAnswer(
+          (_) async => [
+            sampleModule(materials: [sampleMaterial()]),
+          ],
+        );
+    await repository.getModulesWithContent('c1');
+
+    when(() => remoteDataSource.updateMaterialRestrictions(any())).thenAnswer(
+      (_) async => CourseMaterialModel(
+        id: 'mat1',
+        moduleId: 'm1',
+        fileName: 'notes.pdf',
+        filePath: '/uploads/notes.pdf',
+        fileExtension: '.pdf',
+        fileSize: 1024,
+        orderIndex: 1,
+        createdOn: DateTime.utc(2026, 12, 10, 10),
+        isDownloadable: true,
+        isScreenProtected: true,
+      ),
+    );
+
+    final updated = await repository.updateMaterialRestrictions(
+      const UpdateMaterialRestrictionsInput(
+        courseId: 'c1',
+        moduleId: 'm1',
+        materialId: 'mat1',
+        isDownloadable: true,
+        isScreenProtected: true,
+      ),
+    );
+    expect(updated.isRight(), isTrue);
+    final cachedMat = repository
+        .getCachedContentSync('c1')!
+        .items
+        .first
+        .materials
+        .first;
+    expect(cachedMat.isDownloadable, isTrue);
+    expect(cachedMat.isScreenProtected, isTrue);
+    verify(() => remoteDataSource.getModulesWithContent('c1', isArabic: false))
+        .called(1);
+
+    when(() => remoteDataSource.getModulesWithContent('c1', isArabic: false))
+        .thenThrow(
+          const ServerException(
+            'Locked to bound device.',
+            statusCode: 403,
+            errorCode: CourseForbiddenClassifier.deviceLockedCode,
+          ),
+        );
+    final lockedResult = await repository.getModulesWithContent(
+      'c1',
+      forceRefresh: true,
+    );
+    expect(lockedResult.isLeft(), isTrue);
+    lockedResult.fold(
+      (f) => expect(f, isA<ServerFailure>()),
+      (_) => fail('Expected Left'),
+    );
+    expect(
+      storage.getUserBox(StorageKeys.courseContentBox)!.containsKey('c1'),
+      isTrue,
+    );
   });
 }
