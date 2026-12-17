@@ -476,6 +476,42 @@ void main() {
       ),
     );
   });
+
+  test('loadAttachmentBytes resolves assignment brief attachment from .gbenc vault offline by attachmentId', () async {
+    final vaultReader = _MockOfflineVaultReader();
+    final pdfPayload = Uint8List.fromList([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31]);
+    when(() => vaultReader.hasItem(courseId: 'c1', itemId: 'asgn_att_1'))
+        .thenAnswer((_) async => true);
+    when(
+      () =>
+          vaultReader.readDecryptedBytes(courseId: 'c1', itemId: 'asgn_att_1'),
+    ).thenAnswer((_) async => pdfPayload);
+
+    final offlineService = SecureAttachmentService(
+      apiClient: apiClient,
+      storageService: storage,
+      securityPurger: purger,
+      vaultReader: vaultReader,
+    );
+
+    final loaded = await offlineService.loadAttachmentBytes(
+      courseId: 'c1',
+      endpointPath:
+          '/api/course/c1/assignments/a1/attachments/asgn_att_1/download',
+      attachmentId: 'asgn_att_1',
+      fileName: 'assignment_brief.pdf',
+    );
+    expect(loaded.kind, equals(DownloadedAttachmentKind.pdf));
+    expect(loaded.bytes, equals(pdfPayload));
+    verifyNever(
+      () => dio.get<List<int>>(
+        any(),
+        options: any(named: 'options'),
+        onReceiveProgress: any(named: 'onReceiveProgress'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    );
+  });
 }
 
 class _MockOfflineVaultReader extends Mock implements IOfflineVaultReader {}

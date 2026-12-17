@@ -100,6 +100,11 @@ class AnnouncementsTabSliver extends StatelessWidget {
       announcement.id,
       attachment.id,
     );
+    final preventRecording =
+        !course.isInstructorOrCreator && course.preventRecording;
+    final allowDeviceDownload =
+        course.isInstructorOrCreator || course.allowDeviceDownload;
+    final downloadEndpointPath = allowDeviceDownload ? endpointPath : null;
 
     if (MediaLimits.isAudioVideoExtension(extHint)) {
       final mediaArgs = MediaPlayerArgs(
@@ -107,11 +112,12 @@ class AnnouncementsTabSliver extends StatelessWidget {
         scope: MediaPreviewScope.announcements,
         itemId: attachment.id,
         endpointPath: endpointPath,
+        downloadEndpointPath: downloadEndpointPath,
         fileName: attachment.fileName,
         fileSizeBytes: attachment.fileSize,
         isVideo: MediaLimits.isVideoExtension(extHint),
-        preventRecording: course.preventRecording,
-        allowDeviceDownload: course.allowDeviceDownload,
+        preventRecording: preventRecording,
+        allowDeviceDownload: allowDeviceDownload,
       );
       if (onOpenMediaOverride != null) {
         onOpenMediaOverride!(mediaArgs);
@@ -136,9 +142,11 @@ class AnnouncementsTabSliver extends StatelessWidget {
       courseId: course.courseId,
       attachmentId: attachment.id,
       endpointPath: endpointPath,
+      downloadEndpointPath: downloadEndpointPath,
       fileName: attachment.fileName,
       fileSizeBytes: attachment.fileSize,
-      allowDeviceDownload: course.allowDeviceDownload,
+      preventRecording: preventRecording,
+      allowDeviceDownload: allowDeviceDownload,
     );
     if (onOpenAttachmentOverride != null) {
       onOpenAttachmentOverride!(args);

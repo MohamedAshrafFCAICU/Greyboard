@@ -1,11 +1,9 @@
 import 'package:equatable/equatable.dart';
 
 /// Course workspace tabs eligible for encrypted offline `.gbenc` storage.
-///
-/// Designed cleanly so future tabs (e.g. `classwork`) can be added without
-/// altering the underlying vault engine or manifest format.
 enum OfflineVaultTab {
   announcements('announcements'),
+  classwork('classwork'),
   content('content');
 
   final String scopeSegment;
@@ -52,6 +50,7 @@ class OfflineVaultCourseSummary extends Equatable {
   final String courseId;
   final Set<OfflineVaultTab> savedTabs;
   final Map<OfflineVaultTab, int> perTabItemCounts;
+  final Map<OfflineVaultTab, int> perTabMetadataCounts;
   final int totalOriginalBytes;
   final int totalEncryptedBytes;
   final DateTime? lastSyncedAt;
@@ -60,6 +59,7 @@ class OfflineVaultCourseSummary extends Equatable {
     required this.courseId,
     required this.savedTabs,
     required this.perTabItemCounts,
+    this.perTabMetadataCounts = const <OfflineVaultTab, int>{},
     required this.totalOriginalBytes,
     required this.totalEncryptedBytes,
     this.lastSyncedAt,
@@ -72,11 +72,15 @@ class OfflineVaultCourseSummary extends Equatable {
 
   int countForTab(OfflineVaultTab tab) => perTabItemCounts[tab] ?? 0;
 
+  int metadataCountForTab(OfflineVaultTab tab) =>
+      perTabMetadataCounts[tab] ?? 0;
+
   @override
   List<Object?> get props => [
     courseId,
     savedTabs,
     perTabItemCounts,
+    perTabMetadataCounts,
     totalOriginalBytes,
     totalEncryptedBytes,
     lastSyncedAt,

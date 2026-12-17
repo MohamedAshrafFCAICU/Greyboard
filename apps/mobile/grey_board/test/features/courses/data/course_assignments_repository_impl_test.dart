@@ -1071,4 +1071,21 @@ void main() {
       isNull,
     );
   });
+
+  test('transport ServerException with statusCode == null maps to NetworkFailure with isPassiveConnectivityFailure == true (EN & AR)', () async {
+    when(() => remoteDataSource.getMySubmission('c1', 'a1'))
+        .thenThrow(const ServerException('لا يوجد اتصال بالإنترنت'));
+
+    final result = await repository.getMySubmission(
+      'c1',
+      'a1',
+      forceRefresh: true,
+    );
+
+    expect(result.isLeft(), isTrue);
+    result.fold((failure) {
+      expect(failure, isA<NetworkFailure>());
+      expect(failure.isPassiveConnectivityFailure, isTrue);
+    }, (_) => fail('Expected NetworkFailure'));
+  });
 }

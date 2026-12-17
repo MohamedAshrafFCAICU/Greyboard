@@ -11,6 +11,7 @@ import '../../domain/entities/course_detail.dart';
 import '../bloc/course_offline_vault_cubit.dart';
 import '../bloc/course_offline_vault_state.dart';
 import 'course_offline_vault_sheet_parts.dart';
+import 'course_offline_vault_tab_picker.dart';
 
 /// Modal bottom sheet for managing a course's AES-256-GCM encrypted `.gbenc`
 /// offline vault copy (all tabs vs. selected tabs, progress, and purge).

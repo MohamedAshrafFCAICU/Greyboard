@@ -871,13 +871,20 @@
   "offlineVaultSheetTitle": "Save Course for Offline",
   "offlineVaultSheetSubtitle": "Files stay AES-256 encrypted inside Greyboard for offline viewing and playback without exporting to device storage.",
   "offlineVaultScopeAllTitle": "All available tabs",
-  "offlineVaultScopeAllSubtitle": "Announcements attachments & Course Content files",
+  "offlineVaultScopeAllSubtitle": "Announcements, Classwork (Assignments & Quizzes), Course Content & schedule",
   "offlineVaultScopeCustomTitle": "Choose specific tabs",
   "offlineVaultScopeCustomSubtitle": "Select which tabs to encrypt on this device",
   "offlineVaultTabAnnouncementsDesc": "Announcement file attachments",
+  "offlineVaultTabClassworkDesc": "Assignment briefs, attachments & quiz schedule",
   "offlineVaultTabContentDesc": "Lecture PDFs, slides, videos & audio",
   "offlineVaultTabSavedCount": "\u2066{count}\u2069 saved",
   "@offlineVaultTabSavedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "offlineVaultTabMetadataSaved": "Metadata synced (\u2066{count}\u2069)",
+  "@offlineVaultTabMetadataSaved": {
     "placeholders": {
       "count": { "type": "int" }
     }

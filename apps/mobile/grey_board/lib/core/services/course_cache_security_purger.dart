@@ -326,6 +326,7 @@ class CourseCacheSecurityPurger {
 
   /// Evicts cached course classwork (`assignments_box`, `quizzes_box`),
   /// classwork media previews (`greyboard_previews/<user>/<course>/classwork/`),
+  /// `.gbenc` classwork vault entries (`greyboard_vault/<user>/<course>/classwork/`),
   /// saved classwork media playback positions, and assignment attachment PDF states.
   Future<void> purgeCourseClasswork(String courseId) async {
     final trimmed = courseId.trim();
@@ -360,6 +361,7 @@ class CourseCacheSecurityPurger {
       courseId: trimmed,
       scopeSegment: 'classwork',
     );
+    await purgeVaultScope(courseId: trimmed, scopeSegment: 'classwork');
     if (!_classworkPurgedController.isClosed) {
       _classworkPurgedController.add(trimmed);
     }
@@ -751,8 +753,10 @@ class CourseCacheSecurityPurger {
     if (manifest == null) return;
 
     final nextTabs = Set<String>.of(manifest.savedTabs);
+    final nextMetadata = Map<String, int>.of(manifest.metadataCounts);
     if (removeScope != null) {
       nextTabs.remove(removeScope);
+      nextMetadata.remove(removeScope);
     }
     final nextItems = <String, OfflineVaultItemRecord>{};
     for (final entry in manifest.itemsById.entries) {
@@ -761,13 +765,14 @@ class CourseCacheSecurityPurger {
       nextItems[entry.key] = entry.value;
     }
 
-    if (nextTabs.isEmpty && nextItems.isEmpty) {
+    if (nextTabs.isEmpty && nextItems.isEmpty && nextMetadata.isEmpty) {
       await box.delete(courseId);
     } else {
       final updated = manifest.copyWith(
         updatedAt: DateTime.now().toUtc(),
         savedTabs: Set<String>.unmodifiable(nextTabs),
         itemsById: Map<String, OfflineVaultItemRecord>.unmodifiable(nextItems),
+        metadataCounts: Map<String, int>.unmodifiable(nextMetadata),
       );
       await box.put(courseId, updated.encodeEnvelope());
     }

@@ -64,16 +64,20 @@ class OfflineVaultCourseManifest {
   final DateTime updatedAt;
   final Set<String> savedTabs;
   final Map<String, OfflineVaultItemRecord> itemsById;
+  final Map<String, int> metadataCounts;
 
   const OfflineVaultCourseManifest({
     required this.courseId,
     required this.updatedAt,
     required this.savedTabs,
     required this.itemsById,
+    this.metadataCounts = const <String, int>{},
   });
 
   int countForScope(String scope) =>
       itemsById.values.where((r) => r.scope == scope).length;
+
+  int metadataCountForScope(String scope) => metadataCounts[scope] ?? 0;
 
   int get totalOriginalBytes => itemsById.values.fold<int>(
     0,
@@ -85,17 +89,20 @@ class OfflineVaultCourseManifest {
     (sum, item) => sum + item.encryptedSizeBytes,
   );
 
-  bool get isEmpty => savedTabs.isEmpty && itemsById.isEmpty;
+  bool get isEmpty =>
+      savedTabs.isEmpty && itemsById.isEmpty && metadataCounts.isEmpty;
 
   OfflineVaultCourseManifest copyWith({
     DateTime? updatedAt,
     Set<String>? savedTabs,
     Map<String, OfflineVaultItemRecord>? itemsById,
+    Map<String, int>? metadataCounts,
   }) => OfflineVaultCourseManifest(
     courseId: courseId,
     updatedAt: updatedAt ?? this.updatedAt,
     savedTabs: savedTabs ?? this.savedTabs,
     itemsById: itemsById ?? this.itemsById,
+    metadataCounts: metadataCounts ?? this.metadataCounts,
   );
 
   String encodeEnvelope() => jsonEncode(<String, dynamic>{
@@ -106,6 +113,7 @@ class OfflineVaultCourseManifest {
     'items': <String, dynamic>{
       for (final entry in itemsById.entries) entry.key: entry.value.toJson(),
     },
+    if (metadataCounts.isNotEmpty) 'metadataCounts': metadataCounts,
   });
 
   static OfflineVaultCourseManifest? decodeEnvelope(String? raw) {
@@ -140,6 +148,18 @@ class OfflineVaultCourseManifest {
         }
       }
 
+      final metadataCounts = <String, int>{};
+      final rawMeta = decoded['metadataCounts'];
+      if (rawMeta is Map) {
+        for (final entry in rawMeta.entries) {
+          final key = entry.key.toString().trim();
+          final val = (entry.value as num?)?.toInt();
+          if (key.isNotEmpty && val != null && val >= 0) {
+            metadataCounts[key] = val;
+          }
+        }
+      }
+
       return OfflineVaultCourseManifest(
         courseId: courseId,
         updatedAt:
@@ -148,6 +168,7 @@ class OfflineVaultCourseManifest {
             DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
         savedTabs: Set<String>.unmodifiable(savedTabs),
         itemsById: Map<String, OfflineVaultItemRecord>.unmodifiable(itemsById),
+        metadataCounts: Map<String, int>.unmodifiable(metadataCounts),
       );
     } catch (_) {
       return null;

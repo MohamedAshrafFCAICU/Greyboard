@@ -2082,7 +2082,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get offlineVaultScopeAllSubtitle =>
-      'مرفقات الإعلانات وملفات محتوى المقرر';
+      'الإعلانات والواجبات والاختبارات ومحتوى المقرر والجدول';
 
   @override
   String get offlineVaultScopeCustomTitle => 'اختيار تبويبات محددة';
@@ -2095,12 +2095,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get offlineVaultTabAnnouncementsDesc => 'مرفقات ملفات الإعلانات';
 
   @override
+  String get offlineVaultTabClassworkDesc =>
+      'ملفات الواجبات ومرفقاتها وجدول الاختبارات';
+
+  @override
   String get offlineVaultTabContentDesc =>
       'ملفات المحاضرات والعروض والفيديو والصوت';
 
   @override
   String offlineVaultTabSavedCount(int count) {
     return '⁦$count⁩ محفوظ';
+  }
+
+  @override
+  String offlineVaultTabMetadataSaved(int count) {
+    return 'تمت مزامنة البيانات (⁦$count⁩)';
   }
 
   @override

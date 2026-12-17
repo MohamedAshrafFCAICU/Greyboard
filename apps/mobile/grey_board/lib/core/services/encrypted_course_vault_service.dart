@@ -38,6 +38,7 @@ class EncryptedCourseVaultService implements IOfflineVaultReader {
   StreamSubscription<String>? _coursePurgedSub;
   StreamSubscription<String>? _contentPurgedSub;
   StreamSubscription<String>? _announcementsPurgedSub;
+  StreamSubscription<String>? _classworkPurgedSub;
   StreamSubscription<({String courseId, List<String> materialIds})>?
   _materialsEvictedSub;
 
@@ -53,6 +54,9 @@ class EncryptedCourseVaultService implements IOfflineVaultReader {
     _coursePurgedSub = securityPurger.coursePurgedEvents.listen(_emitChange);
     _contentPurgedSub = securityPurger.contentPurgedEvents.listen(_emitChange);
     _announcementsPurgedSub = securityPurger.announcementsPurgedEvents.listen(
+      _emitChange,
+    );
+    _classworkPurgedSub = securityPurger.classworkPurgedEvents.listen(
       _emitChange,
     );
     _materialsEvictedSub = securityPurger.materialsEvictedEvents.listen(
@@ -264,19 +268,34 @@ class EncryptedCourseVaultService implements IOfflineVaultReader {
   Future<void> markTabsSaved({
     required String courseId,
     required Set<String> tabs,
+    Map<String, int>? metadataCounts,
   }) async {
     final cId = courseId.trim();
-    if (cId.isEmpty || tabs.isEmpty) return;
+    if (cId.isEmpty || (tabs.isEmpty && (metadataCounts?.isEmpty ?? true))) {
+      return;
+    }
     await _manifestLock.synchronized(() async {
       final box = storageService.getUserBox(StorageKeys.offlineVaultIndexBox);
       if (box == null || !box.isOpen) return;
       final existing = getCourseManifestSync(cId);
       final nextTabs = <String>{...?existing?.savedTabs, ...tabs};
+      final nextMeta = Map<String, int>.of(
+        existing?.metadataCounts ?? const {},
+      );
+      if (metadataCounts != null) {
+        for (final entry in metadataCounts.entries) {
+          final key = entry.key.trim();
+          if (key.isNotEmpty && entry.value >= 0) {
+            nextMeta[key] = entry.value;
+          }
+        }
+      }
       final next = OfflineVaultCourseManifest(
         courseId: cId,
         updatedAt: DateTime.now().toUtc(),
         savedTabs: Set<String>.unmodifiable(nextTabs),
         itemsById: existing?.itemsById ?? const {},
+        metadataCounts: Map<String, int>.unmodifiable(nextMeta),
       );
       await box.put(cId, next.encodeEnvelope());
     });
@@ -405,6 +424,7 @@ class EncryptedCourseVaultService implements IOfflineVaultReader {
         updatedAt: DateTime.now().toUtc(),
         savedTabs: Set<String>.unmodifiable(nextTabs),
         itemsById: Map<String, OfflineVaultItemRecord>.unmodifiable(nextItems),
+        metadataCounts: existing?.metadataCounts ?? const <String, int>{},
       );
       await box.put(courseId, next.encodeEnvelope());
     });
@@ -457,6 +477,7 @@ class EncryptedCourseVaultService implements IOfflineVaultReader {
     await _coursePurgedSub?.cancel();
     await _contentPurgedSub?.cancel();
     await _announcementsPurgedSub?.cancel();
+    await _classworkPurgedSub?.cancel();
     await _materialsEvictedSub?.cancel();
     await _vaultChangedController.close();
   }

@@ -10,8 +10,14 @@ import '../../../../core/services/encrypted_course_vault_service.dart';
 import '../../../../core/services/offline_vault_manifest.dart';
 import '../../domain/entities/offline_vault_entities.dart';
 import '../../domain/repositories/i_announcement_repository.dart';
+import '../../domain/repositories/i_course_assignments_repository.dart';
+import '../../domain/repositories/i_course_calendar_repository.dart';
 import '../../domain/repositories/i_course_content_repository.dart';
+import '../../domain/repositories/i_course_live_sessions_repository.dart';
 import '../../domain/repositories/i_course_offline_vault_repository.dart';
+import '../../domain/repositories/i_course_quizzes_repository.dart';
+import '../../domain/repositories/i_course_repository.dart';
+import 'offline_vault_classwork_discovery.dart';
 import 'offline_vault_discovery_helper.dart';
 
 /// Data implementation of [ICourseOfflineVaultRepository] orchestrating tab
@@ -22,11 +28,21 @@ class CourseOfflineVaultRepositoryImpl
   final EncryptedCourseVaultService vaultService;
   final IAnnouncementRepository announcementRepository;
   final ICourseContentRepository contentRepository;
+  final ICourseRepository? courseRepository;
+  final ICourseAssignmentsRepository? assignmentsRepository;
+  final ICourseQuizzesRepository? quizzesRepository;
+  final ICourseCalendarRepository? calendarRepository;
+  final ICourseLiveSessionsRepository? liveSessionsRepository;
 
   const CourseOfflineVaultRepositoryImpl({
     required this.vaultService,
     required this.announcementRepository,
     required this.contentRepository,
+    this.courseRepository,
+    this.assignmentsRepository,
+    this.quizzesRepository,
+    this.calendarRepository,
+    this.liveSessionsRepository,
   });
 
   @override
@@ -92,12 +108,30 @@ class CourseOfflineVaultRepositoryImpl
 
     final targets = <VaultTargetItem>[];
     final selectedScopes = tabs.map((t) => t.scopeSegment).toSet();
+    final metadataCounts = <String, int>{};
+    final isAllTabs = tabs.containsAll(OfflineVaultTab.values);
+
+    if (isAllTabs && courseRepository != null) {
+      final metaRes =
+          await OfflineVaultClassworkDiscovery.syncSafeCourseMetadata(
+            courseId: cId,
+            courseRepository: courseRepository!,
+            calendarRepository: calendarRepository,
+            liveSessionsRepository: liveSessionsRepository,
+            cancelSignal: cancelSignal,
+          );
+      if (metaRes.isLeft()) {
+        return Left(metaRes.fold((f) => f, (_) => const ServerFailure()));
+      }
+    }
 
     if (tabs.contains(OfflineVaultTab.announcements)) {
       final res = await OfflineVaultDiscoveryHelper.discoverAnnouncementItems(
         courseId: cId,
         announcementRepository: announcementRepository,
         cancelSignal: cancelSignal,
+        onMetadataCount: (count) =>
+            metadataCounts[OfflineVaultTab.announcements.scopeSegment] = count,
       );
       if (res.isLeft()) {
         return Left(res.fold((f) => f, (_) => const ServerFailure()));
@@ -109,10 +143,41 @@ class CourseOfflineVaultRepositoryImpl
       return const Left(OfflineVaultCancelledFailure());
     }
 
+    if (tabs.contains(OfflineVaultTab.classwork) &&
+        assignmentsRepository != null &&
+        quizzesRepository != null) {
+      final isInstructorOrCreator = await _resolveIsInstructorOrCreator(cId);
+      if (cancelSignal?.isCancelled == true) {
+        return const Left(OfflineVaultCancelledFailure());
+      }
+      final res = await OfflineVaultClassworkDiscovery.discoverClassworkTargets(
+        courseId: cId,
+        isInstructorOrCreator: isInstructorOrCreator,
+        assignmentsRepository: assignmentsRepository!,
+        quizzesRepository: quizzesRepository!,
+        cancelSignal: cancelSignal,
+      );
+      if (res.isLeft()) {
+        return Left(res.fold((f) => f, (_) => const ServerFailure()));
+      }
+      final discovered = res.getOrElse(
+        () => const ClassworkDiscoveryResult(targets: [], metadataCount: 0),
+      );
+      targets.addAll(discovered.targets);
+      metadataCounts[OfflineVaultTab.classwork.scopeSegment] =
+          discovered.metadataCount;
+    }
+
+    if (cancelSignal?.isCancelled == true) {
+      return const Left(OfflineVaultCancelledFailure());
+    }
+
     if (tabs.contains(OfflineVaultTab.content)) {
       final res = await OfflineVaultDiscoveryHelper.discoverContentItems(
         courseId: cId,
         contentRepository: contentRepository,
+        onMetadataCount: (count) =>
+            metadataCounts[OfflineVaultTab.content.scopeSegment] = count,
       );
       if (res.isLeft()) {
         return Left(res.fold((f) => f, (_) => const ServerFailure()));
@@ -255,7 +320,11 @@ class CourseOfflineVaultRepositoryImpl
     }
 
     if (failedNames.isEmpty) {
-      await vaultService.markTabsSaved(courseId: cId, tabs: selectedScopes);
+      await vaultService.markTabsSaved(
+        courseId: cId,
+        tabs: selectedScopes,
+        metadataCounts: metadataCounts,
+      );
     }
 
     final finalManifest = vaultService.getCourseManifestSync(cId);
@@ -278,6 +347,15 @@ class CourseOfflineVaultRepositoryImpl
         failedItemNames: List<String>.unmodifiable(failedNames),
       ),
     );
+  }
+
+  Future<bool> _resolveIsInstructorOrCreator(String courseId) async {
+    final repo = courseRepository;
+    if (repo == null) return false;
+    final cached = repo.getCachedCourseDetailSync(courseId);
+    if (cached != null) return cached.isInstructorOrCreator;
+    final res = await repo.getCourseDetail(courseId);
+    return res.fold((_) => false, (detail) => detail.isInstructorOrCreator);
   }
 
   Future<int> _pruneRemovedServerItems({
@@ -312,10 +390,18 @@ class CourseOfflineVaultRepositoryImpl
         if (manifest.countForScope(tab.scopeSegment) > 0 || tabs.contains(tab))
           tab: manifest.countForScope(tab.scopeSegment),
     };
+    final perTabMetadataCounts = <OfflineVaultTab, int>{
+      for (final tab in OfflineVaultTab.values)
+        if (manifest.metadataCounts.containsKey(tab.scopeSegment))
+          tab: manifest.metadataCountForScope(tab.scopeSegment),
+    };
     return OfflineVaultCourseSummary(
       courseId: manifest.courseId,
       savedTabs: Set<OfflineVaultTab>.unmodifiable(tabs),
       perTabItemCounts: Map<OfflineVaultTab, int>.unmodifiable(perTabCounts),
+      perTabMetadataCounts: Map<OfflineVaultTab, int>.unmodifiable(
+        perTabMetadataCounts,
+      ),
       totalOriginalBytes: manifest.totalOriginalBytes,
       totalEncryptedBytes: manifest.totalEncryptedBytes,
       lastSyncedAt: manifest.updatedAt,

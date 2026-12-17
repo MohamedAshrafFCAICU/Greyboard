@@ -556,6 +556,78 @@ void main() {
     expect(quizzesBox.containsKey('c2'), isFalse);
   });
 
+  test('purgeCourseClasswork deletes greyboard_vault classwork scope and prunes classwork entries from offline_vault_index_box', () async {
+    storage.registerUserBox(StorageKeys.assignmentsBox);
+    storage.registerUserBox(StorageKeys.quizzesBox);
+    storage.registerUserBox(StorageKeys.offlineVaultIndexBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_99');
+
+    final vaultBox = storage.getUserBox(StorageKeys.offlineVaultIndexBox)!;
+    final now = DateTime.now().toUtc();
+    await vaultBox.put(
+      'c1',
+      OfflineVaultCourseManifest(
+        courseId: 'c1',
+        updatedAt: now,
+        savedTabs: const {'announcements', 'classwork', 'content'},
+        metadataCounts: const {
+          'announcements': 1,
+          'classwork': 2,
+          'content': 1,
+        },
+        itemsById: {
+          'att_ann': OfflineVaultItemRecord(
+            itemId: 'att_ann',
+            scope: 'announcements',
+            fileName: 'a.pdf',
+            fileExtension: 'pdf',
+            originalSizeBytes: 100,
+            encryptedSizeBytes: 136,
+            endpointPath: '/a',
+            savedAt: now,
+          ),
+          'att_cw': OfflineVaultItemRecord(
+            itemId: 'att_cw',
+            scope: 'classwork',
+            fileName: 'brief.pdf',
+            fileExtension: 'pdf',
+            originalSizeBytes: 250,
+            encryptedSizeBytes: 286,
+            endpointPath: '/cw',
+            savedAt: now,
+          ),
+        },
+      ).encodeEnvelope(),
+    );
+
+    final sep = Platform.pathSeparator;
+    final annVaultFile =
+        File(
+            '${supportDir.path}${sep}greyboard_vault${sep}user_99${sep}c1${sep}announcements${sep}att_ann.gbenc',
+          )
+          ..createSync(recursive: true)
+          ..writeAsStringSync('enc_ann');
+    final cwVaultFile =
+        File(
+            '${supportDir.path}${sep}greyboard_vault${sep}user_99${sep}c1${sep}classwork${sep}att_cw.gbenc',
+          )
+          ..createSync(recursive: true)
+          ..writeAsStringSync('enc_cw');
+
+    await purger.purgeCourseClasswork('c1');
+
+    expect(await cwVaultFile.exists(), isFalse);
+    expect(await annVaultFile.exists(), isTrue);
+    final updated = OfflineVaultCourseManifest.decodeEnvelope(
+      vaultBox.get('c1'),
+    )!;
+    expect(updated.savedTabs, equals({'announcements', 'content'}));
+    expect(updated.itemsById.keys, equals(['att_ann']));
+    expect(updated.metadataCounts.containsKey('classwork'), isFalse);
+    expect(updated.metadataCounts['announcements'], equals(1));
+  });
+
   test('notifyCourseCalendarInvalidated emits courseId on calendarInvalidatedEvents', () async {
     final invalidatedIds = <String>[];
     final sub = purger.calendarInvalidatedEvents.listen(invalidatedIds.add);

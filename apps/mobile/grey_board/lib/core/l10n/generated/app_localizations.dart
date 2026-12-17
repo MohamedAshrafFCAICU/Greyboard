@@ -3767,7 +3767,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineVaultScopeAllSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Announcements attachments & Course Content files'**
+  /// **'Announcements, Classwork (Assignments & Quizzes), Course Content & schedule'**
   String get offlineVaultScopeAllSubtitle;
 
   /// No description provided for @offlineVaultScopeCustomTitle.
@@ -3788,6 +3788,12 @@ abstract class AppLocalizations {
   /// **'Announcement file attachments'**
   String get offlineVaultTabAnnouncementsDesc;
 
+  /// No description provided for @offlineVaultTabClassworkDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment briefs, attachments & quiz schedule'**
+  String get offlineVaultTabClassworkDesc;
+
   /// No description provided for @offlineVaultTabContentDesc.
   ///
   /// In en, this message translates to:
@@ -3799,6 +3805,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'⁦{count}⁩ saved'**
   String offlineVaultTabSavedCount(int count);
+
+  /// No description provided for @offlineVaultTabMetadataSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata synced (⁦{count}⁩)'**
+  String offlineVaultTabMetadataSaved(int count);
 
   /// No description provided for @offlineVaultProgressItems.
   ///

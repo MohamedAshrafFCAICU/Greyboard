@@ -508,14 +508,30 @@ class CourseAssignmentsRepositoryImpl implements ICourseAssignmentsRepository {
   }
 
   Failure _mapServerException(ServerException e) {
+    final msg = e.message;
+    final lower = msg.toLowerCase();
+    final isPassiveOffline =
+        e.statusCode == null &&
+        e.errorCode == null &&
+        (lower.contains('no internet') ||
+            lower.contains('connection') ||
+            lower.contains('timed out') ||
+            lower.contains('timeout') ||
+            lower.contains('network') ||
+            lower.contains('اتصال') ||
+            lower.contains('الإنترنت') ||
+            lower.contains('مهلة'));
+    if (isPassiveOffline) {
+      return NetworkFailure(msg);
+    }
     if (e.validationErrors != null && e.validationErrors!.isNotEmpty) {
-      return ValidationFailure(e.message, fieldErrors: e.validationErrors);
+      return ValidationFailure(msg, fieldErrors: e.validationErrors);
     }
-    if (e.statusCode == 401) return AuthFailure(e.message);
+    if (e.statusCode == 401) return AuthFailure(msg);
     if (e.statusCode == 404 && e.errorCode == null) {
-      return NotFoundFailure(e.message);
+      return NotFoundFailure(msg);
     }
-    return ServerFailure(e.message, e.errorCode, e.statusCode);
+    return ServerFailure(msg, e.errorCode, e.statusCode);
   }
 
   Future<void> dispose() async {

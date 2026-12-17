@@ -337,4 +337,69 @@ void main() {
       isTrue,
     );
   });
+
+  test('markTabsSaved persists metadataCounts and purgeCourseClasswork deletes classwork scope and emits vaultChangedEvents', () async {
+    storage.registerUserBox(StorageKeys.assignmentsBox);
+    storage.registerUserBox(StorageKeys.quizzesBox);
+    await storage.closeUserBoxes();
+    await storage.openUserBoxes('user_a');
+
+    when(
+      () => dio.download(
+        any(),
+        any(),
+        options: any(named: 'options'),
+        deleteOnError: any(named: 'deleteOnError'),
+        cancelToken: any(named: 'cancelToken'),
+        onReceiveProgress: any(named: 'onReceiveProgress'),
+      ),
+    ).thenAnswer((invocation) async {
+      final savePath = invocation.positionalArguments[1] as String;
+      await File(savePath).writeAsBytes(pdfBytes);
+      return Response<dynamic>(
+        requestOptions: RequestOptions(path: '/dl'),
+        statusCode: 200,
+        headers: Headers.fromMap({
+          'content-type': ['application/pdf'],
+        }),
+      );
+    });
+
+    await vaultService.downloadAndEncryptItem(
+      courseId: 'c1',
+      scope: 'classwork',
+      itemId: 'cw_att1',
+      endpointPath:
+          '/api/course/c1/assignments/a1/attachments/cw_att1/download',
+      fileName: 'brief.pdf',
+      fileExtension: 'pdf',
+    );
+    await vaultService.markTabsSaved(
+      courseId: 'c1',
+      tabs: const {'classwork'},
+      metadataCounts: const {'classwork': 3},
+    );
+
+    final before = vaultService.getCourseManifestSync('c1')!;
+    expect(before.savedTabs, contains('classwork'));
+    expect(before.metadataCountForScope('classwork'), equals(3));
+    expect(
+      await vaultService.hasItem(courseId: 'c1', itemId: 'cw_att1'),
+      isTrue,
+    );
+
+    final changed = <String>[];
+    final sub = vaultService.vaultChangedEvents.listen(changed.add);
+    addTearDown(sub.cancel);
+
+    await purger.purgeCourseClasswork('c1');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(changed, contains('c1'));
+    expect(
+      await vaultService.hasItem(courseId: 'c1', itemId: 'cw_att1'),
+      isFalse,
+    );
+    expect(vaultService.getCourseManifestSync('c1'), isNull);
+  });
 }

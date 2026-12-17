@@ -1154,6 +1154,11 @@ Future<void> initDependencies({
         vaultService: sl<EncryptedCourseVaultService>(),
         announcementRepository: sl<IAnnouncementRepository>(),
         contentRepository: sl<ICourseContentRepository>(),
+        courseRepository: sl<ICourseRepository>(),
+        assignmentsRepository: sl<ICourseAssignmentsRepository>(),
+        quizzesRepository: sl<ICourseQuizzesRepository>(),
+        calendarRepository: sl<ICourseCalendarRepository>(),
+        liveSessionsRepository: sl<ICourseLiveSessionsRepository>(),
       ),
     );
   }

@@ -749,4 +749,56 @@ void main() {
       expect(find.text('Leader election?'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'student attachment preview preserves preventRecording and gates downloadEndpointPath on allowDeviceDownload',
+    (tester) async {
+      const protectedStudentCourse = CourseDetail(
+        courseId: 'c1',
+        courseName: 'Distributed Systems',
+        generatedCode: 'DIST2026',
+        numberOfStudentsEnrolled: 12,
+        allowWaitlist: false,
+        visibility: CourseVisibility.public,
+        userRole: CourseUserRole.student,
+        preventRecording: true,
+        allowDeviceDownload: false,
+      );
+      final assignment = makeAssignment(id: 'a1');
+      when(() => repository.getCachedAssignmentsSync('c1')).thenReturn(
+        CourseAssignmentsCacheSnapshot(
+          assignments: [assignment],
+          isHydrated: true,
+        ),
+      );
+      when(() => repository.getMySubmission('c1', 'a1'))
+          .thenAnswer((_) async => const Right(null));
+
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+
+      AttachmentViewerArgs? capturedArgs;
+      await tester.pumpWidget(
+        wrapSliver(
+          ClassworkTabSliver(
+            course: protectedStudentCourse,
+            bloc: bloc,
+            onOpenAttachmentOverride: (args) => capturedArgs = args,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('assignment_header_a1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('assignment_attachment_att1')));
+      await tester.pumpAndSettle();
+
+      expect(capturedArgs, isNotNull);
+      expect(capturedArgs!.attachmentId, 'att1');
+      expect(capturedArgs!.preventRecording, isTrue);
+      expect(capturedArgs!.allowDeviceDownload, isFalse);
+      expect(capturedArgs!.downloadEndpointPath, isNull);
+    },
+  );
 }

@@ -37,6 +37,7 @@ class OfflineVaultDiscoveryHelper {
     required String courseId,
     required IAnnouncementRepository announcementRepository,
     OfflineSyncCancelSignal? cancelSignal,
+    void Function(int count)? onMetadataCount,
   }) async {
     final listResult = await announcementRepository.getAnnouncements(
       courseId,
@@ -85,6 +86,8 @@ class OfflineVaultDiscoveryHelper {
       }
     }
 
+    onMetadataCount?.call(hydrated.length);
+
     final targets = <VaultTargetItem>[];
     final seenIds = <String>{};
     for (final announcement in hydrated) {
@@ -113,6 +116,7 @@ class OfflineVaultDiscoveryHelper {
   static Future<Either<Failure, List<VaultTargetItem>>> discoverContentItems({
     required String courseId,
     required ICourseContentRepository contentRepository,
+    void Function(int count)? onMetadataCount,
   }) async {
     final listResult = await contentRepository.getModulesWithContent(
       courseId,
@@ -132,6 +136,8 @@ class OfflineVaultDiscoveryHelper {
       }
       modules = cached.items;
     }
+
+    onMetadataCount?.call(modules!.length);
 
     final targets = <VaultTargetItem>[];
     final seenIds = <String>{};

@@ -35,6 +35,7 @@ class CourseOfflineVaultState extends Equatable {
     this.scopeMode = CourseOfflineScopeMode.allTabs,
     this.selectedTabs = const <OfflineVaultTab>{
       OfflineVaultTab.announcements,
+      OfflineVaultTab.classwork,
       OfflineVaultTab.content,
     },
     this.progress,

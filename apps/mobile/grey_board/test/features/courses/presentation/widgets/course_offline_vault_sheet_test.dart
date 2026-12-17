@@ -77,7 +77,11 @@ void main() {
       when(
         () => repository.syncCourseTabs(
           courseId: 'c1',
-          tabs: {OfflineVaultTab.announcements, OfflineVaultTab.content},
+          tabs: {
+            OfflineVaultTab.announcements,
+            OfflineVaultTab.classwork,
+            OfflineVaultTab.content,
+          },
           cancelSignal: any(named: 'cancelSignal'),
           onProgress: any(named: 'onProgress'),
         ),
@@ -128,6 +132,10 @@ void main() {
         findsOneWidget,
       );
       expect(
+        find.byKey(const Key('offline_tab_checkbox_classwork')),
+        findsOneWidget,
+      );
+      expect(
         find.byKey(const Key('offline_tab_checkbox_content')),
         findsOneWidget,
       );
@@ -150,10 +158,17 @@ void main() {
         courseId: 'c1',
         savedTabs: const {
           OfflineVaultTab.announcements,
+          OfflineVaultTab.classwork,
           OfflineVaultTab.content,
         },
         perTabItemCounts: const {
           OfflineVaultTab.announcements: 1,
+          OfflineVaultTab.classwork: 0,
+          OfflineVaultTab.content: 1,
+        },
+        perTabMetadataCounts: const {
+          OfflineVaultTab.announcements: 1,
+          OfflineVaultTab.classwork: 4,
           OfflineVaultTab.content: 1,
         },
         totalOriginalBytes: 2048,
@@ -211,6 +226,13 @@ void main() {
       await tester.tap(find.byKey(const Key('offline_vault_remove_action')));
       await tester.pumpAndSettle();
       expect(find.text('Remove offline copy?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      // Open custom tab picker after save to verify Metadata synced badge
+      await tester.tap(find.byKey(const Key('offline_scope_custom_card')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Metadata synced'), findsOneWidget);
     },
   );
 

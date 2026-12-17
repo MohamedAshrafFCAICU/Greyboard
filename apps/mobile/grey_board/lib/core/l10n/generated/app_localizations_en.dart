@@ -2080,7 +2080,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineVaultScopeAllSubtitle =>
-      'Announcements attachments & Course Content files';
+      'Announcements, Classwork (Assignments & Quizzes), Course Content & schedule';
 
   @override
   String get offlineVaultScopeCustomTitle => 'Choose specific tabs';
@@ -2094,12 +2094,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Announcement file attachments';
 
   @override
+  String get offlineVaultTabClassworkDesc =>
+      'Assignment briefs, attachments & quiz schedule';
+
+  @override
   String get offlineVaultTabContentDesc =>
       'Lecture PDFs, slides, videos & audio';
 
   @override
   String offlineVaultTabSavedCount(int count) {
     return '⁦$count⁩ saved';
+  }
+
+  @override
+  String offlineVaultTabMetadataSaved(int count) {
+    return 'Metadata synced (⁦$count⁩)';
   }
 
   @override
