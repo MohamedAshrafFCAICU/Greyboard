@@ -541,13 +541,15 @@ void main() {
 
       verify(() => annRepo.deleteComment('c1', 'a0', 'cm1', deletedCount: 4))
           .called(1);
-      // Only 1 initial getAnnouncements call; zero refetch after comment delete!
-      verify(
+      // The bloc is seeded synchronously from getCachedAnnouncementsSync
+      // (status: loaded), so the workspace skips the initial network load, and
+      // deleting a comment must not trigger a refetch either -> zero calls.
+      verifyNever(
         () => annRepo.getAnnouncements(
-          'c1',
+          any(),
           forceRefresh: any(named: 'forceRefresh'),
         ),
-      ).called(1);
+      );
     },
   );
 

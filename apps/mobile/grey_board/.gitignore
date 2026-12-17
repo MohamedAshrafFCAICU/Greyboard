@@ -56,3 +56,9 @@ android/key.properties
 # Firebase client configs
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
+
+# Release signing (never commit)
+android/app/*.jks
+android/app/*.keystore
+**/*.jks
+**/*.keystore

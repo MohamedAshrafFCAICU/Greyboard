@@ -82,3 +82,18 @@ dependencies {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
+
+// Fail fast on release/bundle tasks when signing secrets are absent (e.g. clean CI clone).
+// Debug tasks and signingReport keep working without key.properties.
+gradle.taskGraph.whenReady {
+    val needsRelease = allTasks.any {
+        val n = it.name.lowercase()
+        n.contains("release") && (n.startsWith("assemble") || n.startsWith("bundle") || n.startsWith("package") || n.startsWith("sign"))
+    }
+    if (needsRelease && !keystorePropertiesFile.exists()) {
+        throw GradleException(
+            "Release signing requires ${keystorePropertiesFile.path}. " +
+                "Copy android/key.properties.example to android/key.properties and fill in the upload keystore details.",
+        )
+    }
+}

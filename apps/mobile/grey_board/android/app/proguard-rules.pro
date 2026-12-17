@@ -28,3 +28,12 @@
 
 # Suppress missing Play Core classes referenced optionally by Flutter deferred components
 -dontwarn com.google.android.play.core.**
+
+# Release safety-net keep rules (webview, FCM, Google Sign-In, Credentials)
+-keep class io.flutter.plugins.webviewflutter.** { *; }
+-keep class io.flutter.plugins.firebase.messaging.** { *; }
+-keep class com.google.firebase.messaging.** { *; }
+-keep class io.flutter.plugins.googlesignin.** { *; }
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-keepattributes *Annotation*, Signature, InnerClasses
