@@ -17,6 +17,7 @@ public class CourseListItemResponse
     public DateTime? EnrollmentDate { get; set; }
     public StudentIdGenerationType IdGenType { get; set; }
     public bool AllowDownloads { get; set; }
+    public bool RestrictToSingleDevice { get; set; }
 
     public static CourseListItemResponse FromProjection(CourseListProjection projection, CourseUserRole? userRole)
     {
@@ -32,7 +33,8 @@ public class CourseListItemResponse
             UserRole = userRole?.ToString(),
             EnrollmentDate = projection.EnrollmentDate,
             IdGenType = projection.IdGenType,
-            AllowDownloads = projection.AllowDownloads
+            AllowDownloads = projection.AllowDownloads,
+            RestrictToSingleDevice = projection.RestrictToSingleDevice
         };
     }
 }

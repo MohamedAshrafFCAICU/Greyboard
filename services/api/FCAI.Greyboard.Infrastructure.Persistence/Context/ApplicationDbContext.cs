@@ -8,6 +8,7 @@ using Greyboard.Application.Abstractions.SharedKernel.Constants;
 using Greyboard.Domain.Entities.Announcement;
 using Greyboard.Domain.Entities.Calendar;
 using Greyboard.Domain.Entities.CourseManagement;
+using Greyboard.Domain.Entities.LiveSessions;
 using Greyboard.Domain.Entities.Notifications;
 using Greyboard.Domain.Entities.UserManagement;
 using Greyboard.Domain.SharedKernel.Base;
@@ -82,6 +83,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<UserDeviceToken> UserDeviceTokens => Set<UserDeviceToken>();
+
+    public DbSet<LiveSession> LiveSessions => Set<LiveSession>();
+    public DbSet<LiveSessionViolation> LiveSessionViolations => Set<LiveSessionViolation>();
 
     #endregion
 

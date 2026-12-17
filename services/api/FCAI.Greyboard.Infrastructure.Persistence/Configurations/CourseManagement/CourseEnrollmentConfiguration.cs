@@ -26,6 +26,15 @@ public class CourseEnrollmentConfiguration : IEntityTypeConfiguration<CourseEnro
         builder.Property(e => e.RejectionReason)
             .HasMaxLength(500);
 
+        builder.Property(e => e.BoundDeviceId)
+            .HasMaxLength(256);
+
+        builder.Property(e => e.BoundDeviceName)
+            .HasMaxLength(256);
+
+        builder.Property(e => e.BoundDevicePlatform)
+            .HasMaxLength(64);
+
         #endregion
 
         #region Enum Conversions

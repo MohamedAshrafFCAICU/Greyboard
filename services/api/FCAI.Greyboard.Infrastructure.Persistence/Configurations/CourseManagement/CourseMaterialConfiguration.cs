@@ -28,6 +28,14 @@ public class CourseMaterialConfiguration : BaseGuidEntityConfiguration<CourseMat
         builder.Property(m => m.ExternalUrlContent)
             .HasMaxLength(2000);
 
+        builder.Property(m => m.IsDownloadable)
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(m => m.IsScreenProtected)
+            .IsRequired()
+            .HasDefaultValue(false);
+
         #endregion
 
         #region Relationships

@@ -57,7 +57,10 @@ public class CourseEnrollmentRepository : ICourseEnrollmentRepository
                           u.PictureUrl,
                           e.StudentIdInCourse,
                           e.Role,
-                          e.CreatedOn))
+                          e.CreatedOn,
+                          e.BoundDeviceName,
+                          e.BoundDevicePlatform,
+                          e.DeviceBoundAt))
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }

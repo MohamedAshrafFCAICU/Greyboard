@@ -626,6 +626,75 @@ namespace FCAI.Greyboard.Application.UnitTests.CourseManagement
             result.Items[0].AllowDownloads.Should().BeTrue();
         }
 
+        [Fact]
+        public async Task JoinCourseAsync_WhenRestrictToSingleDevice_BindsJoiningDevice()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var studentId = Guid.NewGuid();
+            var course = Course.Create(
+                creatorId, "Protected Course", "CODE1234", StudentIdGenerationType.Auto,
+                visibility: CourseVisibility.Public, restrictToSingleDevice: true);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdForUpdateAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            _enrollmentRepositoryMock.Setup(r => r.GetEnrollmentIncludingDeletedForUpdateAsync(courseId, studentId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((CourseEnrollment?)null);
+            _enrollmentRepositoryMock.Setup(r => r.GetMaxAutoStudentIdAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(0);
+
+            CourseEnrollment? addedEnrollment = null;
+            _enrollmentRepositoryMock.Setup(r => r.AddAsync(It.IsAny<CourseEnrollment>(), It.IsAny<CancellationToken>()))
+                .Callback<CourseEnrollment, CancellationToken>((e, _) => addedEnrollment = e)
+                .Returns(Task.CompletedTask);
+
+            var request = new JoinCourseRequest
+            {
+                CourseId = courseId,
+                DeviceId = "desktop-abc123",
+                DeviceName = "Greyboard Desktop (PC-01)",
+                DevicePlatform = "ElectronDesktop"
+            };
+
+            await _sut.JoinCourseAsync(studentId, request);
+
+            addedEnrollment.Should().NotBeNull();
+            addedEnrollment!.BoundDeviceId.Should().Be("desktop-abc123");
+            addedEnrollment.BoundDeviceName.Should().Be("Greyboard Desktop (PC-01)");
+            addedEnrollment.BoundDevicePlatform.Should().Be("ElectronDesktop");
+            addedEnrollment.DeviceBoundAt.Should().NotBeNull();
+        }
+
+        [Fact]
+        public async Task JoinCourseAsync_WhenRestrictToSingleDeviceAndNoDeviceId_ThrowsBusinessRuleException()
+        {
+            var courseId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var studentId = Guid.NewGuid();
+            var course = Course.Create(
+                creatorId, "Protected Course", "CODE1234", StudentIdGenerationType.Auto,
+                visibility: CourseVisibility.Public, restrictToSingleDevice: true);
+            typeof(Course).GetProperty("Id")!.SetValue(course, courseId);
+
+            var courseRepoMock = new Mock<IGenericRepository<Course, Guid>>();
+            courseRepoMock.Setup(r => r.GetByIdForUpdateAsync(courseId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(course);
+            _unitOfWorkMock.Setup(u => u.Repository<Course, Guid>()).Returns(courseRepoMock.Object);
+
+            _enrollmentRepositoryMock.Setup(r => r.GetEnrollmentIncludingDeletedForUpdateAsync(courseId, studentId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((CourseEnrollment?)null);
+
+            var request = new JoinCourseRequest { CourseId = courseId };
+
+            Func<Task> act = () => _sut.JoinCourseAsync(studentId, request);
+
+            await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*single device*");
+        }
+
         #endregion
     }
 }

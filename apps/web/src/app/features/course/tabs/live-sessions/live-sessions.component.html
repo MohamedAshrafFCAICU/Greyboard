@@ -1,0 +1,279 @@
+<div class="ls-container">
+  <div class="ls-header">
+    <div>
+      <h2 class="ls-title">Live Sessions</h2>
+      <p class="ls-subtitle">
+        Embedded Jitsi classroom sessions with instructor-only recording, tamper-proof watermarks, and strict anti-recording mode.
+      </p>
+    </div>
+
+    <div class="ls-header-actions">
+      @if (!isDesktopApp()) {
+        <a class="btn-download-desktop" href="/downloads/Greyboard-Desktop-Setup.exe" download="Greyboard-Desktop-Setup.exe">
+          <i class="fa-solid fa-download me-2"></i>Download Desktop App
+        </a>
+      }
+      @if (isInstructor()) {
+        <button type="button" class="btn-create-ls" (click)="openCreateModal()">
+          <i class="fa-solid fa-video me-2"></i>New Live Session
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (isDesktopApp()) {
+    <div class="ls-desktop-banner">
+      <i class="fa-solid fa-shield-halved me-2"></i>
+      <strong>Greyboard Protected Desktop Client Active</strong> — OS screen-capture blocking (OBS/GameBar black-screen) and recorder monitoring are enabled.
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="ls-empty">
+      <i class="fa-solid fa-spinner fa-spin me-2"></i>Loading live sessions...
+    </div>
+  } @else if (error()) {
+    <div class="ls-error">{{ error() }}</div>
+  } @else if (sessions().length === 0) {
+    <div class="ls-empty">
+      <i class="fa-solid fa-video-slash ls-empty-icon"></i>
+      <p>No live sessions scheduled yet.</p>
+      @if (isInstructor()) {
+        <button type="button" class="btn-create-ls" (click)="openCreateModal()">Start Your First Session</button>
+      }
+    </div>
+  } @else {
+    <div class="ls-list">
+      @for (session of sessions(); track session.id) {
+        <div class="ls-card" [class.ls-card-live]="session.status === 'Live'">
+          <div class="ls-card-main">
+            <div class="ls-card-badges">
+              <span class="ls-badge"
+                    [class.ls-badge-live]="session.status === 'Live'"
+                    [class.ls-badge-scheduled]="session.status === 'Scheduled'"
+                    [class.ls-badge-ended]="session.status === 'Ended'">
+                @if (session.status === 'Live') {
+                  <span class="live-dot"></span> LIVE
+                } @else {
+                  {{ session.status }}
+                }
+              </span>
+
+              @if (session.isStrictProtected) {
+                <span class="ls-badge ls-badge-strict" title="Requires Greyboard Desktop App or Flutter Mobile App">
+                  <i class="fa-solid fa-lock me-1"></i>Strict Anti-Recording
+                </span>
+              } @else if (session.enableWatermark) {
+                <span class="ls-badge ls-badge-watermark">
+                  <i class="fa-solid fa-fingerprint me-1"></i>Watermarked
+                </span>
+              }
+            </div>
+
+            <h3 class="ls-card-title">{{ session.title }}</h3>
+            @if (session.description) {
+              <p class="ls-card-desc">{{ session.description }}</p>
+            }
+
+            <div class="ls-card-meta">
+              @if (session.startedAt) {
+                <span><i class="fa-regular fa-clock me-1"></i>Started: {{ formatDate(session.startedAt) }}</span>
+              } @else if (session.scheduledAt) {
+                <span><i class="fa-regular fa-calendar me-1"></i>Scheduled: {{ formatDate(session.scheduledAt) }}</span>
+              }
+              @if (session.endedAt) {
+                <span><i class="fa-solid fa-flag-checkered me-1"></i>Ended: {{ formatDate(session.endedAt) }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="ls-card-actions">
+            @if (session.status === 'Live' || (isInstructor() && session.status === 'Scheduled')) {
+              <button type="button" class="btn-join" (click)="joinSession(session)">
+                <i class="fa-solid fa-right-to-bracket me-1"></i>
+                {{ isInstructor() ? (session.status === 'Live' ? 'Join Room' : 'Start & Join') : 'Join Session' }}
+              </button>
+            }
+
+            @if (isInstructor()) {
+              @if (session.status === 'Scheduled') {
+                <button type="button" class="btn-secondary-sm" (click)="startSession(session)">
+                  <i class="fa-solid fa-play me-1"></i>Start
+                </button>
+              }
+              @if (session.status === 'Live') {
+                <button type="button" class="btn-warning-sm" (click)="endSession(session)">
+                  <i class="fa-solid fa-stop me-1"></i>End
+                </button>
+              }
+              <button type="button" class="btn-secondary-sm" (click)="openViolationsModal(session)">
+                <i class="fa-solid fa-shield-exclamation me-1"></i>
+                Alerts ({{ session.violationCount }})
+              </button>
+              <button type="button" class="btn-danger-sm" (click)="deleteSession(session)" title="Delete Session">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Create Live Session Modal -->
+@if (showCreateModal) {
+  <div class="ls-modal-overlay" (click)="closeCreateModal()">
+    <div class="ls-modal" (click)="$event.stopPropagation()">
+      <div class="ls-modal-header">
+        <h5>Create Live Session</h5>
+        <button type="button" class="ls-close-btn" (click)="closeCreateModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="ls-modal-body">
+        <div class="ls-field">
+          <label>Session Title *</label>
+          <input type="text" [(ngModel)]="createForm.title" placeholder="e.g., Week 5 Live Lecture" maxlength="200" />
+        </div>
+
+        <div class="ls-field">
+          <label>Description</label>
+          <textarea rows="3" [(ngModel)]="createForm.description" placeholder="Topics covered in this session..." maxlength="1000"></textarea>
+        </div>
+
+        <div class="ls-checks">
+          <label class="ls-check-item">
+            <input type="checkbox" [(ngModel)]="createForm.startImmediately" />
+            <span>
+              <strong>Start session immediately</strong>
+              <small>Students can join right away once created.</small>
+            </span>
+          </label>
+
+          <label class="ls-check-item">
+            <input type="checkbox" [(ngModel)]="createForm.enableWatermark" />
+            <span>
+              <strong>Enable tamper-proof moving watermark</strong>
+              <small>Overlays student name, ID, email &amp; timestamp over the video; auto-kicks if tampered in DevTools.</small>
+            </span>
+          </label>
+
+          <label class="ls-check-item ls-check-strict">
+            <input type="checkbox" [(ngModel)]="createForm.isStrictProtected" />
+            <span>
+              <strong>Strict Anti-Recording Mode (Block OBS &amp; Screen Recorders)</strong>
+              <small>Blocks plain web browsers for students — requires the Greyboard Desktop App (OS black-screen + OBS scanner) or Flutter Mobile App.</small>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="ls-modal-footer">
+        <button type="button" class="btn-secondary-sm" (click)="closeCreateModal()" [disabled]="creating">Cancel</button>
+        <button type="button" class="btn-create-ls" (click)="submitCreate()" [disabled]="creating || !createForm.title.trim()">
+          {{ creating ? 'Creating...' : 'Create Session' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Security Violations Modal (Instructor) -->
+@if (showViolationsModal) {
+  <div class="ls-modal-overlay" (click)="closeViolationsModal()">
+    <div class="ls-modal ls-modal-wide" (click)="$event.stopPropagation()">
+      <div class="ls-modal-header">
+        <h5>Security &amp; Recording Alerts — {{ selectedSessionForViolations()?.title }}</h5>
+        <button type="button" class="ls-close-btn" (click)="closeViolationsModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="ls-modal-body">
+        @if (violationsLoading()) {
+          <div class="ls-empty"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading alerts...</div>
+        } @else if (violations().length === 0) {
+          <div class="ls-empty">
+            <i class="fa-solid fa-circle-check text-success me-2"></i>No recording or security violations detected.
+          </div>
+        } @else {
+          <div class="ls-violations-list">
+            @for (v of violations(); track v.id) {
+              <div class="ls-violation-row">
+                <div class="ls-v-top">
+                  <strong>{{ v.userFullName }}</strong>
+                  @if (v.studentIdInCourse) {
+                    <span class="ls-v-id">ID: {{ v.studentIdInCourse }}</span>
+                  }
+                  <span class="ls-v-badge">{{ v.violationType }}</span>
+                  <span class="ls-v-platform">{{ v.clientPlatform }}</span>
+                </div>
+                <p class="ls-v-details">{{ v.details }}</p>
+                <small class="ls-v-time">{{ formatDate(v.occurredAt) }}</small>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="ls-modal-footer">
+        <button type="button" class="btn-secondary-sm" (click)="closeViolationsModal()">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Strict Protected Client Prompt Modal (Student in plain browser) -->
+@if (strictBlockedSession(); as blocked) {
+  <div class="ls-modal-overlay" (click)="closeStrictModal()">
+    <div class="ls-modal" (click)="$event.stopPropagation()">
+      <div class="ls-modal-header">
+        <h5><i class="fa-solid fa-shield-halved me-2 text-danger"></i>Protected Client Required</h5>
+        <button type="button" class="ls-close-btn" (click)="closeStrictModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="ls-modal-body">
+        <p class="ls-strict-text">
+          <strong>{{ blocked.title }}</strong> has <strong>Strict Anti-Recording Mode</strong> enabled by your instructor.
+        </p>
+        <p class="ls-strict-text">
+          Standard web browsers cannot block external screen recorders like OBS. To join this session, please open it in:
+        </p>
+        <ul class="ls-strict-list">
+          <li><strong>Greyboard Desktop App</strong> (blocks OBS/GameBar via OS capture protection &amp; process detection)</li>
+          <li><strong>Greyboard Flutter Mobile App</strong> (blocks screenshots/recording via Android FLAG_SECURE &amp; iOS Screen Capture Guard)</li>
+        </ul>
+
+        @if (desktopLaunchState() === 'launching') {
+          <div class="ls-desktop-status ls-desktop-status-info">
+            <i class="fa-solid fa-spinner fa-spin me-2"></i>Trying to open Greyboard Desktop App...
+          </div>
+        } @else if (desktopLaunchState() === 'not-installed') {
+          <div class="ls-desktop-status ls-desktop-status-warn">
+            <strong>Greyboard Desktop App is not installed on this computer yet.</strong>
+            <p class="mb-2 mt-1">
+              Download and run the one-time Windows installer below (if Windows SmartScreen appears, click <em>More info &rarr; Run anyway</em>), then click <strong>Open in Greyboard Desktop App</strong> again — or join using the <strong>Greyboard Flutter Mobile App</strong>.
+            </p>
+            <a class="btn-download-inline" href="/downloads/Greyboard-Desktop-Setup.exe" download="Greyboard-Desktop-Setup.exe">
+              <i class="fa-solid fa-download me-1"></i>Download Greyboard Desktop App (Windows .exe)
+            </a>
+          </div>
+        }
+      </div>
+
+      <div class="ls-modal-footer">
+        <button type="button" class="btn-secondary-sm" (click)="closeStrictModal()">Close</button>
+        <a class="btn-secondary-sm btn-download-footer" href="/downloads/Greyboard-Desktop-Setup.exe" download="Greyboard-Desktop-Setup.exe">
+          <i class="fa-solid fa-download me-1"></i>Download App (.exe)
+        </a>
+        <button type="button" class="btn-join" (click)="launchDesktopApp(blocked)" [disabled]="desktopLaunchState() === 'launching'">
+          <i class="fa-solid fa-desktop me-1"></i>Open in Desktop App
+        </button>
+      </div>
+    </div>
+  </div>
+}

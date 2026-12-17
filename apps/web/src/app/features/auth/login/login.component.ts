@@ -95,6 +95,22 @@ export class LoginComponent implements OnInit {
 
   async loginWithGoogle(): Promise<void> {
     this.errorMessage = '';
+
+    // Inside Greyboard Desktop App: open the system browser for instant Google SSO, then deep-link back
+    if (window.greyboardDesktop?.isProtectedDesktop && window.greyboardDesktop.openExternalUrl) {
+      const ssoUrl = `${window.location.origin}/desktop-sso?returnUrl=${encodeURIComponent(this.returnUrl || '/courses')}`;
+      this.successMessage = 'Opening your web browser for fast Google sign-in. Complete sign-in there and you will return here automatically.';
+      this.cdr.markForCheck();
+      try {
+        await window.greyboardDesktop.openExternalUrl(ssoUrl);
+      } catch {
+        this.errorMessage = 'Could not open external browser. Please sign in with email and password.';
+        this.successMessage = '';
+        this.cdr.markForCheck();
+      }
+      return;
+    }
+
     this.isSsoLoading = 'google';
     const rememberMe: boolean = this.loginForm.get('rememberMe')?.value === true;
     try {
