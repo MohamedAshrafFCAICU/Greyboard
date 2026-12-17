@@ -1,22 +1,36 @@
 import { inject } from '@angular/core';
 import { HttpInterceptorFn, HttpErrorResponse, HttpHandlerFn, HttpRequest, HttpEvent } from '@angular/common/http';
-import { BehaviorSubject, Observable, throwError } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, throwError } from 'rxjs';
 import { catchError, filter, switchMap, take } from 'rxjs/operators';
 import { AuthService } from '../auth/auth.service';
 import { Router } from '@angular/router';
 
 let isRefreshing = false;
+// null = refresh in progress; non-empty string = new accessToken; '' = refresh failed
 const refreshSubject = new BehaviorSubject<string | null>(null);
+
+const SESSION_KEYS = ['accessToken', 'refreshToken', 'expiresAt', 'userFullName', 'email', 'role'] as const;
 
 const PUBLIC_ROUTES = [
   '/auth/login',
   '/auth/register',
   '/auth/confirm-email',
+  '/auth/resend-confirmation-email',
   '/auth/refresh-token',
   '/auth/forgot-password',
   '/auth/reset-password',
   '/auth/logout',
+  '/auth/external-login',
   '/user/confirm-email-change',
+];
+
+const AUTH_PAGE_PREFIXES = [
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/reset-password',
+  '/confirm-email',
+  '/desktop-sso',
 ];
 
 function isPublicRoute(url: string): boolean {
@@ -28,6 +42,19 @@ function addToken(request: HttpRequest<unknown>, token: string | null): HttpRequ
   return request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
 }
 
+function clearSessionAndRedirect(router: Router): void {
+  SESSION_KEYS.forEach(k => {
+    localStorage.removeItem(k);
+    sessionStorage.removeItem(k);
+  });
+
+  const currentUrl = router.url || '';
+  const alreadyOnAuthPage = AUTH_PAGE_PREFIXES.some(prefix => currentUrl.startsWith(prefix));
+  if (!alreadyOnAuthPage) {
+    router.navigate(['/login']);
+  }
+}
+
 function handle401(
   request: HttpRequest<unknown>,
   next: HttpHandlerFn,
@@ -35,25 +62,34 @@ function handle401(
   router: Router
 ): Observable<HttpEvent<unknown>> {
   if (!isRefreshing) {
+    const refreshToken = (localStorage.getItem('refreshToken') ?? sessionStorage.getItem('refreshToken') ?? '').trim();
+
+    // Never call /auth/refresh-token with an empty token (avoids 400 "Refresh token is required." error toasts)
+    if (!refreshToken) {
+      clearSessionAndRedirect(router);
+      return EMPTY;
+    }
+
     isRefreshing = true;
     refreshSubject.next(null);
-
-    const refreshToken = localStorage.getItem('refreshToken') ?? sessionStorage.getItem('refreshToken') ?? '';
 
     return authService.refreshToken({ refreshToken }).pipe(
       switchMap(response => {
         isRefreshing = false;
-        refreshSubject.next(response.data.accessToken);
-        return next(addToken(request, response.data.accessToken));
+        const newToken = response?.data?.accessToken ?? '';
+        if (!newToken) {
+          refreshSubject.next('');
+          clearSessionAndRedirect(router);
+          return EMPTY;
+        }
+        refreshSubject.next(newToken);
+        return next(addToken(request, newToken));
       }),
-      catchError(err => {
+      catchError(() => {
         isRefreshing = false;
-        ['accessToken', 'refreshToken', 'expiresAt', 'userFullName', 'email', 'role'].forEach(k => {
-          localStorage.removeItem(k);
-          sessionStorage.removeItem(k);
-        });
-        router.navigate(['/login']);
-        return throwError(() => err);
+        refreshSubject.next('');
+        clearSessionAndRedirect(router);
+        return EMPTY;
       })
     );
   }
@@ -61,7 +97,7 @@ function handle401(
   return refreshSubject.pipe(
     filter(token => token !== null),
     take(1),
-    switchMap(token => next(addToken(request, token)))
+    switchMap(token => (token ? next(addToken(request, token)) : EMPTY))
   );
 }
 
