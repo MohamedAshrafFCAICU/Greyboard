@@ -79,8 +79,9 @@ export class AutoRefreshService implements OnDestroy {
     }
 
     const url = this.router.url;
+    const hasToken = !!(localStorage.getItem('accessToken') ?? sessionStorage.getItem('accessToken'));
 
-    if (url.includes('/login') || url.includes('/signup') || url.includes('/confirm') || url.includes('/reset')) {
+    if (!hasToken || url.includes('/login') || url.includes('/signup') || url.includes('/confirm') || url.includes('/reset') || url.includes('/forgot-password') || url.includes('/desktop-sso')) {
       return;
     }
 

@@ -1,14 +1,43 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { NotificationService } from '../../shared/services/notification.service';
 import { extractApiError } from '../../shared/utils/api-error.util';
 
+const SILENT_ERROR_ROUTES = [
+  '/auth/refresh-token',
+  '/auth/logout',
+];
+
+const SILENT_INTERNAL_ERROR_PATTERNS = [
+  /refresh\s*token/i,
+  /security\s*token/i,
+  /jwt/i,
+  /bearer/i,
+];
+
+function shouldSuppressErrorToast(url: string, error: HttpErrorResponse, message: string): boolean {
+  if (error.status === 401 || error.status === 403 || error.status === 404 || error.status === 499) {
+    return true;
+  }
+
+  if (SILENT_ERROR_ROUTES.some(route => url.toLowerCase().includes(route))) {
+    return true;
+  }
+
+  if (error.status === 422 && message.toLowerCase().includes('student id')) {
+    return true;
+  }
+
+  if (SILENT_INTERNAL_ERROR_PATTERNS.some(pattern => pattern.test(message))) {
+    return true;
+  }
+
+  return false;
+}
 
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
-  const router = inject(Router);
   const notif = inject(NotificationService);
 
   return next(request).pipe(
@@ -17,13 +46,10 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
 
       if (error instanceof HttpErrorResponse) {
         const body = error.error;
-        const msg = (body && typeof body === 'object') ? body.message : null;
-        const isStudentIdPrompt = error.status === 422 && msg && msg.toLowerCase().includes('student id');
+        const rawMsg = (body && typeof body === 'object' && typeof body.message === 'string') ? body.message : '';
+        const safeMessage = extractApiError(error);
 
-        if (isStudentIdPrompt) {
-          console.log('[ErrorInterceptor] 422 handled by page component:', msg);
-        } else if (error.status !== 401 && error.status !== 403 && error.status !== 404) {
-          const safeMessage = extractApiError(error);
+        if (!shouldSuppressErrorToast(request.url, error, rawMsg || safeMessage)) {
           notif.error(safeMessage);
         }
 
@@ -50,4 +76,3 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
     })
   );
 };
-
