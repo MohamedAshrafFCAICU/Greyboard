@@ -6,6 +6,7 @@ import '../../../../core/theme/theme.dart';
 import '../../domain/entities/course_enums.dart';
 import '../../domain/entities/course_workspace_tab.dart';
 import '../utils/course_ui_helper.dart';
+import 'live_session_pulse_dot.dart';
 
 /// Pinned horizontal workspace tab bar delegate for [CustomScrollView].
 class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
@@ -15,6 +16,7 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
   final ScrollController? scrollController;
   final double height;
   final Map<CourseWorkspaceTab, int> tabCounts;
+  final bool hasActiveLiveSession;
 
   const CourseWorkspaceTabBarDelegate({
     required this.activeTab,
@@ -23,6 +25,7 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
     this.scrollController,
     this.height = 56.0,
     this.tabCounts = const <CourseWorkspaceTab, int>{},
+    this.hasActiveLiveSession = false,
   });
 
   @override
@@ -44,6 +47,7 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
       scrollController: scrollController,
       height: height,
       tabCounts: tabCounts,
+      hasActiveLiveSession: hasActiveLiveSession,
     );
   }
 
@@ -53,6 +57,7 @@ class CourseWorkspaceTabBarDelegate extends SliverPersistentHeaderDelegate {
         oldDelegate.userRole != userRole ||
         oldDelegate.scrollController != scrollController ||
         oldDelegate.height != height ||
+        oldDelegate.hasActiveLiveSession != hasActiveLiveSession ||
         !mapEquals(oldDelegate.tabCounts, tabCounts);
   }
 }
@@ -66,6 +71,7 @@ class CourseWorkspaceTabBar extends StatelessWidget {
   final ScrollController? scrollController;
   final double height;
   final Map<CourseWorkspaceTab, int> tabCounts;
+  final bool hasActiveLiveSession;
 
   const CourseWorkspaceTabBar({
     super.key,
@@ -75,6 +81,7 @@ class CourseWorkspaceTabBar extends StatelessWidget {
     this.scrollController,
     this.height = 56.0,
     this.tabCounts = const <CourseWorkspaceTab, int>{},
+    this.hasActiveLiveSession = false,
   });
 
   @override
@@ -115,6 +122,8 @@ class CourseWorkspaceTabBar extends StatelessWidget {
             icon: CourseUiHelper.tabIcon(tab),
             label: CourseUiHelper.localizedTabLabel(tab, l10n),
             count: tabCounts[tab],
+            showLivePulse:
+                tab == CourseWorkspaceTab.liveSessions && hasActiveLiveSession,
             isSelected: isSelected,
             onTap: () => onTabSelected(tab),
           );
@@ -129,6 +138,7 @@ class _WorkspaceTabPill extends StatelessWidget {
   final String label;
   final int? count;
   final Key countKey;
+  final bool showLivePulse;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -138,6 +148,7 @@ class _WorkspaceTabPill extends StatelessWidget {
     required this.label,
     required this.countKey,
     this.count,
+    this.showLivePulse = false,
     required this.isSelected,
     required this.onTap,
   });
@@ -193,6 +204,14 @@ class _WorkspaceTabPill extends StatelessWidget {
                   color: isSelected ? selectedFg : unselectedFg,
                 ),
               ),
+              if (showLivePulse) ...[
+                const SizedBox(width: 6),
+                LiveSessionPulseDot(
+                  key: const Key('workspace_tab_live_pulse'),
+                  color: theme.colorScheme.error,
+                  size: 7.0,
+                ),
+              ],
               if (count != null) ...[
                 const SizedBox(width: 6),
                 Container(

@@ -1,14 +1,18 @@
 package com.fcai.greyboard
 
+import android.Manifest
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -56,7 +60,17 @@ class MainActivity : FlutterFragmentActivity() {
         private const val DEVICE_INFO_CHANNEL =
             "com.fcai.greyboard/device_info"
         private const val METHOD_GET_DEVICE_NAME = "getDeviceName"
+
+        private const val MEDIA_PERMISSIONS_CHANNEL =
+            "com.fcai.greyboard/media_permissions"
+        private const val METHOD_CHECK_LIVE_PERMISSIONS =
+            "checkLiveSessionPermissions"
+        private const val METHOD_REQUEST_LIVE_PERMISSIONS =
+            "requestLiveSessionPermissions"
+        private const val LIVE_SESSION_PERMISSIONS_REQUEST_CODE = 9401
     }
+
+    private var pendingLivePermissionsResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -118,6 +132,74 @@ class MainActivity : FlutterFragmentActivity() {
                 result.notImplemented()
             }
         }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            MEDIA_PERMISSIONS_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                METHOD_CHECK_LIVE_PERMISSIONS -> {
+                    result.success(hasLiveSessionPermissions())
+                }
+                METHOD_REQUEST_LIVE_PERMISSIONS -> {
+                    handleRequestLiveSessionPermissions(result)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun hasLiveSessionPermissions(): Boolean {
+        val camGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.CAMERA,
+        ) == PackageManager.PERMISSION_GRANTED
+        val micGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        return camGranted && micGranted
+    }
+
+    private fun handleRequestLiveSessionPermissions(result: MethodChannel.Result) {
+        if (hasLiveSessionPermissions()) {
+            result.success(true)
+            return
+        }
+        val missing = mutableListOf<String>()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            missing.add(Manifest.permission.CAMERA)
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            missing.add(Manifest.permission.RECORD_AUDIO)
+        }
+        pendingLivePermissionsResult?.success(false)
+        pendingLivePermissionsResult = result
+        ActivityCompat.requestPermissions(
+            this,
+            missing.toTypedArray(),
+            LIVE_SESSION_PERMISSIONS_REQUEST_CODE,
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (requestCode == LIVE_SESSION_PERMISSIONS_REQUEST_CODE) {
+            val pending = pendingLivePermissionsResult
+            pendingLivePermissionsResult = null
+            if (pending != null) {
+                pending.success(hasLiveSessionPermissions())
+            }
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     private fun resolveDeviceName(): String {

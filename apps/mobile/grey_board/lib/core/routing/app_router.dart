@@ -20,9 +20,11 @@ import '../../features/courses/presentation/screens/archived_courses_screen.dart
 import '../../features/courses/presentation/screens/assignment_submissions_screen.dart';
 import '../../features/courses/presentation/screens/course_workspace_screen.dart';
 import '../../features/courses/presentation/screens/courses_screen.dart';
+import '../../features/courses/presentation/screens/live_session_room_screen.dart';
 import '../../features/courses/presentation/screens/quiz_submissions_screen.dart';
 import '../../features/courses/presentation/screens/quiz_take_screen.dart';
 import '../../features/courses/presentation/utils/assignment_submissions_route_args.dart';
+import '../../features/courses/presentation/utils/live_session_room_route_args.dart';
 import '../../features/courses/presentation/utils/quiz_submissions_route_args.dart';
 import '../../features/courses/presentation/utils/quiz_take_route_args.dart';
 import '../../features/calendar/presentation/screens/calendar_screen.dart';
@@ -74,6 +76,8 @@ class AppRouter {
   static const String quizTakePath = '/courses/:courseId/quizzes/:quizId/take';
   static const String quizSubmissionsPath =
       '/courses/:courseId/quizzes/:quizId/submissions';
+  static const String liveSessionRoomPath =
+      '/courses/:courseId/live-sessions/:sessionId/room';
   static const String calendarPath = '/calendar';
 
   static String attachmentPreviewLocation(String courseId) =>
@@ -93,6 +97,9 @@ class AppRouter {
 
   static String quizSubmissionsLocation(String courseId, String quizId) =>
       '/courses/${Uri.encodeComponent(courseId)}/quizzes/${Uri.encodeComponent(quizId)}/submissions';
+
+  static String liveSessionRoomLocation(String courseId, String sessionId) =>
+      '/courses/${Uri.encodeComponent(courseId)}/live-sessions/${Uri.encodeComponent(sessionId)}/room';
 
   static String courseDetailLocation(
     String courseId, {
@@ -502,6 +509,23 @@ class AppRouter {
               quizId: quizId,
               initialCourse: args?.course,
               initialQuiz: args?.quiz,
+            );
+          },
+        ),
+        GoRoute(
+          path: liveSessionRoomPath,
+          name: 'liveSessionRoom',
+          builder: (context, state) {
+            final courseId = state.pathParameters['courseId'] ?? '';
+            final sessionId = state.pathParameters['sessionId'] ?? '';
+            final args = state.extra is LiveSessionRoomRouteArgs
+                ? state.extra as LiveSessionRoomRouteArgs
+                : null;
+            return LiveSessionRoomScreen(
+              courseId: courseId,
+              sessionId: sessionId,
+              initialCourse: args?.course,
+              initialSession: args?.session,
             );
           },
         ),

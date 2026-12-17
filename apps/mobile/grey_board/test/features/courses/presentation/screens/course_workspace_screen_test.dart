@@ -13,6 +13,7 @@ import 'package:grey_board/features/courses/domain/entities/course_calendar_even
 import 'package:grey_board/features/courses/domain/entities/course_detail.dart';
 import 'package:grey_board/features/courses/domain/entities/course_enums.dart';
 import 'package:grey_board/features/courses/domain/entities/course_gradebook.dart';
+import 'package:grey_board/features/courses/domain/entities/course_live_session.dart';
 import 'package:grey_board/features/courses/domain/entities/course_member.dart';
 import 'package:grey_board/features/courses/domain/entities/course_quiz.dart';
 import 'package:grey_board/features/courses/domain/entities/course_workspace_tab.dart';
@@ -1500,15 +1501,27 @@ void main() {
       );
 
       // Visit Grades -> switch away -> re-enter Grades: triggers load on each visit (Rule 10 handles cache vs invalidated).
-      await tester.drag(tabBarScrollable, const Offset(-400, 0));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('workspace_tab_grades')),
+        150,
+        scrollable: tabBarScrollable,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('workspace_tab_grades')));
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.drag(tabBarScrollable, const Offset(400, 0));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('workspace_tab_announcements')),
+        -150,
+        scrollable: tabBarScrollable,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('workspace_tab_announcements')));
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.drag(tabBarScrollable, const Offset(-400, 0));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('workspace_tab_grades')),
+        150,
+        scrollable: tabBarScrollable,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('workspace_tab_grades')));
       await tester.pump(const Duration(milliseconds: 50));
@@ -1737,6 +1750,51 @@ void main() {
         lockedBloc.state.actionErrorCode,
         CourseForbiddenClassifier.deviceLockedCode,
       );
+    },
+  );
+
+  testWidgets(
+    'CourseWorkspaceTabBar renders 8th Live Sessions tab with count badge and active live pulse',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.getThemeData(AppThemeMode.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CourseWorkspaceTabBar(
+              activeTab: CourseWorkspaceTab.announcements,
+              userRole: CourseUserRole.student,
+              onTabSelected: (_) {},
+              tabCounts: const {CourseWorkspaceTab.liveSessions: 3},
+              hasActiveLiveSession: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final tabBarFinder = find.byType(ListView);
+      await tester.drag(tabBarFinder, const Offset(-600, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        find.byKey(const Key('workspace_tab_liveSessions')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('workspace_tab_live_pulse')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('workspace_tab_count_liveSessions')),
+          matching: find.text('\u20663\u2069'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        CourseWorkspaceTab.fromRouteSegment('live-sessions'),
+        CourseWorkspaceTab.liveSessions,
+      );
+      expect(LiveSessionStatus.fromWire('Live'), LiveSessionStatus.live);
     },
   );
 }

@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grey_board/core/services/i_notification_service.dart';
 import 'package:grey_board/core/services/notification_service.dart';
+import 'package:grey_board/core/services/storage_service.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockFlutterLocalNotificationsPlugin extends Mock
@@ -12,6 +13,8 @@ class _MockFlutterLocalNotificationsPlugin extends Mock
 
 class _MockAndroidFlutterLocalNotificationsPlugin extends Mock
     implements AndroidFlutterLocalNotificationsPlugin {}
+
+class _MockStorageService extends Mock implements StorageService {}
 
 void main() {
   late _MockFlutterLocalNotificationsPlugin plugin;
@@ -125,7 +128,7 @@ void main() {
           equals(NotificationService.fcmChannelId),
         );
         expect(details.android?.importance, equals(Importance.max));
-        expect(details.android?.color, equals(const Color(0xFF111111)));
+        expect(details.android?.color, equals(const Color(0xFFE4E4E7)));
         expect(
           details.android?.styleInformation,
           isA<BigTextStyleInformation>()
@@ -138,6 +141,44 @@ void main() {
         );
       },
     );
+
+    test('showNotification uses Light #E4E4E7 vs Dark/OLED #111111 accent from StorageService', () async {
+      final mockStorage = _MockStorageService();
+      final themedService = NotificationService(
+        notificationsPlugin: plugin,
+        storageService: mockStorage,
+        onClearNativeLaunchIntent: () async {},
+      );
+
+      when(() => mockStorage.getTheme()).thenReturn('light');
+      await themedService.showNotification(
+        id: 201,
+        title: 'Light',
+        body: 'Light accent',
+      );
+
+      when(() => mockStorage.getTheme()).thenReturn('dark');
+      await themedService.showNotification(
+        id: 202,
+        title: 'OLED',
+        body: 'Dark accent',
+      );
+
+      final captured = verify(
+        () => plugin.show(
+          id: any(named: 'id'),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          notificationDetails: captureAny(named: 'notificationDetails'),
+          payload: any(named: 'payload'),
+        ),
+      ).captured;
+
+      final lightDetails = captured[0] as NotificationDetails;
+      final darkDetails = captured[1] as NotificationDetails;
+      expect(lightDetails.android?.color, equals(const Color(0xFFE4E4E7)));
+      expect(darkDetails.android?.color, equals(const Color(0xFF111111)));
+    });
   });
 
   group('LocalNotificationTapPayload', () {

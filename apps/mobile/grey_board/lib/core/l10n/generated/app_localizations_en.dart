@@ -4382,4 +4382,273 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get protectedClientRequiredError =>
       'This content is protected against screen capture and can only be opened in the Greyboard Mobile or Desktop app.';
+
+  @override
+  String get courseTabLiveSessions => 'Live Sessions';
+
+  @override
+  String get liveSessionStatusLive => 'LIVE';
+
+  @override
+  String get liveSessionStatusScheduled => 'Scheduled';
+
+  @override
+  String get liveSessionStatusEnded => 'Ended';
+
+  @override
+  String get liveSessionStrictProtectedBadge => 'Strict Anti-Recording';
+
+  @override
+  String get liveSessionWatermarkBadge => 'Watermarked';
+
+  @override
+  String get liveSessionModeratorBadge => 'Instructor';
+
+  @override
+  String get liveSessionCaptureProtectedBadge => 'Capture Protected';
+
+  @override
+  String get liveSessionJoinRoomAction => 'Join Room';
+
+  @override
+  String get liveSessionStartAndJoinAction => 'Start & Join';
+
+  @override
+  String get liveSessionJoinAction => 'Join Session';
+
+  @override
+  String get liveSessionStartAction => 'Start';
+
+  @override
+  String get liveSessionEndAction => 'End';
+
+  @override
+  String liveSessionAlertsCountAction(int count) {
+    return 'Alerts (⁦$count⁩)';
+  }
+
+  @override
+  String liveSessionStartedAtLabel(String time) {
+    return 'Started ⁦$time⁩';
+  }
+
+  @override
+  String liveSessionScheduledAtLabel(String time) {
+    return 'Scheduled ⁦$time⁩';
+  }
+
+  @override
+  String liveSessionEndedAtLabel(String time) {
+    return 'Ended ⁦$time⁩';
+  }
+
+  @override
+  String get liveSessionCreateTitle => 'New Live Session';
+
+  @override
+  String get liveSessionCreatedToast => 'Live session created successfully.';
+
+  @override
+  String get liveSessionStartedToast => 'Live session started.';
+
+  @override
+  String get liveSessionEndedToast => 'Live session ended.';
+
+  @override
+  String get liveSessionDeletedToast => 'Live session deleted.';
+
+  @override
+  String get liveSessionTitleLabel => 'Session Title';
+
+  @override
+  String get liveSessionTitleHint => 'e.g., Week 5 Live Lecture';
+
+  @override
+  String get liveSessionTitleRequiredError => 'Session title is required.';
+
+  @override
+  String liveSessionTitleMaxLengthError(int max) {
+    return 'Session title cannot exceed ⁦$max⁩ characters.';
+  }
+
+  @override
+  String get liveSessionDescriptionLabel => 'Description (Optional)';
+
+  @override
+  String get liveSessionDescriptionHint => 'Topics covered in this session...';
+
+  @override
+  String get liveSessionStartImmediatelyLabel => 'Start session immediately';
+
+  @override
+  String get liveSessionStartImmediatelySubtitle =>
+      'Students can join right away once created.';
+
+  @override
+  String get liveSessionScheduledDateLabel => 'Date';
+
+  @override
+  String get liveSessionScheduledTimeLabel => 'Time';
+
+  @override
+  String get liveSessionEnableWatermarkLabel => 'Moving student watermark';
+
+  @override
+  String get liveSessionEnableWatermarkSubtitle =>
+      'Overlays student name, ID, email, and live timestamp over the classroom.';
+
+  @override
+  String get liveSessionStrictProtectedLabel => 'Strict anti-recording mode';
+
+  @override
+  String get liveSessionStrictProtectedSubtitle =>
+      'Requires protected Greyboard Desktop or Mobile app and blocks screen capture.';
+
+  @override
+  String get liveSessionCreateSubmitAction => 'Create Live Session';
+
+  @override
+  String get liveSessionEndConfirmTitle => 'End Live Session?';
+
+  @override
+  String liveSessionEndConfirmMessage(String title) {
+    return 'End \"⁦$title⁩\" for all participants? Students will no longer be able to join.';
+  }
+
+  @override
+  String get liveSessionDeleteConfirmTitle => 'Delete Live Session?';
+
+  @override
+  String liveSessionDeleteConfirmMessage(String title) {
+    return 'Delete \"⁦$title⁩\" permanently? Recorded violation alerts for this session will also be removed from view.';
+  }
+
+  @override
+  String get liveSessionViolationsSheetTitle => 'Security Violations';
+
+  @override
+  String get liveSessionViolationsLoading => 'Loading security alerts...';
+
+  @override
+  String get liveSessionViolationsLoadErrorTitle => 'Could not load violations';
+
+  @override
+  String get liveSessionViolationsEmptyTitle => 'No Security Violations';
+
+  @override
+  String get liveSessionViolationsEmptyMessage =>
+      'No screen capture or client security violations have been detected in this session.';
+
+  @override
+  String liveSessionViolationStudentId(String studentId) {
+    return 'Student ID: ⁦$studentId⁩';
+  }
+
+  @override
+  String get liveSessionViolationTypeScreenRecorder =>
+      'Screen Recorder Detected';
+
+  @override
+  String get liveSessionViolationTypeWatermarkTampered => 'Watermark Tampered';
+
+  @override
+  String get liveSessionViolationTypeVirtualCamera => 'Virtual Camera Detected';
+
+  @override
+  String get liveSessionViolationTypeScreenCapture => 'Screen Capture Attempt';
+
+  @override
+  String get liveSessionViolationTypeDevTools => 'Developer Tools Opened';
+
+  @override
+  String get liveSessionViolationTypeUnauthorizedClient =>
+      'Unauthorized Client';
+
+  @override
+  String get liveSessionsLoadErrorTitle => 'Could not load live sessions';
+
+  @override
+  String get liveSessionsEmptyTitle => 'No Live Sessions Yet';
+
+  @override
+  String get liveSessionsArchivedEmptyMessage =>
+      'No live sessions were recorded in this archived course.';
+
+  @override
+  String get liveSessionsEmptyInstructorMessage =>
+      'Create a live classroom session with optional watermark and anti-capture protection.';
+
+  @override
+  String get liveSessionsEmptyStudentMessage =>
+      'Your instructor has not started or scheduled any live sessions yet.';
+
+  @override
+  String get liveSessionsArchivedReadOnlyNotice =>
+      'This course is archived. Live sessions are read-only.';
+
+  @override
+  String get liveSessionConnectingMessage => 'Connecting to live classroom...';
+
+  @override
+  String get liveSessionPermissionsRequiredTitle =>
+      'Camera & Microphone Required';
+
+  @override
+  String get liveSessionPermissionsRequiredMessage =>
+      'Allow camera and microphone access to join the live session.';
+
+  @override
+  String get liveSessionCaptureViolationTitle =>
+      'Session Disconnected — Screen Capture Detected';
+
+  @override
+  String get liveSessionCaptureViolationMessage =>
+      'Screen recording or display mirroring was detected while Strict Anti-Recording Mode is enabled. Your instructor has been notified.';
+
+  @override
+  String get liveSessionRejoinAction => 'Rejoin Session';
+
+  @override
+  String get liveSessionReturnAction => 'Return to Live Sessions';
+
+  @override
+  String get liveSessionJoinErrorTitle => 'Cannot Join Live Session';
+
+  @override
+  String get liveSessionLeftTitle => 'Session Closed';
+
+  @override
+  String get liveSessionLeftMessage => 'You have left the live classroom.';
+
+  @override
+  String get liveSessionLeaveConfirmTitle => 'Leave Live Session?';
+
+  @override
+  String get liveSessionLeaveConfirmMessage =>
+      'Disconnect from this live classroom and return to the course?';
+
+  @override
+  String get liveSessionLeaveConfirmAction => 'Leave Session';
+
+  @override
+  String get liveSessionToggleParticipantsStripTooltip =>
+      'Toggle participants strip';
+
+  @override
+  String get liveSessionToggleTileViewTooltip => 'Toggle tile view';
+
+  @override
+  String get liveSessionErrorInstructorOnly =>
+      'Only the course creator or instructors can manage live sessions.';
+
+  @override
+  String get liveSessionErrorNotFound =>
+      'This live session could not be found.';
+
+  @override
+  String get liveSessionErrorEnded => 'This live session has already ended.';
+
+  @override
+  String get liveSessionErrorNotLive =>
+      'This live session has not started yet. Please wait for your instructor.';
 }

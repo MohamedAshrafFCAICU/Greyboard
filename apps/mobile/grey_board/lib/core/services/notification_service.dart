@@ -1,13 +1,15 @@
 import 'dart:async' show unawaited;
-import 'dart:ui' show Color;
+import 'dart:ui' show Brightness, Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../utils/logger.dart';
 import 'i_notification_service.dart';
+import 'storage_service.dart';
 
 class NotificationService implements INotificationService {
   static const String highImportanceChannelId =
@@ -22,19 +24,40 @@ class NotificationService implements INotificationService {
   static const String launchChannelName =
       'com.fcai.greyboard/notifications_launch';
   static const String clearLaunchIntentMethod = 'clearLaunchNotificationIntent';
-  static const Color monochromeNotificationColor = Color(0xFF111111);
+  static const Color monochromeNotificationColor = Color(0xFFE4E4E7);
+  static const Color monochromeNotificationDarkColor = Color(0xFF111111);
   static const MethodChannel _launchChannel = MethodChannel(launchChannelName);
 
   final FlutterLocalNotificationsPlugin _notificationsPlugin;
+  final StorageService? storageService;
   @visibleForTesting
   final Future<void> Function()? onClearNativeLaunchIntent;
   String? _pendingLaunchPayload;
 
   NotificationService({
     FlutterLocalNotificationsPlugin? notificationsPlugin,
+    this.storageService,
     this.onClearNativeLaunchIntent,
   }) : _notificationsPlugin =
            notificationsPlugin ?? FlutterLocalNotificationsPlugin();
+
+  Color _resolveNotificationAccentColor() {
+    final rawTheme = storageService?.getTheme()?.trim().toLowerCase();
+    if (rawTheme != null && rawTheme.isNotEmpty) {
+      if (rawTheme == 'light') return monochromeNotificationColor;
+      return monochromeNotificationDarkColor;
+    }
+    try {
+      final brightness =
+          WidgetsBinding.instance.platformDispatcher.platformBrightness;
+      if (brightness == Brightness.dark) {
+        return monochromeNotificationDarkColor;
+      }
+    } catch (_) {
+      // Safe fallback in pure-Dart tests without an active WidgetsBinding.
+    }
+    return monochromeNotificationColor;
+  }
 
   bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -274,7 +297,7 @@ class NotificationService implements INotificationService {
       priority: Priority.high,
       playSound: true,
       enableVibration: true,
-      color: monochromeNotificationColor,
+      color: _resolveNotificationAccentColor(),
       styleInformation: BigTextStyleInformation(body, contentTitle: title),
       ticker: title,
     );

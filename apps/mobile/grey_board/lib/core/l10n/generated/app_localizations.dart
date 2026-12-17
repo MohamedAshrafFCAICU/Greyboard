@@ -7687,6 +7687,474 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This content is protected against screen capture and can only be opened in the Greyboard Mobile or Desktop app.'**
   String get protectedClientRequiredError;
+
+  /// No description provided for @courseTabLiveSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Sessions'**
+  String get courseTabLiveSessions;
+
+  /// No description provided for @liveSessionStatusLive.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get liveSessionStatusLive;
+
+  /// No description provided for @liveSessionStatusScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get liveSessionStatusScheduled;
+
+  /// No description provided for @liveSessionStatusEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get liveSessionStatusEnded;
+
+  /// No description provided for @liveSessionStrictProtectedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict Anti-Recording'**
+  String get liveSessionStrictProtectedBadge;
+
+  /// No description provided for @liveSessionWatermarkBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Watermarked'**
+  String get liveSessionWatermarkBadge;
+
+  /// No description provided for @liveSessionModeratorBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructor'**
+  String get liveSessionModeratorBadge;
+
+  /// No description provided for @liveSessionCaptureProtectedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture Protected'**
+  String get liveSessionCaptureProtectedBadge;
+
+  /// No description provided for @liveSessionJoinRoomAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Room'**
+  String get liveSessionJoinRoomAction;
+
+  /// No description provided for @liveSessionStartAndJoinAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start & Join'**
+  String get liveSessionStartAndJoinAction;
+
+  /// No description provided for @liveSessionJoinAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Session'**
+  String get liveSessionJoinAction;
+
+  /// No description provided for @liveSessionStartAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get liveSessionStartAction;
+
+  /// No description provided for @liveSessionEndAction.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get liveSessionEndAction;
+
+  /// No description provided for @liveSessionAlertsCountAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts (⁦{count}⁩)'**
+  String liveSessionAlertsCountAction(int count);
+
+  /// No description provided for @liveSessionStartedAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Started ⁦{time}⁩'**
+  String liveSessionStartedAtLabel(String time);
+
+  /// No description provided for @liveSessionScheduledAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled ⁦{time}⁩'**
+  String liveSessionScheduledAtLabel(String time);
+
+  /// No description provided for @liveSessionEndedAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended ⁦{time}⁩'**
+  String liveSessionEndedAtLabel(String time);
+
+  /// No description provided for @liveSessionCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Live Session'**
+  String get liveSessionCreateTitle;
+
+  /// No description provided for @liveSessionCreatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Live session created successfully.'**
+  String get liveSessionCreatedToast;
+
+  /// No description provided for @liveSessionStartedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Live session started.'**
+  String get liveSessionStartedToast;
+
+  /// No description provided for @liveSessionEndedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Live session ended.'**
+  String get liveSessionEndedToast;
+
+  /// No description provided for @liveSessionDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Live session deleted.'**
+  String get liveSessionDeletedToast;
+
+  /// No description provided for @liveSessionTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Title'**
+  String get liveSessionTitleLabel;
+
+  /// No description provided for @liveSessionTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Week 5 Live Lecture'**
+  String get liveSessionTitleHint;
+
+  /// No description provided for @liveSessionTitleRequiredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Session title is required.'**
+  String get liveSessionTitleRequiredError;
+
+  /// No description provided for @liveSessionTitleMaxLengthError.
+  ///
+  /// In en, this message translates to:
+  /// **'Session title cannot exceed ⁦{max}⁩ characters.'**
+  String liveSessionTitleMaxLengthError(int max);
+
+  /// No description provided for @liveSessionDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (Optional)'**
+  String get liveSessionDescriptionLabel;
+
+  /// No description provided for @liveSessionDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Topics covered in this session...'**
+  String get liveSessionDescriptionHint;
+
+  /// No description provided for @liveSessionStartImmediatelyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start session immediately'**
+  String get liveSessionStartImmediatelyLabel;
+
+  /// No description provided for @liveSessionStartImmediatelySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Students can join right away once created.'**
+  String get liveSessionStartImmediatelySubtitle;
+
+  /// No description provided for @liveSessionScheduledDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get liveSessionScheduledDateLabel;
+
+  /// No description provided for @liveSessionScheduledTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get liveSessionScheduledTimeLabel;
+
+  /// No description provided for @liveSessionEnableWatermarkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving student watermark'**
+  String get liveSessionEnableWatermarkLabel;
+
+  /// No description provided for @liveSessionEnableWatermarkSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlays student name, ID, email, and live timestamp over the classroom.'**
+  String get liveSessionEnableWatermarkSubtitle;
+
+  /// No description provided for @liveSessionStrictProtectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict anti-recording mode'**
+  String get liveSessionStrictProtectedLabel;
+
+  /// No description provided for @liveSessionStrictProtectedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires protected Greyboard Desktop or Mobile app and blocks screen capture.'**
+  String get liveSessionStrictProtectedSubtitle;
+
+  /// No description provided for @liveSessionCreateSubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Live Session'**
+  String get liveSessionCreateSubmitAction;
+
+  /// No description provided for @liveSessionEndConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End Live Session?'**
+  String get liveSessionEndConfirmTitle;
+
+  /// No description provided for @liveSessionEndConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'End \"⁦{title}⁩\" for all participants? Students will no longer be able to join.'**
+  String liveSessionEndConfirmMessage(String title);
+
+  /// No description provided for @liveSessionDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Live Session?'**
+  String get liveSessionDeleteConfirmTitle;
+
+  /// No description provided for @liveSessionDeleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"⁦{title}⁩\" permanently? Recorded violation alerts for this session will also be removed from view.'**
+  String liveSessionDeleteConfirmMessage(String title);
+
+  /// No description provided for @liveSessionViolationsSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security Violations'**
+  String get liveSessionViolationsSheetTitle;
+
+  /// No description provided for @liveSessionViolationsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading security alerts...'**
+  String get liveSessionViolationsLoading;
+
+  /// No description provided for @liveSessionViolationsLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load violations'**
+  String get liveSessionViolationsLoadErrorTitle;
+
+  /// No description provided for @liveSessionViolationsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Security Violations'**
+  String get liveSessionViolationsEmptyTitle;
+
+  /// No description provided for @liveSessionViolationsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No screen capture or client security violations have been detected in this session.'**
+  String get liveSessionViolationsEmptyMessage;
+
+  /// No description provided for @liveSessionViolationStudentId.
+  ///
+  /// In en, this message translates to:
+  /// **'Student ID: ⁦{studentId}⁩'**
+  String liveSessionViolationStudentId(String studentId);
+
+  /// No description provided for @liveSessionViolationTypeScreenRecorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen Recorder Detected'**
+  String get liveSessionViolationTypeScreenRecorder;
+
+  /// No description provided for @liveSessionViolationTypeWatermarkTampered.
+  ///
+  /// In en, this message translates to:
+  /// **'Watermark Tampered'**
+  String get liveSessionViolationTypeWatermarkTampered;
+
+  /// No description provided for @liveSessionViolationTypeVirtualCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Virtual Camera Detected'**
+  String get liveSessionViolationTypeVirtualCamera;
+
+  /// No description provided for @liveSessionViolationTypeScreenCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen Capture Attempt'**
+  String get liveSessionViolationTypeScreenCapture;
+
+  /// No description provided for @liveSessionViolationTypeDevTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer Tools Opened'**
+  String get liveSessionViolationTypeDevTools;
+
+  /// No description provided for @liveSessionViolationTypeUnauthorizedClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Unauthorized Client'**
+  String get liveSessionViolationTypeUnauthorizedClient;
+
+  /// No description provided for @liveSessionsLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load live sessions'**
+  String get liveSessionsLoadErrorTitle;
+
+  /// No description provided for @liveSessionsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Live Sessions Yet'**
+  String get liveSessionsEmptyTitle;
+
+  /// No description provided for @liveSessionsArchivedEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No live sessions were recorded in this archived course.'**
+  String get liveSessionsArchivedEmptyMessage;
+
+  /// No description provided for @liveSessionsEmptyInstructorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a live classroom session with optional watermark and anti-capture protection.'**
+  String get liveSessionsEmptyInstructorMessage;
+
+  /// No description provided for @liveSessionsEmptyStudentMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your instructor has not started or scheduled any live sessions yet.'**
+  String get liveSessionsEmptyStudentMessage;
+
+  /// No description provided for @liveSessionsArchivedReadOnlyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This course is archived. Live sessions are read-only.'**
+  String get liveSessionsArchivedReadOnlyNotice;
+
+  /// No description provided for @liveSessionConnectingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to live classroom...'**
+  String get liveSessionConnectingMessage;
+
+  /// No description provided for @liveSessionPermissionsRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera & Microphone Required'**
+  String get liveSessionPermissionsRequiredTitle;
+
+  /// No description provided for @liveSessionPermissionsRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera and microphone access to join the live session.'**
+  String get liveSessionPermissionsRequiredMessage;
+
+  /// No description provided for @liveSessionCaptureViolationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Disconnected — Screen Capture Detected'**
+  String get liveSessionCaptureViolationTitle;
+
+  /// No description provided for @liveSessionCaptureViolationMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen recording or display mirroring was detected while Strict Anti-Recording Mode is enabled. Your instructor has been notified.'**
+  String get liveSessionCaptureViolationMessage;
+
+  /// No description provided for @liveSessionRejoinAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejoin Session'**
+  String get liveSessionRejoinAction;
+
+  /// No description provided for @liveSessionReturnAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to Live Sessions'**
+  String get liveSessionReturnAction;
+
+  /// No description provided for @liveSessionJoinErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot Join Live Session'**
+  String get liveSessionJoinErrorTitle;
+
+  /// No description provided for @liveSessionLeftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Closed'**
+  String get liveSessionLeftTitle;
+
+  /// No description provided for @liveSessionLeftMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You have left the live classroom.'**
+  String get liveSessionLeftMessage;
+
+  /// No description provided for @liveSessionLeaveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Live Session?'**
+  String get liveSessionLeaveConfirmTitle;
+
+  /// No description provided for @liveSessionLeaveConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect from this live classroom and return to the course?'**
+  String get liveSessionLeaveConfirmMessage;
+
+  /// No description provided for @liveSessionLeaveConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Session'**
+  String get liveSessionLeaveConfirmAction;
+
+  /// No description provided for @liveSessionToggleParticipantsStripTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle participants strip'**
+  String get liveSessionToggleParticipantsStripTooltip;
+
+  /// No description provided for @liveSessionToggleTileViewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle tile view'**
+  String get liveSessionToggleTileViewTooltip;
+
+  /// No description provided for @liveSessionErrorInstructorOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the course creator or instructors can manage live sessions.'**
+  String get liveSessionErrorInstructorOnly;
+
+  /// No description provided for @liveSessionErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This live session could not be found.'**
+  String get liveSessionErrorNotFound;
+
+  /// No description provided for @liveSessionErrorEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This live session has already ended.'**
+  String get liveSessionErrorEnded;
+
+  /// No description provided for @liveSessionErrorNotLive.
+  ///
+  /// In en, this message translates to:
+  /// **'This live session has not started yet. Please wait for your instructor.'**
+  String get liveSessionErrorNotLive;
 }
 
 class _AppLocalizationsDelegate

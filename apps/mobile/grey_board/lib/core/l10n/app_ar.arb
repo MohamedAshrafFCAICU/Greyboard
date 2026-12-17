@@ -1522,5 +1522,123 @@
   "deviceLockedError": "تم رفض الوصول: هذا المقرر مقفل على جهاز آخر مسجّل. افتحه من ذلك الجهاز أو اطلب من المحاضر إعادة تعيين جهازك المرتبط.",
   "deviceIdRequiredError": "معرّف الجهاز مطلوب لهذا المقرر المقفل على جهاز واحد. يرجى تحديث Greyboard أو إعادة تشغيله والمحاولة مرة أخرى.",
   "downloadDisabledError": "تم تعطيل تنزيل هذا الملف من قبل المحاضر. يمكنك عرضه داخل Greyboard فقط.",
-  "protectedClientRequiredError": "هذا المحتوى محمي ضد التقاط الشاشة ويمكن فتحه فقط عبر تطبيق Greyboard للجوال أو سطح المكتب."
+  "protectedClientRequiredError": "هذا المحتوى محمي ضد التقاط الشاشة ويمكن فتحه فقط عبر تطبيق Greyboard للجوال أو سطح المكتب.",
+  "courseTabLiveSessions": "الجلسات المباشرة",
+  "liveSessionStatusLive": "مباشر",
+  "liveSessionStatusScheduled": "مجدولة",
+  "liveSessionStatusEnded": "منتهية",
+  "liveSessionStrictProtectedBadge": "منع صارم للتسجيل",
+  "liveSessionWatermarkBadge": "علامة مائية",
+  "liveSessionModeratorBadge": "محاضر",
+  "liveSessionCaptureProtectedBadge": "محمي ضد الالتقاط",
+  "liveSessionJoinRoomAction": "دخول الغرفة",
+  "liveSessionStartAndJoinAction": "بدء والدخول",
+  "liveSessionJoinAction": "انضمام للجلسة",
+  "liveSessionStartAction": "بدء",
+  "liveSessionEndAction": "إنهاء",
+  "liveSessionAlertsCountAction": "التنبيهات (\u2066{count}\u2069)",
+  "@liveSessionAlertsCountAction": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "liveSessionStartedAtLabel": "بدأت \u2066{time}\u2069",
+  "@liveSessionStartedAtLabel": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "liveSessionScheduledAtLabel": "مجدولة \u2066{time}\u2069",
+  "@liveSessionScheduledAtLabel": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "liveSessionEndedAtLabel": "انتهت \u2066{time}\u2069",
+  "@liveSessionEndedAtLabel": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "liveSessionCreateTitle": "جلسة مباشرة جديدة",
+  "liveSessionCreatedToast": "تم إنشاء الجلسة المباشرة بنجاح.",
+  "liveSessionStartedToast": "تم بدء الجلسة المباشرة.",
+  "liveSessionEndedToast": "تم إنهاء الجلسة المباشرة.",
+  "liveSessionDeletedToast": "تم حذف الجلسة المباشرة.",
+  "liveSessionTitleLabel": "عنوان الجلسة",
+  "liveSessionTitleHint": "مثال: محاضرة الأسبوع الخامس المباشرة",
+  "liveSessionTitleRequiredError": "عنوان الجلسة مطلوب.",
+  "liveSessionTitleMaxLengthError": "لا يمكن أن يتجاوز عنوان الجلسة \u2066{max}\u2069 حرفاً.",
+  "@liveSessionTitleMaxLengthError": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "liveSessionDescriptionLabel": "الوصف (اختياري)",
+  "liveSessionDescriptionHint": "الموضوعات التي تتناولها هذه الجلسة...",
+  "liveSessionStartImmediatelyLabel": "بدء الجلسة فوراً",
+  "liveSessionStartImmediatelySubtitle": "يمكن للطلاب الانضمام مباشرة فور الإنشاء.",
+  "liveSessionScheduledDateLabel": "التاريخ",
+  "liveSessionScheduledTimeLabel": "الوقت",
+  "liveSessionEnableWatermarkLabel": "علامة مائية متحركة للطالب",
+  "liveSessionEnableWatermarkSubtitle": "تعرض اسم الطالب ورقمه وبريده والوقت الحي فوق الفيديو.",
+  "liveSessionStrictProtectedLabel": "وضع منع التسجيل الصارم",
+  "liveSessionStrictProtectedSubtitle": "يشترط تطبيق Greyboard المحمي لسطح المكتب أو الجوال ويمنع التقاط الشاشة.",
+  "liveSessionCreateSubmitAction": "إنشاء جلسة مباشرة",
+  "liveSessionEndConfirmTitle": "إنهاء الجلسة المباشرة؟",
+  "liveSessionEndConfirmMessage": "هل تريد إنهاء \"\u2066{title}\u2069\" لجميع المشاركين؟ لن يتمكن الطلاب من الانضمام بعد ذلك.",
+  "@liveSessionEndConfirmMessage": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "liveSessionDeleteConfirmTitle": "حذف الجلسة المباشرة؟",
+  "liveSessionDeleteConfirmMessage": "هل تريد حذف \"\u2066{title}\u2069\" نهائياً؟ سيتم إزالة تنبيهات المخالفات لهذه الجلسة من العرض.",
+  "@liveSessionDeleteConfirmMessage": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "liveSessionViolationsSheetTitle": "تنبيهات الأمان والمخالفات",
+  "liveSessionViolationsLoading": "جاري تحميل تنبيهات الأمان...",
+  "liveSessionViolationsLoadErrorTitle": "تعذر تحميل المخالفات",
+  "liveSessionViolationsEmptyTitle": "لا توجد مخالفات أمنية",
+  "liveSessionViolationsEmptyMessage": "لم يتم رصد أي محاولات تسجيل أو مخالفات أمنية في هذه الجلسة.",
+  "liveSessionViolationStudentId": "الرقم الجامعي: \u2066{studentId}\u2069",
+  "@liveSessionViolationStudentId": {
+    "placeholders": {
+      "studentId": { "type": "String" }
+    }
+  },
+  "liveSessionViolationTypeScreenRecorder": "تم رصد مسجل شاشة",
+  "liveSessionViolationTypeWatermarkTampered": "تلاعب بالعلامة المائية",
+  "liveSessionViolationTypeVirtualCamera": "تم رصد كاميرا افتراضية",
+  "liveSessionViolationTypeScreenCapture": "محاولة التقاط الشاشة",
+  "liveSessionViolationTypeDevTools": "فتح أدوات المطور",
+  "liveSessionViolationTypeUnauthorizedClient": "عميل غير مصرح به",
+  "liveSessionsLoadErrorTitle": "تعذر تحميل الجلسات المباشرة",
+  "liveSessionsEmptyTitle": "لا توجد جلسات مباشرة بعد",
+  "liveSessionsArchivedEmptyMessage": "لم يتم تسجيل أي جلسات مباشرة في هذا المقرر المؤرشف.",
+  "liveSessionsEmptyInstructorMessage": "أنشئ جلسة فصل دراسي مباشر مع خيار العلامة المائية وحماية منع التسجيل.",
+  "liveSessionsEmptyStudentMessage": "لم يبدأ المحاضر أو يجدول أي جلسات مباشرة بعد.",
+  "liveSessionsArchivedReadOnlyNotice": "هذا المقرر مؤرشف. الجلسات المباشرة للعرض فقط.",
+  "liveSessionConnectingMessage": "جاري الاتصال بالفصل المباشر...",
+  "liveSessionPermissionsRequiredTitle": "مطلوب إذن الكاميرا والميكروفون",
+  "liveSessionPermissionsRequiredMessage": "اسمح بالوصول إلى الكاميرا والميكروفون للانضمام إلى الجلسة المباشرة.",
+  "liveSessionCaptureViolationTitle": "تم فصل الجلسة — تم رصد التقاط للشاشة",
+  "liveSessionCaptureViolationMessage": "تم رصد تسجيل للشاشة أو مشاركة عرض أثناء تفعيل وضع منع التسجيل الصارم. تم إشعار المحاضر.",
+  "liveSessionRejoinAction": "إعادة الانضمام للجلسة",
+  "liveSessionReturnAction": "العودة إلى الجلسات المباشرة",
+  "liveSessionJoinErrorTitle": "تعذر الانضمام إلى الجلسة",
+  "liveSessionLeftTitle": "تم إغلاق الجلسة",
+  "liveSessionLeftMessage": "لقد غادرت الفصل المباشر.",
+  "liveSessionLeaveConfirmTitle": "مغادرة الجلسة المباشرة؟",
+  "liveSessionLeaveConfirmMessage": "هل تريد قطع الاتصال بهذه الجلسة المباشرة والعودة إلى المقرر؟",
+  "liveSessionLeaveConfirmAction": "مغادرة الجلسة",
+  "liveSessionToggleParticipantsStripTooltip": "إظهار أو إخفاء شريط المشاركين",
+  "liveSessionToggleTileViewTooltip": "تبديل عرض الشبكة",
+  "liveSessionErrorInstructorOnly": "يمكن لمنشئ المقرر أو المحاضرين فقط إدارة الجلسات المباشرة.",
+  "liveSessionErrorNotFound": "تعذر العثور على هذه الجلسة المباشرة.",
+  "liveSessionErrorEnded": "انتهت هذه الجلسة المباشرة بالفعل.",
+  "liveSessionErrorNotLive": "لم تبدأ هذه الجلسة المباشرة بعد. يرجى انتظار المحاضر."
 }

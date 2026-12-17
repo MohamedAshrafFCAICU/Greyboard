@@ -325,6 +325,34 @@ void main() {
       );
     });
 
+    test('protects /courses/:courseId/live-sessions/:sessionId/room for authenticated non-Admin only', () {
+      final roomPath = AppRouter.liveSessionRoomLocation('c1', 's1');
+      expect(roomPath, equals('/courses/c1/live-sessions/s1/room'));
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: roomPath,
+          authStatus: AuthStatus.unauthenticated,
+        ),
+        equals('/login'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: roomPath,
+          authStatus: AuthStatus.authenticated,
+          isAdmin: true,
+        ),
+        equals('/admin'),
+      );
+      expect(
+        AppRouter.computeRedirect(
+          rawPath: roomPath,
+          authStatus: AuthStatus.authenticated,
+          isAdmin: false,
+        ),
+        isNull,
+      );
+    });
+
     test('allows /notifications for Student/Instructor and redirects Admin to /admin', () {
       expect(
         AppRouter.computeRedirect(

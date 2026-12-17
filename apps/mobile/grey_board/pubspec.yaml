@@ -71,6 +71,11 @@ dependencies:
   # Feature 4: Classwork Quiz Proctoring (video-only camera capture)
   camera: ^0.12.2
 
+  # Wave 3B: Course Live Sessions (embedded Jitsi WebView + WebRTC)
+  webview_flutter: ^4.14.1
+  webview_flutter_android: ^4.14.1
+  webview_flutter_wkwebview: ^3.27.2
+
   # Feature 1: Social Auth SSO & Deep Links
   google_sign_in: ^7.2.0
   flutter_web_auth_2: ^6.1.0

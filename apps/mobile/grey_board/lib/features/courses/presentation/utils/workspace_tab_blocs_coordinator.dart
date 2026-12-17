@@ -19,6 +19,9 @@ import '../bloc/course_content_state.dart';
 import '../bloc/course_grades_bloc.dart';
 import '../bloc/course_grades_event.dart';
 import '../bloc/course_grades_state.dart';
+import '../bloc/course_live_sessions_bloc.dart';
+import '../bloc/course_live_sessions_event.dart';
+import '../bloc/course_live_sessions_state.dart';
 import '../bloc/course_offline_vault_cubit.dart';
 import '../bloc/course_people_bloc.dart';
 import '../bloc/course_people_event.dart';
@@ -53,11 +56,14 @@ class WorkspaceTabBlocsCoordinator {
   final bool _ownsCalendarBloc;
   final CourseGradesBloc? gradesBloc;
   final bool _ownsGradesBloc;
+  final CourseLiveSessionsBloc? liveSessionsBloc;
+  final bool _ownsLiveSessionsBloc;
 
   bool _didTriggerClassworkLoad = false;
   bool _didTriggerPeopleLoad = false;
   bool _didTriggerAttendanceLoad = false;
   bool _didTriggerCalendarLoad = false;
+  bool _didTriggerLiveSessionsLoad = false;
 
   WorkspaceTabBlocsCoordinator._(
     this._ownsAnnouncementsBloc,
@@ -68,7 +74,8 @@ class WorkspaceTabBlocsCoordinator {
     this._ownsPeopleBloc,
     this._ownsAttendanceBloc,
     this._ownsCalendarBloc,
-    this._ownsGradesBloc, {
+    this._ownsGradesBloc,
+    this._ownsLiveSessionsBloc, {
     required this.announcementsBloc,
     required this.classworkBloc,
     required this.quizzesBloc,
@@ -78,6 +85,7 @@ class WorkspaceTabBlocsCoordinator {
     required this.attendanceBloc,
     required this.calendarBloc,
     required this.gradesBloc,
+    required this.liveSessionsBloc,
   });
 
   /// Resolves tab BLoCs once in `initState` using injected test overrides or `sl`.
@@ -93,6 +101,7 @@ class WorkspaceTabBlocsCoordinator {
     CourseAttendanceBloc? attendanceBlocOverride,
     CourseCalendarBloc? calendarBlocOverride,
     CourseGradesBloc? gradesBlocOverride,
+    CourseLiveSessionsBloc? liveSessionsBlocOverride,
   }) {
     T? resolveBloc<T extends Object>(T? override, T Function() create) {
       if (override != null) return override;
@@ -162,6 +171,12 @@ class WorkspaceTabBlocsCoordinator {
         ),
       ),
     );
+    final liveSessions = resolveBloc<CourseLiveSessionsBloc>(
+      liveSessionsBlocOverride,
+      () => sl<CourseLiveSessionsBloc>(
+        param1: CourseLiveSessionsBlocParams(courseId: courseId),
+      ),
+    );
 
     return WorkspaceTabBlocsCoordinator._(
       announcementsBlocOverride == null && ann != null,
@@ -173,6 +188,7 @@ class WorkspaceTabBlocsCoordinator {
       attendanceBlocOverride == null && attendance != null,
       calendarBlocOverride == null && calendar != null,
       gradesBlocOverride == null && grades != null,
+      liveSessionsBlocOverride == null && liveSessions != null,
       announcementsBloc: ann,
       classworkBloc: classwork,
       quizzesBloc: quizzes,
@@ -182,6 +198,7 @@ class WorkspaceTabBlocsCoordinator {
       attendanceBloc: attendance,
       calendarBloc: calendar,
       gradesBloc: grades,
+      liveSessionsBloc: liveSessions,
     );
   }
 
@@ -242,6 +259,11 @@ class WorkspaceTabBlocsCoordinator {
           isStudentView: GradesUiHelper.isStudentView(course),
         ),
       );
+    } else if (tab == CourseWorkspaceTab.liveSessions &&
+        liveSessionsBloc != null &&
+        !_didTriggerLiveSessionsLoad) {
+      _didTriggerLiveSessionsLoad = true;
+      liveSessionsBloc!.add(const CourseLiveSessionsLoadRequested());
     }
   }
 
@@ -258,6 +280,7 @@ class WorkspaceTabBlocsCoordinator {
     final attendance = attendanceBloc;
     final calendar = calendarBloc;
     final grades = gradesBloc;
+    final liveSessions = liveSessionsBloc;
 
     final activeClassworkSegment =
         classwork?.state.activeSegment ?? ClassworkSegment.assignments;
@@ -285,6 +308,8 @@ class WorkspaceTabBlocsCoordinator {
         grades != null &&
         activeTab == CourseWorkspaceTab.grades &&
         course != null;
+    final refreshLiveSessions =
+        liveSessions != null && activeTab == CourseWorkspaceTab.liveSessions;
 
     workspaceBloc.add(const CourseWorkspaceLoadRequested(forceRefresh: true));
     if (refreshAnnouncements) {
@@ -326,6 +351,11 @@ class WorkspaceTabBlocsCoordinator {
         ),
       );
     }
+    if (refreshLiveSessions) {
+      liveSessions.add(
+        const CourseLiveSessionsLoadRequested(forceRefresh: true),
+      );
+    }
 
     await Future.wait([
       workspaceBloc.stream.firstWhere(
@@ -363,6 +393,11 @@ class WorkspaceTabBlocsCoordinator {
         grades.stream.firstWhere(
           (s) => !s.isRefreshing && s.status != CourseGradesStatus.loading,
         ),
+      if (refreshLiveSessions)
+        liveSessions.stream.firstWhere(
+          (s) =>
+              !s.isRefreshing && s.status != CourseLiveSessionsStatus.loading,
+        ),
     ]);
   }
 
@@ -376,5 +411,6 @@ class WorkspaceTabBlocsCoordinator {
     if (_ownsAttendanceBloc) attendanceBloc?.close();
     if (_ownsCalendarBloc) calendarBloc?.close();
     if (_ownsGradesBloc) gradesBloc?.close();
+    if (_ownsLiveSessionsBloc) liveSessionsBloc?.close();
   }
 }

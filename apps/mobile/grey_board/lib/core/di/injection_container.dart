@@ -46,6 +46,8 @@ import '../../features/courses/data/datasources/course_content_local_data_source
 import '../../features/courses/data/datasources/course_content_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_grades_local_data_source.dart';
 import '../../features/courses/data/datasources/course_grades_remote_data_source.dart';
+import '../../features/courses/data/datasources/course_live_sessions_local_data_source.dart';
+import '../../features/courses/data/datasources/course_live_sessions_remote_data_source.dart';
 import '../../features/courses/data/datasources/course_local_data_source.dart';
 import '../../features/courses/data/datasources/course_people_local_data_source.dart';
 import '../../features/courses/data/datasources/course_people_remote_data_source.dart';
@@ -58,6 +60,7 @@ import '../../features/courses/data/repositories/course_attendance_repository_im
 import '../../features/courses/data/repositories/course_calendar_repository_impl.dart';
 import '../../features/courses/data/repositories/course_content_repository_impl.dart';
 import '../../features/courses/data/repositories/course_grades_repository_impl.dart';
+import '../../features/courses/data/repositories/course_live_sessions_repository_impl.dart';
 import '../../features/courses/data/repositories/course_offline_vault_repository_impl.dart';
 import '../../features/courses/data/repositories/course_people_repository_impl.dart';
 import '../../features/courses/data/repositories/course_quizzes_repository_impl.dart';
@@ -68,6 +71,7 @@ import '../../features/courses/domain/repositories/i_course_attendance_repositor
 import '../../features/courses/domain/repositories/i_course_calendar_repository.dart';
 import '../../features/courses/domain/repositories/i_course_content_repository.dart';
 import '../../features/courses/domain/repositories/i_course_grades_repository.dart';
+import '../../features/courses/domain/repositories/i_course_live_sessions_repository.dart';
 import '../../features/courses/domain/repositories/i_course_offline_vault_repository.dart';
 import '../../features/courses/domain/repositories/i_course_people_repository.dart';
 import '../../features/courses/domain/repositories/i_course_quizzes_repository.dart';
@@ -76,6 +80,7 @@ import '../../features/courses/domain/usecases/add_announcement_comment_usecase.
 import '../../features/courses/domain/usecases/add_student_attendance_usecase.dart';
 import '../../features/courses/domain/usecases/archive_course_usecase.dart';
 import '../../features/courses/domain/usecases/assign_student_grade_usecase.dart';
+import '../../features/courses/domain/usecases/course_live_sessions_usecases.dart';
 import '../../features/courses/domain/usecases/create_announcement_usecase.dart';
 import '../../features/courses/domain/usecases/create_assignment_usecase.dart';
 import '../../features/courses/domain/usecases/create_course_calendar_event_usecase.dart';
@@ -155,6 +160,7 @@ import '../../features/courses/presentation/bloc/course_attendance_bloc.dart';
 import '../../features/courses/presentation/bloc/course_calendar_bloc.dart';
 import '../../features/courses/presentation/bloc/course_content_bloc.dart';
 import '../../features/courses/presentation/bloc/course_grades_bloc.dart';
+import '../../features/courses/presentation/bloc/course_live_sessions_bloc.dart';
 import '../../features/courses/presentation/bloc/course_offline_vault_cubit.dart';
 import '../../features/courses/presentation/bloc/course_people_bloc.dart';
 import '../../features/courses/presentation/bloc/course_quizzes_bloc.dart';
@@ -163,9 +169,11 @@ import '../../features/courses/presentation/bloc/course_workspace_bloc.dart';
 import '../../features/courses/presentation/bloc/courses_bloc.dart';
 import '../../features/courses/presentation/bloc/create_course_cubit.dart';
 import '../../features/courses/presentation/bloc/join_course_bloc.dart';
+import '../../features/courses/presentation/bloc/live_session_room_bloc.dart';
 import '../../features/courses/presentation/bloc/quiz_submissions_bloc.dart';
 import '../../features/courses/presentation/bloc/quiz_take_bloc.dart';
 import '../../features/courses/presentation/bloc/remove_course_cubit.dart';
+import '../../features/courses/presentation/utils/jitsi_room_controller.dart';
 import '../../features/courses/presentation/utils/quiz_proctoring_recorder.dart';
 import '../../features/notifications/data/datasources/notifications_local_data_source.dart';
 import '../../features/notifications/data/datasources/notifications_remote_data_source.dart';
@@ -208,6 +216,7 @@ import '../services/deep_link_service.dart';
 import '../services/device_context_service.dart';
 import '../services/encrypted_course_vault_service.dart';
 import '../services/i_notification_service.dart';
+import '../services/live_media_permissions_service.dart';
 import '../services/notification_service.dart';
 import '../services/notifications_refresh_bus.dart';
 import '../services/offline_vault_reader.dart';
@@ -293,6 +302,7 @@ Future<void> initDependencies({
   storageService.registerUserBox(StorageKeys.courseGradesBox);
   storageService.registerUserBox(StorageKeys.assignmentsBox);
   storageService.registerUserBox(StorageKeys.quizzesBox);
+  storageService.registerUserBox(StorageKeys.liveSessionsBox);
   storageService.registerUserBox(StorageKeys.personalCalendarBox);
   storageService.registerUserBox(StorageKeys.notificationsBox);
   storageService.registerUserBox(StorageKeys.pdfReaderStateBox);
@@ -391,6 +401,7 @@ Future<void> initDependencies({
     sl.registerLazySingleton<INotificationService>(
       () => NotificationService(
         notificationsPlugin: sl<FlutterLocalNotificationsPlugin>(),
+        storageService: sl<StorageService>(),
       ),
     );
   }
@@ -431,6 +442,12 @@ Future<void> initDependencies({
   if (!sl.isRegistered<WindowSecurityService>()) {
     sl.registerLazySingleton<WindowSecurityService>(
       () => WindowSecurityService(),
+    );
+  }
+
+  if (!sl.isRegistered<LiveMediaPermissionsService>()) {
+    sl.registerLazySingleton<LiveMediaPermissionsService>(
+      () => LiveMediaPermissionsService(),
     );
   }
 
@@ -1809,6 +1826,125 @@ Future<void> initDependencies({
         reorderGradeItemsUseCase: sl<ReorderGradeItemsUseCase>(),
         importExternalGradesUseCase: sl<ImportExternalGradesUseCase>(),
         downloadGradebookUseCase: sl<DownloadGradebookUseCase>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 14B. Feature: Course Live Sessions (Jitsi WebView, Anti-Capture & Watermark)
+  // ---------------------------------------------------------------------------
+  if (!sl.isRegistered<ICourseLiveSessionsLocalDataSource>()) {
+    sl.registerLazySingleton<ICourseLiveSessionsLocalDataSource>(
+      () => CourseLiveSessionsLocalDataSourceImpl(
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<ICourseLiveSessionsRemoteDataSource>()) {
+    sl.registerLazySingleton<ICourseLiveSessionsRemoteDataSource>(
+      () => CourseLiveSessionsRemoteDataSourceImpl(
+        apiClient: sl<ApiClient>(),
+        deviceContextService: sl.isRegistered<DeviceContextService>()
+            ? sl<DeviceContextService>()
+            : null,
+      ),
+    );
+  }
+  if (!sl.isRegistered<ICourseLiveSessionsRepository>()) {
+    sl.registerLazySingleton<ICourseLiveSessionsRepository>(
+      () => CourseLiveSessionsRepositoryImpl(
+        localDataSource: sl<ICourseLiveSessionsLocalDataSource>(),
+        remoteDataSource: sl<ICourseLiveSessionsRemoteDataSource>(),
+        storageService: sl<StorageService>(),
+        securityPurger: sl<CourseCacheSecurityPurger>(),
+      ),
+    );
+    sl<SessionManager>().registerHydrationReset(
+      () => sl<ICourseLiveSessionsRepository>().resetHydration(),
+    );
+  }
+  if (!sl.isRegistered<GetCourseLiveSessionsUseCase>()) {
+    sl.registerLazySingleton<GetCourseLiveSessionsUseCase>(
+      () => GetCourseLiveSessionsUseCase(sl<ICourseLiveSessionsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<CreateLiveSessionUseCase>()) {
+    sl.registerLazySingleton<CreateLiveSessionUseCase>(
+      () => CreateLiveSessionUseCase(sl<ICourseLiveSessionsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<StartLiveSessionUseCase>()) {
+    sl.registerLazySingleton<StartLiveSessionUseCase>(
+      () => StartLiveSessionUseCase(sl<ICourseLiveSessionsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<EndLiveSessionUseCase>()) {
+    sl.registerLazySingleton<EndLiveSessionUseCase>(
+      () => EndLiveSessionUseCase(sl<ICourseLiveSessionsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<DeleteLiveSessionUseCase>()) {
+    sl.registerLazySingleton<DeleteLiveSessionUseCase>(
+      () => DeleteLiveSessionUseCase(sl<ICourseLiveSessionsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<JoinLiveSessionUseCase>()) {
+    sl.registerLazySingleton<JoinLiveSessionUseCase>(
+      () => JoinLiveSessionUseCase(sl<ICourseLiveSessionsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<ReportLiveSessionViolationUseCase>()) {
+    sl.registerLazySingleton<ReportLiveSessionViolationUseCase>(
+      () => ReportLiveSessionViolationUseCase(
+        sl<ICourseLiveSessionsRepository>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<GetLiveSessionViolationsUseCase>()) {
+    sl.registerLazySingleton<GetLiveSessionViolationsUseCase>(
+      () =>
+          GetLiveSessionViolationsUseCase(sl<ICourseLiveSessionsRepository>()),
+    );
+  }
+  if (!sl.isRegistered<IJitsiRoomController>()) {
+    sl.registerFactory<IJitsiRoomController>(
+      () => WebViewJitsiRoomController(),
+    );
+  }
+  if (!sl.isRegistered<CourseLiveSessionsBloc>()) {
+    sl.registerFactoryParam<
+      CourseLiveSessionsBloc,
+      CourseLiveSessionsBlocParams,
+      void
+    >(
+      (params, _) => CourseLiveSessionsBloc(
+        courseId: params.courseId,
+        repository: sl<ICourseLiveSessionsRepository>(),
+        getLiveSessionsUseCase: sl<GetCourseLiveSessionsUseCase>(),
+        createLiveSessionUseCase: sl<CreateLiveSessionUseCase>(),
+        startLiveSessionUseCase: sl<StartLiveSessionUseCase>(),
+        endLiveSessionUseCase: sl<EndLiveSessionUseCase>(),
+        deleteLiveSessionUseCase: sl<DeleteLiveSessionUseCase>(),
+        getViolationsUseCase: sl<GetLiveSessionViolationsUseCase>(),
+      ),
+    );
+  }
+  if (!sl.isRegistered<LiveSessionRoomBloc>()) {
+    sl.registerFactoryParam<
+      LiveSessionRoomBloc,
+      LiveSessionRoomBlocParams,
+      void
+    >(
+      (params, _) => LiveSessionRoomBloc(
+        courseId: params.courseId,
+        sessionId: params.sessionId,
+        joinLiveSessionUseCase: sl<JoinLiveSessionUseCase>(),
+        reportViolationUseCase: sl<ReportLiveSessionViolationUseCase>(),
+        permissionsService: sl<LiveMediaPermissionsService>(),
+        windowSecurityService: sl<WindowSecurityService>(),
+        roomController:
+            params.roomControllerOverride ?? sl<IJitsiRoomController>(),
       ),
     );
   }

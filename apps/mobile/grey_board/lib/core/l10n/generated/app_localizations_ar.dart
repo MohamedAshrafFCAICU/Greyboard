@@ -4376,4 +4376,272 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get protectedClientRequiredError =>
       'هذا المحتوى محمي ضد التقاط الشاشة ويمكن فتحه فقط عبر تطبيق Greyboard للجوال أو سطح المكتب.';
+
+  @override
+  String get courseTabLiveSessions => 'الجلسات المباشرة';
+
+  @override
+  String get liveSessionStatusLive => 'مباشر';
+
+  @override
+  String get liveSessionStatusScheduled => 'مجدولة';
+
+  @override
+  String get liveSessionStatusEnded => 'منتهية';
+
+  @override
+  String get liveSessionStrictProtectedBadge => 'منع صارم للتسجيل';
+
+  @override
+  String get liveSessionWatermarkBadge => 'علامة مائية';
+
+  @override
+  String get liveSessionModeratorBadge => 'محاضر';
+
+  @override
+  String get liveSessionCaptureProtectedBadge => 'محمي ضد الالتقاط';
+
+  @override
+  String get liveSessionJoinRoomAction => 'دخول الغرفة';
+
+  @override
+  String get liveSessionStartAndJoinAction => 'بدء والدخول';
+
+  @override
+  String get liveSessionJoinAction => 'انضمام للجلسة';
+
+  @override
+  String get liveSessionStartAction => 'بدء';
+
+  @override
+  String get liveSessionEndAction => 'إنهاء';
+
+  @override
+  String liveSessionAlertsCountAction(int count) {
+    return 'التنبيهات (⁦$count⁩)';
+  }
+
+  @override
+  String liveSessionStartedAtLabel(String time) {
+    return 'بدأت ⁦$time⁩';
+  }
+
+  @override
+  String liveSessionScheduledAtLabel(String time) {
+    return 'مجدولة ⁦$time⁩';
+  }
+
+  @override
+  String liveSessionEndedAtLabel(String time) {
+    return 'انتهت ⁦$time⁩';
+  }
+
+  @override
+  String get liveSessionCreateTitle => 'جلسة مباشرة جديدة';
+
+  @override
+  String get liveSessionCreatedToast => 'تم إنشاء الجلسة المباشرة بنجاح.';
+
+  @override
+  String get liveSessionStartedToast => 'تم بدء الجلسة المباشرة.';
+
+  @override
+  String get liveSessionEndedToast => 'تم إنهاء الجلسة المباشرة.';
+
+  @override
+  String get liveSessionDeletedToast => 'تم حذف الجلسة المباشرة.';
+
+  @override
+  String get liveSessionTitleLabel => 'عنوان الجلسة';
+
+  @override
+  String get liveSessionTitleHint => 'مثال: محاضرة الأسبوع الخامس المباشرة';
+
+  @override
+  String get liveSessionTitleRequiredError => 'عنوان الجلسة مطلوب.';
+
+  @override
+  String liveSessionTitleMaxLengthError(int max) {
+    return 'لا يمكن أن يتجاوز عنوان الجلسة ⁦$max⁩ حرفاً.';
+  }
+
+  @override
+  String get liveSessionDescriptionLabel => 'الوصف (اختياري)';
+
+  @override
+  String get liveSessionDescriptionHint =>
+      'الموضوعات التي تتناولها هذه الجلسة...';
+
+  @override
+  String get liveSessionStartImmediatelyLabel => 'بدء الجلسة فوراً';
+
+  @override
+  String get liveSessionStartImmediatelySubtitle =>
+      'يمكن للطلاب الانضمام مباشرة فور الإنشاء.';
+
+  @override
+  String get liveSessionScheduledDateLabel => 'التاريخ';
+
+  @override
+  String get liveSessionScheduledTimeLabel => 'الوقت';
+
+  @override
+  String get liveSessionEnableWatermarkLabel => 'علامة مائية متحركة للطالب';
+
+  @override
+  String get liveSessionEnableWatermarkSubtitle =>
+      'تعرض اسم الطالب ورقمه وبريده والوقت الحي فوق الفيديو.';
+
+  @override
+  String get liveSessionStrictProtectedLabel => 'وضع منع التسجيل الصارم';
+
+  @override
+  String get liveSessionStrictProtectedSubtitle =>
+      'يشترط تطبيق Greyboard المحمي لسطح المكتب أو الجوال ويمنع التقاط الشاشة.';
+
+  @override
+  String get liveSessionCreateSubmitAction => 'إنشاء جلسة مباشرة';
+
+  @override
+  String get liveSessionEndConfirmTitle => 'إنهاء الجلسة المباشرة؟';
+
+  @override
+  String liveSessionEndConfirmMessage(String title) {
+    return 'هل تريد إنهاء \"⁦$title⁩\" لجميع المشاركين؟ لن يتمكن الطلاب من الانضمام بعد ذلك.';
+  }
+
+  @override
+  String get liveSessionDeleteConfirmTitle => 'حذف الجلسة المباشرة؟';
+
+  @override
+  String liveSessionDeleteConfirmMessage(String title) {
+    return 'هل تريد حذف \"⁦$title⁩\" نهائياً؟ سيتم إزالة تنبيهات المخالفات لهذه الجلسة من العرض.';
+  }
+
+  @override
+  String get liveSessionViolationsSheetTitle => 'تنبيهات الأمان والمخالفات';
+
+  @override
+  String get liveSessionViolationsLoading => 'جاري تحميل تنبيهات الأمان...';
+
+  @override
+  String get liveSessionViolationsLoadErrorTitle => 'تعذر تحميل المخالفات';
+
+  @override
+  String get liveSessionViolationsEmptyTitle => 'لا توجد مخالفات أمنية';
+
+  @override
+  String get liveSessionViolationsEmptyMessage =>
+      'لم يتم رصد أي محاولات تسجيل أو مخالفات أمنية في هذه الجلسة.';
+
+  @override
+  String liveSessionViolationStudentId(String studentId) {
+    return 'الرقم الجامعي: ⁦$studentId⁩';
+  }
+
+  @override
+  String get liveSessionViolationTypeScreenRecorder => 'تم رصد مسجل شاشة';
+
+  @override
+  String get liveSessionViolationTypeWatermarkTampered =>
+      'تلاعب بالعلامة المائية';
+
+  @override
+  String get liveSessionViolationTypeVirtualCamera => 'تم رصد كاميرا افتراضية';
+
+  @override
+  String get liveSessionViolationTypeScreenCapture => 'محاولة التقاط الشاشة';
+
+  @override
+  String get liveSessionViolationTypeDevTools => 'فتح أدوات المطور';
+
+  @override
+  String get liveSessionViolationTypeUnauthorizedClient => 'عميل غير مصرح به';
+
+  @override
+  String get liveSessionsLoadErrorTitle => 'تعذر تحميل الجلسات المباشرة';
+
+  @override
+  String get liveSessionsEmptyTitle => 'لا توجد جلسات مباشرة بعد';
+
+  @override
+  String get liveSessionsArchivedEmptyMessage =>
+      'لم يتم تسجيل أي جلسات مباشرة في هذا المقرر المؤرشف.';
+
+  @override
+  String get liveSessionsEmptyInstructorMessage =>
+      'أنشئ جلسة فصل دراسي مباشر مع خيار العلامة المائية وحماية منع التسجيل.';
+
+  @override
+  String get liveSessionsEmptyStudentMessage =>
+      'لم يبدأ المحاضر أو يجدول أي جلسات مباشرة بعد.';
+
+  @override
+  String get liveSessionsArchivedReadOnlyNotice =>
+      'هذا المقرر مؤرشف. الجلسات المباشرة للعرض فقط.';
+
+  @override
+  String get liveSessionConnectingMessage => 'جاري الاتصال بالفصل المباشر...';
+
+  @override
+  String get liveSessionPermissionsRequiredTitle =>
+      'مطلوب إذن الكاميرا والميكروفون';
+
+  @override
+  String get liveSessionPermissionsRequiredMessage =>
+      'اسمح بالوصول إلى الكاميرا والميكروفون للانضمام إلى الجلسة المباشرة.';
+
+  @override
+  String get liveSessionCaptureViolationTitle =>
+      'تم فصل الجلسة — تم رصد التقاط للشاشة';
+
+  @override
+  String get liveSessionCaptureViolationMessage =>
+      'تم رصد تسجيل للشاشة أو مشاركة عرض أثناء تفعيل وضع منع التسجيل الصارم. تم إشعار المحاضر.';
+
+  @override
+  String get liveSessionRejoinAction => 'إعادة الانضمام للجلسة';
+
+  @override
+  String get liveSessionReturnAction => 'العودة إلى الجلسات المباشرة';
+
+  @override
+  String get liveSessionJoinErrorTitle => 'تعذر الانضمام إلى الجلسة';
+
+  @override
+  String get liveSessionLeftTitle => 'تم إغلاق الجلسة';
+
+  @override
+  String get liveSessionLeftMessage => 'لقد غادرت الفصل المباشر.';
+
+  @override
+  String get liveSessionLeaveConfirmTitle => 'مغادرة الجلسة المباشرة؟';
+
+  @override
+  String get liveSessionLeaveConfirmMessage =>
+      'هل تريد قطع الاتصال بهذه الجلسة المباشرة والعودة إلى المقرر؟';
+
+  @override
+  String get liveSessionLeaveConfirmAction => 'مغادرة الجلسة';
+
+  @override
+  String get liveSessionToggleParticipantsStripTooltip =>
+      'إظهار أو إخفاء شريط المشاركين';
+
+  @override
+  String get liveSessionToggleTileViewTooltip => 'تبديل عرض الشبكة';
+
+  @override
+  String get liveSessionErrorInstructorOnly =>
+      'يمكن لمنشئ المقرر أو المحاضرين فقط إدارة الجلسات المباشرة.';
+
+  @override
+  String get liveSessionErrorNotFound => 'تعذر العثور على هذه الجلسة المباشرة.';
+
+  @override
+  String get liveSessionErrorEnded => 'انتهت هذه الجلسة المباشرة بالفعل.';
+
+  @override
+  String get liveSessionErrorNotLive =>
+      'لم تبدأ هذه الجلسة المباشرة بعد. يرجى انتظار المحاضر.';
 }

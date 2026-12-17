@@ -12,6 +12,7 @@ import '../../../../core/widgets/media_player_screen.dart';
 import '../../../../core/widgets/secure_attachment_viewer_screen.dart';
 import '../../domain/entities/course_announcement.dart';
 import '../../domain/entities/course_detail.dart';
+import '../../domain/entities/course_live_session.dart';
 import '../../domain/entities/course_workspace_tab.dart';
 import '../bloc/announcement_comments_cubit.dart';
 import '../bloc/classwork_bloc.dart';
@@ -33,8 +34,10 @@ import '../widgets/content_tab_sliver.dart';
 import '../widgets/course_calendar_editor_sheet.dart';
 import '../widgets/course_calendar_tab_sliver.dart';
 import '../widgets/course_workspace_tab_counts_builder.dart';
+import '../widgets/create_live_session_sheet.dart';
 import '../widgets/grade_import_sheet.dart';
 import '../widgets/grades_tab_sliver.dart';
+import '../widgets/live_sessions_tab_sliver.dart';
 import '../widgets/material_upload_sheet.dart';
 import '../widgets/people_tab_sliver.dart';
 import '../widgets/quiz_editor_draft.dart';
@@ -45,6 +48,7 @@ import 'classwork_ui_helper.dart';
 import 'content_ui_helper.dart';
 import 'course_calendar_ui_helper.dart';
 import 'grades_ui_helper.dart';
+import 'live_session_ui_helper.dart';
 import 'quiz_ui_helper.dart';
 import 'workspace_scroll_coordinator.dart';
 import 'workspace_tab_blocs_coordinator.dart';
@@ -146,6 +150,8 @@ class CourseWorkspaceTabRouter {
     required AttendanceCameraScannerBuilder? attendanceCameraScannerBuilder,
     GradebookPickExcelCallback? pickGradebookExcelFile,
     GradebookSaveFileCallback? saveGradebookFileOverride,
+    void Function(CourseDetail course, CourseLiveSession session)?
+    onOpenLiveRoomOverride,
     required VoidCallback onAccessRevoked,
   }) {
     if (activeTab == CourseWorkspaceTab.announcements &&
@@ -225,6 +231,15 @@ class CourseWorkspaceTabRouter {
         onAccessRevoked: onAccessRevoked,
       );
     }
+    if (activeTab == CourseWorkspaceTab.liveSessions &&
+        coordinator.liveSessionsBloc != null) {
+      return LiveSessionsTabSliver(
+        course: course,
+        bloc: coordinator.liveSessionsBloc!,
+        onOpenRoomOverride: onOpenLiveRoomOverride,
+        onAccessRevoked: onAccessRevoked,
+      );
+    }
     return null;
   }
 
@@ -238,6 +253,7 @@ class CourseWorkspaceTabRouter {
     required AppLifecycleNotifier? lifecycleNotifier,
     required AttendanceCameraScannerBuilder? attendanceCameraScannerBuilder,
     GradebookPickExcelCallback? pickGradebookExcelFile,
+    VoidCallback? onAccessRevoked,
   }) {
     final course = state.course;
     if (course == null) return null;
@@ -396,6 +412,26 @@ class CourseWorkspaceTabRouter {
       }
     }
 
+    if (state.activeTab == CourseWorkspaceTab.liveSessions &&
+        coordinator.liveSessionsBloc != null &&
+        LiveSessionUiHelper.canManageSessions(course)) {
+      final lsBloc = coordinator.liveSessionsBloc!;
+      return Builder(
+        builder: (btnCtx) => AppFloatingActionButton.single(
+          key: const Key('live_sessions_workspace_fab'),
+          heroTag: 'course_live_sessions_fab',
+          tooltip: btnCtx.l10n.liveSessionCreateTitle,
+          icon: AppIcons.add,
+          onPressed: () => CreateLiveSessionSheet.showAndCreate(
+            btnCtx,
+            courseId: course.courseId,
+            bloc: lsBloc,
+            onAccessRevoked: onAccessRevoked,
+          ),
+        ),
+      );
+    }
+
     return null;
   }
 
@@ -419,44 +455,49 @@ class CourseWorkspaceTabRouter {
       attendanceBloc: coordinator.attendanceBloc,
       calendarBloc: coordinator.calendarBloc,
       gradesBloc: coordinator.gradesBloc,
-      builder: (context, tabCounts) => AdaptiveLayoutManager(
-        mobileLayout: (_) => CourseWorkspaceMobileLayout(
-          course: course,
-          activeTab: activeTab,
-          onTabSelected: onTabSelected,
-          onRefresh: onRefresh,
-          mediaUrlResolver: mediaUrlResolver,
-          tabSliverOverride: tabSliver,
-          offlineAction: offlineAction,
-          scrollController: scrollCoordinator.verticalController,
-          tabBarScrollController: scrollCoordinator.tabBarController,
-          tabCounts: tabCounts,
-        ),
-        tabletLayout: (_) => CourseWorkspaceTabletLayout(
-          course: course,
-          activeTab: activeTab,
-          onTabSelected: onTabSelected,
-          onRefresh: onRefresh,
-          mediaUrlResolver: mediaUrlResolver,
-          tabSliverOverride: tabSliver,
-          offlineAction: offlineAction,
-          scrollController: scrollCoordinator.verticalController,
-          tabBarScrollController: scrollCoordinator.tabBarController,
-          tabCounts: tabCounts,
-        ),
-        desktopLayout: (_) => CourseWorkspaceDesktopLayout(
-          course: course,
-          activeTab: activeTab,
-          onTabSelected: onTabSelected,
-          onRefresh: onRefresh,
-          mediaUrlResolver: mediaUrlResolver,
-          tabSliverOverride: tabSliver,
-          offlineAction: offlineAction,
-          scrollController: scrollCoordinator.verticalController,
-          tabBarScrollController: scrollCoordinator.tabBarController,
-          tabCounts: tabCounts,
-        ),
-      ),
+      liveSessionsBloc: coordinator.liveSessionsBloc,
+      builder: (context, tabCounts, hasActiveLiveSession) =>
+          AdaptiveLayoutManager(
+            mobileLayout: (_) => CourseWorkspaceMobileLayout(
+              course: course,
+              activeTab: activeTab,
+              onTabSelected: onTabSelected,
+              onRefresh: onRefresh,
+              mediaUrlResolver: mediaUrlResolver,
+              tabSliverOverride: tabSliver,
+              offlineAction: offlineAction,
+              scrollController: scrollCoordinator.verticalController,
+              tabBarScrollController: scrollCoordinator.tabBarController,
+              tabCounts: tabCounts,
+              hasActiveLiveSession: hasActiveLiveSession,
+            ),
+            tabletLayout: (_) => CourseWorkspaceTabletLayout(
+              course: course,
+              activeTab: activeTab,
+              onTabSelected: onTabSelected,
+              onRefresh: onRefresh,
+              mediaUrlResolver: mediaUrlResolver,
+              tabSliverOverride: tabSliver,
+              offlineAction: offlineAction,
+              scrollController: scrollCoordinator.verticalController,
+              tabBarScrollController: scrollCoordinator.tabBarController,
+              tabCounts: tabCounts,
+              hasActiveLiveSession: hasActiveLiveSession,
+            ),
+            desktopLayout: (_) => CourseWorkspaceDesktopLayout(
+              course: course,
+              activeTab: activeTab,
+              onTabSelected: onTabSelected,
+              onRefresh: onRefresh,
+              mediaUrlResolver: mediaUrlResolver,
+              tabSliverOverride: tabSliver,
+              offlineAction: offlineAction,
+              scrollController: scrollCoordinator.verticalController,
+              tabBarScrollController: scrollCoordinator.tabBarController,
+              tabCounts: tabCounts,
+              hasActiveLiveSession: hasActiveLiveSession,
+            ),
+          ),
     );
   }
 }

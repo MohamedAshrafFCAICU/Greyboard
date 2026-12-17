@@ -52,6 +52,7 @@ class CourseUiHelper {
       CourseWorkspaceTab.calendar => l10n.courseTabCalendar,
       CourseWorkspaceTab.grades => l10n.courseTabGrades,
       CourseWorkspaceTab.attendance => l10n.courseTabAttendance,
+      CourseWorkspaceTab.liveSessions => l10n.courseTabLiveSessions,
     };
   }
 
@@ -64,6 +65,7 @@ class CourseUiHelper {
       CourseWorkspaceTab.calendar => AppIcons.calendarFill,
       CourseWorkspaceTab.grades => AppIcons.grades,
       CourseWorkspaceTab.attendance => AppIcons.attendance,
+      CourseWorkspaceTab.liveSessions => AppIcons.liveSessions,
     };
   }
 

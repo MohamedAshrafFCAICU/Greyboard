@@ -23,6 +23,7 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
   final ScrollController? scrollController;
   final ScrollController? tabBarScrollController;
   final Map<CourseWorkspaceTab, int> tabCounts;
+  final bool hasActiveLiveSession;
 
   const CourseWorkspaceDesktopLayout({
     super.key,
@@ -36,6 +37,7 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
     this.scrollController,
     this.tabBarScrollController,
     this.tabCounts = const <CourseWorkspaceTab, int>{},
+    this.hasActiveLiveSession = false,
   });
 
   @override
@@ -81,6 +83,7 @@ class CourseWorkspaceDesktopLayout extends StatelessWidget {
                   scrollController: tabBarScrollController,
                   height: tabBarHeight,
                   tabCounts: tabCounts,
+                  hasActiveLiveSession: hasActiveLiveSession,
                 ),
               ),
               SliverPadding(

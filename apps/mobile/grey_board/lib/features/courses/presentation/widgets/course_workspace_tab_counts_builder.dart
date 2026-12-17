@@ -14,13 +14,15 @@ import '../bloc/course_content_bloc.dart';
 import '../bloc/course_content_state.dart';
 import '../bloc/course_grades_bloc.dart';
 import '../bloc/course_grades_state.dart';
+import '../bloc/course_live_sessions_bloc.dart';
+import '../bloc/course_live_sessions_state.dart';
 import '../bloc/course_people_bloc.dart';
 import '../bloc/course_people_state.dart';
 import '../bloc/course_quizzes_bloc.dart';
 import '../bloc/course_quizzes_state.dart';
 
-/// Reactively computes live tab pill counts from seeded/loaded workspace BLoCs
-/// with zero extra network `GET` requests.
+/// Reactively computes live tab pill counts & active-live indicator from
+/// seeded/loaded workspace BLoCs with zero extra network `GET` requests.
 class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
   final AnnouncementsBloc? announcementsBloc;
   final ClassworkBloc? classworkBloc;
@@ -30,9 +32,11 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
   final CourseAttendanceBloc? attendanceBloc;
   final CourseCalendarBloc? calendarBloc;
   final CourseGradesBloc? gradesBloc;
+  final CourseLiveSessionsBloc? liveSessionsBloc;
   final Widget Function(
     BuildContext context,
     Map<CourseWorkspaceTab, int> tabCounts,
+    bool hasActiveLiveSession,
   )
   builder;
 
@@ -46,17 +50,44 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
     this.attendanceBloc,
     this.calendarBloc,
     this.gradesBloc,
+    this.liveSessionsBloc,
     required this.builder,
   });
 
   @override
   Widget build(BuildContext context) {
+    Widget buildWithLiveSessions(
+      BuildContext ctx,
+      Map<CourseWorkspaceTab, int> counts,
+    ) {
+      final lsBloc = liveSessionsBloc;
+      if (lsBloc == null) return builder(ctx, counts, false);
+      return BlocBuilder<CourseLiveSessionsBloc, CourseLiveSessionsState>(
+        bloc: lsBloc,
+        buildWhen: (prev, curr) =>
+            prev.hasVisibleContent != curr.hasVisibleContent ||
+            prev.sessions.length != curr.sessions.length ||
+            prev.hasActiveLiveSession != curr.hasActiveLiveSession,
+        builder: (context, lsState) {
+          final next = Map<CourseWorkspaceTab, int>.of(counts);
+          if (lsState.hasVisibleContent) {
+            next[CourseWorkspaceTab.liveSessions] = lsState.sessions.length;
+          }
+          return builder(
+            context,
+            Map<CourseWorkspaceTab, int>.unmodifiable(next),
+            lsState.hasActiveLiveSession,
+          );
+        },
+      );
+    }
+
     Widget buildWithGrades(
       BuildContext ctx,
       Map<CourseWorkspaceTab, int> counts,
     ) {
       final gBloc = gradesBloc;
-      if (gBloc == null) return builder(ctx, counts);
+      if (gBloc == null) return buildWithLiveSessions(ctx, counts);
       return BlocBuilder<CourseGradesBloc, CourseGradesState>(
         bloc: gBloc,
         buildWhen: (prev, curr) =>
@@ -67,10 +98,7 @@ class CourseWorkspaceTabCountsBuilder extends StatelessWidget {
           if (gState.hasVisibleContent) {
             next[CourseWorkspaceTab.grades] = gState.badgeCount;
           }
-          return builder(
-            context,
-            Map<CourseWorkspaceTab, int>.unmodifiable(next),
-          );
+          return buildWithLiveSessions(context, next);
         },
       );
     }

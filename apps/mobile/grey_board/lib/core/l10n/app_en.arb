@@ -1984,5 +1984,123 @@
   "deviceLockedError": "Access denied: this course is locked to another registered device. Open it from that device or ask your instructor to reset your bound device.",
   "deviceIdRequiredError": "Device identification is required for this single-device course. Please update or restart Greyboard and try again.",
   "downloadDisabledError": "Downloading this file has been disabled by the instructor. You can only view it inside Greyboard.",
-  "protectedClientRequiredError": "This content is protected against screen capture and can only be opened in the Greyboard Mobile or Desktop app."
+  "protectedClientRequiredError": "This content is protected against screen capture and can only be opened in the Greyboard Mobile or Desktop app.",
+  "courseTabLiveSessions": "Live Sessions",
+  "liveSessionStatusLive": "LIVE",
+  "liveSessionStatusScheduled": "Scheduled",
+  "liveSessionStatusEnded": "Ended",
+  "liveSessionStrictProtectedBadge": "Strict Anti-Recording",
+  "liveSessionWatermarkBadge": "Watermarked",
+  "liveSessionModeratorBadge": "Instructor",
+  "liveSessionCaptureProtectedBadge": "Capture Protected",
+  "liveSessionJoinRoomAction": "Join Room",
+  "liveSessionStartAndJoinAction": "Start & Join",
+  "liveSessionJoinAction": "Join Session",
+  "liveSessionStartAction": "Start",
+  "liveSessionEndAction": "End",
+  "liveSessionAlertsCountAction": "Alerts (\u2066{count}\u2069)",
+  "@liveSessionAlertsCountAction": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "liveSessionStartedAtLabel": "Started \u2066{time}\u2069",
+  "@liveSessionStartedAtLabel": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "liveSessionScheduledAtLabel": "Scheduled \u2066{time}\u2069",
+  "@liveSessionScheduledAtLabel": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "liveSessionEndedAtLabel": "Ended \u2066{time}\u2069",
+  "@liveSessionEndedAtLabel": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "liveSessionCreateTitle": "New Live Session",
+  "liveSessionCreatedToast": "Live session created successfully.",
+  "liveSessionStartedToast": "Live session started.",
+  "liveSessionEndedToast": "Live session ended.",
+  "liveSessionDeletedToast": "Live session deleted.",
+  "liveSessionTitleLabel": "Session Title",
+  "liveSessionTitleHint": "e.g., Week 5 Live Lecture",
+  "liveSessionTitleRequiredError": "Session title is required.",
+  "liveSessionTitleMaxLengthError": "Session title cannot exceed \u2066{max}\u2069 characters.",
+  "@liveSessionTitleMaxLengthError": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "liveSessionDescriptionLabel": "Description (Optional)",
+  "liveSessionDescriptionHint": "Topics covered in this session...",
+  "liveSessionStartImmediatelyLabel": "Start session immediately",
+  "liveSessionStartImmediatelySubtitle": "Students can join right away once created.",
+  "liveSessionScheduledDateLabel": "Date",
+  "liveSessionScheduledTimeLabel": "Time",
+  "liveSessionEnableWatermarkLabel": "Moving student watermark",
+  "liveSessionEnableWatermarkSubtitle": "Overlays student name, ID, email, and live timestamp over the classroom.",
+  "liveSessionStrictProtectedLabel": "Strict anti-recording mode",
+  "liveSessionStrictProtectedSubtitle": "Requires protected Greyboard Desktop or Mobile app and blocks screen capture.",
+  "liveSessionCreateSubmitAction": "Create Live Session",
+  "liveSessionEndConfirmTitle": "End Live Session?",
+  "liveSessionEndConfirmMessage": "End \"\u2066{title}\u2069\" for all participants? Students will no longer be able to join.",
+  "@liveSessionEndConfirmMessage": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "liveSessionDeleteConfirmTitle": "Delete Live Session?",
+  "liveSessionDeleteConfirmMessage": "Delete \"\u2066{title}\u2069\" permanently? Recorded violation alerts for this session will also be removed from view.",
+  "@liveSessionDeleteConfirmMessage": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "liveSessionViolationsSheetTitle": "Security Violations",
+  "liveSessionViolationsLoading": "Loading security alerts...",
+  "liveSessionViolationsLoadErrorTitle": "Could not load violations",
+  "liveSessionViolationsEmptyTitle": "No Security Violations",
+  "liveSessionViolationsEmptyMessage": "No screen capture or client security violations have been detected in this session.",
+  "liveSessionViolationStudentId": "Student ID: \u2066{studentId}\u2069",
+  "@liveSessionViolationStudentId": {
+    "placeholders": {
+      "studentId": { "type": "String" }
+    }
+  },
+  "liveSessionViolationTypeScreenRecorder": "Screen Recorder Detected",
+  "liveSessionViolationTypeWatermarkTampered": "Watermark Tampered",
+  "liveSessionViolationTypeVirtualCamera": "Virtual Camera Detected",
+  "liveSessionViolationTypeScreenCapture": "Screen Capture Attempt",
+  "liveSessionViolationTypeDevTools": "Developer Tools Opened",
+  "liveSessionViolationTypeUnauthorizedClient": "Unauthorized Client",
+  "liveSessionsLoadErrorTitle": "Could not load live sessions",
+  "liveSessionsEmptyTitle": "No Live Sessions Yet",
+  "liveSessionsArchivedEmptyMessage": "No live sessions were recorded in this archived course.",
+  "liveSessionsEmptyInstructorMessage": "Create a live classroom session with optional watermark and anti-capture protection.",
+  "liveSessionsEmptyStudentMessage": "Your instructor has not started or scheduled any live sessions yet.",
+  "liveSessionsArchivedReadOnlyNotice": "This course is archived. Live sessions are read-only.",
+  "liveSessionConnectingMessage": "Connecting to live classroom...",
+  "liveSessionPermissionsRequiredTitle": "Camera & Microphone Required",
+  "liveSessionPermissionsRequiredMessage": "Allow camera and microphone access to join the live session.",
+  "liveSessionCaptureViolationTitle": "Session Disconnected — Screen Capture Detected",
+  "liveSessionCaptureViolationMessage": "Screen recording or display mirroring was detected while Strict Anti-Recording Mode is enabled. Your instructor has been notified.",
+  "liveSessionRejoinAction": "Rejoin Session",
+  "liveSessionReturnAction": "Return to Live Sessions",
+  "liveSessionJoinErrorTitle": "Cannot Join Live Session",
+  "liveSessionLeftTitle": "Session Closed",
+  "liveSessionLeftMessage": "You have left the live classroom.",
+  "liveSessionLeaveConfirmTitle": "Leave Live Session?",
+  "liveSessionLeaveConfirmMessage": "Disconnect from this live classroom and return to the course?",
+  "liveSessionLeaveConfirmAction": "Leave Session",
+  "liveSessionToggleParticipantsStripTooltip": "Toggle participants strip",
+  "liveSessionToggleTileViewTooltip": "Toggle tile view",
+  "liveSessionErrorInstructorOnly": "Only the course creator or instructors can manage live sessions.",
+  "liveSessionErrorNotFound": "This live session could not be found.",
+  "liveSessionErrorEnded": "This live session has already ended.",
+  "liveSessionErrorNotLive": "This live session has not started yet. Please wait for your instructor."
 }

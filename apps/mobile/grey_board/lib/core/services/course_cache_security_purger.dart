@@ -35,6 +35,8 @@ class CourseCacheSecurityPurger {
       StreamController<String>.broadcast();
   final StreamController<String> _gradesPurgedController =
       StreamController<String>.broadcast();
+  final StreamController<String> _liveSessionsPurgedController =
+      StreamController<String>.broadcast();
   final StreamController<String> _calendarInvalidatedController =
       StreamController<String>.broadcast();
   final StreamController<String> _gradesInvalidatedController =
@@ -84,6 +86,10 @@ class CourseCacheSecurityPurger {
   /// Emits `courseId` whenever cached course grades are evicted
   /// (e.g. `DELETE /api/course/{id}?deleteGrades=true` or full purge).
   Stream<String> get gradesPurgedEvents => _gradesPurgedController.stream;
+
+  /// Emits `courseId` whenever cached course live sessions are evicted.
+  Stream<String> get liveSessionsPurgedEvents =>
+      _liveSessionsPurgedController.stream;
 
   /// Emits `courseId` whenever assignment mutations or selective classwork
   /// deletions invalidate linked `AutoAssignment` calendar events on the server.
@@ -168,6 +174,7 @@ class CourseCacheSecurityPurger {
         await purgeCourseCalendar(courseId);
         await purgeCourseClasswork(courseId);
         await purgeCourseGrades(courseId);
+        await purgeCourseLiveSessions(courseId);
         await _deleteKeysWithPrefixFromBox(
           StorageKeys.mediaPlayerStateBox,
           '$courseId::',
@@ -201,6 +208,7 @@ class CourseCacheSecurityPurger {
     await purgeCourseCalendar(trimmed);
     await purgeCourseClasswork(trimmed);
     await purgeCourseGrades(trimmed);
+    await purgeCourseLiveSessions(trimmed);
     await _deleteKeysWithPrefixFromBox(
       StorageKeys.mediaPlayerStateBox,
       '$trimmed::',
@@ -290,6 +298,18 @@ class CourseCacheSecurityPurger {
     await storageService.setBoxHydrated('grades_student_$trimmed', false);
     if (!_gradesPurgedController.isClosed) {
       _gradesPurgedController.add(trimmed);
+    }
+  }
+
+  /// Evicts cached live session metadata for [courseId] from
+  /// `live_sessions_box` and clears its Rule 10 hydration flag.
+  Future<void> purgeCourseLiveSessions(String courseId) async {
+    final trimmed = courseId.trim();
+    if (trimmed.isEmpty) return;
+    await _deleteKeyFromBox(StorageKeys.liveSessionsBox, trimmed);
+    await storageService.setBoxHydrated('live_sessions_$trimmed', false);
+    if (!_liveSessionsPurgedController.isClosed) {
+      _liveSessionsPurgedController.add(trimmed);
     }
   }
 

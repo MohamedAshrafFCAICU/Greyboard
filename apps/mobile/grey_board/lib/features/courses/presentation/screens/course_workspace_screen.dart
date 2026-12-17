@@ -18,6 +18,7 @@ import '../../../../core/widgets/media_player_screen.dart';
 import '../../../../core/widgets/secure_attachment_viewer_screen.dart';
 import '../../domain/entities/course_announcement.dart';
 import '../../domain/entities/course_detail.dart';
+import '../../domain/entities/course_live_session.dart';
 import '../../domain/entities/course_workspace_tab.dart';
 import '../bloc/announcement_comments_cubit.dart';
 import '../bloc/announcements_bloc.dart';
@@ -26,6 +27,7 @@ import '../bloc/course_attendance_bloc.dart';
 import '../bloc/course_calendar_bloc.dart';
 import '../bloc/course_content_bloc.dart';
 import '../bloc/course_grades_bloc.dart';
+import '../bloc/course_live_sessions_bloc.dart';
 import '../bloc/course_offline_vault_cubit.dart';
 import '../bloc/course_offline_vault_state.dart';
 import '../bloc/course_people_bloc.dart';
@@ -80,8 +82,11 @@ class CourseWorkspaceScreen extends StatefulWidget {
   final CourseAttendanceBloc? attendanceBloc;
   final CourseCalendarBloc? calendarBloc;
   final CourseGradesBloc? gradesBloc;
+  final CourseLiveSessionsBloc? liveSessionsBloc;
   final GradebookPickExcelCallback? pickGradebookExcelFile;
   final GradebookSaveFileCallback? saveGradebookFileOverride;
+  final void Function(CourseDetail course, CourseLiveSession session)?
+  onOpenLiveRoomOverride;
   final AppLifecycleNotifier? lifecycleNotifier;
   final AttendanceCameraScannerBuilder? attendanceCameraScannerBuilder;
   final String? currentUserId;
@@ -113,8 +118,10 @@ class CourseWorkspaceScreen extends StatefulWidget {
     this.attendanceBloc,
     this.calendarBloc,
     this.gradesBloc,
+    this.liveSessionsBloc,
     this.pickGradebookExcelFile,
     this.saveGradebookFileOverride,
+    this.onOpenLiveRoomOverride,
     this.lifecycleNotifier,
     this.attendanceCameraScannerBuilder,
     this.currentUserId,
@@ -180,6 +187,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       attendanceBlocOverride: widget.attendanceBloc,
       calendarBlocOverride: widget.calendarBloc,
       gradesBlocOverride: widget.gradesBloc,
+      liveSessionsBlocOverride: widget.liveSessionsBloc,
     );
     _bloc.add(const CourseWorkspaceLoadRequested());
     _coordinator.ensureLoadedForTab(
@@ -427,6 +435,14 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
                   attendanceCameraScannerBuilder:
                       widget.attendanceCameraScannerBuilder,
                   pickGradebookExcelFile: widget.pickGradebookExcelFile,
+                  onAccessRevoked: () {
+                    if (!mounted) return;
+                    SnackBarUtils.showError(
+                      context,
+                      l10n.courseAccessRevokedToast,
+                    );
+                    _exitWorkspace();
+                  },
                 ),
             body: _buildBody(context, state),
           );
@@ -509,6 +525,7 @@ class _CourseWorkspaceScreenState extends State<CourseWorkspaceScreen> {
       attendanceCameraScannerBuilder: widget.attendanceCameraScannerBuilder,
       pickGradebookExcelFile: widget.pickGradebookExcelFile,
       saveGradebookFileOverride: widget.saveGradebookFileOverride,
+      onOpenLiveRoomOverride: widget.onOpenLiveRoomOverride,
       onAccessRevoked: () {
         if (!mounted) return;
         SnackBarUtils.showError(context, l10n.courseAccessRevokedToast);

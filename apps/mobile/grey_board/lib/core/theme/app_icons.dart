@@ -126,6 +126,15 @@ class AppIcons {
   static const IconData plagiarism = Icons.plagiarism_rounded;
   static const IconData videocam = Icons.videocam_rounded;
   static const IconData videocamOff = Icons.videocam_off_rounded;
+  static const IconData liveSessions = Icons.video_camera_front_rounded;
+  static const IconData participantsStrip = Icons.view_sidebar_rounded;
+  static const IconData participantsStripOff = Icons.view_sidebar_outlined;
+  static const IconData tileView = Icons.grid_view_rounded;
+  static const IconData playCircle = Icons.play_circle_rounded;
+  static const IconData stopCircle = Icons.stop_circle_rounded;
+  static const IconData securityAlert = Icons.gpp_maybe_rounded;
+  static const IconData mic = Icons.mic_rounded;
+  static const IconData micOff = Icons.mic_off_rounded;
   static const IconData recordDot = Icons.fiber_manual_record_rounded;
   static const IconData shuffle = Icons.shuffle_rounded;
   static const IconData radioChecked = Icons.radio_button_checked_rounded;

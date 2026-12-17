@@ -502,6 +502,24 @@ class ApiConstants {
   static String publishQuizGrades(String courseId, String quizId) =>
       '${courseById(courseId)}/grades/quiz/${Uri.encodeComponent(quizId)}/publish';
 
+  static String courseLiveSessions(String courseId) =>
+      '$prefix/courses/${Uri.encodeComponent(courseId)}/live-sessions';
+
+  static String liveSessionById(String courseId, String sessionId) =>
+      '${courseLiveSessions(courseId)}/${Uri.encodeComponent(sessionId)}';
+
+  static String startLiveSession(String courseId, String sessionId) =>
+      '${liveSessionById(courseId, sessionId)}/start';
+
+  static String endLiveSession(String courseId, String sessionId) =>
+      '${liveSessionById(courseId, sessionId)}/end';
+
+  static String joinLiveSession(String courseId, String sessionId) =>
+      '${liveSessionById(courseId, sessionId)}/join';
+
+  static String liveSessionViolations(String courseId, String sessionId) =>
+      '${liveSessionById(courseId, sessionId)}/violations';
+
   static const String personalCalendar = '$prefix/calendar';
   static const String personalCalendarEvents = '$personalCalendar/events';
 

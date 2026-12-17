@@ -8,9 +8,11 @@ enum CourseWorkspaceTab {
   people,
   calendar,
   grades,
-  attendance;
+  attendance,
+  liveSessions;
 
-  String get routeSegment => name;
+  String get routeSegment =>
+      this == CourseWorkspaceTab.liveSessions ? 'live-sessions' : name;
 
   bool isVisibleFor(CourseUserRole? role) {
     if (this == CourseWorkspaceTab.people) {
@@ -28,8 +30,11 @@ enum CourseWorkspaceTab {
 
   static CourseWorkspaceTab fromRouteSegment(String? raw) {
     final normalized = raw?.trim().toLowerCase();
+    if (normalized == 'live-sessions' || normalized == 'livesessions') {
+      return CourseWorkspaceTab.liveSessions;
+    }
     for (final tab in values) {
-      if (tab.name == normalized) return tab;
+      if (tab.name.toLowerCase() == normalized) return tab;
     }
     return CourseWorkspaceTab.announcements;
   }
