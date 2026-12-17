@@ -132,6 +132,7 @@ class _FakeNotificationService implements INotificationService {
     required String title,
     required String body,
     String? payload,
+    String? channelId,
   }) async {}
 }
 

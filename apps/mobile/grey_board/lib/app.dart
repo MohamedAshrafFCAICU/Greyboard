@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import 'core/l10n/locale_cubit.dart';
 import 'core/routing/app_router.dart';
 import 'core/services/app_lifecycle_notifier.dart';
 import 'core/services/i_notification_service.dart';
+import 'core/services/optional/fcm_push_coordinator.dart';
 import 'core/services/optional/i_fcm_push_service.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/theme_cubit.dart';
@@ -51,11 +54,19 @@ class _GreyboardAppState extends State<GreyboardApp>
           .consumePendingLaunchPayload();
       final parsed = LocalNotificationTapPayload.tryParse(rawPayload);
       if (parsed != null) {
-        AppRouter.navigateFromNotificationRoute(parsed.route);
+        if (sl.isRegistered<FcmPushCoordinator>()) {
+          unawaited(
+            sl<FcmPushCoordinator>().handleLocalNotificationTap(parsed),
+          );
+        } else {
+          AppRouter.navigateFromNotificationRoute(parsed.route);
+        }
       }
     }
 
-    if (sl.isRegistered<IFcmPushService>()) {
+    if (sl.isRegistered<FcmPushCoordinator>()) {
+      sl<FcmPushCoordinator>().markReadyAndFlushPending();
+    } else if (sl.isRegistered<IFcmPushService>()) {
       final initialFcm = sl<IFcmPushService>().consumeInitialMessage();
       final route = initialFcm?.data['route']?.toString();
       if (route != null && route.trim().isNotEmpty) {
@@ -188,6 +199,9 @@ class _GreyboardAppState extends State<GreyboardApp>
             curr.status == AuthStatus.unauthenticated,
         listener: (_, _) {
           sl<NotificationsBloc>().add(const NotificationsResetRequested());
+          if (sl.isRegistered<FcmPushCoordinator>()) {
+            sl<FcmPushCoordinator>().clearSession();
+          }
         },
         child: appTree,
       );

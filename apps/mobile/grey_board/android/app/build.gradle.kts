@@ -25,7 +25,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.fcai.greyboard"
+        applicationId = "com.fcai.cu.greyboard"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -71,4 +71,8 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

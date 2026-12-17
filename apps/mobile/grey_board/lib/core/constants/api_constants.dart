@@ -502,6 +502,12 @@ class ApiConstants {
   static const String notificationsMarkAllRead =
       '$prefix/notifications/read-all';
 
+  static const String notificationDeviceTokens =
+      '$prefix/notifications/device-tokens';
+
+  static const String notificationDeviceTokensUnregister =
+      '$prefix/notifications/device-tokens/unregister';
+
   /// Resolves a potentially relative media/asset path against [baseUrl].
   static String? resolveImageUrl(String? url) {
     if (url == null || url.trim().isEmpty) return null;

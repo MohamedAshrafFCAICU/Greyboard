@@ -6,13 +6,23 @@ import 'package:flutter/foundation.dart';
 class LocalNotificationTapPayload {
   final String route;
   final int? notificationId;
+  final String? notificationGuid;
 
-  const LocalNotificationTapPayload({required this.route, this.notificationId});
-
-  String encode() => jsonEncode(<String, dynamic>{
-    'route': route,
-    if (notificationId != null) 'notificationId': notificationId,
+  const LocalNotificationTapPayload({
+    required this.route,
+    this.notificationId,
+    this.notificationGuid,
   });
+
+  String encode() {
+    final trimmedGuid = notificationGuid?.trim();
+    return jsonEncode(<String, dynamic>{
+      'route': route,
+      if (notificationId != null) 'notificationId': notificationId,
+      if (trimmedGuid != null && trimmedGuid.isNotEmpty)
+        'notificationGuid': trimmedGuid,
+    });
+  }
 
   /// Parses structured JSON payload or falls back cleanly to plain route strings.
   static LocalNotificationTapPayload? tryParse(String? raw) {
@@ -25,9 +35,13 @@ class LocalNotificationTapPayload {
           final rawRoute = (decoded['route'] as String?)?.trim() ?? '';
           final route = rawRoute.isNotEmpty ? rawRoute : '/notifications';
           final notifIdRaw = decoded['notificationId'];
+          final guidRaw = decoded['notificationGuid']?.toString().trim();
           return LocalNotificationTapPayload(
             route: route,
             notificationId: notifIdRaw is num ? notifIdRaw.toInt() : null,
+            notificationGuid: (guidRaw != null && guidRaw.isNotEmpty)
+                ? guidRaw
+                : null,
           );
         }
       } catch (_) {}
@@ -47,6 +61,7 @@ abstract class INotificationService {
     required String title,
     required String body,
     String? payload,
+    String? channelId,
   });
   Future<void> scheduleNotification({
     required int id,

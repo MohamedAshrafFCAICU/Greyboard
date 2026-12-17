@@ -14,6 +14,10 @@ class NotificationService implements INotificationService {
   static const String highImportanceChannelName = 'General Notifications';
   static const String highImportanceChannelDescription =
       'High-importance app notifications and reminders';
+  static const String fcmChannelId = 'greyboard_notifications';
+  static const String fcmChannelName = 'Push Notifications';
+  static const String fcmChannelDescription =
+      'Real-time course and system push notifications';
   static const String launchChannelName =
       'com.fcai.greyboard/notifications_launch';
   static const String clearLaunchIntentMethod = 'clearLaunchNotificationIntent';
@@ -101,6 +105,16 @@ class NotificationService implements INotificationService {
           highImportanceChannelId,
           highImportanceChannelName,
           description: highImportanceChannelDescription,
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+        ),
+      );
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          fcmChannelId,
+          fcmChannelName,
+          description: fcmChannelDescription,
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
@@ -232,11 +246,27 @@ class NotificationService implements INotificationService {
     return false;
   }
 
-  NotificationDetails _buildNotificationDetails(String title) {
+  NotificationDetails _buildNotificationDetails(
+    String title, {
+    String? channelId,
+  }) {
+    final normalizedChannel = channelId?.trim();
+    final useFcmChannel = normalizedChannel == fcmChannelId;
+    final resolvedChannelId =
+        (normalizedChannel != null && normalizedChannel.isNotEmpty)
+        ? normalizedChannel
+        : highImportanceChannelId;
+    final resolvedChannelName = useFcmChannel
+        ? fcmChannelName
+        : highImportanceChannelName;
+    final resolvedChannelDescription = useFcmChannel
+        ? fcmChannelDescription
+        : highImportanceChannelDescription;
+
     final androidDetails = AndroidNotificationDetails(
-      highImportanceChannelId,
-      highImportanceChannelName,
-      channelDescription: highImportanceChannelDescription,
+      resolvedChannelId,
+      resolvedChannelName,
+      channelDescription: resolvedChannelDescription,
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
@@ -264,12 +294,16 @@ class NotificationService implements INotificationService {
     required String title,
     required String body,
     String? payload,
+    String? channelId,
   }) async {
     await _notificationsPlugin.show(
       id: id,
       title: title,
       body: body,
-      notificationDetails: _buildNotificationDetails(title),
+      notificationDetails: _buildNotificationDetails(
+        title,
+        channelId: channelId,
+      ),
       payload: payload,
     );
   }

@@ -15,6 +15,7 @@ import 'core/di/injection_container.dart' as di;
 import 'core/routing/app_router.dart';
 import 'core/services/deep_link_service.dart';
 import 'core/services/i_notification_service.dart';
+import 'core/services/optional/fcm_push_coordinator.dart';
 import 'core/services/optional/i_fcm_push_service.dart';
 import 'core/theme/app_icons.dart';
 import 'core/utils/app_bloc_observer.dart';
@@ -112,7 +113,14 @@ Future<void> bootstrapApp({required Widget Function() rootBuilder}) async {
           await di.sl<INotificationService>().init(
             onNotificationTap: (payload) {
               final parsed = LocalNotificationTapPayload.tryParse(payload);
-              if (parsed != null) {
+              if (parsed == null) return;
+              if (di.sl.isRegistered<FcmPushCoordinator>()) {
+                unawaited(
+                  di.sl<FcmPushCoordinator>().handleLocalNotificationTap(
+                    parsed,
+                  ),
+                );
+              } else {
                 AppRouter.navigateFromNotificationRoute(parsed.route);
               }
             },
@@ -120,7 +128,15 @@ Future<void> bootstrapApp({required Widget Function() rootBuilder}) async {
         }
 
         if (di.sl.isRegistered<IFcmPushService>()) {
-          unawaited(di.sl<IFcmPushService>().init());
+          try {
+            await di.sl<IFcmPushService>().init().timeout(
+              const Duration(milliseconds: 1500),
+            );
+          } catch (_) {}
+        }
+
+        if (di.sl.isRegistered<FcmPushCoordinator>()) {
+          di.sl<FcmPushCoordinator>().init();
         }
 
         runApp(rootBuilder());

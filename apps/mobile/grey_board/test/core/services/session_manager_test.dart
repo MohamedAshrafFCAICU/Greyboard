@@ -173,4 +173,30 @@ void main() {
     expect(await vaultDir.exists(), isFalse);
     verify(() => notifications.cancelAll()).called(1);
   });
+
+  test('logoutAndWipe invokes onBeforeRemoteLogout before onRemoteLogout and clearTokens, and never blocks if it throws', () async {
+    final callOrder = <String>[];
+
+    final manager = SessionManager(
+      storageService: storage,
+      tokenStorage: tokenStorage,
+      notificationService: notifications,
+      onBeforeRemoteLogout: () async {
+        expect(await tokenStorage.getAccessToken(), equals('jwt-access'));
+        callOrder.add('beforeRemoteLogout');
+        throw Exception('unregister failed offline');
+      },
+      onRemoteLogout: (_) async {
+        callOrder.add('remoteLogout');
+      },
+      tempDirectoryProvider: () async => tempDir,
+      supportDirectoryProvider: () async => tempDir,
+    );
+
+    await manager.logoutAndWipe();
+
+    expect(callOrder, equals(['beforeRemoteLogout', 'remoteLogout']));
+    expect(await tokenStorage.getAccessToken(), isNull);
+    expect(await tokenStorage.getRefreshToken(), isNull);
+  });
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/routing/notification_route_resolver.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../domain/entities/app_notification.dart';
@@ -40,33 +41,9 @@ class NotificationUiHelper {
   /// `features/courses/`. Returns `null` for `SystemAnnouncement` or empty IDs.
   static String? resolveRoute(AppNotification notification) {
     if (notification.isSystem) return null;
-    final rawCourseId = notification.courseId.trim();
-    if (rawCourseId.isEmpty ||
-        rawCourseId == '00000000-0000-0000-0000-000000000000') {
-      return null;
-    }
-
-    final encodedId = Uri.encodeComponent(rawCourseId);
-    final base = '/courses/$encodedId';
-
-    return switch (notification.type) {
-      AppNotificationType.newAnnouncement ||
-      AppNotificationType.newAnnouncementComment => '$base/announcements',
-      AppNotificationType.newAssignment ||
-      AppNotificationType.newQuiz ||
-      AppNotificationType.quizLaunched ||
-      AppNotificationType.assignmentDeadlineReminder ||
-      AppNotificationType.deadlineExceededForGrading => '$base/classwork',
-      AppNotificationType.newContent => '$base/content',
-      AppNotificationType.studentJoinedWaitList => '$base/people',
-      AppNotificationType.newCalendarEvent => '$base/calendar',
-      AppNotificationType.gradePublished ||
-      AppNotificationType.externalGradeAdded ||
-      AppNotificationType.gradeUpdated => '$base/grades',
-      AppNotificationType.acceptedInCourse ||
-      AppNotificationType.assignedAsInstructor ||
-      AppNotificationType.unknown => base,
-      AppNotificationType.systemAnnouncement => null,
-    };
+    return NotificationRouteResolver.resolveRoute(
+      notification.type.name,
+      notification.courseId,
+    );
   }
 }

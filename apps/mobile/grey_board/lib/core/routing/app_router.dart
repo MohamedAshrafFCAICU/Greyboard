@@ -38,6 +38,7 @@ import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../auth/i_session_controller.dart';
 import '../di/injection_container.dart';
 import '../l10n/l10n_extension.dart';
+import '../services/optional/fcm_push_coordinator.dart';
 import '../shell/admin_app_shell.dart';
 import '../shell/main_app_shell.dart';
 import '../theme/theme.dart';
@@ -777,6 +778,14 @@ class _AuthenticatedSessionHydratorState
     if (!widget.isAdmin && sl.isRegistered<NotificationsBloc>()) {
       sl<NotificationsBloc>().add(
         const NotificationsLoadRequested(forceRefresh: true, silent: true),
+      );
+    }
+    if (sl.isRegistered<FcmPushCoordinator>()) {
+      unawaited(
+        sl<FcmPushCoordinator>().syncTokenForSession(
+          userId: uid,
+          isAdmin: widget.isAdmin,
+        ),
       );
     }
   }

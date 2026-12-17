@@ -208,6 +208,7 @@ import '../services/i_notification_service.dart';
 import '../services/notification_service.dart';
 import '../services/notifications_refresh_bus.dart';
 import '../services/offline_vault_reader.dart';
+import '../services/optional/fcm_push_coordinator.dart';
 import '../services/optional/fcm_push_service.dart';
 import '../services/optional/i_fcm_push_service.dart';
 import '../services/optional/remote_endpoint_service.dart';
@@ -429,6 +430,9 @@ Future<void> initDependencies({
             ? sl<INotificationService>()
             : null,
         windowSecurityService: sl<WindowSecurityService>(),
+        onBeforeRemoteLogout: () => sl.isRegistered<FcmPushCoordinator>()
+            ? sl<FcmPushCoordinator>().unregisterCurrentToken()
+            : Future<void>.value(),
         onRemoteLogout: (refreshToken) => sl<ApiClient>().dio.post<void>(
           ApiConstants.logout,
           data: {'refreshToken': refreshToken},
@@ -536,6 +540,25 @@ Future<void> initDependencies({
   if (!sl.isRegistered<DeepLinkService>()) {
     sl.registerLazySingleton<DeepLinkService>(
       () => DeepLinkService(onNavigate: AppRouter.navigateFromDeepLink),
+    );
+  }
+
+  if (!sl.isRegistered<FcmPushCoordinator>()) {
+    sl.registerLazySingleton<FcmPushCoordinator>(
+      () => FcmPushCoordinator(
+        fcmPushService: sl<IFcmPushService>(),
+        notificationService: sl.isRegistered<INotificationService>()
+            ? sl<INotificationService>()
+            : null,
+        storageService: sl<StorageService>(),
+        apiClient: sl<ApiClient>(),
+        notificationsRefreshBus: sl<NotificationsRefreshBus>(),
+        onNavigate: AppRouter.navigateFromNotificationRoute,
+        isAuthenticatedProvider: () =>
+            sl.isRegistered<AuthBloc>() && sl<AuthBloc>().state.isAuthenticated,
+        isAdminProvider: () =>
+            sl.isRegistered<AuthBloc>() && sl<AuthBloc>().state.isAdmin,
+      ),
     );
   }
 

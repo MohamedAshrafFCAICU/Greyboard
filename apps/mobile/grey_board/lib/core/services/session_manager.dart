@@ -18,6 +18,7 @@ class SessionManager {
   final FlutterSecureStorage? secureStorage;
   final INotificationService? notificationService;
   final WindowSecurityService? windowSecurityService;
+  final Future<void> Function()? onBeforeRemoteLogout;
   final Future<void> Function(String refreshToken)? onRemoteLogout;
   final Future<void> Function()? onClearHomeWidget;
   final Future<Directory> Function() _tempDirectoryProvider;
@@ -32,6 +33,7 @@ class SessionManager {
     this.secureStorage,
     this.notificationService,
     this.windowSecurityService,
+    this.onBeforeRemoteLogout,
     this.onRemoteLogout,
     this.onClearHomeWidget,
     Future<Directory> Function()? tempDirectoryProvider,
@@ -102,7 +104,16 @@ class SessionManager {
   Future<void> logoutAndWipe({String? userIdOverride}) async {
     final targetUserId = userIdOverride ?? storageService.activeUserId;
 
-    // 1. Best-effort remote logout
+    // 1a. Best-effort pre-logout cleanup (e.g. FCM token unregister) while JWT is still valid
+    if (onBeforeRemoteLogout != null) {
+      try {
+        await onBeforeRemoteLogout!();
+      } catch (_) {
+        // Offline or already-revoked sessions must still complete local wipe.
+      }
+    }
+
+    // 1b. Best-effort remote logout
     try {
       final refreshToken = await tokenStorage.getRefreshToken();
       if (refreshToken != null &&
